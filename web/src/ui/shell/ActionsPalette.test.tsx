@@ -120,7 +120,15 @@ describe("ActionsPalette", () => {
     it("has no agent row for an empty query", () => {
       render(<ActionsPalette actions={[act1("a", "Alpha")]} />);
       act(() => useActionsPalette.getState().setOpen(true));
-      expect(screen.getAllByRole("option")).toHaveLength(1);
+      expect(screen.getByRole("option", { name: /Alpha/ })).toBeInTheDocument();
+      expect(screen.queryByRole("option", { name: /Ask the agent/ })).toBeNull();
     });
+  });
+
+  it("also finds the document's own commands, next to the tools it was given", () => {
+    render(<ActionsPalette actions={[act1("a", "Rectangle")]} />);
+    act(() => useActionsPalette.getState().setOpen(true));
+    fireEvent.change(screen.getByRole("combobox", { name: /Search/ }), { target: { value: "share" } });
+    expect(screen.getByRole("option", { name: /Share…/ })).toBeInTheDocument();
   });
 });

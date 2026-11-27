@@ -997,6 +997,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Ask the agent: {query}": "询问智能体：{query}", "Agent": "智能体", "Search, or describe what you want": "搜索，或描述你想做的事",
   "Sent. The agent connected to this document will pick it up.": "已发送。连接到此文档的智能体会接手处理。", "Agent requests": "发给智能体的请求", "Waiting for the agent": "等待智能体", "Agent is working": "智能体正在处理", "Failed": "失败", "Cancelled": "已取消",
   "Agent connection": "智能体连接", "No agent connected. Requests wait until one joins.": "没有已连接的智能体。请求会等待，直到有智能体加入。", "Agent connected: {names}": "已连接的智能体：{names}",
+  "Export as HTML": "导出为 HTML", "Light theme": "浅色主题", "Dark theme": "深色主题", "System theme": "系统主题", "Pixel snap": "像素吸附", "View": "视图",
   "Writing mode": "书写模式",
   "Auto": "自动",
   "Left to right": "从左到右",

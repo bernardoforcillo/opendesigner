@@ -1,0 +1,46 @@
+import "@testing-library/jest-dom/vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { renderHook } from "@testing-library/react";
+
+const runDocumentExport = vi.fn();
+vi.mock("@/export/exportScene", () => ({ runDocumentExport: (...a: unknown[]) => runDocumentExport(...a) }));
+
+import { useDocumentActions } from "@/ui/shell/documentActions";
+import { useShareDialog, useVariablesDialog } from "@/store/dialogs";
+import { useDocNameEditing } from "@/features/editor/components/atoms/DocName";
+import { useTheme } from "@/ui/shell/theme";
+
+const get = () => Object.fromEntries(renderHook(() => useDocumentActions()).result.current.map((a) => [a.id, a]));
+
+describe("useDocumentActions", () => {
+  beforeEach(() => {
+    runDocumentExport.mockReset();
+    useShareDialog.getState().setOpen(false);
+    useVariablesDialog.getState().setOpen(false);
+    useDocNameEditing.getState().setEditing(false);
+  });
+
+  it("offers the document's common commands, each with a group the search can use", () => {
+    const a = get();
+    expect(Object.keys(a)).toEqual(expect.arrayContaining(["doc:home", "doc:new", "doc:rename", "doc:share", "doc:variables", "export:pdf", "export:html", "export:epub", "theme:dark"]));
+    expect(a["export:pdf"].group).toBe("Export");
+  });
+
+  it("opens the same dialogs the menu does", () => {
+    const a = get();
+    a["doc:share"].run();
+    a["doc:variables"].run();
+    a["doc:rename"].run();
+    expect(useShareDialog.getState().open).toBe(true);
+    expect(useVariablesDialog.getState().open).toBe(true);
+    expect(useDocNameEditing.getState().editing).toBe(true);
+  });
+
+  it("exports in the format it names and switches the theme", () => {
+    const a = get();
+    a["export:html"].run();
+    expect(runDocumentExport).toHaveBeenCalledWith("html");
+    a["theme:dark"].run();
+    expect(useTheme.getState().choice).toBe("dark");
+  });
+});

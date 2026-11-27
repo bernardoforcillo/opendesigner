@@ -997,6 +997,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Ask the agent: {query}": "Pedir ao agente: {query}", "Agent": "Agente", "Search, or describe what you want": "Busque, ou descreva o que você quer",
   "Sent. The agent connected to this document will pick it up.": "Enviado. O agente conectado a este documento vai assumir.", "Agent requests": "Pedidos ao agente", "Waiting for the agent": "Aguardando o agente", "Agent is working": "O agente está trabalhando", "Failed": "Falhou", "Cancelled": "Cancelado",
   "Agent connection": "Conexão do agente", "No agent connected. Requests wait until one joins.": "Nenhum agente conectado. Os pedidos esperam até que um entre.", "Agent connected: {names}": "Agente conectado: {names}",
+  "Export as HTML": "Exportar como HTML", "Light theme": "Tema claro", "Dark theme": "Tema escuro", "System theme": "Tema do sistema", "Pixel snap": "Ajuste a pixels", "View": "Exibição",
   "Writing mode": "Modo de escrita",
   "Auto": "Auto",
   "Left to right": "Da esquerda para a direita",

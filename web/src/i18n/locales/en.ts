@@ -934,6 +934,7 @@ const PLAIN = [
   "Ask the agent: {query}", "Agent", "Search, or describe what you want",
   "Sent. The agent connected to this document will pick it up.", "Agent requests", "Waiting for the agent", "Agent is working", "Failed", "Cancelled",
   "Agent connection", "No agent connected. Requests wait until one joins.", "Agent connected: {names}",
+  "Export as HTML", "Light theme", "Dark theme", "System theme", "Pixel snap", "View",
   "Separations",
   "Nothing is painted yet.",
   "Trapping",

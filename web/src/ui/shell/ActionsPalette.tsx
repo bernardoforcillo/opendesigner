@@ -6,6 +6,7 @@ import { rankActions, useActionsPalette, type PaletteAction } from "@/store/acti
 import { useScene } from "@/store/store";
 import { agentNames, usePresence } from "@/store/presence";
 import { useFlowUi } from "@/store/flowUi";
+import { useDocumentActions } from "@/ui/shell/documentActions";
 import { useAccess, canWrite } from "@/rpc/access";
 import { IntentsClient, postIntent, cancelIntent } from "@/rpc/intents";
 import { isOpenIntent, useIntents, type IntentLite } from "@/store/intents";
@@ -23,8 +24,11 @@ import { buildIntentPrompt, intentContextOf } from "@features/agent";
 // is going. Without edit access, or when the server cannot be reached, the prompt is copied instead.
 const AGENT_ID = "agent:ask";
 
-export function ActionsPalette({ actions }: { actions: readonly PaletteAction[] }) {
+export function ActionsPalette({ actions: given }: { actions: readonly PaletteAction[] }) {
   const { t } = useT();
+  // The editor's tools and views come from the caller; the document's own commands are added here.
+  const docActions = useDocumentActions();
+  const actions = useMemo(() => [...given, ...docActions], [given, docActions]);
   const open = useActionsPalette((s) => s.open);
   const setOpen = useActionsPalette((s) => s.setOpen);
   const [query, setQuery] = useState("");

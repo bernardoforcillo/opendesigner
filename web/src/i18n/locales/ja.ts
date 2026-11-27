@@ -997,6 +997,7 @@ export const ja: Record<MessageKey, Message> = {
   "Ask the agent: {query}": "エージェントに頼む: {query}", "Agent": "エージェント", "Search, or describe what you want": "検索、またはやりたいことを入力",
   "Sent. The agent connected to this document will pick it up.": "送信しました。このドキュメントに接続されたエージェントが受け取ります。", "Agent requests": "エージェントへの依頼", "Waiting for the agent": "エージェントを待っています", "Agent is working": "エージェントが作業中", "Failed": "失敗", "Cancelled": "キャンセル済み",
   "Agent connection": "エージェントの接続", "No agent connected. Requests wait until one joins.": "エージェントが接続されていません。接続されるまで依頼は待機します。", "Agent connected: {names}": "接続中のエージェント: {names}",
+  "Export as HTML": "HTMLとして書き出し", "Light theme": "ライトテーマ", "Dark theme": "ダークテーマ", "System theme": "システムのテーマ", "Pixel snap": "ピクセルスナップ", "View": "表示",
   "Writing mode": "書字方向",
   "Auto": "自動",
   "Left to right": "左から右",

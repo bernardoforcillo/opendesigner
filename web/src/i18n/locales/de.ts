@@ -997,6 +997,7 @@ export const de: Record<MessageKey, Message> = {
   "Ask the agent: {query}": "Den Agenten fragen: {query}", "Agent": "Agent", "Search, or describe what you want": "Suchen oder beschreiben, was du willst",
   "Sent. The agent connected to this document will pick it up.": "Gesendet. Der mit diesem Dokument verbundene Agent nimmt es auf.", "Agent requests": "Anfragen an den Agenten", "Waiting for the agent": "Wartet auf den Agenten", "Agent is working": "Der Agent arbeitet", "Failed": "Fehlgeschlagen", "Cancelled": "Abgebrochen",
   "Agent connection": "Agentenverbindung", "No agent connected. Requests wait until one joins.": "Kein Agent verbunden. Anfragen warten, bis einer beitritt.", "Agent connected: {names}": "Agent verbunden: {names}",
+  "Export as HTML": "Als HTML exportieren", "Light theme": "Helles Design", "Dark theme": "Dunkles Design", "System theme": "System-Design", "Pixel snap": "Pixel-Einrasten", "View": "Ansicht",
   "Writing mode": "Schreibmodus",
   "Auto": "Auto",
   "Left to right": "Links nach rechts",

@@ -4,6 +4,8 @@ The editor has no model of its own (see [generate.md](generate.md)); an agent co
 
 ## What a person sees
 
+The palette is also the quickest way to the document's own commands (home, new, rename, share, variables, the common exports, theme, pixel snap), so nobody has to remember which menu holds what; they run the same functions as the document menu.
+
 Type in the palette. Commands that match are listed as before. Once something is typed, the last row is always **"Ask the agent: ..."**; it is the only row when no command matches, so a sentence is never a dead end. Ctrl/Cmd+Enter asks the agent even when a command matches.
 
 The request is sent to the document's inbox, and the palette shows the newest few requests with their state: *Waiting for the agent*, *Agent is working*, *Done* (with the agent's short account), *Failed* or *Cancelled*. A request that is waiting or being worked on can be cancelled from the palette.
