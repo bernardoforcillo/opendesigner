@@ -195,6 +195,7 @@ Output (docs/output.md)
 - [x] MCP AI agent: `review_consistency` and `token_usage` tools, prompts `consistency_review`, `design_variants`, `token_cleanup`; see docs/mcp.md
 - [x] Design review: text contrast (WCAG), tap targets and token consistency, as a Develop panel and the `review_design` MCP tool; see docs/handoff.md
 - [x] Generate screens from the document's own kit: MCP `get_design_kit` / `generate_screen` and a Document menu entry; the text or screenshot is read by the connected agent
+- [x] Agent-driven palette: anything typed in Ctrl/Cmd+K can be asked of the connected agent; an intent inbox (`PostIntent` / `WatchIntents` / `ClaimIntent` / `FinishIntent`, MCP `next_intent` / `finish_intent`) carries the request and shows its state; see docs/agent.md
 - [x] Playwright tests generated from flow paths (`opendesigner flow`, react and leptos targets)
 - [x] One pipeline prototype -> codegen -> Playwright (`opendesigner pipeline`, MCP tool; react target)
 - [ ] Pipeline: run the real npm install and Playwright path end to end, leptos target

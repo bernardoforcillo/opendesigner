@@ -5,6 +5,9 @@ import { useT } from "@/i18n";
 import { rankActions, useActionsPalette, type PaletteAction } from "@/store/actions";
 import { useScene } from "@/store/store";
 import { useFlowUi } from "@/store/flowUi";
+import { useAccess, canWrite } from "@/rpc/access";
+import { IntentsClient, postIntent, cancelIntent } from "@/rpc/intents";
+import { isOpenIntent, useIntents, type IntentLite } from "@/store/intents";
 import { buildIntentPrompt, intentContextOf } from "@features/agent";
 
 // THE ACTIONS PALETTE (Ctrl/Cmd+K, or Ctrl/Cmd+/): type to find a command and press Enter. Up and Down move
@@ -14,7 +17,9 @@ import { buildIntentPrompt, intentContextOf } from "@features/agent";
 // AGENT FIRST: whatever is typed can also be a request. The last row, "Ask the agent: ...", is always there
 // once something is typed, and it is the only row when no command matches, so a sentence is never a dead end.
 // Ctrl/Cmd+Enter asks the agent even when a command matches. The editor has no model (docs/generate.md): the
-// request goes out as a prompt that carries the selection, page and design kit, for the connected agent.
+// request goes to the document's intent inbox (internal/server/intents.go) as a prompt that carries the
+// selection, page and design kit; the connected agent takes it with `next_intent`, and the palette shows how it
+// is going. Without edit access, or when the server cannot be reached, the prompt is copied instead.
 const AGENT_ID = "agent:ask";
 
 export function ActionsPalette({ actions }: { actions: readonly PaletteAction[] }) {
@@ -23,7 +28,18 @@ export function ActionsPalette({ actions }: { actions: readonly PaletteAction[] 
   const setOpen = useActionsPalette((s) => s.setOpen);
   const [query, setQuery] = useState("");
   const [at, setAt] = useState(0);
-  const [sent, setSent] = useState<"yes" | "failed" | null>(null);
+  const [sent, setSent] = useState<"posted" | "copied" | "failed" | null>(null);
+  const docId = useScene((s) => s.scene?.id ?? "");
+  const role = useAccess((s) => s.role);
+  const intents = useIntents((s) => s.list);
+
+  // The palette lives as long as the editor, so it is also where the inbox is watched.
+  useEffect(() => {
+    if (docId === "") return;
+    const client = new IntentsClient(docId);
+    client.start();
+    return () => client.stop();
+  }, [docId]);
   const listRef = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
@@ -43,13 +59,27 @@ export function ActionsPalette({ actions }: { actions: readonly PaletteAction[] 
   const askAgent = async () => {
     const st = useScene.getState();
     const ctx = intentContextOf(st.scene, st.selection, st.currentPageId, useFlowUi.getState().mode);
+    const prompt = buildIntentPrompt(request, ctx);
+    if (docId !== "" && canWrite(role)) {
+      try {
+        await postIntent(docId, request, prompt);
+        setSent("posted");
+        setQuery("");
+        setAt(0);
+        return;
+      } catch { /* the server cannot be reached or refused: fall back to the clipboard */ }
+    }
     try {
-      await navigator.clipboard.writeText(buildIntentPrompt(request, ctx));
-      setSent("yes");
+      await navigator.clipboard.writeText(prompt);
+      setSent("copied");
     } catch {
       setSent("failed");
     }
   };
+  // The newest few requests, open ones first, so what the agent is doing is never buried under finished work.
+  const recent = useMemo(() => [...intents].sort((a, b) => Number(isOpenIntent(b)) - Number(isOpenIntent(a)) || b.updatedMs - a.updatedMs).slice(0, 4), [intents]);
+  const statusLabel = (i: IntentLite) =>
+    i.status === "pending" ? t("Waiting for the agent") : i.status === "working" ? t("Agent is working") : i.status === "done" ? t("Done") : i.status === "failed" ? t("Failed") : t("Cancelled");
   // The agent row goes last and is only a row, not a command: it stays in the palette to say it was copied.
   const results: PaletteAction[] = useMemo(
     () => (request === "" ? matches : [...matches, { id: AGENT_ID, label: t("Ask the agent: {query}", { query: request }), group: t("Agent"), keys: "⌘↵", run: () => { void askAgent(); } }]),
@@ -109,9 +139,27 @@ export function ActionsPalette({ actions }: { actions: readonly PaletteAction[] 
               </li>
             ))}
           </ul>
+          {recent.length > 0 && (
+            <ul aria-label={t("Agent requests")} className="max-h-[22vh] overflow-y-auto border-t border-line p-1">
+              {recent.map((i) => (
+                <li key={i.id} className="flex items-start gap-2 rounded-md px-3 py-1.5">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{i.text}</span>
+                    {i.summary !== "" && <span className="block text-[12px] text-fg-subtle">{i.summary}</span>}
+                  </span>
+                  <span className="shrink-0 text-[11px] text-fg-subtle">{statusLabel(i)}</span>
+                  {isOpenIntent(i) && (
+                    <button type="button" className="shrink-0 text-[11px] text-accent" onClick={() => { void cancelIntent(docId, i.id).catch(() => {}); }}>
+                      {t("Cancel")}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
           {sent && (
             <p role={sent === "failed" ? "alert" : "status"} className={"border-t border-line px-4 py-2 text-[12px] " + (sent === "failed" ? "text-danger" : "text-fg-subtle")}>
-              {sent === "yes" ? t("Copied. Paste it to the agent that is connected to this document.") : t("Could not copy to the clipboard.")}
+              {sent === "posted" ? t("Sent. The agent connected to this document will pick it up.") : sent === "copied" ? t("Copied. Paste it to the agent that is connected to this document.") : t("Could not copy to the clipboard.")}
             </p>
           )}
         </Dialog>

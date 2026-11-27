@@ -18,6 +18,7 @@ description says what it does and what to do next), and three general ones that 
 
 - `get_design_kit`: the components, color variables and text styles a generated screen may use.
 - `generate_screen {name, width, nodes, ...}`: a screen from a flat list of frames, texts, rectangles and instances, composed only from the kit; an unknown name is refused with the names that exist, before anything is created (docs/generate.md).
+- `next_intent {waitSeconds?}` / `finish_intent {id, status?, summary}`: the requests a person types in the editor's command palette ("Ask the agent"); take one, do it with the other tools, close it with an account of what changed (docs/agent.md).
 
 ### Review tools
 

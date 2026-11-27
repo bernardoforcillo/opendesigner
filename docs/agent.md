@@ -1,0 +1,37 @@
+# Ask the agent: the command palette and the intent inbox
+
+The editor has no model of its own (see [generate.md](generate.md)); an agent connected over MCP does the thinking. The command palette (Ctrl/Cmd+K) is how a person talks to it without leaving the canvas.
+
+## What a person sees
+
+Type in the palette. Commands that match are listed as before. Once something is typed, the last row is always **"Ask the agent: ..."**; it is the only row when no command matches, so a sentence is never a dead end. Ctrl/Cmd+Enter asks the agent even when a command matches.
+
+The request is sent to the document's inbox, and the palette shows the newest few requests with their state: *Waiting for the agent*, *Agent is working*, *Done* (with the agent's short account), *Failed* or *Cancelled*. A request that is waiting or being worked on can be cancelled from the palette.
+
+Without edit access, or when the server cannot be reached, the prompt is copied to the clipboard instead, to paste to the agent by hand (the behaviour before the inbox).
+
+## How it works
+
+1. The palette builds a prompt with `web/src/features/agent`: the person's words plus what they were looking at (document, page, mode, selection, design kit) and how to work (read first, prefer the kit, smallest change, ask when unsure or destructive, never share or protect a document).
+2. `PostIntent` stores it as an **intent** on the document's hub (`internal/server/intents.go`). The editor watches the list with `WatchIntents`, a stream that sends the whole list on every change.
+3. The agent takes the oldest pending one with the MCP tool `next_intent` (`ClaimIntent`). With `waitSeconds` (up to 55) it waits for one to arrive, so an agent that loops on `next_intent` is driven from the editor.
+4. It does the work with the ordinary tools (every edit is an undo step for the person), then calls `finish_intent` with `done` or `failed` and a few sentences saying what it changed, by node name. The person reads that in the palette.
+
+| Tool | What |
+|---|---|
+| `next_intent { waitSeconds? }` | the oldest waiting request: `id`, `request` (their words), `context` (the prompt the editor built); `none: true` if nothing came |
+| `finish_intent { id, status?, summary }` | close it: `done` (default) or `failed`, and the account the person sees |
+
+## Rules
+
+- An intent is a request in flight, **not document content**: it is kept in memory next to the hub (at most 20, the oldest closed ones go first; at most 10 may wait), is not undoable and does not survive a server restart.
+- Posting, cancelling, claiming and finishing need **edit** access, because they make the agent edit the document; watching needs view access.
+- A request cancelled while the agent works cannot be revived: a late `finish_intent` is refused and says so, and the agent should stop.
+- Text is limited to 2000 characters, the context to 32 KiB, the summary to 4000.
+
+## Limits
+
+- The server cannot tell whether an agent is listening: a request just waits. An agent that is not looping on `next_intent` has to be pointed at it ("take the next request from the opendesigner inbox").
+- A request that an agent claimed and then abandoned stays *working* until the person cancels it.
+- Several agents on one document take requests in turn; each request goes to exactly one.
+- Code: server `internal/server/intents.go`, MCP `internal/mcp/intents.go`, editor `web/src/rpc/intents.ts`, `web/src/store/intents.ts`, `web/src/ui/shell/ActionsPalette.tsx`.
