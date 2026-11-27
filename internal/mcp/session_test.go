@@ -690,7 +690,8 @@ func TestAgentAppearsInPresence(t *testing.T) {
 	}
 	waitFor(t, "agent to be in the room", sess.PresenceJoined)
 
-	created, err := sess.CreateRectangle(ctx, odmcp.CreateShapeInput{Width: 10, Height: 10})
+	sess.SetPointerIdle(50 * time.Millisecond)
+	created, err := sess.CreateRectangle(ctx, odmcp.CreateShapeInput{X: 100, Y: 40, Width: 10, Height: 20})
 	if err != nil {
 		t.Fatalf("CreateRectangle: %v", err)
 	}
@@ -698,12 +699,20 @@ func TestAgentAppearsInPresence(t *testing.T) {
 	if len(got.GetSelection()) != 1 || got.GetSelection()[0] != created.NodeId || got.GetPageId() != "page1" {
 		t.Fatalf("after create: %v, want selection [%s] on page1", got, created.NodeId)
 	}
+	// The agent's pointer sits in the middle of the node it just made...
+	if !got.GetHasCursor() || got.GetCursorX() != 105 || got.GetCursorY() != 50 {
+		t.Fatalf("pointer = %v (%v, %v), want it at (105, 50)", got.GetHasCursor(), got.GetCursorX(), got.GetCursorY())
+	}
+	// ...and goes away when the agent stops, leaving the outline.
+	if idle := next(); idle.GetHasCursor() || len(idle.GetSelection()) != 1 {
+		t.Fatalf("after the idle time: cursor=%v selection=%v, want no pointer and the outline kept", idle.GetHasCursor(), idle.GetSelection())
+	}
 
 	if _, err := sess.DeleteNode(ctx, odmcp.NodeIdInput{Id: created.NodeId}); err != nil {
 		t.Fatalf("DeleteNode: %v", err)
 	}
-	if got := next(); len(got.GetSelection()) != 0 {
-		t.Fatalf("after delete selection = %v, want it cleared", got.GetSelection())
+	if got := next(); len(got.GetSelection()) != 0 || got.GetHasCursor() {
+		t.Fatalf("after delete selection = %v cursor = %v, want both cleared", got.GetSelection(), got.GetHasCursor())
 	}
 
 	stopAgent()

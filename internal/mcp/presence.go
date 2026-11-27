@@ -161,10 +161,21 @@ func opTargets(op *opendesignerv1.Op) (ids []string, relevant bool) {
 	return nil, false
 }
 
+// defaultPointerIdle is how long the agent's pointer stays on screen after its last edit.
+const defaultPointerIdle = 4 * time.Second
+
+// SetPointerIdle changes how long the agent's pointer stays after its last edit (tests shorten it).
+func (s *Session) SetPointerIdle(d time.Duration) {
+	s.mu.Lock()
+	s.pointerAfter = d
+	s.mu.Unlock()
+}
+
 // announce tells the room which node the agent just touched, so people see a
-// coloured outline with its name appear where it is working. Best effort and
-// short-lived: an error is dropped, and it does nothing before the agent has
-// joined the room.
+// coloured outline with its name appear where it is working, and its pointer
+// sit on that node while it works. Best effort and short-lived: an error is
+// dropped, the pointer goes away after pointerIdle without an edit (the
+// outline stays), and it does nothing before the agent has joined the room.
 func (s *Session) announce(ctx context.Context, op *opendesignerv1.Op) {
 	ids, relevant := opTargets(op)
 	if !relevant {
@@ -174,27 +185,79 @@ func (s *Session) announce(ctx context.Context, op *opendesignerv1.Op) {
 	joined := s.joined
 	page := ""
 	var sel []string
+	var last *opendesignerv1.Node
 	for _, id := range ids {
-		if _, ok := s.nodeLocked(id); ok {
+		if n, ok := s.nodeLocked(id); ok {
 			sel = append(sel, id)
+			last = n
 			if page == "" {
 				page = s.pageOfLocked(id)
 			}
 		}
 	}
+	state := &opendesignerv1.PresenceState{ClientId: s.clientID, PageId: page, Selection: sel}
+	if last != nil {
+		state.HasCursor = true
+		state.CursorX, state.CursorY = s.centerLocked(last)
+	}
 	s.mu.Unlock()
 	if !joined {
 		return
 	}
+	s.sendPresence(ctx, state)
+	if state.HasCursor {
+		s.armPointerIdle(page, sel)
+	}
+}
+
+// sendPresence publishes the agent's state, dropping an error.
+func (s *Session) sendPresence(ctx context.Context, state *opendesignerv1.PresenceState) {
 	cctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
-	_, err := s.client.UpdatePresence(cctx, connect.NewRequest(&opendesignerv1.UpdatePresenceRequest{
-		DocId: s.docID,
-		State: &opendesignerv1.PresenceState{ClientId: s.clientID, PageId: page, Selection: sel},
-	}))
-	if err != nil {
+	if _, err := s.client.UpdatePresence(cctx, connect.NewRequest(&opendesignerv1.UpdatePresenceRequest{DocId: s.docID, State: state})); err != nil {
 		s.logf("presence update: %v", err)
 	}
+}
+
+// armPointerIdle (re)starts the countdown after which the pointer is taken away but the outline kept.
+func (s *Session) armPointerIdle(page string, sel []string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.pointerIdle != nil {
+		s.pointerIdle.Stop()
+	}
+	after := s.pointerAfter
+	if after <= 0 {
+		after = defaultPointerIdle
+	}
+	s.pointerIdle = time.AfterFunc(after, func() {
+		s.mu.Lock()
+		joined := s.joined
+		s.mu.Unlock()
+		if joined {
+			s.sendPresence(context.Background(), &opendesignerv1.PresenceState{ClientId: s.clientID, PageId: page, Selection: sel})
+		}
+	})
+}
+
+// centerLocked is the middle of a node in page coordinates: its own box moved by the offsets of the
+// nodes it sits in. Rotation of the ancestors is ignored: it is where a pointer is drawn, not a hit test.
+func (s *Session) centerLocked(n *opendesignerv1.Node) (float64, float64) {
+	byID := make(map[string]*opendesignerv1.Node, len(s.doc.GetNodes()))
+	for _, x := range s.doc.GetNodes() {
+		byID[x.GetId()] = x
+	}
+	x, y := n.GetX()+n.GetWidth()/2, n.GetY()+n.GetHeight()/2
+	cur := n
+	for i := 0; i <= len(byID); i++ {
+		p, ok := byID[cur.GetParentId()]
+		if !ok {
+			break
+		}
+		x, y = x+p.GetX(), y+p.GetY()
+		cur = p
+	}
+	return x, y
 }
 
 func (s *Session) nodeLocked(id string) (*opendesignerv1.Node, bool) {

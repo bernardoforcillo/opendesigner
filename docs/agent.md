@@ -22,6 +22,10 @@ Without edit access, or when the server cannot be reached, the prompt is copied 
 | `next_intent { waitSeconds? }` | the oldest waiting request: `id`, `request` (their words), `context` (the prompt the editor built); `none: true` if nothing came |
 | `finish_intent { id, status?, summary }` | close it: `done` (default) or `failed`, and the account the person sees |
 
+## The agent's pointer
+
+While the agent works, people see it: its outline and name on the node it touched (as before) and now also its **pointer**, drawn like any collaborator's cursor, in the middle of that node. It goes away after 4 seconds without an edit and the outline stays. It is the agent's presence state (`has_cursor`, `cursor_x`, `cursor_y`), so it needs no new contract and the editor draws it with the code that draws everyone's cursor. The position adds up the offsets of the frames the node sits in and ignores their rotation: it says where to look, it is not a hit test.
+
 ## Rules
 
 - An intent is a request in flight, **not document content**: it is kept in memory next to the hub (at most 20, the oldest closed ones go first; at most 10 may wait), is not undoable and does not survive a server restart.

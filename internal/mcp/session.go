@@ -84,6 +84,9 @@ type Session struct {
 	// so the loop rejoins under the new one (presence.go::SetNickname).
 	nickname string
 	restart  context.CancelFunc
+	// pointerIdle takes the agent's pointer off the canvas a few seconds after its last edit (presence.go).
+	pointerIdle  *time.Timer
+	pointerAfter time.Duration // 0 = defaultPointerIdle
 }
 
 // NewSession builds a Session over an already-constructed client. logger may be
