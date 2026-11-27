@@ -74,12 +74,12 @@ export function LayoutRelationControls() {
   if (kind === "frame") {
     return (
       <>
-        <Section title={tr("Constraints")}>{constraintRows()}</Section>
-        {ownLimits && <Section title={tr("Size limits")}><LimitFields nodes={nodes} /></Section>}
+        <Section title={tr("Constraints")} defaultOpen={false}>{constraintRows()}</Section>
+        {ownLimits && <Section title={tr("Size limits")} defaultOpen={false}><LimitFields nodes={nodes} /></Section>}
       </>
     );
   }
-  if (ownLimits) return <Section title={tr("Size limits")}><LimitFields nodes={nodes} /></Section>;
+  if (ownLimits) return <Section title={tr("Size limits")} defaultOpen={false}><LimitFields nodes={nodes} /></Section>;
   if (kind === "autoLayout") {
     const row = (axis: "x" | "y", label: string) => {
       const v = sizingOf(nodes, axis);

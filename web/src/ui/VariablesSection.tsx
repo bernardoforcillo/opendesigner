@@ -64,9 +64,10 @@ export function VariablesSection() {
   const nodes = ids.map((id) => scene.nodes.at(id)).filter((n): n is NodeLite => !!n);
   const collections = Object.values(scene.collections ?? {}).sort((a, b) => a.name.localeCompare(b.name));
   const hasVariables = Object.keys(scene.variables ?? {}).length > 0;
+  const boundCount = nodes.reduce((n, node) => n + Object.keys(node.bindings ?? {}).length, 0);
 
   return (
-    <Section title={tr("Variables")} count={nodes.reduce((n, node) => n + Object.keys(node.bindings ?? {}).length, 0) || undefined}>
+    <Section title={tr("Variables")} count={boundCount || undefined} defaultOpen={boundCount > 0}>
       {!hasVariables ? (
         <p className="text-[12px] text-fg-subtle">No variables yet. Create them from the document menu → Variables.</p>
       ) : (

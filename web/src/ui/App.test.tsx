@@ -315,7 +315,11 @@ describe("export", () => {
     // panel is born already with the selection, without the round trip of a fireEvent that
     // forces react to absorb an update outside a gesture.
     render(<App />);
+    // Export starts closed (it is rarely what a selection is for): open it, as a person would, and its content is there.
+    expect(screen.queryByRole("button", { name: "Download" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Export" }));
     expect(screen.getByRole("button", { name: "Download" })).toBeInTheDocument();
+    localStorage.removeItem("od.sections");
   });
 });
 

@@ -121,19 +121,24 @@ export function Badge({
   return <span className={`inline-flex h-[18px] items-center rounded-sm px-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.04em] ${t} ${className}`}>{children}</span>;
 }
 
-// Which sections are closed survives a reload (by title). Without
-// localStorage all sections stay open.
+// What a person chose for a section survives a reload (by title): true = closed, false = open. Before a
+// choice the section's own default applies, so one that has nothing to show can start closed without
+// overriding anyone. (Older versions stored only `true`, which still means closed.) Without localStorage
+// the defaults apply and nothing is remembered.
 const SEC_KEY = "od.sections";
-function readClosed(): Record<string, true> {
-  try { return JSON.parse(localStorage.getItem(SEC_KEY) ?? "{}") as Record<string, true>; } catch { return {}; }
+function readChoices(): Record<string, boolean> {
+  try { return JSON.parse(localStorage.getItem(SEC_KEY) ?? "{}") as Record<string, boolean>; } catch { return {}; }
 }
-function useSectionOpen(title: string): [boolean, (v: boolean) => void] {
-  const [open, setOpen] = useState(() => !readClosed()[title]);
-  return [open, (v) => {
-    setOpen(v);
+function useSectionOpen(title: string, defaultOpen: boolean): [boolean, (v: boolean) => void] {
+  const [chosen, setChosen] = useState<boolean | undefined>(() => {
+    const closed = readChoices()[title];
+    return closed === undefined ? undefined : !closed;
+  });
+  return [chosen ?? defaultOpen, (v) => {
+    setChosen(v);
     try {
-      const c = readClosed();
-      if (v) delete c[title]; else c[title] = true;
+      const c = readChoices();
+      c[title] = !v;
       localStorage.setItem(SEC_KEY, JSON.stringify(c));
     } catch { /* no storage */ }
   }];
@@ -143,12 +148,13 @@ function useSectionOpen(title: string): [boolean, (v: boolean) => void] {
 // separator above. `count` shows a faint little number next to the title. The
 // title is a button that COLLAPSES the section (chevron, aria-expanded): in a
 // narrow panel space is the scarcest resource, and whoever does not use "Effects"
-// should not pay for its height.
+// should not pay for its height. `defaultOpen` (true unless said) is what it does until the person
+// chooses: a section with nothing to show yet starts closed.
 export function Section({
-  title, count, actions, children, className = "", bare,
-}: { title: string; count?: number; actions?: ReactNode; children?: ReactNode; className?: string; bare?: boolean }) {
+  title, count, actions, children, className = "", bare, defaultOpen = true,
+}: { title: string; count?: number; actions?: ReactNode; children?: ReactNode; className?: string; bare?: boolean; defaultOpen?: boolean }) {
   const { tx } = useT();
-  const [open, setOpen] = useSectionOpen(title);
+  const [open, setOpen] = useSectionOpen(title, defaultOpen);
   return (
     <section className={`border-t border-line first:border-t-0 ${className}`}>
       <header className="flex h-8 items-center gap-1 pl-1.5 pr-3">

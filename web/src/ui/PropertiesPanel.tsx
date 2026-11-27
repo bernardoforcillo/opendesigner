@@ -1135,7 +1135,7 @@ export function PropertiesPanel() {
           control inside the branch that already guarantees it. */}
       <VariablesSection />
 
-      <Section title="Export">
+      <Section title="Export" defaultOpen={false}>
         <ExportSection />
       </Section>
     </div>

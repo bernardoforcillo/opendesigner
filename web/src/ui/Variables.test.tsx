@@ -102,6 +102,10 @@ describe("aliases in variableOps", () => {
 });
 
 describe("VariablesSection", () => {
+  // The section starts closed when nothing is bound; these tests are about its content, so they open it as a person would have.
+  beforeEach(() => { localStorage.setItem("od.sections", JSON.stringify({ Variables: false })); });
+  afterEach(() => { localStorage.removeItem("od.sections"); });
+
   it("binds the opacity of the selection to a variable in one undoable gesture, and detaches it", () => {
     install(rect("a"));
     useScene.setState({ selection: ["a"] });

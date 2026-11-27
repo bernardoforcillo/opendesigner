@@ -33,6 +33,7 @@ export function EffectsControls({ run }: { run: (build: (ids: readonly string[])
   return (
     <Section
       title={tr("Effects")}
+      defaultOpen={shadows.length > 0 || Boolean(blur) || Boolean(backdrop)}
       actions={
         <>
           <button
