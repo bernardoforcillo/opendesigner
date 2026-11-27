@@ -28,7 +28,7 @@ type NextIntentOutput struct {
 
 // NextIntent takes the oldest request the person made in the editor.
 func (s *Session) NextIntent(ctx context.Context, in NextIntentInput) (NextIntentOutput, error) {
-	r, err := s.client.ClaimIntent(ctx, connect.NewRequest(&opendesignerv1.ClaimIntentRequest{DocId: s.docID, WaitSeconds: in.WaitSeconds}))
+	r, err := s.client.ClaimIntent(ctx, connect.NewRequest(&opendesignerv1.ClaimIntentRequest{DocId: s.docID, WaitSeconds: in.WaitSeconds, ClientId: s.clientID}))
 	if err != nil {
 		return NextIntentOutput{}, fmt.Errorf("next_intent: %w", err)
 	}

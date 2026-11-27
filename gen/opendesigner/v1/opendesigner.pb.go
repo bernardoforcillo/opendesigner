@@ -17263,6 +17263,7 @@ type Intent struct {
 	Summary       string                 `protobuf:"bytes,5,opt,name=summary,proto3" json:"summary,omitempty"` // the agent's account when it closes the intent
 	CreatedMs     int64                  `protobuf:"varint,6,opt,name=created_ms,json=createdMs,proto3" json:"created_ms,omitempty"`
 	UpdatedMs     int64                  `protobuf:"varint,7,opt,name=updated_ms,json=updatedMs,proto3" json:"updated_ms,omitempty"`
+	ClaimedBy     string                 `protobuf:"bytes,8,opt,name=claimed_by,json=claimedBy,proto3" json:"claimed_by,omitempty"` // the client id of the agent that took it (so its pointer can show the request); empty while pending
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -17344,6 +17345,13 @@ func (x *Intent) GetUpdatedMs() int64 {
 		return x.UpdatedMs
 	}
 	return 0
+}
+
+func (x *Intent) GetClaimedBy() string {
+	if x != nil {
+		return x.ClaimedBy
+	}
+	return ""
 }
 
 type PostIntentRequest struct {
@@ -17634,6 +17642,7 @@ type ClaimIntentRequest struct {
 	DocId         string                 `protobuf:"bytes,1,opt,name=doc_id,json=docId,proto3" json:"doc_id,omitempty"`
 	Id            string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
 	WaitSeconds   uint32                 `protobuf:"varint,3,opt,name=wait_seconds,json=waitSeconds,proto3" json:"wait_seconds,omitempty"`
+	ClientId      string                 `protobuf:"bytes,4,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -17687,6 +17696,13 @@ func (x *ClaimIntentRequest) GetWaitSeconds() uint32 {
 		return x.WaitSeconds
 	}
 	return 0
+}
+
+func (x *ClaimIntentRequest) GetClientId() string {
+	if x != nil {
+		return x.ClientId
+	}
+	return ""
 }
 
 type ClaimIntentResponse struct {
@@ -19598,7 +19614,7 @@ const file_opendesigner_v1_opendesigner_proto_rawDesc = "" +
 	"\x15UpdatePresenceRequest\x12\x15\n" +
 	"\x06doc_id\x18\x01 \x01(\tR\x05docId\x124\n" +
 	"\x05state\x18\x02 \x01(\v2\x1e.opendesigner.v1.PresenceStateR\x05state\"\x18\n" +
-	"\x16UpdatePresenceResponse\"\xb6\x01\n" +
+	"\x16UpdatePresenceResponse\"\xd5\x01\n" +
 	"\x06Intent\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x18\n" +
@@ -19608,7 +19624,9 @@ const file_opendesigner_v1_opendesigner_proto_rawDesc = "" +
 	"\n" +
 	"created_ms\x18\x06 \x01(\x03R\tcreatedMs\x12\x1d\n" +
 	"\n" +
-	"updated_ms\x18\a \x01(\x03R\tupdatedMs\"X\n" +
+	"updated_ms\x18\a \x01(\x03R\tupdatedMs\x12\x1d\n" +
+	"\n" +
+	"claimed_by\x18\b \x01(\tR\tclaimedBy\"X\n" +
 	"\x11PostIntentRequest\x12\x15\n" +
 	"\x06doc_id\x18\x01 \x01(\tR\x05docId\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x18\n" +
@@ -19623,11 +19641,12 @@ const file_opendesigner_v1_opendesigner_proto_rawDesc = "" +
 	"\x06doc_id\x18\x01 \x01(\tR\x05docId\"?\n" +
 	"\n" +
 	"IntentList\x121\n" +
-	"\aintents\x18\x01 \x03(\v2\x17.opendesigner.v1.IntentR\aintents\"^\n" +
+	"\aintents\x18\x01 \x03(\v2\x17.opendesigner.v1.IntentR\aintents\"{\n" +
 	"\x12ClaimIntentRequest\x12\x15\n" +
 	"\x06doc_id\x18\x01 \x01(\tR\x05docId\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\x12!\n" +
-	"\fwait_seconds\x18\x03 \x01(\rR\vwaitSeconds\"m\n" +
+	"\fwait_seconds\x18\x03 \x01(\rR\vwaitSeconds\x12\x1b\n" +
+	"\tclient_id\x18\x04 \x01(\tR\bclientId\"m\n" +
 	"\x13ClaimIntentResponse\x12/\n" +
 	"\x06intent\x18\x01 \x01(\v2\x17.opendesigner.v1.IntentR\x06intent\x12%\n" +
 	"\x0enone_available\x18\x02 \x01(\bR\rnoneAvailable\"n\n" +

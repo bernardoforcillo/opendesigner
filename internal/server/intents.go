@@ -133,7 +133,7 @@ func (r *intentRoom) cancel(id string) error {
 }
 
 // tryClaim marks the named intent (or the oldest pending one) as working; nil when there is none.
-func (r *intentRoom) tryClaim(id string) (*opendesignerv1.Intent, error) {
+func (r *intentRoom) tryClaim(id, clientID string) (*opendesignerv1.Intent, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	var it *opendesignerv1.Intent
@@ -155,7 +155,7 @@ func (r *intentRoom) tryClaim(id string) (*opendesignerv1.Intent, error) {
 	if it == nil {
 		return nil, nil
 	}
-	it.Status, it.UpdatedMs = intentWorking, nowMs()
+	it.Status, it.ClaimedBy, it.UpdatedMs = intentWorking, clientID, nowMs()
 	r.notify()
 	return proto.Clone(it).(*opendesignerv1.Intent), nil
 }
@@ -240,7 +240,7 @@ func (s *DocumentService) ClaimIntent(ctx context.Context, req *connect.Request[
 		h.intents.mu.Lock()
 		changed := h.intents.changed
 		h.intents.mu.Unlock()
-		it, err := h.intents.tryClaim(req.Msg.GetId())
+		it, err := h.intents.tryClaim(req.Msg.GetId(), req.Msg.GetClientId())
 		if err != nil {
 			return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("claim_intent: %w", err))
 		}

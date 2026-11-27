@@ -20,7 +20,7 @@ func post(t *testing.T, svc *DocumentService, doc, text string) *opendesignerv1.
 }
 
 func claim(svc *DocumentService, doc, id string, wait uint32) (*opendesignerv1.ClaimIntentResponse, error) {
-	r, err := svc.ClaimIntent(context.Background(), connect.NewRequest(&opendesignerv1.ClaimIntentRequest{DocId: doc, Id: id, WaitSeconds: wait}))
+	r, err := svc.ClaimIntent(context.Background(), connect.NewRequest(&opendesignerv1.ClaimIntentRequest{DocId: doc, Id: id, WaitSeconds: wait, ClientId: "mcp-1"}))
 	if err != nil {
 		return nil, err
 	}
@@ -45,6 +45,9 @@ func TestIntentLifecycle(t *testing.T) {
 	c, err := claim(svc, doc, "", 0)
 	if err != nil || c.GetIntent().GetId() != a.GetId() || c.GetIntent().GetStatus() != "working" {
 		t.Fatalf("claim = %v, %v", c, err)
+	}
+	if c.GetIntent().GetClaimedBy() != "mcp-1" {
+		t.Fatalf("claimed by %q, want the agent that took it", c.GetIntent().GetClaimedBy())
 	}
 	c2, _ := claim(svc, doc, "", 0)
 	if c2.GetIntent().GetId() != b.GetId() {
