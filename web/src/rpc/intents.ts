@@ -37,7 +37,7 @@ export class IntentsClient {
         for await (const msg of docClient.watchIntents({ docId: this.docId }, { signal: this.abort.signal })) {
           attempt = 0;
           const list: IntentLite[] = msg.intents.map((i) => ({
-            id: i.id, text: i.text, summary: i.summary, updatedMs: Number(i.updatedMs),
+            id: i.id, text: i.text, summary: i.summary, updatedMs: Number(i.updatedMs), claimedBy: i.claimedBy,
             status: STATUSES.includes(i.status as IntentStatus) ? (i.status as IntentStatus) : "pending",
           }));
           useIntents.getState().set(list);

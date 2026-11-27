@@ -25,6 +25,7 @@ import { SyncClient } from "@/rpc/syncClient";
 import { JobsClient } from "@/rpc/jobs";
 import { PresenceClient } from "@/rpc/presence";
 import { usePresence, loadNickname } from "@/store/presence";
+import { useIntents, workingOn } from "@/store/intents";
 import { PageCameras } from "@/canvas/pageView";
 import { captureLinkToken, useAccess, canComment, canWrite, type Role } from "@/rpc/access";
 import { docClient } from "@/rpc/client";
@@ -506,7 +507,7 @@ export function App() {
           drawOverlay(octx, scene, camera, useTimeline.getState().playing ? [] : selection, marquee, snapGuides, penPreview, linkPreview, pageNow ? { page: pageNow, settings: scene.settings, left: isLeftPage(scene, pageNow), guides: effectiveGuides(scene, pageNow), partner: spread ? partnerSheet(scene, spread) : undefined } : null);
           const peers = usePresence.getState().peers;
           if (Object.keys(peers).length > 0) {
-            drawPeers(octx, scene, camera, peers, useScene.getState().currentPageId ?? null);
+            drawPeers(octx, scene, camera, peers, useScene.getState().currentPageId ?? null, workingOn(useIntents.getState().list));
           }
           {
             const ne = useScene.getState().nodeEdit;
@@ -558,6 +559,7 @@ export function App() {
       useScene.subscribe(onPage),
       useScene.subscribe(invalidate),
       usePresence.subscribe(invalidate),
+      useIntents.subscribe(invalidate),
       useFacilitation.subscribe(invalidate),
       useFlowUi.subscribe(invalidate),
       useCommentsUi.subscribe(invalidate),

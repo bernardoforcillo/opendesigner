@@ -16,6 +16,15 @@ const LABEL_H = 16;
 // any magnification, like the handles.
 const ARROW: readonly [number, number][] = [[0, 0], [0, 15], [4, 11.5], [7.5, 18], [10, 17], [6.7, 10.5], [11.5, 10.5]];
 
+const TASK_MAX = 40;
+
+/** The tag's text: the nickname, and after it what that agent is working on, cut so the tag stays a tag. */
+function tagOf(nickname: string, task: string | undefined): string {
+  const t = (task ?? "").replace(/\s+/g, " ").trim();
+  if (t === "") return nickname;
+  return `${nickname} · ${t.length > TASK_MAX ? `${t.slice(0, TASK_MAX - 1).trimEnd()}…` : t}`;
+}
+
 // A name tag: colored pill with white text, with the top-left
 // corner at (x, y).
 function drawLabel(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string): void {
@@ -34,6 +43,9 @@ function drawLabel(ctx: CanvasRenderingContext2D, text: string, x: number, y: nu
  * nodes, their cursor and their nickname. Must be called AFTER
  * drawOverlay, which clears the canvas.
  *
+ * `tasks` is what each agent is working on, by client id (store/intents.ts workingOn): it is shown after the
+ * name, so people see not just where the agent is but what it was asked.
+ *
  * Only peers on the same page are seen: their cursor is in the
  * coordinates of a page that the viewer is not showing. A peer without
  * pageId (has not said anything yet) counts as "same page", so as not to
@@ -45,6 +57,7 @@ export function drawPeers(
   cam: Camera,
   peers: Peers,
   currentPageId: string | null,
+  tasks: Readonly<Record<string, string>> = {},
 ): void {
   const dpr = typeof window !== "undefined" && window.devicePixelRatio ? window.devicePixelRatio : 1;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -64,7 +77,7 @@ export function drawPeers(
       // Whoever has no cursor (the MCP agent, or whoever has the mouse outside the
       // canvas) is recognized by the name above their box: otherwise it
       // would be an anonymous outline.
-      if (!p.hasCursor) drawLabel(ctx, p.nickname, box.x, box.y - LABEL_H - 2, color);
+      if (!p.hasCursor) drawLabel(ctx, tagOf(p.nickname, tasks[p.clientId]), box.x, box.y - LABEL_H - 2, color);
     }
 
     if (!p.hasCursor) continue;
@@ -80,7 +93,7 @@ export function drawPeers(
     ctx.strokeStyle = "#ffffff";
     ctx.stroke();
 
-    drawLabel(ctx, p.nickname, 12, 18, color);
+    drawLabel(ctx, tagOf(p.nickname, tasks[p.clientId]), 12, 18, color);
     // Cursor chat and reactions: a bubble under the name for a few seconds.
     const say = emoteOf(p, Date.now());
     if (say !== "") drawBubble(ctx, say, 12, 38, color);

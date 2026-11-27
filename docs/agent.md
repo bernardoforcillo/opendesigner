@@ -24,7 +24,7 @@ Without edit access, or when the server cannot be reached, the prompt is copied 
 
 ## The agent's pointer
 
-While the agent works, people see it: its outline and name on the node it touched (as before) and now also its **pointer**, drawn like any collaborator's cursor, in the middle of that node. It goes away after 4 seconds without an edit and the outline stays. It is the agent's presence state (`has_cursor`, `cursor_x`, `cursor_y`), so it needs no new contract and the editor draws it with the code that draws everyone's cursor. The position adds up the offsets of the frames the node sits in and ignores their rotation: it says where to look, it is not a hit test.
+While the agent works, people see it: its outline and name on the node it touched (as before) and now also its **pointer**, drawn like any collaborator's cursor, in the middle of that node. Next to its name the tag shows **the request it is working on** ("Claude · round the buttons", cut at 40 characters), on the pointer and on the outline alike. The editor knows which request is whose because `ClaimIntent` records `claimed_by`, the agent's client id, so several agents in one document each show their own. The tag is back to the bare name when the request is closed. The pointer goes away after 4 seconds without an edit and the outline stays. It is the agent's presence state (`has_cursor`, `cursor_x`, `cursor_y`), so it needs no new contract and the editor draws it with the code that draws everyone's cursor. The position adds up the offsets of the frames the node sits in and ignores their rotation: it says where to look, it is not a hit test.
 
 ## Rules
 

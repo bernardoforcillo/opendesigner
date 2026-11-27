@@ -43,6 +43,25 @@ describe("drawPeers", () => {
     expect(calls).toContain("label:Bea");
   });
 
+  it("shows what an agent is working on after its name, on the pointer's tag and on the outline's", () => {
+    const a = ctxMock();
+    drawPeers(a.ctx, scene(), cam, peers(peer({ clientId: "mcp-1", nickname: "Claude" })), null, { "mcp-1": "round the buttons" });
+    expect(a.calls).toContain("label:Claude · round the buttons");
+    const b = ctxMock();
+    drawPeers(b.ctx, scene(), cam, peers(peer({ clientId: "mcp-1", nickname: "Claude", hasCursor: false, selection: ["n1"] })), null, { "mcp-1": "round the buttons" });
+    expect(b.calls).toEqual(["selection", "label:Claude · round the buttons"]);
+  });
+
+  it("keeps the tag short: a long request is cut, whitespace is folded, and another peer's task is not shown", () => {
+    const { ctx, calls } = ctxMock();
+    drawPeers(ctx, scene(), cam, peers(peer({ clientId: "mcp-1", nickname: "Claude" }), peer({ clientId: "web-1", nickname: "Bea" })), null, { "mcp-1": `make   the whole\npage ${"very ".repeat(30)}tidy` });
+    const tag = calls.find((c) => c.startsWith("label:Claude"))!;
+    expect(tag.startsWith("label:Claude · make the whole page very")).toBe(true);
+    expect(tag.endsWith("…")).toBe(true);
+    expect(tag.length).toBeLessThanOrEqual("label:Claude · ".length + 40);
+    expect(calls).toContain("label:Bea");
+  });
+
   it("without a cursor no arrow, but the selection yes and with the name above", () => {
     const { ctx, calls, raw } = ctxMock();
     drawPeers(ctx, scene(), cam, peers(peer({ hasCursor: false, selection: ["n1"] })), null);

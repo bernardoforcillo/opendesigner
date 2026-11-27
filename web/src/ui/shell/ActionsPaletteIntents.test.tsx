@@ -83,8 +83,8 @@ describe("ActionsPalette: the agent's inbox", () => {
 
   it("shows how the agent is doing, open requests first, and cancels one", () => {
     useIntents.getState().set([
-      { id: "a", text: "old finished", status: "done", summary: "Rounded 4 buttons.", updatedMs: 300 },
-      { id: "b", text: "in progress", status: "working", summary: "", updatedMs: 100 },
+      { id: "a", text: "old finished", status: "done", summary: "Rounded 4 buttons.", updatedMs: 300, claimedBy: "mcp-1" },
+      { id: "b", text: "in progress", status: "working", summary: "", updatedMs: 100, claimedBy: "mcp-1" },
     ]);
     render(<ActionsPalette actions={[]} />);
     open();
@@ -124,7 +124,7 @@ describe("ActionsPalette: the agent's inbox", () => {
     });
 
     it("also shows while earlier requests are listed", () => {
-      useIntents.getState().set([{ id: "a", text: "x", status: "pending", summary: "", updatedMs: 1 }]);
+      useIntents.getState().set([{ id: "a", text: "x", status: "pending", summary: "", updatedMs: 1, claimedBy: "" }]);
       render(<ActionsPalette actions={[]} />);
       open();
       expect(note()).toHaveTextContent("No agent connected");
