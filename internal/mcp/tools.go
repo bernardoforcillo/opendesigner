@@ -1198,6 +1198,7 @@ func RegisterTools(srv *mcp.Server, s *Session) {
 	registerBookTools(srv, s)
 	registerDiagramTools(srv, s)
 	registerGenerateTools(srv, s)
+	registerIntentTools(srv, s)
 	registerDevTools(srv, s)
 }
 

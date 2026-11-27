@@ -125,6 +125,21 @@ const (
 	// DocumentServiceCompleteJobProcedure is the fully-qualified name of the DocumentService's
 	// CompleteJob RPC.
 	DocumentServiceCompleteJobProcedure = "/opendesigner.v1.DocumentService/CompleteJob"
+	// DocumentServicePostIntentProcedure is the fully-qualified name of the DocumentService's
+	// PostIntent RPC.
+	DocumentServicePostIntentProcedure = "/opendesigner.v1.DocumentService/PostIntent"
+	// DocumentServiceCancelIntentProcedure is the fully-qualified name of the DocumentService's
+	// CancelIntent RPC.
+	DocumentServiceCancelIntentProcedure = "/opendesigner.v1.DocumentService/CancelIntent"
+	// DocumentServiceWatchIntentsProcedure is the fully-qualified name of the DocumentService's
+	// WatchIntents RPC.
+	DocumentServiceWatchIntentsProcedure = "/opendesigner.v1.DocumentService/WatchIntents"
+	// DocumentServiceClaimIntentProcedure is the fully-qualified name of the DocumentService's
+	// ClaimIntent RPC.
+	DocumentServiceClaimIntentProcedure = "/opendesigner.v1.DocumentService/ClaimIntent"
+	// DocumentServiceFinishIntentProcedure is the fully-qualified name of the DocumentService's
+	// FinishIntent RPC.
+	DocumentServiceFinishIntentProcedure = "/opendesigner.v1.DocumentService/FinishIntent"
 	// DocumentServiceAnalyzeFlowsProcedure is the fully-qualified name of the DocumentService's
 	// AnalyzeFlows RPC.
 	DocumentServiceAnalyzeFlowsProcedure = "/opendesigner.v1.DocumentService/AnalyzeFlows"
@@ -199,6 +214,12 @@ type DocumentServiceClient interface {
 	WatchJobs(context.Context, *connect.Request[v1.WatchJobsRequest]) (*connect.ServerStreamForClient[v1.EditorJob], error)
 	RunJob(context.Context, *connect.Request[v1.RunJobRequest]) (*connect.Response[v1.RunJobResponse], error)
 	CompleteJob(context.Context, *connect.Request[v1.CompleteJobRequest]) (*connect.Response[v1.CompleteJobResponse], error)
+	// Intents (see Intent): the editor posts and watches, the agent claims and finishes.
+	PostIntent(context.Context, *connect.Request[v1.PostIntentRequest]) (*connect.Response[v1.PostIntentResponse], error)
+	CancelIntent(context.Context, *connect.Request[v1.CancelIntentRequest]) (*connect.Response[v1.CancelIntentResponse], error)
+	WatchIntents(context.Context, *connect.Request[v1.WatchIntentsRequest]) (*connect.ServerStreamForClient[v1.IntentList], error)
+	ClaimIntent(context.Context, *connect.Request[v1.ClaimIntentRequest]) (*connect.Response[v1.ClaimIntentResponse], error)
+	FinishIntent(context.Context, *connect.Request[v1.FinishIntentRequest]) (*connect.Response[v1.FinishIntentResponse], error)
 	// Flow analysis (screen graph): unreachable screens, dead ends, paths.
 	// Computed by the server (internal/flow), so UI, CLI and MCP agents see the
 	// same result.
@@ -415,6 +436,36 @@ func NewDocumentServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(documentServiceMethods.ByName("CompleteJob")),
 			connect.WithClientOptions(opts...),
 		),
+		postIntent: connect.NewClient[v1.PostIntentRequest, v1.PostIntentResponse](
+			httpClient,
+			baseURL+DocumentServicePostIntentProcedure,
+			connect.WithSchema(documentServiceMethods.ByName("PostIntent")),
+			connect.WithClientOptions(opts...),
+		),
+		cancelIntent: connect.NewClient[v1.CancelIntentRequest, v1.CancelIntentResponse](
+			httpClient,
+			baseURL+DocumentServiceCancelIntentProcedure,
+			connect.WithSchema(documentServiceMethods.ByName("CancelIntent")),
+			connect.WithClientOptions(opts...),
+		),
+		watchIntents: connect.NewClient[v1.WatchIntentsRequest, v1.IntentList](
+			httpClient,
+			baseURL+DocumentServiceWatchIntentsProcedure,
+			connect.WithSchema(documentServiceMethods.ByName("WatchIntents")),
+			connect.WithClientOptions(opts...),
+		),
+		claimIntent: connect.NewClient[v1.ClaimIntentRequest, v1.ClaimIntentResponse](
+			httpClient,
+			baseURL+DocumentServiceClaimIntentProcedure,
+			connect.WithSchema(documentServiceMethods.ByName("ClaimIntent")),
+			connect.WithClientOptions(opts...),
+		),
+		finishIntent: connect.NewClient[v1.FinishIntentRequest, v1.FinishIntentResponse](
+			httpClient,
+			baseURL+DocumentServiceFinishIntentProcedure,
+			connect.WithSchema(documentServiceMethods.ByName("FinishIntent")),
+			connect.WithClientOptions(opts...),
+		),
 		analyzeFlows: connect.NewClient[v1.AnalyzeFlowsRequest, v1.AnalyzeFlowsResponse](
 			httpClient,
 			baseURL+DocumentServiceAnalyzeFlowsProcedure,
@@ -499,6 +550,11 @@ type documentServiceClient struct {
 	watchJobs         *connect.Client[v1.WatchJobsRequest, v1.EditorJob]
 	runJob            *connect.Client[v1.RunJobRequest, v1.RunJobResponse]
 	completeJob       *connect.Client[v1.CompleteJobRequest, v1.CompleteJobResponse]
+	postIntent        *connect.Client[v1.PostIntentRequest, v1.PostIntentResponse]
+	cancelIntent      *connect.Client[v1.CancelIntentRequest, v1.CancelIntentResponse]
+	watchIntents      *connect.Client[v1.WatchIntentsRequest, v1.IntentList]
+	claimIntent       *connect.Client[v1.ClaimIntentRequest, v1.ClaimIntentResponse]
+	finishIntent      *connect.Client[v1.FinishIntentRequest, v1.FinishIntentResponse]
 	analyzeFlows      *connect.Client[v1.AnalyzeFlowsRequest, v1.AnalyzeFlowsResponse]
 	exportCode        *connect.Client[v1.ExportCodeRequest, v1.ExportCodeResponse]
 	renderDiagram     *connect.Client[v1.RenderDiagramRequest, v1.RenderDiagramResponse]
@@ -664,6 +720,31 @@ func (c *documentServiceClient) CompleteJob(ctx context.Context, req *connect.Re
 	return c.completeJob.CallUnary(ctx, req)
 }
 
+// PostIntent calls opendesigner.v1.DocumentService.PostIntent.
+func (c *documentServiceClient) PostIntent(ctx context.Context, req *connect.Request[v1.PostIntentRequest]) (*connect.Response[v1.PostIntentResponse], error) {
+	return c.postIntent.CallUnary(ctx, req)
+}
+
+// CancelIntent calls opendesigner.v1.DocumentService.CancelIntent.
+func (c *documentServiceClient) CancelIntent(ctx context.Context, req *connect.Request[v1.CancelIntentRequest]) (*connect.Response[v1.CancelIntentResponse], error) {
+	return c.cancelIntent.CallUnary(ctx, req)
+}
+
+// WatchIntents calls opendesigner.v1.DocumentService.WatchIntents.
+func (c *documentServiceClient) WatchIntents(ctx context.Context, req *connect.Request[v1.WatchIntentsRequest]) (*connect.ServerStreamForClient[v1.IntentList], error) {
+	return c.watchIntents.CallServerStream(ctx, req)
+}
+
+// ClaimIntent calls opendesigner.v1.DocumentService.ClaimIntent.
+func (c *documentServiceClient) ClaimIntent(ctx context.Context, req *connect.Request[v1.ClaimIntentRequest]) (*connect.Response[v1.ClaimIntentResponse], error) {
+	return c.claimIntent.CallUnary(ctx, req)
+}
+
+// FinishIntent calls opendesigner.v1.DocumentService.FinishIntent.
+func (c *documentServiceClient) FinishIntent(ctx context.Context, req *connect.Request[v1.FinishIntentRequest]) (*connect.Response[v1.FinishIntentResponse], error) {
+	return c.finishIntent.CallUnary(ctx, req)
+}
+
 // AnalyzeFlows calls opendesigner.v1.DocumentService.AnalyzeFlows.
 func (c *documentServiceClient) AnalyzeFlows(ctx context.Context, req *connect.Request[v1.AnalyzeFlowsRequest]) (*connect.Response[v1.AnalyzeFlowsResponse], error) {
 	return c.analyzeFlows.CallUnary(ctx, req)
@@ -753,6 +834,12 @@ type DocumentServiceHandler interface {
 	WatchJobs(context.Context, *connect.Request[v1.WatchJobsRequest], *connect.ServerStream[v1.EditorJob]) error
 	RunJob(context.Context, *connect.Request[v1.RunJobRequest]) (*connect.Response[v1.RunJobResponse], error)
 	CompleteJob(context.Context, *connect.Request[v1.CompleteJobRequest]) (*connect.Response[v1.CompleteJobResponse], error)
+	// Intents (see Intent): the editor posts and watches, the agent claims and finishes.
+	PostIntent(context.Context, *connect.Request[v1.PostIntentRequest]) (*connect.Response[v1.PostIntentResponse], error)
+	CancelIntent(context.Context, *connect.Request[v1.CancelIntentRequest]) (*connect.Response[v1.CancelIntentResponse], error)
+	WatchIntents(context.Context, *connect.Request[v1.WatchIntentsRequest], *connect.ServerStream[v1.IntentList]) error
+	ClaimIntent(context.Context, *connect.Request[v1.ClaimIntentRequest]) (*connect.Response[v1.ClaimIntentResponse], error)
+	FinishIntent(context.Context, *connect.Request[v1.FinishIntentRequest]) (*connect.Response[v1.FinishIntentResponse], error)
 	// Flow analysis (screen graph): unreachable screens, dead ends, paths.
 	// Computed by the server (internal/flow), so UI, CLI and MCP agents see the
 	// same result.
@@ -965,6 +1052,36 @@ func NewDocumentServiceHandler(svc DocumentServiceHandler, opts ...connect.Handl
 		connect.WithSchema(documentServiceMethods.ByName("CompleteJob")),
 		connect.WithHandlerOptions(opts...),
 	)
+	documentServicePostIntentHandler := connect.NewUnaryHandler(
+		DocumentServicePostIntentProcedure,
+		svc.PostIntent,
+		connect.WithSchema(documentServiceMethods.ByName("PostIntent")),
+		connect.WithHandlerOptions(opts...),
+	)
+	documentServiceCancelIntentHandler := connect.NewUnaryHandler(
+		DocumentServiceCancelIntentProcedure,
+		svc.CancelIntent,
+		connect.WithSchema(documentServiceMethods.ByName("CancelIntent")),
+		connect.WithHandlerOptions(opts...),
+	)
+	documentServiceWatchIntentsHandler := connect.NewServerStreamHandler(
+		DocumentServiceWatchIntentsProcedure,
+		svc.WatchIntents,
+		connect.WithSchema(documentServiceMethods.ByName("WatchIntents")),
+		connect.WithHandlerOptions(opts...),
+	)
+	documentServiceClaimIntentHandler := connect.NewUnaryHandler(
+		DocumentServiceClaimIntentProcedure,
+		svc.ClaimIntent,
+		connect.WithSchema(documentServiceMethods.ByName("ClaimIntent")),
+		connect.WithHandlerOptions(opts...),
+	)
+	documentServiceFinishIntentHandler := connect.NewUnaryHandler(
+		DocumentServiceFinishIntentProcedure,
+		svc.FinishIntent,
+		connect.WithSchema(documentServiceMethods.ByName("FinishIntent")),
+		connect.WithHandlerOptions(opts...),
+	)
 	documentServiceAnalyzeFlowsHandler := connect.NewUnaryHandler(
 		DocumentServiceAnalyzeFlowsProcedure,
 		svc.AnalyzeFlows,
@@ -1077,6 +1194,16 @@ func NewDocumentServiceHandler(svc DocumentServiceHandler, opts ...connect.Handl
 			documentServiceRunJobHandler.ServeHTTP(w, r)
 		case DocumentServiceCompleteJobProcedure:
 			documentServiceCompleteJobHandler.ServeHTTP(w, r)
+		case DocumentServicePostIntentProcedure:
+			documentServicePostIntentHandler.ServeHTTP(w, r)
+		case DocumentServiceCancelIntentProcedure:
+			documentServiceCancelIntentHandler.ServeHTTP(w, r)
+		case DocumentServiceWatchIntentsProcedure:
+			documentServiceWatchIntentsHandler.ServeHTTP(w, r)
+		case DocumentServiceClaimIntentProcedure:
+			documentServiceClaimIntentHandler.ServeHTTP(w, r)
+		case DocumentServiceFinishIntentProcedure:
+			documentServiceFinishIntentHandler.ServeHTTP(w, r)
 		case DocumentServiceAnalyzeFlowsProcedure:
 			documentServiceAnalyzeFlowsHandler.ServeHTTP(w, r)
 		case DocumentServiceExportCodeProcedure:
@@ -1224,6 +1351,26 @@ func (UnimplementedDocumentServiceHandler) RunJob(context.Context, *connect.Requ
 
 func (UnimplementedDocumentServiceHandler) CompleteJob(context.Context, *connect.Request[v1.CompleteJobRequest]) (*connect.Response[v1.CompleteJobResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("opendesigner.v1.DocumentService.CompleteJob is not implemented"))
+}
+
+func (UnimplementedDocumentServiceHandler) PostIntent(context.Context, *connect.Request[v1.PostIntentRequest]) (*connect.Response[v1.PostIntentResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("opendesigner.v1.DocumentService.PostIntent is not implemented"))
+}
+
+func (UnimplementedDocumentServiceHandler) CancelIntent(context.Context, *connect.Request[v1.CancelIntentRequest]) (*connect.Response[v1.CancelIntentResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("opendesigner.v1.DocumentService.CancelIntent is not implemented"))
+}
+
+func (UnimplementedDocumentServiceHandler) WatchIntents(context.Context, *connect.Request[v1.WatchIntentsRequest], *connect.ServerStream[v1.IntentList]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("opendesigner.v1.DocumentService.WatchIntents is not implemented"))
+}
+
+func (UnimplementedDocumentServiceHandler) ClaimIntent(context.Context, *connect.Request[v1.ClaimIntentRequest]) (*connect.Response[v1.ClaimIntentResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("opendesigner.v1.DocumentService.ClaimIntent is not implemented"))
+}
+
+func (UnimplementedDocumentServiceHandler) FinishIntent(context.Context, *connect.Request[v1.FinishIntentRequest]) (*connect.Response[v1.FinishIntentResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("opendesigner.v1.DocumentService.FinishIntent is not implemented"))
 }
 
 func (UnimplementedDocumentServiceHandler) AnalyzeFlows(context.Context, *connect.Request[v1.AnalyzeFlowsRequest]) (*connect.Response[v1.AnalyzeFlowsResponse], error) {

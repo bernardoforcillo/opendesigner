@@ -1917,6 +1917,36 @@ message WatchPresenceRequest { string doc_id = 1; string client_id = 2; string n
 message UpdatePresenceRequest { string doc_id = 1; PresenceState state = 2; }
 message UpdatePresenceResponse {}
 
+// ---------- intents: the person's requests to the connected agent ----------
+// The editor has no model; an agent connected over MCP does the work. An Intent is a request a person typed in the
+// command palette. The editor posts it (PostIntent) and watches the list (WatchIntents); the agent takes the oldest
+// pending one (next_intent -> ClaimIntent), edits the document with the ordinary tools, and closes it (finish_intent
+// -> FinishIntent) with a short account of what it did. Intents live in memory with the document's hub: they are
+// requests in flight, not part of the document, so they are not undoable and do not survive a server restart.
+message Intent {
+  string id = 1;
+  string text = 2;        // the person's own words
+  string context = 3;     // the prompt the editor built: selection, page, kit (see web/src/features/agent)
+  string status = 4;      // pending | working | done | failed | cancelled
+  string summary = 5;     // the agent's account when it closes the intent
+  int64 created_ms = 6;
+  int64 updated_ms = 7;
+}
+message PostIntentRequest { string doc_id = 1; string text = 2; string context = 3; }
+message PostIntentResponse { Intent intent = 1; }
+message CancelIntentRequest { string doc_id = 1; string id = 2; }
+message CancelIntentResponse {}
+// WatchIntents streams the whole list (newest last, at most 20 kept) on every change; the first message is the list as it is.
+message WatchIntentsRequest { string doc_id = 1; }
+message IntentList { repeated Intent intents = 1; }
+// ClaimIntent takes the oldest pending intent (or the one named by id) and marks it working. With wait_seconds > 0 and
+// nothing pending it waits that long (at most 55) for one to be posted; none_available says nothing came.
+message ClaimIntentRequest { string doc_id = 1; string id = 2; uint32 wait_seconds = 3; }
+message ClaimIntentResponse { Intent intent = 1; bool none_available = 2; }
+// FinishIntent closes a working intent: status is done or failed; summary is shown to the person.
+message FinishIntentRequest { string doc_id = 1; string id = 2; string status = 3; string summary = 4; }
+message FinishIntentResponse { Intent intent = 1; }
+
 // ---------- editor jobs ----------
 // Some outputs (PDF, EPUB, PNG, SVG, the print package, the full preflight) are produced by the editor itself, in the browser,
 // because they need the text layout and the fonts the editor has. An agent asks for one with RunJob; the server hands the
@@ -2009,6 +2039,12 @@ service DocumentService {
   rpc WatchJobs(WatchJobsRequest) returns (stream EditorJob);
   rpc RunJob(RunJobRequest) returns (RunJobResponse);
   rpc CompleteJob(CompleteJobRequest) returns (CompleteJobResponse);
+  // Intents (see Intent): the editor posts and watches, the agent claims and finishes.
+  rpc PostIntent(PostIntentRequest) returns (PostIntentResponse);
+  rpc CancelIntent(CancelIntentRequest) returns (CancelIntentResponse);
+  rpc WatchIntents(WatchIntentsRequest) returns (stream IntentList);
+  rpc ClaimIntent(ClaimIntentRequest) returns (ClaimIntentResponse);
+  rpc FinishIntent(FinishIntentRequest) returns (FinishIntentResponse);
   // Flow analysis (screen graph): unreachable screens, dead ends, paths.
   // Computed by the server (internal/flow), so UI, CLI and MCP agents see the
   // same result.

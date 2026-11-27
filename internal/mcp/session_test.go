@@ -1972,3 +1972,31 @@ func TestInkAndBatchCommands(t *testing.T) {
 		t.Fatalf("list: %+v %v %v", l, err, last)
 	}
 }
+
+// TestIntentInbox covers next_intent and finish_intent: a person's request from the palette reaches the agent and is closed.
+func TestIntentInbox(t *testing.T) {
+	url := serveInMemory(t)
+	client := odmcp.NewClient(url)
+	docID := newDoc(t, client)
+	sess := startSession(t, url, docID, "mcp")
+	ctx := context.Background()
+
+	if out, err := sess.NextIntent(ctx, odmcp.NextIntentInput{}); err != nil || !out.None {
+		t.Fatalf("empty inbox: %+v %v", out, err)
+	}
+	// The editor posts while the agent is already waiting.
+	go func() {
+		time.Sleep(50 * time.Millisecond)
+		_, _ = client.PostIntent(ctx, connect.NewRequest(&opendesignerv1.PostIntentRequest{DocId: docID, Text: "round the buttons", Context: "Selected: frame Pay"}))
+	}()
+	out, err := sess.NextIntent(ctx, odmcp.NextIntentInput{WaitSeconds: 5})
+	if err != nil || out.None || out.Request != "round the buttons" || out.Context != "Selected: frame Pay" || out.Id == "" {
+		t.Fatalf("next: %+v %v", out, err)
+	}
+	if fin, err := sess.FinishIntent(ctx, odmcp.FinishIntentInput{Id: out.Id, Summary: "Rounded 4 buttons."}); err != nil || fin.Status != "done" {
+		t.Fatalf("finish: %+v %v", fin, err)
+	}
+	if _, err := sess.FinishIntent(ctx, odmcp.FinishIntentInput{Id: out.Id, Summary: "again"}); err == nil {
+		t.Fatal("closing twice must fail")
+	}
+}

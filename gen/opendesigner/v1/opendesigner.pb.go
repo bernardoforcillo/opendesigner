@@ -17248,6 +17248,612 @@ func (*UpdatePresenceResponse) Descriptor() ([]byte, []int) {
 	return file_opendesigner_v1_opendesigner_proto_rawDescGZIP(), []int{210}
 }
 
+// ---------- intents: the person's requests to the connected agent ----------
+// The editor has no model; an agent connected over MCP does the work. An Intent is a request a person typed in the
+// command palette. The editor posts it (PostIntent) and watches the list (WatchIntents); the agent takes the oldest
+// pending one (next_intent -> ClaimIntent), edits the document with the ordinary tools, and closes it (finish_intent
+// -> FinishIntent) with a short account of what it did. Intents live in memory with the document's hub: they are
+// requests in flight, not part of the document, so they are not undoable and do not survive a server restart.
+type Intent struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`       // the person's own words
+	Context       string                 `protobuf:"bytes,3,opt,name=context,proto3" json:"context,omitempty"` // the prompt the editor built: selection, page, kit (see web/src/features/agent)
+	Status        string                 `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`   // pending | working | done | failed | cancelled
+	Summary       string                 `protobuf:"bytes,5,opt,name=summary,proto3" json:"summary,omitempty"` // the agent's account when it closes the intent
+	CreatedMs     int64                  `protobuf:"varint,6,opt,name=created_ms,json=createdMs,proto3" json:"created_ms,omitempty"`
+	UpdatedMs     int64                  `protobuf:"varint,7,opt,name=updated_ms,json=updatedMs,proto3" json:"updated_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Intent) Reset() {
+	*x = Intent{}
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[211]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Intent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Intent) ProtoMessage() {}
+
+func (x *Intent) ProtoReflect() protoreflect.Message {
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[211]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Intent.ProtoReflect.Descriptor instead.
+func (*Intent) Descriptor() ([]byte, []int) {
+	return file_opendesigner_v1_opendesigner_proto_rawDescGZIP(), []int{211}
+}
+
+func (x *Intent) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Intent) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *Intent) GetContext() string {
+	if x != nil {
+		return x.Context
+	}
+	return ""
+}
+
+func (x *Intent) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *Intent) GetSummary() string {
+	if x != nil {
+		return x.Summary
+	}
+	return ""
+}
+
+func (x *Intent) GetCreatedMs() int64 {
+	if x != nil {
+		return x.CreatedMs
+	}
+	return 0
+}
+
+func (x *Intent) GetUpdatedMs() int64 {
+	if x != nil {
+		return x.UpdatedMs
+	}
+	return 0
+}
+
+type PostIntentRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DocId         string                 `protobuf:"bytes,1,opt,name=doc_id,json=docId,proto3" json:"doc_id,omitempty"`
+	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	Context       string                 `protobuf:"bytes,3,opt,name=context,proto3" json:"context,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PostIntentRequest) Reset() {
+	*x = PostIntentRequest{}
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[212]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PostIntentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PostIntentRequest) ProtoMessage() {}
+
+func (x *PostIntentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[212]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PostIntentRequest.ProtoReflect.Descriptor instead.
+func (*PostIntentRequest) Descriptor() ([]byte, []int) {
+	return file_opendesigner_v1_opendesigner_proto_rawDescGZIP(), []int{212}
+}
+
+func (x *PostIntentRequest) GetDocId() string {
+	if x != nil {
+		return x.DocId
+	}
+	return ""
+}
+
+func (x *PostIntentRequest) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *PostIntentRequest) GetContext() string {
+	if x != nil {
+		return x.Context
+	}
+	return ""
+}
+
+type PostIntentResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Intent        *Intent                `protobuf:"bytes,1,opt,name=intent,proto3" json:"intent,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PostIntentResponse) Reset() {
+	*x = PostIntentResponse{}
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[213]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PostIntentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PostIntentResponse) ProtoMessage() {}
+
+func (x *PostIntentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[213]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PostIntentResponse.ProtoReflect.Descriptor instead.
+func (*PostIntentResponse) Descriptor() ([]byte, []int) {
+	return file_opendesigner_v1_opendesigner_proto_rawDescGZIP(), []int{213}
+}
+
+func (x *PostIntentResponse) GetIntent() *Intent {
+	if x != nil {
+		return x.Intent
+	}
+	return nil
+}
+
+type CancelIntentRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DocId         string                 `protobuf:"bytes,1,opt,name=doc_id,json=docId,proto3" json:"doc_id,omitempty"`
+	Id            string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CancelIntentRequest) Reset() {
+	*x = CancelIntentRequest{}
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[214]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CancelIntentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CancelIntentRequest) ProtoMessage() {}
+
+func (x *CancelIntentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[214]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CancelIntentRequest.ProtoReflect.Descriptor instead.
+func (*CancelIntentRequest) Descriptor() ([]byte, []int) {
+	return file_opendesigner_v1_opendesigner_proto_rawDescGZIP(), []int{214}
+}
+
+func (x *CancelIntentRequest) GetDocId() string {
+	if x != nil {
+		return x.DocId
+	}
+	return ""
+}
+
+func (x *CancelIntentRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type CancelIntentResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CancelIntentResponse) Reset() {
+	*x = CancelIntentResponse{}
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[215]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CancelIntentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CancelIntentResponse) ProtoMessage() {}
+
+func (x *CancelIntentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[215]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CancelIntentResponse.ProtoReflect.Descriptor instead.
+func (*CancelIntentResponse) Descriptor() ([]byte, []int) {
+	return file_opendesigner_v1_opendesigner_proto_rawDescGZIP(), []int{215}
+}
+
+// WatchIntents streams the whole list (newest last, at most 20 kept) on every change; the first message is the list as it is.
+type WatchIntentsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DocId         string                 `protobuf:"bytes,1,opt,name=doc_id,json=docId,proto3" json:"doc_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WatchIntentsRequest) Reset() {
+	*x = WatchIntentsRequest{}
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[216]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WatchIntentsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WatchIntentsRequest) ProtoMessage() {}
+
+func (x *WatchIntentsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[216]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WatchIntentsRequest.ProtoReflect.Descriptor instead.
+func (*WatchIntentsRequest) Descriptor() ([]byte, []int) {
+	return file_opendesigner_v1_opendesigner_proto_rawDescGZIP(), []int{216}
+}
+
+func (x *WatchIntentsRequest) GetDocId() string {
+	if x != nil {
+		return x.DocId
+	}
+	return ""
+}
+
+type IntentList struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Intents       []*Intent              `protobuf:"bytes,1,rep,name=intents,proto3" json:"intents,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IntentList) Reset() {
+	*x = IntentList{}
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[217]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IntentList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IntentList) ProtoMessage() {}
+
+func (x *IntentList) ProtoReflect() protoreflect.Message {
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[217]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IntentList.ProtoReflect.Descriptor instead.
+func (*IntentList) Descriptor() ([]byte, []int) {
+	return file_opendesigner_v1_opendesigner_proto_rawDescGZIP(), []int{217}
+}
+
+func (x *IntentList) GetIntents() []*Intent {
+	if x != nil {
+		return x.Intents
+	}
+	return nil
+}
+
+// ClaimIntent takes the oldest pending intent (or the one named by id) and marks it working. With wait_seconds > 0 and
+// nothing pending it waits that long (at most 55) for one to be posted; none_available says nothing came.
+type ClaimIntentRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DocId         string                 `protobuf:"bytes,1,opt,name=doc_id,json=docId,proto3" json:"doc_id,omitempty"`
+	Id            string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	WaitSeconds   uint32                 `protobuf:"varint,3,opt,name=wait_seconds,json=waitSeconds,proto3" json:"wait_seconds,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClaimIntentRequest) Reset() {
+	*x = ClaimIntentRequest{}
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[218]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClaimIntentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClaimIntentRequest) ProtoMessage() {}
+
+func (x *ClaimIntentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[218]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClaimIntentRequest.ProtoReflect.Descriptor instead.
+func (*ClaimIntentRequest) Descriptor() ([]byte, []int) {
+	return file_opendesigner_v1_opendesigner_proto_rawDescGZIP(), []int{218}
+}
+
+func (x *ClaimIntentRequest) GetDocId() string {
+	if x != nil {
+		return x.DocId
+	}
+	return ""
+}
+
+func (x *ClaimIntentRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ClaimIntentRequest) GetWaitSeconds() uint32 {
+	if x != nil {
+		return x.WaitSeconds
+	}
+	return 0
+}
+
+type ClaimIntentResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Intent        *Intent                `protobuf:"bytes,1,opt,name=intent,proto3" json:"intent,omitempty"`
+	NoneAvailable bool                   `protobuf:"varint,2,opt,name=none_available,json=noneAvailable,proto3" json:"none_available,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClaimIntentResponse) Reset() {
+	*x = ClaimIntentResponse{}
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[219]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClaimIntentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClaimIntentResponse) ProtoMessage() {}
+
+func (x *ClaimIntentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[219]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClaimIntentResponse.ProtoReflect.Descriptor instead.
+func (*ClaimIntentResponse) Descriptor() ([]byte, []int) {
+	return file_opendesigner_v1_opendesigner_proto_rawDescGZIP(), []int{219}
+}
+
+func (x *ClaimIntentResponse) GetIntent() *Intent {
+	if x != nil {
+		return x.Intent
+	}
+	return nil
+}
+
+func (x *ClaimIntentResponse) GetNoneAvailable() bool {
+	if x != nil {
+		return x.NoneAvailable
+	}
+	return false
+}
+
+// FinishIntent closes a working intent: status is done or failed; summary is shown to the person.
+type FinishIntentRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DocId         string                 `protobuf:"bytes,1,opt,name=doc_id,json=docId,proto3" json:"doc_id,omitempty"`
+	Id            string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	Status        string                 `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
+	Summary       string                 `protobuf:"bytes,4,opt,name=summary,proto3" json:"summary,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FinishIntentRequest) Reset() {
+	*x = FinishIntentRequest{}
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[220]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FinishIntentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FinishIntentRequest) ProtoMessage() {}
+
+func (x *FinishIntentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[220]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FinishIntentRequest.ProtoReflect.Descriptor instead.
+func (*FinishIntentRequest) Descriptor() ([]byte, []int) {
+	return file_opendesigner_v1_opendesigner_proto_rawDescGZIP(), []int{220}
+}
+
+func (x *FinishIntentRequest) GetDocId() string {
+	if x != nil {
+		return x.DocId
+	}
+	return ""
+}
+
+func (x *FinishIntentRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *FinishIntentRequest) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *FinishIntentRequest) GetSummary() string {
+	if x != nil {
+		return x.Summary
+	}
+	return ""
+}
+
+type FinishIntentResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Intent        *Intent                `protobuf:"bytes,1,opt,name=intent,proto3" json:"intent,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FinishIntentResponse) Reset() {
+	*x = FinishIntentResponse{}
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[221]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FinishIntentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FinishIntentResponse) ProtoMessage() {}
+
+func (x *FinishIntentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[221]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FinishIntentResponse.ProtoReflect.Descriptor instead.
+func (*FinishIntentResponse) Descriptor() ([]byte, []int) {
+	return file_opendesigner_v1_opendesigner_proto_rawDescGZIP(), []int{221}
+}
+
+func (x *FinishIntentResponse) GetIntent() *Intent {
+	if x != nil {
+		return x.Intent
+	}
+	return nil
+}
+
 // ---------- editor jobs ----------
 // Some outputs (PDF, EPUB, PNG, SVG, the print package, the full preflight) are produced by the editor itself, in the browser,
 // because they need the text layout and the fonts the editor has. An agent asks for one with RunJob; the server hands the
@@ -17266,7 +17872,7 @@ type EditorJob struct {
 
 func (x *EditorJob) Reset() {
 	*x = EditorJob{}
-	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[211]
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[222]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17278,7 +17884,7 @@ func (x *EditorJob) String() string {
 func (*EditorJob) ProtoMessage() {}
 
 func (x *EditorJob) ProtoReflect() protoreflect.Message {
-	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[211]
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[222]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17291,7 +17897,7 @@ func (x *EditorJob) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EditorJob.ProtoReflect.Descriptor instead.
 func (*EditorJob) Descriptor() ([]byte, []int) {
-	return file_opendesigner_v1_opendesigner_proto_rawDescGZIP(), []int{211}
+	return file_opendesigner_v1_opendesigner_proto_rawDescGZIP(), []int{222}
 }
 
 func (x *EditorJob) GetJobId() string {
@@ -17339,7 +17945,7 @@ type WatchJobsRequest struct {
 
 func (x *WatchJobsRequest) Reset() {
 	*x = WatchJobsRequest{}
-	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[212]
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[223]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17351,7 +17957,7 @@ func (x *WatchJobsRequest) String() string {
 func (*WatchJobsRequest) ProtoMessage() {}
 
 func (x *WatchJobsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[212]
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[223]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17364,7 +17970,7 @@ func (x *WatchJobsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchJobsRequest.ProtoReflect.Descriptor instead.
 func (*WatchJobsRequest) Descriptor() ([]byte, []int) {
-	return file_opendesigner_v1_opendesigner_proto_rawDescGZIP(), []int{212}
+	return file_opendesigner_v1_opendesigner_proto_rawDescGZIP(), []int{223}
 }
 
 func (x *WatchJobsRequest) GetDocId() string {
@@ -17395,7 +18001,7 @@ type RunJobRequest struct {
 
 func (x *RunJobRequest) Reset() {
 	*x = RunJobRequest{}
-	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[213]
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[224]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17407,7 +18013,7 @@ func (x *RunJobRequest) String() string {
 func (*RunJobRequest) ProtoMessage() {}
 
 func (x *RunJobRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[213]
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[224]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17420,7 +18026,7 @@ func (x *RunJobRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunJobRequest.ProtoReflect.Descriptor instead.
 func (*RunJobRequest) Descriptor() ([]byte, []int) {
-	return file_opendesigner_v1_opendesigner_proto_rawDescGZIP(), []int{213}
+	return file_opendesigner_v1_opendesigner_proto_rawDescGZIP(), []int{224}
 }
 
 func (x *RunJobRequest) GetDocId() string {
@@ -17481,7 +18087,7 @@ type RunJobResponse struct {
 
 func (x *RunJobResponse) Reset() {
 	*x = RunJobResponse{}
-	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[214]
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[225]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17493,7 +18099,7 @@ func (x *RunJobResponse) String() string {
 func (*RunJobResponse) ProtoMessage() {}
 
 func (x *RunJobResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[214]
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[225]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17506,7 +18112,7 @@ func (x *RunJobResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunJobResponse.ProtoReflect.Descriptor instead.
 func (*RunJobResponse) Descriptor() ([]byte, []int) {
-	return file_opendesigner_v1_opendesigner_proto_rawDescGZIP(), []int{214}
+	return file_opendesigner_v1_opendesigner_proto_rawDescGZIP(), []int{225}
 }
 
 func (x *RunJobResponse) GetOk() bool {
@@ -17582,7 +18188,7 @@ type CompleteJobRequest struct {
 
 func (x *CompleteJobRequest) Reset() {
 	*x = CompleteJobRequest{}
-	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[215]
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[226]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17594,7 +18200,7 @@ func (x *CompleteJobRequest) String() string {
 func (*CompleteJobRequest) ProtoMessage() {}
 
 func (x *CompleteJobRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[215]
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[226]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17607,7 +18213,7 @@ func (x *CompleteJobRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteJobRequest.ProtoReflect.Descriptor instead.
 func (*CompleteJobRequest) Descriptor() ([]byte, []int) {
-	return file_opendesigner_v1_opendesigner_proto_rawDescGZIP(), []int{215}
+	return file_opendesigner_v1_opendesigner_proto_rawDescGZIP(), []int{226}
 }
 
 func (x *CompleteJobRequest) GetDocId() string {
@@ -17681,7 +18287,7 @@ type CompleteJobResponse struct {
 
 func (x *CompleteJobResponse) Reset() {
 	*x = CompleteJobResponse{}
-	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[216]
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[227]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17693,7 +18299,7 @@ func (x *CompleteJobResponse) String() string {
 func (*CompleteJobResponse) ProtoMessage() {}
 
 func (x *CompleteJobResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[216]
+	mi := &file_opendesigner_v1_opendesigner_proto_msgTypes[227]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17706,7 +18312,7 @@ func (x *CompleteJobResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteJobResponse.ProtoReflect.Descriptor instead.
 func (*CompleteJobResponse) Descriptor() ([]byte, []int) {
-	return file_opendesigner_v1_opendesigner_proto_rawDescGZIP(), []int{216}
+	return file_opendesigner_v1_opendesigner_proto_rawDescGZIP(), []int{227}
 }
 
 var File_opendesigner_v1_opendesigner_proto protoreflect.FileDescriptor
@@ -18992,7 +19598,46 @@ const file_opendesigner_v1_opendesigner_proto_rawDesc = "" +
 	"\x15UpdatePresenceRequest\x12\x15\n" +
 	"\x06doc_id\x18\x01 \x01(\tR\x05docId\x124\n" +
 	"\x05state\x18\x02 \x01(\v2\x1e.opendesigner.v1.PresenceStateR\x05state\"\x18\n" +
-	"\x16UpdatePresenceResponse\"\x96\x01\n" +
+	"\x16UpdatePresenceResponse\"\xb6\x01\n" +
+	"\x06Intent\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\x12\x18\n" +
+	"\acontext\x18\x03 \x01(\tR\acontext\x12\x16\n" +
+	"\x06status\x18\x04 \x01(\tR\x06status\x12\x18\n" +
+	"\asummary\x18\x05 \x01(\tR\asummary\x12\x1d\n" +
+	"\n" +
+	"created_ms\x18\x06 \x01(\x03R\tcreatedMs\x12\x1d\n" +
+	"\n" +
+	"updated_ms\x18\a \x01(\x03R\tupdatedMs\"X\n" +
+	"\x11PostIntentRequest\x12\x15\n" +
+	"\x06doc_id\x18\x01 \x01(\tR\x05docId\x12\x12\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\x12\x18\n" +
+	"\acontext\x18\x03 \x01(\tR\acontext\"E\n" +
+	"\x12PostIntentResponse\x12/\n" +
+	"\x06intent\x18\x01 \x01(\v2\x17.opendesigner.v1.IntentR\x06intent\"<\n" +
+	"\x13CancelIntentRequest\x12\x15\n" +
+	"\x06doc_id\x18\x01 \x01(\tR\x05docId\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id\"\x16\n" +
+	"\x14CancelIntentResponse\",\n" +
+	"\x13WatchIntentsRequest\x12\x15\n" +
+	"\x06doc_id\x18\x01 \x01(\tR\x05docId\"?\n" +
+	"\n" +
+	"IntentList\x121\n" +
+	"\aintents\x18\x01 \x03(\v2\x17.opendesigner.v1.IntentR\aintents\"^\n" +
+	"\x12ClaimIntentRequest\x12\x15\n" +
+	"\x06doc_id\x18\x01 \x01(\tR\x05docId\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id\x12!\n" +
+	"\fwait_seconds\x18\x03 \x01(\rR\vwaitSeconds\"m\n" +
+	"\x13ClaimIntentResponse\x12/\n" +
+	"\x06intent\x18\x01 \x01(\v2\x17.opendesigner.v1.IntentR\x06intent\x12%\n" +
+	"\x0enone_available\x18\x02 \x01(\bR\rnoneAvailable\"n\n" +
+	"\x13FinishIntentRequest\x12\x15\n" +
+	"\x06doc_id\x18\x01 \x01(\tR\x05docId\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id\x12\x16\n" +
+	"\x06status\x18\x03 \x01(\tR\x06status\x12\x18\n" +
+	"\asummary\x18\x04 \x01(\tR\asummary\"G\n" +
+	"\x14FinishIntentResponse\x12/\n" +
+	"\x06intent\x18\x01 \x01(\v2\x17.opendesigner.v1.IntentR\x06intent\"\x96\x01\n" +
 	"\tEditorJob\x12\x15\n" +
 	"\x06job_id\x18\x01 \x01(\tR\x05jobId\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12!\n" +
@@ -19180,7 +19825,7 @@ const file_opendesigner_v1_opendesigner_proto_rawDesc = "" +
 	"\x1dLIBRARY_ITEM_KIND_PAINT_STYLE\x10\x03\x12\"\n" +
 	"\x1eLIBRARY_ITEM_KIND_EFFECT_STYLE\x10\x04\x12\"\n" +
 	"\x1eLIBRARY_ITEM_KIND_OBJECT_STYLE\x10\x05\x12 \n" +
-	"\x1cLIBRARY_ITEM_KIND_COLLECTION\x10\x062\x88\x1b\n" +
+	"\x1cLIBRARY_ITEM_KIND_COLLECTION\x10\x062\xc8\x1e\n" +
 	"\x0fDocumentService\x12X\n" +
 	"\vRenderBoard\x12#.opendesigner.v1.RenderBoardRequest\x1a$.opendesigner.v1.RenderBoardResponse\x12[\n" +
 	"\fReviewDesign\x12$.opendesigner.v1.ReviewDesignRequest\x1a%.opendesigner.v1.ReviewDesignResponse\x12[\n" +
@@ -19214,7 +19859,13 @@ const file_opendesigner_v1_opendesigner_proto_rawDesc = "" +
 	"\x0eUpdatePresence\x12&.opendesigner.v1.UpdatePresenceRequest\x1a'.opendesigner.v1.UpdatePresenceResponse\x12L\n" +
 	"\tWatchJobs\x12!.opendesigner.v1.WatchJobsRequest\x1a\x1a.opendesigner.v1.EditorJob0\x01\x12I\n" +
 	"\x06RunJob\x12\x1e.opendesigner.v1.RunJobRequest\x1a\x1f.opendesigner.v1.RunJobResponse\x12X\n" +
-	"\vCompleteJob\x12#.opendesigner.v1.CompleteJobRequest\x1a$.opendesigner.v1.CompleteJobResponse\x12[\n" +
+	"\vCompleteJob\x12#.opendesigner.v1.CompleteJobRequest\x1a$.opendesigner.v1.CompleteJobResponse\x12U\n" +
+	"\n" +
+	"PostIntent\x12\".opendesigner.v1.PostIntentRequest\x1a#.opendesigner.v1.PostIntentResponse\x12[\n" +
+	"\fCancelIntent\x12$.opendesigner.v1.CancelIntentRequest\x1a%.opendesigner.v1.CancelIntentResponse\x12S\n" +
+	"\fWatchIntents\x12$.opendesigner.v1.WatchIntentsRequest\x1a\x1b.opendesigner.v1.IntentList0\x01\x12X\n" +
+	"\vClaimIntent\x12#.opendesigner.v1.ClaimIntentRequest\x1a$.opendesigner.v1.ClaimIntentResponse\x12[\n" +
+	"\fFinishIntent\x12$.opendesigner.v1.FinishIntentRequest\x1a%.opendesigner.v1.FinishIntentResponse\x12[\n" +
 	"\fAnalyzeFlows\x12$.opendesigner.v1.AnalyzeFlowsRequest\x1a%.opendesigner.v1.AnalyzeFlowsResponse\x12U\n" +
 	"\n" +
 	"ExportCode\x12\".opendesigner.v1.ExportCodeRequest\x1a#.opendesigner.v1.ExportCodeResponse\x12^\n" +
@@ -19239,7 +19890,7 @@ func file_opendesigner_v1_opendesigner_proto_rawDescGZIP() []byte {
 }
 
 var file_opendesigner_v1_opendesigner_proto_enumTypes = make([]protoimpl.EnumInfo, 27)
-var file_opendesigner_v1_opendesigner_proto_msgTypes = make([]protoimpl.MessageInfo, 244)
+var file_opendesigner_v1_opendesigner_proto_msgTypes = make([]protoimpl.MessageInfo, 255)
 var file_opendesigner_v1_opendesigner_proto_goTypes = []any{
 	(ImageScaleMode)(0),               // 0: opendesigner.v1.ImageScaleMode
 	(StrokeAlign)(0),                  // 1: opendesigner.v1.StrokeAlign
@@ -19479,41 +20130,52 @@ var file_opendesigner_v1_opendesigner_proto_goTypes = []any{
 	(*WatchPresenceRequest)(nil),      // 235: opendesigner.v1.WatchPresenceRequest
 	(*UpdatePresenceRequest)(nil),     // 236: opendesigner.v1.UpdatePresenceRequest
 	(*UpdatePresenceResponse)(nil),    // 237: opendesigner.v1.UpdatePresenceResponse
-	(*EditorJob)(nil),                 // 238: opendesigner.v1.EditorJob
-	(*WatchJobsRequest)(nil),          // 239: opendesigner.v1.WatchJobsRequest
-	(*RunJobRequest)(nil),             // 240: opendesigner.v1.RunJobRequest
-	(*RunJobResponse)(nil),            // 241: opendesigner.v1.RunJobResponse
-	(*CompleteJobRequest)(nil),        // 242: opendesigner.v1.CompleteJobRequest
-	(*CompleteJobResponse)(nil),       // 243: opendesigner.v1.CompleteJobResponse
-	nil,                               // 244: opendesigner.v1.Component.VariantEntry
-	nil,                               // 245: opendesigner.v1.InstanceNode.PropertyValuesEntry
-	nil,                               // 246: opendesigner.v1.InstanceNode.VariantPropsEntry
-	nil,                               // 247: opendesigner.v1.Node.MetaEntry
-	nil,                               // 248: opendesigner.v1.Node.BindingsEntry
-	nil,                               // 249: opendesigner.v1.Node.ModesEntry
-	nil,                               // 250: opendesigner.v1.Variable.ValuesEntry
-	nil,                               // 251: opendesigner.v1.Document.NodesEntry
-	nil,                               // 252: opendesigner.v1.Document.ComponentsEntry
-	nil,                               // 253: opendesigner.v1.Document.FlowsEntry
-	nil,                               // 254: opendesigner.v1.Document.TransitionsEntry
-	nil,                               // 255: opendesigner.v1.Document.ClipsEntry
-	nil,                               // 256: opendesigner.v1.Document.CollectionsEntry
-	nil,                               // 257: opendesigner.v1.Document.VariablesEntry
-	nil,                               // 258: opendesigner.v1.Document.FontsEntry
-	nil,                               // 259: opendesigner.v1.Document.TextStylesEntry
-	nil,                               // 260: opendesigner.v1.Document.ComponentSetsEntry
-	nil,                               // 261: opendesigner.v1.Document.CommentsEntry
-	nil,                               // 262: opendesigner.v1.Document.PaintStylesEntry
-	nil,                               // 263: opendesigner.v1.Document.EffectStylesEntry
-	nil,                               // 264: opendesigner.v1.Document.AnnotationsEntry
-	nil,                               // 265: opendesigner.v1.Document.ReadyForDevEntry
-	nil,                               // 266: opendesigner.v1.Document.ObjectStylesEntry
-	nil,                               // 267: opendesigner.v1.SetComponentSet.AxisRenamesEntry
-	nil,                               // 268: opendesigner.v1.SetComponentDef.VariantEntry
-	nil,                               // 269: opendesigner.v1.SetInstanceProps.PropertyValuesEntry
-	nil,                               // 270: opendesigner.v1.SetInstanceProps.VariantPropsEntry
-	(*fieldmaskpb.FieldMask)(nil),     // 271: google.protobuf.FieldMask
-	(*timestamppb.Timestamp)(nil),     // 272: google.protobuf.Timestamp
+	(*Intent)(nil),                    // 238: opendesigner.v1.Intent
+	(*PostIntentRequest)(nil),         // 239: opendesigner.v1.PostIntentRequest
+	(*PostIntentResponse)(nil),        // 240: opendesigner.v1.PostIntentResponse
+	(*CancelIntentRequest)(nil),       // 241: opendesigner.v1.CancelIntentRequest
+	(*CancelIntentResponse)(nil),      // 242: opendesigner.v1.CancelIntentResponse
+	(*WatchIntentsRequest)(nil),       // 243: opendesigner.v1.WatchIntentsRequest
+	(*IntentList)(nil),                // 244: opendesigner.v1.IntentList
+	(*ClaimIntentRequest)(nil),        // 245: opendesigner.v1.ClaimIntentRequest
+	(*ClaimIntentResponse)(nil),       // 246: opendesigner.v1.ClaimIntentResponse
+	(*FinishIntentRequest)(nil),       // 247: opendesigner.v1.FinishIntentRequest
+	(*FinishIntentResponse)(nil),      // 248: opendesigner.v1.FinishIntentResponse
+	(*EditorJob)(nil),                 // 249: opendesigner.v1.EditorJob
+	(*WatchJobsRequest)(nil),          // 250: opendesigner.v1.WatchJobsRequest
+	(*RunJobRequest)(nil),             // 251: opendesigner.v1.RunJobRequest
+	(*RunJobResponse)(nil),            // 252: opendesigner.v1.RunJobResponse
+	(*CompleteJobRequest)(nil),        // 253: opendesigner.v1.CompleteJobRequest
+	(*CompleteJobResponse)(nil),       // 254: opendesigner.v1.CompleteJobResponse
+	nil,                               // 255: opendesigner.v1.Component.VariantEntry
+	nil,                               // 256: opendesigner.v1.InstanceNode.PropertyValuesEntry
+	nil,                               // 257: opendesigner.v1.InstanceNode.VariantPropsEntry
+	nil,                               // 258: opendesigner.v1.Node.MetaEntry
+	nil,                               // 259: opendesigner.v1.Node.BindingsEntry
+	nil,                               // 260: opendesigner.v1.Node.ModesEntry
+	nil,                               // 261: opendesigner.v1.Variable.ValuesEntry
+	nil,                               // 262: opendesigner.v1.Document.NodesEntry
+	nil,                               // 263: opendesigner.v1.Document.ComponentsEntry
+	nil,                               // 264: opendesigner.v1.Document.FlowsEntry
+	nil,                               // 265: opendesigner.v1.Document.TransitionsEntry
+	nil,                               // 266: opendesigner.v1.Document.ClipsEntry
+	nil,                               // 267: opendesigner.v1.Document.CollectionsEntry
+	nil,                               // 268: opendesigner.v1.Document.VariablesEntry
+	nil,                               // 269: opendesigner.v1.Document.FontsEntry
+	nil,                               // 270: opendesigner.v1.Document.TextStylesEntry
+	nil,                               // 271: opendesigner.v1.Document.ComponentSetsEntry
+	nil,                               // 272: opendesigner.v1.Document.CommentsEntry
+	nil,                               // 273: opendesigner.v1.Document.PaintStylesEntry
+	nil,                               // 274: opendesigner.v1.Document.EffectStylesEntry
+	nil,                               // 275: opendesigner.v1.Document.AnnotationsEntry
+	nil,                               // 276: opendesigner.v1.Document.ReadyForDevEntry
+	nil,                               // 277: opendesigner.v1.Document.ObjectStylesEntry
+	nil,                               // 278: opendesigner.v1.SetComponentSet.AxisRenamesEntry
+	nil,                               // 279: opendesigner.v1.SetComponentDef.VariantEntry
+	nil,                               // 280: opendesigner.v1.SetInstanceProps.PropertyValuesEntry
+	nil,                               // 281: opendesigner.v1.SetInstanceProps.VariantPropsEntry
+	(*fieldmaskpb.FieldMask)(nil),     // 282: google.protobuf.FieldMask
+	(*timestamppb.Timestamp)(nil),     // 283: google.protobuf.Timestamp
 }
 var file_opendesigner_v1_opendesigner_proto_depIdxs = []int32{
 	27,  // 0: opendesigner.v1.SolidPaint.color:type_name -> opendesigner.v1.Color
@@ -19573,14 +20235,14 @@ var file_opendesigner_v1_opendesigner_proto_depIdxs = []int32{
 	60,  // 54: opendesigner.v1.TextNode.runs:type_name -> opendesigner.v1.TextRun
 	62,  // 55: opendesigner.v1.SubPath.anchors:type_name -> opendesigner.v1.Anchor
 	63,  // 56: opendesigner.v1.VectorNode.subpaths:type_name -> opendesigner.v1.SubPath
-	244, // 57: opendesigner.v1.Component.variant:type_name -> opendesigner.v1.Component.VariantEntry
+	255, // 57: opendesigner.v1.Component.variant:type_name -> opendesigner.v1.Component.VariantEntry
 	66,  // 58: opendesigner.v1.Component.properties:type_name -> opendesigner.v1.ComponentProperty
 	19,  // 59: opendesigner.v1.ComponentProperty.type:type_name -> opendesigner.v1.ComponentPropertyType
 	67,  // 60: opendesigner.v1.ComponentSet.axes:type_name -> opendesigner.v1.VariantAxis
 	33,  // 61: opendesigner.v1.InstanceOverride.fills:type_name -> opendesigner.v1.Paint
 	69,  // 62: opendesigner.v1.InstanceNode.overrides:type_name -> opendesigner.v1.InstanceOverride
-	245, // 63: opendesigner.v1.InstanceNode.property_values:type_name -> opendesigner.v1.InstanceNode.PropertyValuesEntry
-	246, // 64: opendesigner.v1.InstanceNode.variant_props:type_name -> opendesigner.v1.InstanceNode.VariantPropsEntry
+	256, // 63: opendesigner.v1.InstanceNode.property_values:type_name -> opendesigner.v1.InstanceNode.PropertyValuesEntry
+	257, // 64: opendesigner.v1.InstanceNode.variant_props:type_name -> opendesigner.v1.InstanceNode.VariantPropsEntry
 	33,  // 65: opendesigner.v1.Node.fills:type_name -> opendesigner.v1.Paint
 	35,  // 66: opendesigner.v1.Node.strokes:type_name -> opendesigner.v1.Stroke
 	47,  // 67: opendesigner.v1.Node.effects:type_name -> opendesigner.v1.Effect
@@ -19594,9 +20256,9 @@ var file_opendesigner_v1_opendesigner_proto_depIdxs = []int32{
 	70,  // 75: opendesigner.v1.Node.instance:type_name -> opendesigner.v1.InstanceNode
 	51,  // 76: opendesigner.v1.Node.polygon:type_name -> opendesigner.v1.PolygonNode
 	52,  // 77: opendesigner.v1.Node.star:type_name -> opendesigner.v1.StarNode
-	247, // 78: opendesigner.v1.Node.meta:type_name -> opendesigner.v1.Node.MetaEntry
-	248, // 79: opendesigner.v1.Node.bindings:type_name -> opendesigner.v1.Node.BindingsEntry
-	249, // 80: opendesigner.v1.Node.modes:type_name -> opendesigner.v1.Node.ModesEntry
+	258, // 78: opendesigner.v1.Node.meta:type_name -> opendesigner.v1.Node.MetaEntry
+	259, // 79: opendesigner.v1.Node.bindings:type_name -> opendesigner.v1.Node.BindingsEntry
+	260, // 80: opendesigner.v1.Node.modes:type_name -> opendesigner.v1.Node.ModesEntry
 	12,  // 81: opendesigner.v1.Node.constraint_x:type_name -> opendesigner.v1.Constraint
 	12,  // 82: opendesigner.v1.Node.constraint_y:type_name -> opendesigner.v1.Constraint
 	11,  // 83: opendesigner.v1.Node.layout_sizing_x:type_name -> opendesigner.v1.LayoutSizing
@@ -19624,28 +20286,28 @@ var file_opendesigner_v1_opendesigner_proto_depIdxs = []int32{
 	82,  // 105: opendesigner.v1.VariableCollection.modes:type_name -> opendesigner.v1.VariableMode
 	27,  // 106: opendesigner.v1.VariableValue.color:type_name -> opendesigner.v1.Color
 	25,  // 107: opendesigner.v1.Variable.type:type_name -> opendesigner.v1.VariableType
-	250, // 108: opendesigner.v1.Variable.values:type_name -> opendesigner.v1.Variable.ValuesEntry
+	261, // 108: opendesigner.v1.Variable.values:type_name -> opendesigner.v1.Variable.ValuesEntry
 	86,  // 109: opendesigner.v1.Variable.cmyk:type_name -> opendesigner.v1.Cmyk
 	89,  // 110: opendesigner.v1.Track.keyframes:type_name -> opendesigner.v1.Keyframe
 	90,  // 111: opendesigner.v1.Clip.tracks:type_name -> opendesigner.v1.Track
 	73,  // 112: opendesigner.v1.Document.pages:type_name -> opendesigner.v1.Page
-	251, // 113: opendesigner.v1.Document.nodes:type_name -> opendesigner.v1.Document.NodesEntry
-	252, // 114: opendesigner.v1.Document.components:type_name -> opendesigner.v1.Document.ComponentsEntry
-	253, // 115: opendesigner.v1.Document.flows:type_name -> opendesigner.v1.Document.FlowsEntry
-	254, // 116: opendesigner.v1.Document.transitions:type_name -> opendesigner.v1.Document.TransitionsEntry
-	255, // 117: opendesigner.v1.Document.clips:type_name -> opendesigner.v1.Document.ClipsEntry
-	256, // 118: opendesigner.v1.Document.collections:type_name -> opendesigner.v1.Document.CollectionsEntry
-	257, // 119: opendesigner.v1.Document.variables:type_name -> opendesigner.v1.Document.VariablesEntry
-	258, // 120: opendesigner.v1.Document.fonts:type_name -> opendesigner.v1.Document.FontsEntry
-	259, // 121: opendesigner.v1.Document.text_styles:type_name -> opendesigner.v1.Document.TextStylesEntry
-	260, // 122: opendesigner.v1.Document.component_sets:type_name -> opendesigner.v1.Document.ComponentSetsEntry
-	261, // 123: opendesigner.v1.Document.comments:type_name -> opendesigner.v1.Document.CommentsEntry
-	262, // 124: opendesigner.v1.Document.paint_styles:type_name -> opendesigner.v1.Document.PaintStylesEntry
-	263, // 125: opendesigner.v1.Document.effect_styles:type_name -> opendesigner.v1.Document.EffectStylesEntry
-	264, // 126: opendesigner.v1.Document.annotations:type_name -> opendesigner.v1.Document.AnnotationsEntry
-	265, // 127: opendesigner.v1.Document.ready_for_dev:type_name -> opendesigner.v1.Document.ReadyForDevEntry
+	262, // 113: opendesigner.v1.Document.nodes:type_name -> opendesigner.v1.Document.NodesEntry
+	263, // 114: opendesigner.v1.Document.components:type_name -> opendesigner.v1.Document.ComponentsEntry
+	264, // 115: opendesigner.v1.Document.flows:type_name -> opendesigner.v1.Document.FlowsEntry
+	265, // 116: opendesigner.v1.Document.transitions:type_name -> opendesigner.v1.Document.TransitionsEntry
+	266, // 117: opendesigner.v1.Document.clips:type_name -> opendesigner.v1.Document.ClipsEntry
+	267, // 118: opendesigner.v1.Document.collections:type_name -> opendesigner.v1.Document.CollectionsEntry
+	268, // 119: opendesigner.v1.Document.variables:type_name -> opendesigner.v1.Document.VariablesEntry
+	269, // 120: opendesigner.v1.Document.fonts:type_name -> opendesigner.v1.Document.FontsEntry
+	270, // 121: opendesigner.v1.Document.text_styles:type_name -> opendesigner.v1.Document.TextStylesEntry
+	271, // 122: opendesigner.v1.Document.component_sets:type_name -> opendesigner.v1.Document.ComponentSetsEntry
+	272, // 123: opendesigner.v1.Document.comments:type_name -> opendesigner.v1.Document.CommentsEntry
+	273, // 124: opendesigner.v1.Document.paint_styles:type_name -> opendesigner.v1.Document.PaintStylesEntry
+	274, // 125: opendesigner.v1.Document.effect_styles:type_name -> opendesigner.v1.Document.EffectStylesEntry
+	275, // 126: opendesigner.v1.Document.annotations:type_name -> opendesigner.v1.Document.AnnotationsEntry
+	276, // 127: opendesigner.v1.Document.ready_for_dev:type_name -> opendesigner.v1.Document.ReadyForDevEntry
 	95,  // 128: opendesigner.v1.Document.settings:type_name -> opendesigner.v1.DocSettings
-	266, // 129: opendesigner.v1.Document.object_styles:type_name -> opendesigner.v1.Document.ObjectStylesEntry
+	277, // 129: opendesigner.v1.Document.object_styles:type_name -> opendesigner.v1.Document.ObjectStylesEntry
 	94,  // 130: opendesigner.v1.Document.layers:type_name -> opendesigner.v1.Layer
 	33,  // 131: opendesigner.v1.ObjectStyleDef.fills:type_name -> opendesigner.v1.Paint
 	35,  // 132: opendesigner.v1.ObjectStyleDef.strokes:type_name -> opendesigner.v1.Stroke
@@ -19659,7 +20321,7 @@ var file_opendesigner_v1_opendesigner_proto_depIdxs = []int32{
 	101, // 140: opendesigner.v1.BookMetadata.prices:type_name -> opendesigner.v1.Price
 	71,  // 141: opendesigner.v1.CreateNode.node:type_name -> opendesigner.v1.Node
 	71,  // 142: opendesigner.v1.SetProperties.patch:type_name -> opendesigner.v1.Node
-	271, // 143: opendesigner.v1.SetProperties.mask:type_name -> google.protobuf.FieldMask
+	282, // 143: opendesigner.v1.SetProperties.mask:type_name -> google.protobuf.FieldMask
 	58,  // 144: opendesigner.v1.SetText.style:type_name -> opendesigner.v1.TextStyle
 	60,  // 145: opendesigner.v1.SetText.runs:type_name -> opendesigner.v1.TextRun
 	63,  // 146: opendesigner.v1.SetVectorPath.subpaths:type_name -> opendesigner.v1.SubPath
@@ -19734,13 +20396,13 @@ var file_opendesigner_v1_opendesigner_proto_depIdxs = []int32{
 	94,  // 215: opendesigner.v1.SetLayer.layer:type_name -> opendesigner.v1.Layer
 	61,  // 216: opendesigner.v1.SetImage.image:type_name -> opendesigner.v1.ImageNode
 	68,  // 217: opendesigner.v1.SetComponentSet.component_set:type_name -> opendesigner.v1.ComponentSet
-	267, // 218: opendesigner.v1.SetComponentSet.axis_renames:type_name -> opendesigner.v1.SetComponentSet.AxisRenamesEntry
+	278, // 218: opendesigner.v1.SetComponentSet.axis_renames:type_name -> opendesigner.v1.SetComponentSet.AxisRenamesEntry
 	153, // 219: opendesigner.v1.SetComponentSet.option_renames:type_name -> opendesigner.v1.OptionRename
-	268, // 220: opendesigner.v1.SetComponentDef.variant:type_name -> opendesigner.v1.SetComponentDef.VariantEntry
+	279, // 220: opendesigner.v1.SetComponentDef.variant:type_name -> opendesigner.v1.SetComponentDef.VariantEntry
 	66,  // 221: opendesigner.v1.SetComponentDef.properties:type_name -> opendesigner.v1.ComponentProperty
-	269, // 222: opendesigner.v1.SetInstanceProps.property_values:type_name -> opendesigner.v1.SetInstanceProps.PropertyValuesEntry
-	270, // 223: opendesigner.v1.SetInstanceProps.variant_props:type_name -> opendesigner.v1.SetInstanceProps.VariantPropsEntry
-	272, // 224: opendesigner.v1.OpRecord.ts:type_name -> google.protobuf.Timestamp
+	280, // 222: opendesigner.v1.SetInstanceProps.property_values:type_name -> opendesigner.v1.SetInstanceProps.PropertyValuesEntry
+	281, // 223: opendesigner.v1.SetInstanceProps.variant_props:type_name -> opendesigner.v1.SetInstanceProps.VariantPropsEntry
+	283, // 224: opendesigner.v1.OpRecord.ts:type_name -> google.protobuf.Timestamp
 	122, // 225: opendesigner.v1.OpRecord.op:type_name -> opendesigner.v1.Op
 	92,  // 226: opendesigner.v1.OpenResponse.snapshot:type_name -> opendesigner.v1.Document
 	26,  // 227: opendesigner.v1.LibraryItem.kind:type_name -> opendesigner.v1.LibraryItemKind
@@ -19776,106 +20438,120 @@ var file_opendesigner_v1_opendesigner_proto_depIdxs = []int32{
 	230, // 257: opendesigner.v1.ReviewDesignResponse.issues:type_name -> opendesigner.v1.ReviewIssue
 	71,  // 258: opendesigner.v1.RenderBoardResponse.nodes:type_name -> opendesigner.v1.Node
 	191, // 259: opendesigner.v1.UpdatePresenceRequest.state:type_name -> opendesigner.v1.PresenceState
-	84,  // 260: opendesigner.v1.Variable.ValuesEntry.value:type_name -> opendesigner.v1.VariableValue
-	71,  // 261: opendesigner.v1.Document.NodesEntry.value:type_name -> opendesigner.v1.Node
-	65,  // 262: opendesigner.v1.Document.ComponentsEntry.value:type_name -> opendesigner.v1.Component
-	87,  // 263: opendesigner.v1.Document.FlowsEntry.value:type_name -> opendesigner.v1.Flow
-	88,  // 264: opendesigner.v1.Document.TransitionsEntry.value:type_name -> opendesigner.v1.Transition
-	91,  // 265: opendesigner.v1.Document.ClipsEntry.value:type_name -> opendesigner.v1.Clip
-	83,  // 266: opendesigner.v1.Document.CollectionsEntry.value:type_name -> opendesigner.v1.VariableCollection
-	85,  // 267: opendesigner.v1.Document.VariablesEntry.value:type_name -> opendesigner.v1.Variable
-	75,  // 268: opendesigner.v1.Document.FontsEntry.value:type_name -> opendesigner.v1.FontFace
-	76,  // 269: opendesigner.v1.Document.TextStylesEntry.value:type_name -> opendesigner.v1.TextStyleDef
-	68,  // 270: opendesigner.v1.Document.ComponentSetsEntry.value:type_name -> opendesigner.v1.ComponentSet
-	123, // 271: opendesigner.v1.Document.CommentsEntry.value:type_name -> opendesigner.v1.Comment
-	77,  // 272: opendesigner.v1.Document.PaintStylesEntry.value:type_name -> opendesigner.v1.PaintStyleDef
-	78,  // 273: opendesigner.v1.Document.EffectStylesEntry.value:type_name -> opendesigner.v1.EffectStyleDef
-	127, // 274: opendesigner.v1.Document.AnnotationsEntry.value:type_name -> opendesigner.v1.Annotation
-	128, // 275: opendesigner.v1.Document.ReadyForDevEntry.value:type_name -> opendesigner.v1.ReadyForDev
-	93,  // 276: opendesigner.v1.Document.ObjectStylesEntry.value:type_name -> opendesigner.v1.ObjectStyleDef
-	233, // 277: opendesigner.v1.DocumentService.RenderBoard:input_type -> opendesigner.v1.RenderBoardRequest
-	231, // 278: opendesigner.v1.DocumentService.ReviewDesign:input_type -> opendesigner.v1.ReviewDesignRequest
-	134, // 279: opendesigner.v1.DocumentService.CompareReady:input_type -> opendesigner.v1.CompareReadyRequest
-	204, // 280: opendesigner.v1.DocumentService.CreateVersion:input_type -> opendesigner.v1.CreateVersionRequest
-	205, // 281: opendesigner.v1.DocumentService.ListVersions:input_type -> opendesigner.v1.ListVersionsRequest
-	207, // 282: opendesigner.v1.DocumentService.DeleteVersion:input_type -> opendesigner.v1.DeleteVersionRequest
-	209, // 283: opendesigner.v1.DocumentService.BranchDocument:input_type -> opendesigner.v1.BranchRequest
-	211, // 284: opendesigner.v1.DocumentService.GetAccess:input_type -> opendesigner.v1.GetAccessRequest
-	213, // 285: opendesigner.v1.DocumentService.EnableAccess:input_type -> opendesigner.v1.EnableAccessRequest
-	215, // 286: opendesigner.v1.DocumentService.DisableAccess:input_type -> opendesigner.v1.DisableAccessRequest
-	217, // 287: opendesigner.v1.DocumentService.CreateShareLink:input_type -> opendesigner.v1.CreateShareLinkRequest
-	219, // 288: opendesigner.v1.DocumentService.RevokeShareLink:input_type -> opendesigner.v1.RevokeShareLinkRequest
-	221, // 289: opendesigner.v1.DocumentService.ImportFig:input_type -> opendesigner.v1.ImportFigRequest
-	223, // 290: opendesigner.v1.DocumentService.GetBranchOrigin:input_type -> opendesigner.v1.GetBranchOriginRequest
-	226, // 291: opendesigner.v1.DocumentService.ReviewMerge:input_type -> opendesigner.v1.ReviewMergeRequest
-	228, // 292: opendesigner.v1.DocumentService.MergeBranch:input_type -> opendesigner.v1.MergeBranchRequest
-	172, // 293: opendesigner.v1.DocumentService.ListDocuments:input_type -> opendesigner.v1.ListDocumentsRequest
-	161, // 294: opendesigner.v1.DocumentService.CreateDocument:input_type -> opendesigner.v1.CreateDocumentRequest
-	164, // 295: opendesigner.v1.DocumentService.SetLibrary:input_type -> opendesigner.v1.SetLibraryRequest
-	165, // 296: opendesigner.v1.DocumentService.GetLibrary:input_type -> opendesigner.v1.GetLibraryRequest
-	167, // 297: opendesigner.v1.DocumentService.ImportFromLibrary:input_type -> opendesigner.v1.ImportFromLibraryRequest
-	169, // 298: opendesigner.v1.DocumentService.RenameDocument:input_type -> opendesigner.v1.RenameDocumentRequest
-	170, // 299: opendesigner.v1.DocumentService.DeleteDocument:input_type -> opendesigner.v1.DeleteDocumentRequest
-	159, // 300: opendesigner.v1.DocumentService.OpenDocument:input_type -> opendesigner.v1.OpenRequest
-	185, // 301: opendesigner.v1.DocumentService.SubmitOp:input_type -> opendesigner.v1.SubmitOpRequest
-	187, // 302: opendesigner.v1.DocumentService.Subscribe:input_type -> opendesigner.v1.SubscribeRequest
-	235, // 303: opendesigner.v1.DocumentService.WatchPresence:input_type -> opendesigner.v1.WatchPresenceRequest
-	236, // 304: opendesigner.v1.DocumentService.UpdatePresence:input_type -> opendesigner.v1.UpdatePresenceRequest
-	239, // 305: opendesigner.v1.DocumentService.WatchJobs:input_type -> opendesigner.v1.WatchJobsRequest
-	240, // 306: opendesigner.v1.DocumentService.RunJob:input_type -> opendesigner.v1.RunJobRequest
-	242, // 307: opendesigner.v1.DocumentService.CompleteJob:input_type -> opendesigner.v1.CompleteJobRequest
-	196, // 308: opendesigner.v1.DocumentService.AnalyzeFlows:input_type -> opendesigner.v1.AnalyzeFlowsRequest
-	199, // 309: opendesigner.v1.DocumentService.ExportCode:input_type -> opendesigner.v1.ExportCodeRequest
-	201, // 310: opendesigner.v1.DocumentService.RenderDiagram:input_type -> opendesigner.v1.RenderDiagramRequest
-	176, // 311: opendesigner.v1.DocumentService.ListBooks:input_type -> opendesigner.v1.ListBooksRequest
-	178, // 312: opendesigner.v1.DocumentService.GetBook:input_type -> opendesigner.v1.GetBookRequest
-	180, // 313: opendesigner.v1.DocumentService.SaveBook:input_type -> opendesigner.v1.SaveBookRequest
-	181, // 314: opendesigner.v1.DocumentService.DeleteBook:input_type -> opendesigner.v1.DeleteBookRequest
-	183, // 315: opendesigner.v1.DocumentService.SyncBook:input_type -> opendesigner.v1.SyncBookRequest
-	234, // 316: opendesigner.v1.DocumentService.RenderBoard:output_type -> opendesigner.v1.RenderBoardResponse
-	232, // 317: opendesigner.v1.DocumentService.ReviewDesign:output_type -> opendesigner.v1.ReviewDesignResponse
-	135, // 318: opendesigner.v1.DocumentService.CompareReady:output_type -> opendesigner.v1.CompareReadyResponse
-	203, // 319: opendesigner.v1.DocumentService.CreateVersion:output_type -> opendesigner.v1.VersionInfo
-	206, // 320: opendesigner.v1.DocumentService.ListVersions:output_type -> opendesigner.v1.ListVersionsResponse
-	208, // 321: opendesigner.v1.DocumentService.DeleteVersion:output_type -> opendesigner.v1.DeleteVersionResponse
-	162, // 322: opendesigner.v1.DocumentService.BranchDocument:output_type -> opendesigner.v1.DocInfo
-	212, // 323: opendesigner.v1.DocumentService.GetAccess:output_type -> opendesigner.v1.GetAccessResponse
-	214, // 324: opendesigner.v1.DocumentService.EnableAccess:output_type -> opendesigner.v1.EnableAccessResponse
-	216, // 325: opendesigner.v1.DocumentService.DisableAccess:output_type -> opendesigner.v1.DisableAccessResponse
-	218, // 326: opendesigner.v1.DocumentService.CreateShareLink:output_type -> opendesigner.v1.CreateShareLinkResponse
-	220, // 327: opendesigner.v1.DocumentService.RevokeShareLink:output_type -> opendesigner.v1.RevokeShareLinkResponse
-	222, // 328: opendesigner.v1.DocumentService.ImportFig:output_type -> opendesigner.v1.ImportFigResponse
-	224, // 329: opendesigner.v1.DocumentService.GetBranchOrigin:output_type -> opendesigner.v1.GetBranchOriginResponse
-	227, // 330: opendesigner.v1.DocumentService.ReviewMerge:output_type -> opendesigner.v1.ReviewMergeResponse
-	229, // 331: opendesigner.v1.DocumentService.MergeBranch:output_type -> opendesigner.v1.MergeBranchResponse
-	173, // 332: opendesigner.v1.DocumentService.ListDocuments:output_type -> opendesigner.v1.ListDocumentsResponse
-	162, // 333: opendesigner.v1.DocumentService.CreateDocument:output_type -> opendesigner.v1.DocInfo
-	162, // 334: opendesigner.v1.DocumentService.SetLibrary:output_type -> opendesigner.v1.DocInfo
-	166, // 335: opendesigner.v1.DocumentService.GetLibrary:output_type -> opendesigner.v1.GetLibraryResponse
-	168, // 336: opendesigner.v1.DocumentService.ImportFromLibrary:output_type -> opendesigner.v1.ImportFromLibraryResponse
-	162, // 337: opendesigner.v1.DocumentService.RenameDocument:output_type -> opendesigner.v1.DocInfo
-	171, // 338: opendesigner.v1.DocumentService.DeleteDocument:output_type -> opendesigner.v1.DeleteDocumentResponse
-	160, // 339: opendesigner.v1.DocumentService.OpenDocument:output_type -> opendesigner.v1.OpenResponse
-	186, // 340: opendesigner.v1.DocumentService.SubmitOp:output_type -> opendesigner.v1.SubmitOpResponse
-	190, // 341: opendesigner.v1.DocumentService.Subscribe:output_type -> opendesigner.v1.ServerMsg
-	192, // 342: opendesigner.v1.DocumentService.WatchPresence:output_type -> opendesigner.v1.PresenceEvent
-	237, // 343: opendesigner.v1.DocumentService.UpdatePresence:output_type -> opendesigner.v1.UpdatePresenceResponse
-	238, // 344: opendesigner.v1.DocumentService.WatchJobs:output_type -> opendesigner.v1.EditorJob
-	241, // 345: opendesigner.v1.DocumentService.RunJob:output_type -> opendesigner.v1.RunJobResponse
-	243, // 346: opendesigner.v1.DocumentService.CompleteJob:output_type -> opendesigner.v1.CompleteJobResponse
-	197, // 347: opendesigner.v1.DocumentService.AnalyzeFlows:output_type -> opendesigner.v1.AnalyzeFlowsResponse
-	200, // 348: opendesigner.v1.DocumentService.ExportCode:output_type -> opendesigner.v1.ExportCodeResponse
-	202, // 349: opendesigner.v1.DocumentService.RenderDiagram:output_type -> opendesigner.v1.RenderDiagramResponse
-	177, // 350: opendesigner.v1.DocumentService.ListBooks:output_type -> opendesigner.v1.ListBooksResponse
-	179, // 351: opendesigner.v1.DocumentService.GetBook:output_type -> opendesigner.v1.GetBookResponse
-	174, // 352: opendesigner.v1.DocumentService.SaveBook:output_type -> opendesigner.v1.Book
-	182, // 353: opendesigner.v1.DocumentService.DeleteBook:output_type -> opendesigner.v1.DeleteBookResponse
-	184, // 354: opendesigner.v1.DocumentService.SyncBook:output_type -> opendesigner.v1.SyncBookResponse
-	316, // [316:355] is the sub-list for method output_type
-	277, // [277:316] is the sub-list for method input_type
-	277, // [277:277] is the sub-list for extension type_name
-	277, // [277:277] is the sub-list for extension extendee
-	0,   // [0:277] is the sub-list for field type_name
+	238, // 260: opendesigner.v1.PostIntentResponse.intent:type_name -> opendesigner.v1.Intent
+	238, // 261: opendesigner.v1.IntentList.intents:type_name -> opendesigner.v1.Intent
+	238, // 262: opendesigner.v1.ClaimIntentResponse.intent:type_name -> opendesigner.v1.Intent
+	238, // 263: opendesigner.v1.FinishIntentResponse.intent:type_name -> opendesigner.v1.Intent
+	84,  // 264: opendesigner.v1.Variable.ValuesEntry.value:type_name -> opendesigner.v1.VariableValue
+	71,  // 265: opendesigner.v1.Document.NodesEntry.value:type_name -> opendesigner.v1.Node
+	65,  // 266: opendesigner.v1.Document.ComponentsEntry.value:type_name -> opendesigner.v1.Component
+	87,  // 267: opendesigner.v1.Document.FlowsEntry.value:type_name -> opendesigner.v1.Flow
+	88,  // 268: opendesigner.v1.Document.TransitionsEntry.value:type_name -> opendesigner.v1.Transition
+	91,  // 269: opendesigner.v1.Document.ClipsEntry.value:type_name -> opendesigner.v1.Clip
+	83,  // 270: opendesigner.v1.Document.CollectionsEntry.value:type_name -> opendesigner.v1.VariableCollection
+	85,  // 271: opendesigner.v1.Document.VariablesEntry.value:type_name -> opendesigner.v1.Variable
+	75,  // 272: opendesigner.v1.Document.FontsEntry.value:type_name -> opendesigner.v1.FontFace
+	76,  // 273: opendesigner.v1.Document.TextStylesEntry.value:type_name -> opendesigner.v1.TextStyleDef
+	68,  // 274: opendesigner.v1.Document.ComponentSetsEntry.value:type_name -> opendesigner.v1.ComponentSet
+	123, // 275: opendesigner.v1.Document.CommentsEntry.value:type_name -> opendesigner.v1.Comment
+	77,  // 276: opendesigner.v1.Document.PaintStylesEntry.value:type_name -> opendesigner.v1.PaintStyleDef
+	78,  // 277: opendesigner.v1.Document.EffectStylesEntry.value:type_name -> opendesigner.v1.EffectStyleDef
+	127, // 278: opendesigner.v1.Document.AnnotationsEntry.value:type_name -> opendesigner.v1.Annotation
+	128, // 279: opendesigner.v1.Document.ReadyForDevEntry.value:type_name -> opendesigner.v1.ReadyForDev
+	93,  // 280: opendesigner.v1.Document.ObjectStylesEntry.value:type_name -> opendesigner.v1.ObjectStyleDef
+	233, // 281: opendesigner.v1.DocumentService.RenderBoard:input_type -> opendesigner.v1.RenderBoardRequest
+	231, // 282: opendesigner.v1.DocumentService.ReviewDesign:input_type -> opendesigner.v1.ReviewDesignRequest
+	134, // 283: opendesigner.v1.DocumentService.CompareReady:input_type -> opendesigner.v1.CompareReadyRequest
+	204, // 284: opendesigner.v1.DocumentService.CreateVersion:input_type -> opendesigner.v1.CreateVersionRequest
+	205, // 285: opendesigner.v1.DocumentService.ListVersions:input_type -> opendesigner.v1.ListVersionsRequest
+	207, // 286: opendesigner.v1.DocumentService.DeleteVersion:input_type -> opendesigner.v1.DeleteVersionRequest
+	209, // 287: opendesigner.v1.DocumentService.BranchDocument:input_type -> opendesigner.v1.BranchRequest
+	211, // 288: opendesigner.v1.DocumentService.GetAccess:input_type -> opendesigner.v1.GetAccessRequest
+	213, // 289: opendesigner.v1.DocumentService.EnableAccess:input_type -> opendesigner.v1.EnableAccessRequest
+	215, // 290: opendesigner.v1.DocumentService.DisableAccess:input_type -> opendesigner.v1.DisableAccessRequest
+	217, // 291: opendesigner.v1.DocumentService.CreateShareLink:input_type -> opendesigner.v1.CreateShareLinkRequest
+	219, // 292: opendesigner.v1.DocumentService.RevokeShareLink:input_type -> opendesigner.v1.RevokeShareLinkRequest
+	221, // 293: opendesigner.v1.DocumentService.ImportFig:input_type -> opendesigner.v1.ImportFigRequest
+	223, // 294: opendesigner.v1.DocumentService.GetBranchOrigin:input_type -> opendesigner.v1.GetBranchOriginRequest
+	226, // 295: opendesigner.v1.DocumentService.ReviewMerge:input_type -> opendesigner.v1.ReviewMergeRequest
+	228, // 296: opendesigner.v1.DocumentService.MergeBranch:input_type -> opendesigner.v1.MergeBranchRequest
+	172, // 297: opendesigner.v1.DocumentService.ListDocuments:input_type -> opendesigner.v1.ListDocumentsRequest
+	161, // 298: opendesigner.v1.DocumentService.CreateDocument:input_type -> opendesigner.v1.CreateDocumentRequest
+	164, // 299: opendesigner.v1.DocumentService.SetLibrary:input_type -> opendesigner.v1.SetLibraryRequest
+	165, // 300: opendesigner.v1.DocumentService.GetLibrary:input_type -> opendesigner.v1.GetLibraryRequest
+	167, // 301: opendesigner.v1.DocumentService.ImportFromLibrary:input_type -> opendesigner.v1.ImportFromLibraryRequest
+	169, // 302: opendesigner.v1.DocumentService.RenameDocument:input_type -> opendesigner.v1.RenameDocumentRequest
+	170, // 303: opendesigner.v1.DocumentService.DeleteDocument:input_type -> opendesigner.v1.DeleteDocumentRequest
+	159, // 304: opendesigner.v1.DocumentService.OpenDocument:input_type -> opendesigner.v1.OpenRequest
+	185, // 305: opendesigner.v1.DocumentService.SubmitOp:input_type -> opendesigner.v1.SubmitOpRequest
+	187, // 306: opendesigner.v1.DocumentService.Subscribe:input_type -> opendesigner.v1.SubscribeRequest
+	235, // 307: opendesigner.v1.DocumentService.WatchPresence:input_type -> opendesigner.v1.WatchPresenceRequest
+	236, // 308: opendesigner.v1.DocumentService.UpdatePresence:input_type -> opendesigner.v1.UpdatePresenceRequest
+	250, // 309: opendesigner.v1.DocumentService.WatchJobs:input_type -> opendesigner.v1.WatchJobsRequest
+	251, // 310: opendesigner.v1.DocumentService.RunJob:input_type -> opendesigner.v1.RunJobRequest
+	253, // 311: opendesigner.v1.DocumentService.CompleteJob:input_type -> opendesigner.v1.CompleteJobRequest
+	239, // 312: opendesigner.v1.DocumentService.PostIntent:input_type -> opendesigner.v1.PostIntentRequest
+	241, // 313: opendesigner.v1.DocumentService.CancelIntent:input_type -> opendesigner.v1.CancelIntentRequest
+	243, // 314: opendesigner.v1.DocumentService.WatchIntents:input_type -> opendesigner.v1.WatchIntentsRequest
+	245, // 315: opendesigner.v1.DocumentService.ClaimIntent:input_type -> opendesigner.v1.ClaimIntentRequest
+	247, // 316: opendesigner.v1.DocumentService.FinishIntent:input_type -> opendesigner.v1.FinishIntentRequest
+	196, // 317: opendesigner.v1.DocumentService.AnalyzeFlows:input_type -> opendesigner.v1.AnalyzeFlowsRequest
+	199, // 318: opendesigner.v1.DocumentService.ExportCode:input_type -> opendesigner.v1.ExportCodeRequest
+	201, // 319: opendesigner.v1.DocumentService.RenderDiagram:input_type -> opendesigner.v1.RenderDiagramRequest
+	176, // 320: opendesigner.v1.DocumentService.ListBooks:input_type -> opendesigner.v1.ListBooksRequest
+	178, // 321: opendesigner.v1.DocumentService.GetBook:input_type -> opendesigner.v1.GetBookRequest
+	180, // 322: opendesigner.v1.DocumentService.SaveBook:input_type -> opendesigner.v1.SaveBookRequest
+	181, // 323: opendesigner.v1.DocumentService.DeleteBook:input_type -> opendesigner.v1.DeleteBookRequest
+	183, // 324: opendesigner.v1.DocumentService.SyncBook:input_type -> opendesigner.v1.SyncBookRequest
+	234, // 325: opendesigner.v1.DocumentService.RenderBoard:output_type -> opendesigner.v1.RenderBoardResponse
+	232, // 326: opendesigner.v1.DocumentService.ReviewDesign:output_type -> opendesigner.v1.ReviewDesignResponse
+	135, // 327: opendesigner.v1.DocumentService.CompareReady:output_type -> opendesigner.v1.CompareReadyResponse
+	203, // 328: opendesigner.v1.DocumentService.CreateVersion:output_type -> opendesigner.v1.VersionInfo
+	206, // 329: opendesigner.v1.DocumentService.ListVersions:output_type -> opendesigner.v1.ListVersionsResponse
+	208, // 330: opendesigner.v1.DocumentService.DeleteVersion:output_type -> opendesigner.v1.DeleteVersionResponse
+	162, // 331: opendesigner.v1.DocumentService.BranchDocument:output_type -> opendesigner.v1.DocInfo
+	212, // 332: opendesigner.v1.DocumentService.GetAccess:output_type -> opendesigner.v1.GetAccessResponse
+	214, // 333: opendesigner.v1.DocumentService.EnableAccess:output_type -> opendesigner.v1.EnableAccessResponse
+	216, // 334: opendesigner.v1.DocumentService.DisableAccess:output_type -> opendesigner.v1.DisableAccessResponse
+	218, // 335: opendesigner.v1.DocumentService.CreateShareLink:output_type -> opendesigner.v1.CreateShareLinkResponse
+	220, // 336: opendesigner.v1.DocumentService.RevokeShareLink:output_type -> opendesigner.v1.RevokeShareLinkResponse
+	222, // 337: opendesigner.v1.DocumentService.ImportFig:output_type -> opendesigner.v1.ImportFigResponse
+	224, // 338: opendesigner.v1.DocumentService.GetBranchOrigin:output_type -> opendesigner.v1.GetBranchOriginResponse
+	227, // 339: opendesigner.v1.DocumentService.ReviewMerge:output_type -> opendesigner.v1.ReviewMergeResponse
+	229, // 340: opendesigner.v1.DocumentService.MergeBranch:output_type -> opendesigner.v1.MergeBranchResponse
+	173, // 341: opendesigner.v1.DocumentService.ListDocuments:output_type -> opendesigner.v1.ListDocumentsResponse
+	162, // 342: opendesigner.v1.DocumentService.CreateDocument:output_type -> opendesigner.v1.DocInfo
+	162, // 343: opendesigner.v1.DocumentService.SetLibrary:output_type -> opendesigner.v1.DocInfo
+	166, // 344: opendesigner.v1.DocumentService.GetLibrary:output_type -> opendesigner.v1.GetLibraryResponse
+	168, // 345: opendesigner.v1.DocumentService.ImportFromLibrary:output_type -> opendesigner.v1.ImportFromLibraryResponse
+	162, // 346: opendesigner.v1.DocumentService.RenameDocument:output_type -> opendesigner.v1.DocInfo
+	171, // 347: opendesigner.v1.DocumentService.DeleteDocument:output_type -> opendesigner.v1.DeleteDocumentResponse
+	160, // 348: opendesigner.v1.DocumentService.OpenDocument:output_type -> opendesigner.v1.OpenResponse
+	186, // 349: opendesigner.v1.DocumentService.SubmitOp:output_type -> opendesigner.v1.SubmitOpResponse
+	190, // 350: opendesigner.v1.DocumentService.Subscribe:output_type -> opendesigner.v1.ServerMsg
+	192, // 351: opendesigner.v1.DocumentService.WatchPresence:output_type -> opendesigner.v1.PresenceEvent
+	237, // 352: opendesigner.v1.DocumentService.UpdatePresence:output_type -> opendesigner.v1.UpdatePresenceResponse
+	249, // 353: opendesigner.v1.DocumentService.WatchJobs:output_type -> opendesigner.v1.EditorJob
+	252, // 354: opendesigner.v1.DocumentService.RunJob:output_type -> opendesigner.v1.RunJobResponse
+	254, // 355: opendesigner.v1.DocumentService.CompleteJob:output_type -> opendesigner.v1.CompleteJobResponse
+	240, // 356: opendesigner.v1.DocumentService.PostIntent:output_type -> opendesigner.v1.PostIntentResponse
+	242, // 357: opendesigner.v1.DocumentService.CancelIntent:output_type -> opendesigner.v1.CancelIntentResponse
+	244, // 358: opendesigner.v1.DocumentService.WatchIntents:output_type -> opendesigner.v1.IntentList
+	246, // 359: opendesigner.v1.DocumentService.ClaimIntent:output_type -> opendesigner.v1.ClaimIntentResponse
+	248, // 360: opendesigner.v1.DocumentService.FinishIntent:output_type -> opendesigner.v1.FinishIntentResponse
+	197, // 361: opendesigner.v1.DocumentService.AnalyzeFlows:output_type -> opendesigner.v1.AnalyzeFlowsResponse
+	200, // 362: opendesigner.v1.DocumentService.ExportCode:output_type -> opendesigner.v1.ExportCodeResponse
+	202, // 363: opendesigner.v1.DocumentService.RenderDiagram:output_type -> opendesigner.v1.RenderDiagramResponse
+	177, // 364: opendesigner.v1.DocumentService.ListBooks:output_type -> opendesigner.v1.ListBooksResponse
+	179, // 365: opendesigner.v1.DocumentService.GetBook:output_type -> opendesigner.v1.GetBookResponse
+	174, // 366: opendesigner.v1.DocumentService.SaveBook:output_type -> opendesigner.v1.Book
+	182, // 367: opendesigner.v1.DocumentService.DeleteBook:output_type -> opendesigner.v1.DeleteBookResponse
+	184, // 368: opendesigner.v1.DocumentService.SyncBook:output_type -> opendesigner.v1.SyncBookResponse
+	325, // [325:369] is the sub-list for method output_type
+	281, // [281:325] is the sub-list for method input_type
+	281, // [281:281] is the sub-list for extension type_name
+	281, // [281:281] is the sub-list for extension extendee
+	0,   // [0:281] is the sub-list for field type_name
 }
 
 func init() { file_opendesigner_v1_opendesigner_proto_init() }
@@ -19986,7 +20662,7 @@ func file_opendesigner_v1_opendesigner_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_opendesigner_v1_opendesigner_proto_rawDesc), len(file_opendesigner_v1_opendesigner_proto_rawDesc)),
 			NumEnums:      27,
-			NumMessages:   244,
+			NumMessages:   255,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

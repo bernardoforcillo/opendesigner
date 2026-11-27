@@ -209,6 +209,11 @@ func requiredRole(name string, msg any) (docID string, need role, ok bool) {
 	case "OpenDocument", "Subscribe", "WatchPresence", "UpdatePresence", "WatchJobs", "RunJob", "CompleteJob", "AnalyzeFlows", "ExportCode", "ListVersions",
 		"ReviewDesign", "GetBranchOrigin", "GetAccess", "CompareReady", "GetLibrary":
 		return docID, roleView, true
+	case "PostIntent", "CancelIntent", "ClaimIntent", "FinishIntent":
+		// A request makes the agent edit the document: it takes the right to edit, not just to look.
+		return docID, roleEdit, true
+	case "WatchIntents":
+		return docID, roleView, true
 	case "SubmitOp":
 		if r, ok := msg.(*opendesignerv1.SubmitOpRequest); ok {
 			switch r.GetOp().GetKind().(type) {

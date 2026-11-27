@@ -143,6 +143,8 @@ type Hub struct {
 
 	// jobs hands outputs only an editor can make (PDF, EPUB...) to an editor that has the document open (see jobs.go).
 	jobs *jobRoom
+	// intents holds the person's requests for the connected agent (see intents.go).
+	intents *intentRoom
 
 	// historyBase is the seq of the newest record NOT in history: everything
 	// at or below it has been snapshotted and dropped. Subscribe uses it to
@@ -200,6 +202,7 @@ func newHub(b documentBundle) (*Hub, error) {
 		subs:          map[*subscriber]struct{}{},
 		presence:      newPresenceRoom(),
 		jobs:          newJobRoom(),
+		intents:       newIntentRoom(),
 		snapshotEvery: snapshotEveryOps,
 	}, nil
 }
