@@ -54,9 +54,9 @@ describe("ActionsPalette", () => {
     render(<ActionsPalette actions={[act1("a", "Rectangle", "Tools", run), act1("b", "Undo", "Edit")]} />);
     expect(screen.queryByRole("dialog")).toBeNull();
     act(() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, cancelable: true })); });
-    const box = screen.getByRole("combobox", { name: "Search actions" });
+    const box = screen.getByRole("combobox", { name: /Search/ });
     fireEvent.change(box, { target: { value: "rect" } });
-    expect(screen.getAllByRole("option")).toHaveLength(1);
+    expect(screen.getAllByRole("option")).toHaveLength(2);
     fireEvent.keyDown(box, { key: "Enter" });
     expect(run).toHaveBeenCalledTimes(1);
     expect(useActionsPalette.getState().open).toBe(false);
@@ -66,7 +66,7 @@ describe("ActionsPalette", () => {
     const runB = vi.fn();
     render(<ActionsPalette actions={[act1("a", "Alpha"), act1("b", "Beta", "Tools", runB)]} />);
     act(() => useActionsPalette.getState().setOpen(true));
-    const box = screen.getByRole("combobox", { name: "Search actions" });
+    const box = screen.getByRole("combobox", { name: /Search/ });
     expect(screen.getByRole("option", { name: /Alpha/ })).toHaveAttribute("aria-selected", "true");
     fireEvent.keyDown(box, { key: "ArrowDown" });
     expect(screen.getByRole("option", { name: /Beta/ })).toHaveAttribute("aria-selected", "true");
@@ -77,7 +77,50 @@ describe("ActionsPalette", () => {
   it("says so when nothing matches", () => {
     render(<ActionsPalette actions={[act1("a", "Alpha")]} />);
     act(() => useActionsPalette.getState().setOpen(true));
-    fireEvent.change(screen.getByRole("combobox", { name: "Search actions" }), { target: { value: "zzz" } });
+    fireEvent.change(screen.getByRole("combobox", { name: /Search/ }), { target: { value: "zzz" } });
     expect(screen.getByText("No matching action")).toBeInTheDocument();
+  });
+
+  describe("asking the agent", () => {
+    const written: string[] = [];
+    beforeEach(() => {
+      written.length = 0;
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (x: string) => { written.push(x); return Promise.resolve(); } } });
+    });
+
+    it("offers the agent as the only row when no command matches, and copies a prompt with the request", async () => {
+      const run = vi.fn();
+      render(<ActionsPalette actions={[act1("a", "Alpha", "Tools", run)]} />);
+      act(() => useActionsPalette.getState().setOpen(true));
+      const box = screen.getByRole("combobox", { name: /Search/ });
+      fireEvent.change(box, { target: { value: "make it pop" } });
+      expect(screen.getAllByRole("option")).toHaveLength(1);
+      expect(screen.getByRole("option", { name: /Ask the agent: make it pop/ })).toHaveAttribute("aria-selected", "true");
+      await act(async () => { fireEvent.keyDown(box, { key: "Enter" }); });
+      expect(written[0]).toContain("Request: make it pop");
+      expect(run).not.toHaveBeenCalled();
+      expect(useActionsPalette.getState().open).toBe(true); // stays open to confirm the copy
+      expect(screen.getByRole("status")).toHaveTextContent("Copied");
+    });
+
+    it("keeps matching commands first, and Ctrl+Enter asks the agent anyway", async () => {
+      const run = vi.fn();
+      render(<ActionsPalette actions={[act1("a", "Rectangle", "Tools", run)]} />);
+      act(() => useActionsPalette.getState().setOpen(true));
+      const box = screen.getByRole("combobox", { name: /Search/ });
+      fireEvent.change(box, { target: { value: "rect" } });
+      const rows = screen.getAllByRole("option");
+      expect(rows).toHaveLength(2);
+      expect(rows[0]).toHaveTextContent("Rectangle");
+      await act(async () => { fireEvent.keyDown(box, { key: "Enter", ctrlKey: true }); });
+      expect(run).not.toHaveBeenCalled();
+      expect(written[0]).toContain("Request: rect");
+    });
+
+    it("has no agent row for an empty query", () => {
+      render(<ActionsPalette actions={[act1("a", "Alpha")]} />);
+      act(() => useActionsPalette.getState().setOpen(true));
+      expect(screen.getAllByRole("option")).toHaveLength(1);
+    });
   });
 });

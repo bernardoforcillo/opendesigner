@@ -1,16 +1,29 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { Kbd } from "@/ui/ds";
+import { useT } from "@/i18n";
 import { rankActions, useActionsPalette, type PaletteAction } from "@/store/actions";
+import { useScene } from "@/store/store";
+import { useFlowUi } from "@/store/flowUi";
+import { buildIntentPrompt, intentContextOf } from "@features/agent";
 
 // THE ACTIONS PALETTE (Ctrl/Cmd+K, or Ctrl/Cmd+/): type to find a command and press Enter. Up and Down move
 // the highlight, Escape closes. It runs the same functions as the buttons and shortcuts (see
 // ui/shell/paletteActions.ts) and closes itself first, so a command that moves focus is not fighting it.
+//
+// AGENT FIRST: whatever is typed can also be a request. The last row, "Ask the agent: ...", is always there
+// once something is typed, and it is the only row when no command matches, so a sentence is never a dead end.
+// Ctrl/Cmd+Enter asks the agent even when a command matches. The editor has no model (docs/generate.md): the
+// request goes out as a prompt that carries the selection, page and design kit, for the connected agent.
+const AGENT_ID = "agent:ask";
+
 export function ActionsPalette({ actions }: { actions: readonly PaletteAction[] }) {
+  const { t } = useT();
   const open = useActionsPalette((s) => s.open);
   const setOpen = useActionsPalette((s) => s.setOpen);
   const [query, setQuery] = useState("");
   const [at, setAt] = useState(0);
+  const [sent, setSent] = useState<"yes" | "failed" | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
@@ -23,14 +36,33 @@ export function ActionsPalette({ actions }: { actions: readonly PaletteAction[] 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  useEffect(() => { if (open) { setQuery(""); setAt(0); } }, [open]);
+  useEffect(() => { if (open) { setQuery(""); setAt(0); setSent(null); } }, [open]);
 
-  const results = useMemo(() => rankActions(actions, query), [actions, query]);
+  const matches = useMemo(() => rankActions(actions, query), [actions, query]);
+  const request = query.trim();
+  const askAgent = async () => {
+    const st = useScene.getState();
+    const ctx = intentContextOf(st.scene, st.selection, st.currentPageId, useFlowUi.getState().mode);
+    try {
+      await navigator.clipboard.writeText(buildIntentPrompt(request, ctx));
+      setSent("yes");
+    } catch {
+      setSent("failed");
+    }
+  };
+  // The agent row goes last and is only a row, not a command: it stays in the palette to say it was copied.
+  const results: PaletteAction[] = useMemo(
+    () => (request === "" ? matches : [...matches, { id: AGENT_ID, label: t("Ask the agent: {query}", { query: request }), group: t("Agent"), keys: "⌘↵", run: () => { void askAgent(); } }]),
+    // askAgent only reads the stores and the request; it is rebuilt with it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [matches, request, t],
+  );
   const active = Math.min(at, Math.max(0, results.length - 1));
   useEffect(() => { listRef.current?.children[active]?.scrollIntoView?.({ block: "nearest" }); }, [active]);
 
   const run = (a: PaletteAction | undefined) => {
     if (!a) return;
+    if (a.id === AGENT_ID) { a.run(); return; }
     setOpen(false);
     a.run();
   };
@@ -46,18 +78,21 @@ export function ActionsPalette({ actions }: { actions: readonly PaletteAction[] 
             aria-controls="palette-list"
             aria-activedescendant={results[active] ? `palette-${results[active].id}` : undefined}
             aria-label="Search actions"
-            placeholder="Search actions"
+            placeholder={t("Search, or describe what you want")}
             value={query}
-            onChange={(e) => { setQuery(e.target.value); setAt(0); }}
+            onChange={(e) => { setQuery(e.target.value); setAt(0); setSent(null); }}
             onKeyDown={(e) => {
               if (e.key === "ArrowDown") { e.preventDefault(); setAt(Math.min(results.length - 1, active + 1)); }
               else if (e.key === "ArrowUp") { e.preventDefault(); setAt(Math.max(0, active - 1)); }
-              else if (e.key === "Enter") { e.preventDefault(); run(results[active]); }
+              else if (e.key === "Enter") {
+                e.preventDefault();
+                run((e.ctrlKey || e.metaKey) && request !== "" ? results[results.length - 1] : results[active]);
+              }
             }}
             className="h-11 border-b border-line bg-transparent px-4 text-[14px] outline-none placeholder:text-fg-subtle"
           />
           <ul id="palette-list" ref={listRef} role="listbox" aria-label="Actions" className="max-h-[50vh] overflow-y-auto p-1">
-            {results.length === 0 && <li className="px-3 py-6 text-center text-fg-subtle">No matching action</li>}
+            {matches.length === 0 && <li className="px-3 py-3 text-center text-fg-subtle">No matching action</li>}
             {results.map((a, i) => (
               <li
                 key={a.id}
@@ -74,6 +109,11 @@ export function ActionsPalette({ actions }: { actions: readonly PaletteAction[] 
               </li>
             ))}
           </ul>
+          {sent && (
+            <p role={sent === "failed" ? "alert" : "status"} className={"border-t border-line px-4 py-2 text-[12px] " + (sent === "failed" ? "text-danger" : "text-fg-subtle")}>
+              {sent === "yes" ? t("Copied. Paste it to the agent that is connected to this document.") : t("Could not copy to the clipboard.")}
+            </p>
+          )}
         </Dialog>
       </Modal>
     </ModalOverlay>
