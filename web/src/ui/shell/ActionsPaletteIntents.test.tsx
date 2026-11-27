@@ -17,6 +17,7 @@ import { useActionsPalette } from "@/store/actions";
 import { useScene } from "@/store/store";
 import { useAccess } from "@/rpc/access";
 import { useIntents } from "@/store/intents";
+import { newPeer, usePresence } from "@/store/presence";
 
 const open = () => act(() => useActionsPalette.getState().setOpen(true));
 const box = () => screen.getByRole("combobox", { name: /Search/ });
@@ -31,6 +32,7 @@ describe("ActionsPalette: the agent's inbox", () => {
     useScene.setState({ scene: { id: "doc-1", name: "Shop", pages: [], nodes: new Map(), components: {}, variables: {}, textStyles: {} } as never, selection: [] });
     useAccess.setState({ role: "edit" });
     useIntents.getState().set([]);
+    usePresence.setState({ peers: {} });
     postIntent.mockReset().mockResolvedValue({});
     cancelIntent.mockReset().mockResolvedValue({});
     start.mockReset(); stop.mockReset();
@@ -93,5 +95,39 @@ describe("ActionsPalette: the agent's inbox", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(cancelIntent).toHaveBeenCalledWith("doc-1", "b");
     expect(screen.getAllByRole("button", { name: "Cancel" })).toHaveLength(1); // the finished one has none
+  });
+
+  describe("the connection footnote", () => {
+    const note = () => screen.queryByLabelText("Agent connection");
+
+    it("stays out of the way until something is typed or requested", () => {
+      render(<ActionsPalette actions={[]} />);
+      open();
+      expect(note()).toBeNull();
+    });
+
+    it("says no agent is connected when only people are in the document", () => {
+      usePresence.setState({ peers: { "web-1": newPeer("web-1", "Ana") } });
+      render(<ActionsPalette actions={[]} />);
+      open();
+      type("make it pop");
+      expect(note()).toHaveTextContent("No agent connected");
+    });
+
+    it("names the agents that joined, told apart by their mcp- client id", () => {
+      usePresence.setState({ peers: { "web-1": newPeer("web-1", "Ana"), "mcp-1": newPeer("mcp-1", "Claude") } });
+      render(<ActionsPalette actions={[]} />);
+      open();
+      type("make it pop");
+      expect(note()).toHaveTextContent("Agent connected: Claude");
+      expect(note()).not.toHaveTextContent("Ana");
+    });
+
+    it("also shows while earlier requests are listed", () => {
+      useIntents.getState().set([{ id: "a", text: "x", status: "pending", summary: "", updatedMs: 1 }]);
+      render(<ActionsPalette actions={[]} />);
+      open();
+      expect(note()).toHaveTextContent("No agent connected");
+    });
   });
 });

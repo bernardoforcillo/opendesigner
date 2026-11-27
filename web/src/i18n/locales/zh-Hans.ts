@@ -996,6 +996,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Generate screen from the kit…": "从套件生成界面…", "Generate screen": "生成界面", "Describe a screen. A connected agent builds it from this document's own components, colors and text styles, nothing else.": "描述一个界面。已连接的代理只会用本文档的组件、颜色和文本样式来构建。", "Design kit": "设计套件", "Color variables": "颜色变量", "The kit is empty. Create components, color variables and text styles first, or the agent has nothing to build from.": "套件为空。请先创建组件、颜色变量和文本样式，否则代理无从构建。", "e.g. A sign in screen with an email field, a password field and a primary button": "例如：带邮箱栏、密码栏和主按钮的登录界面", "I will attach a screenshot to the agent": "我会向代理附上截图", "Copied. Paste it to the agent that is connected to this document.": "已复制。请粘贴给与本文档相连的代理。", "Could not copy to the clipboard.": "无法复制到剪贴板。", "Copy prompt for the agent": "复制给代理的提示词",
   "Ask the agent: {query}": "询问智能体：{query}", "Agent": "智能体", "Search, or describe what you want": "搜索，或描述你想做的事",
   "Sent. The agent connected to this document will pick it up.": "已发送。连接到此文档的智能体会接手处理。", "Agent requests": "发给智能体的请求", "Waiting for the agent": "等待智能体", "Agent is working": "智能体正在处理", "Failed": "失败", "Cancelled": "已取消",
+  "Agent connection": "智能体连接", "No agent connected. Requests wait until one joins.": "没有已连接的智能体。请求会等待，直到有智能体加入。", "Agent connected: {names}": "已连接的智能体：{names}",
   "Writing mode": "书写模式",
   "Auto": "自动",
   "Left to right": "从左到右",

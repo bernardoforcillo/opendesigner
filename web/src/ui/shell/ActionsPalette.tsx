@@ -4,6 +4,7 @@ import { Kbd } from "@/ui/ds";
 import { useT } from "@/i18n";
 import { rankActions, useActionsPalette, type PaletteAction } from "@/store/actions";
 import { useScene } from "@/store/store";
+import { agentNames, usePresence } from "@/store/presence";
 import { useFlowUi } from "@/store/flowUi";
 import { useAccess, canWrite } from "@/rpc/access";
 import { IntentsClient, postIntent, cancelIntent } from "@/rpc/intents";
@@ -32,6 +33,8 @@ export function ActionsPalette({ actions }: { actions: readonly PaletteAction[] 
   const docId = useScene((s) => s.scene?.id ?? "");
   const role = useAccess((s) => s.role);
   const intents = useIntents((s) => s.list);
+  // Joined as one string: a selector that returned a new array each time would redraw on every presence event.
+  const agents = usePresence((s) => agentNames(s.peers).join("\u0000"));
 
   // The palette lives as long as the editor, so it is also where the inbox is watched.
   useEffect(() => {
@@ -139,6 +142,13 @@ export function ActionsPalette({ actions }: { actions: readonly PaletteAction[] 
               </li>
             ))}
           </ul>
+          {(request !== "" || recent.length > 0) && (
+            // A quiet footnote, not an alert: whether anyone can take the request. Presence says an agent is in the document, not that it is
+            // listening for requests, so the connected state says "connected", never "ready".
+            <p aria-label={t("Agent connection")} className="px-4 pb-1.5 pt-1 text-[11px] text-fg-subtle">
+              {agents === "" ? t("No agent connected. Requests wait until one joins.") : t("Agent connected: {names}", { names: agents.split("\u0000").join(", ") })}
+            </p>
+          )}
           {recent.length > 0 && (
             <ul aria-label={t("Agent requests")} className="max-h-[22vh] overflow-y-auto border-t border-line p-1">
               {recent.map((i) => (

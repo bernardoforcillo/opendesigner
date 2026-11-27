@@ -39,6 +39,12 @@ export function newPeer(clientId: string, nickname: string, over: Partial<PeerLi
 
 export type Peers = Record<string, PeerLite>;
 
+/** An MCP agent joins the presence room like a person, with a client id the server makes start with "mcp-" (internal/mcp/session.go). */
+export const isAgentPeer = (p: PeerLite) => p.clientId.startsWith("mcp-");
+
+/** The agents that are in the document right now, by nickname. */
+export const agentNames = (peers: Peers): string[] => Object.values(peers).filter(isAgentPeer).map((p) => p.nickname).sort();
+
 // Pure function, so it can be tested without zustand: an "update" event inserts or
 // replaces the peer, "left" removes it, an EMPTY event (the server's "ready") does
 // not change anything.

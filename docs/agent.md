@@ -33,5 +33,6 @@ Without edit access, or when the server cannot be reached, the prompt is copied 
 
 - The server cannot tell whether an agent is listening: a request just waits. An agent that is not looping on `next_intent` has to be pointed at it ("take the next request from the opendesigner inbox").
 - A request that an agent claimed and then abandoned stays *working* until the person cancels it.
+- The palette shows a quiet footnote under the box: "No agent connected" or "Agent connected: <names>". It reads the presence room (an MCP agent joins it with a client id starting `mcp-`), so it says an agent is in the document, not that it is looping on `next_intent`.
 - Several agents on one document take requests in turn; each request goes to exactly one.
 - Code: server `internal/server/intents.go`, MCP `internal/mcp/intents.go`, editor `web/src/rpc/intents.ts`, `web/src/store/intents.ts`, `web/src/ui/shell/ActionsPalette.tsx`.
