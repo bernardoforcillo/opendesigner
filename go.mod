@@ -10,7 +10,7 @@ require (
 require (
 	github.com/ctessum/polyclip-go v1.1.0
 	github.com/google/uuid v1.6.0
-	github.com/klauspost/compress v1.20.1
+	github.com/klauspost/compress v1.20.2
 	github.com/modelcontextprotocol/go-sdk v1.7.0
 )
 
