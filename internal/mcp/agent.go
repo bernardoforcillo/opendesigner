@@ -274,6 +274,23 @@ var agentPrompts = []promptDef{
 		},
 	},
 	{
+		name: "work_requests", desc: "Stay available for the requests people type in the editor's command palette, and do each as it arrives.",
+		args: []*mcp.PromptArgument{promptArg("minutes", "how long to keep listening (default 10)", false)},
+		build: func(a func(string, string) string) string {
+			n, _ := strconv.Atoi(a("minutes", "10"))
+			if n <= 0 {
+				n = 10
+			}
+			return fmt.Sprintf(`Work through the requests people send you from the editor, for %d minutes.
+
+1. next_intent with waitSeconds 50. It returns the oldest waiting request (its words, and the context the editor built: selection, page, design kit) or none:true.
+2. On none, call next_intent again. Stop listening after %d minutes.
+3. On a request: read before you write (get_node, find_objects, inspect_document), prefer the design kit to literal values, make the smallest change that does what was asked, and tell the person by node name what you changed. If it is ambiguous, or would delete or overwrite something, do not guess: finish it as failed and ask in the summary.
+4. finish_intent with that id and a short summary (status done, or failed with the reason). A request the person cancelled while you worked is refused: stop on it.
+5. Go back to step 1.`, n, n)
+		},
+	},
+	{
 		name: "watch_comments", desc: "Keep watching for new comments and handle each as it arrives.",
 		args: []*mcp.PromptArgument{promptArg("minutes", "how long to keep watching (default 5)", false)},
 		build: func(a func(string, string) string) string {

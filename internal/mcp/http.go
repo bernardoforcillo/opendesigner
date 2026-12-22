@@ -89,6 +89,7 @@ func (h *httpMount) serverFor(req *http.Request) *mcp.Server {
 	go sess.PresenceLoop(ctx, req.URL.Query().Get("nickname"))
 
 	srv := mcp.NewServer(&mcp.Implementation{Name: "opendesigner", Version: serverVersion}, &mcp.ServerOptions{
+		Instructions: serverInstructions,
 		// The session object does not exist until initialization completes, so
 		// this is the earliest point at which its end can be watched. A client
 		// that connects and never initializes is left to sessionIdleTimeout.
@@ -105,6 +106,13 @@ func (h *httpMount) serverFor(req *http.Request) *mcp.Server {
 	h.logger.Printf("mcp session co-designing document %s as client %s", docID, sess.ClientID())
 	return srv
 }
+
+// serverInstructions is the one text every MCP client shows an agent on connect: how to work here, in a few lines.
+const serverInstructions = `You are co-designing an opendesigner document next to the people in it: your edits appear live, each one an undo step for them, and you show up as a collaborator with a pointer.
+- Read before you write (get_document, get_node, find_objects); build from the document's own components, color variables and text styles (get_design_kit) rather than literal values; check a screen with review_design.
+- People can send you requests from the editor's command palette. Call next_intent (waitSeconds 0) when you start and after each task to see whether one is waiting; do it, then close it with finish_intent and a short account. To stay available, use the prompt work_requests.
+- PDF, EPUB, PNG exports, imports and other layout work run in an open editor: if a tool says no editor has the document open, tell the person to open it.
+- Sharing, protecting and deleting a document are the person's to decide: ask first.`
 
 // resolveDoc decides which document this session edits.
 //

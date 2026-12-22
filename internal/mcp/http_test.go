@@ -185,3 +185,16 @@ func TestMountHTTPStopsSyncLoopOnSessionClose(t *testing.T) {
 	}
 	t.Fatalf("no teardown after closing the MCP session; logs were:\n%s", logs.String())
 }
+
+// Every client shows the instructions on connect: they must tell an agent the inbox exists and how to keep listening.
+func TestMountHTTPInstructionsPointAtTheInbox(t *testing.T) {
+	url, _ := serveWithMCP(t)
+	docID := newDoc(t, odmcp.NewClient(url))
+	cs := connectMCP(t, url+odmcp.HTTPPath+"?doc="+docID)
+	instr := cs.InitializeResult().Instructions
+	for _, want := range []string{"next_intent", "finish_intent", "work_requests"} {
+		if !strings.Contains(instr, want) {
+			t.Errorf("instructions do not mention %q: %q", want, instr)
+		}
+	}
+}

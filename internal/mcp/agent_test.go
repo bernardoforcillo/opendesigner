@@ -164,7 +164,7 @@ func TestPrompts(t *testing.T) {
 	for _, p := range list.Prompts {
 		have[p.Name] = true
 	}
-	for _, name := range []string{"mobile_screen", "design_system", "landing_page", "prototype_flow", "fix_comments", "watch_comments"} {
+	for _, name := range []string{"mobile_screen", "design_system", "landing_page", "prototype_flow", "fix_comments", "watch_comments", "work_requests"} {
 		if !have[name] {
 			t.Errorf("prompt %s not registered", name)
 		}
@@ -189,6 +189,9 @@ func TestPrompts(t *testing.T) {
 	}
 	if text, _ := get("watch_comments", map[string]string{"minutes": "9"}); !strings.Contains(text, "9 minutes") {
 		t.Errorf("watch_comments = %q", text)
+	}
+	if text, _ := get("work_requests", map[string]string{"minutes": "3"}); !strings.Contains(text, "3 minutes") || !strings.Contains(text, "finish_intent") {
+		t.Errorf("work_requests = %q", text)
 	}
 }
 
@@ -228,7 +231,7 @@ func TestPromptsNameRealTools(t *testing.T) {
 // isToolLike filters snake_case words that are prose or arguments, not tool names.
 func isToolLike(w string) bool {
 	switch w {
-	case "brand_color", "auto_resolve", "get_started", "fix_comments", "watch_comments", "mobile_screen", "design_system", "landing_page", "prototype_flow":
+	case "brand_color", "auto_resolve", "get_started", "fix_comments", "watch_comments", "work_requests", "mobile_screen", "design_system", "landing_page", "prototype_flow":
 		return false
 	}
 	return true
