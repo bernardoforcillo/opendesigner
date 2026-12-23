@@ -204,7 +204,7 @@ function EmptyCard({
     <div className="absolute inset-0 flex items-center justify-center p-4">
       <section
         aria-label="Where do you want to start?"
-        className="pointer-events-auto relative w-full max-w-[460px] rounded-2xl bg-raised p-5 text-fg shadow-pop"
+        className="pointer-events-auto relative w-full max-w-[460px] rounded-2xl glass p-5 text-fg"
       >
         <CloseButton onClose={onClose} label="Close and don't show again for this document" />
         <h2 className="pr-6 text-[16px] font-semibold tracking-[-0.01em]">Where do you want to start?</h2>
@@ -261,7 +261,7 @@ function ProgressCard({ steps, onClose }: { steps: ChecklistStep[]; onClose: () 
   return (
     <section
       aria-label="Getting started"
-      className="pointer-events-auto absolute right-3 top-3 w-[232px] rounded-xl bg-raised p-3 text-fg shadow-pop"
+      className="pointer-events-auto absolute right-3 top-3 w-[232px] rounded-2xl glass p-3 text-fg"
     >
       <CloseButton onClose={onClose} label="Close getting started" />
       <h2 className="flex items-baseline gap-1.5 pr-6 text-[13px] font-semibold">
