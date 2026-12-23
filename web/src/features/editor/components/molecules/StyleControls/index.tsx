@@ -65,14 +65,17 @@ export function PaintStyleControls({ target }: { target: PaintTarget }) {
   if (styles.length === 0 && !canMake) return null;
   return (
     <div className="flex flex-col gap-1.5">
-      <select
-        aria-label={label} className={cls.select} value={current}
-        onChange={(e) => run(applyPaintStyleOps(scene, sel.ids, target, e.target.value))}
-      >
-        {current === MIXED && <option value={MIXED} disabled>{tr("Mixed")}</option>}
-        <option value="">{tr("No style")}</option>
-        {styles.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-      </select>
+      {/* A picker whose only choice is "No style" is noise: with no styles yet, just offer to make one. */}
+      {(styles.length > 0 || current === MIXED) && (
+        <select
+          aria-label={label} className={cls.select} value={current}
+          onChange={(e) => run(applyPaintStyleOps(scene, sel.ids, target, e.target.value))}
+        >
+          {current === MIXED && <option value={MIXED} disabled>{tr("Mixed")}</option>}
+          <option value="">{tr("No style")}</option>
+          {styles.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+        </select>
+      )}
       {attached && (
         <div className="flex gap-1" role="img" aria-label={`${attached.name}: ${attached.paints.length} paint${attached.paints.length === 1 ? "" : "s"}`}>
           {attached.paints.map((p, i) => (

@@ -133,6 +133,13 @@ describe("stroke controls", () => {
 });
 
 describe("style controls", () => {
+  it("offers only 'New style' while there are no styles: a picker with one choice is noise", () => {
+    install(node("a"));
+    render(<PaintStyleControls target="fill" />);
+    expect(screen.queryByRole("combobox", { name: "Fill style" })).toBeNull();
+    expect(screen.getByRole("button", { name: "New style" })).toBeInTheDocument();
+  });
+
   it("makes a fill style from the node, shows the picker, and detaches / deletes it", () => {
     install(node("a"));
     const { rerender } = render(<PaintStyleControls target="fill" />);
