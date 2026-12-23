@@ -100,7 +100,13 @@ export function makeShapeTool(config: ShapeToolConfig): Tool {
       // exactly finalOps.
       const store = useScene.getState();
       store.beginGesture();
+      // The new shape is the selection, so its properties are on screen at once and it can be nudged, resized or
+      // restyled without a click to find it. Set with the gesture OPEN, as the pen tool does: endGesture reconciles
+      // the selection against the FINAL scene, so it may name an id that exists only after the op.
+      store.setSelection([node.id]);
       store.endGesture([makeCreateNodeOp(node)]);
+      // One shape per use of the tool: back to Select, like Figma.
+      ctx.toolDone?.();
     },
 
     // Abandoned gesture (tool change, pointercancel, unmount): no op.

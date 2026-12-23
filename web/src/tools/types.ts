@@ -15,6 +15,9 @@ export interface ToolContext {
   // The ONLY screen -> world conversion in the app: it goes through canvas/camera.ts.
   // No tool should recompute the transformation by hand.
   toWorld: (e: PointerEvent) => { x: number; y: number };
+  // A creation tool says it is done (a shape was drawn) and the editor goes back to the Select tool, as Figma
+  // does: you draw once, then adjust what you drew. Absent where nothing owns the tool choice (tests).
+  toolDone?: () => void;
 }
 
 // A tool is an object of pure handlers: event routing (and pointer

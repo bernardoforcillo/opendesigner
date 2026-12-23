@@ -319,6 +319,8 @@ export function App() {
             const p = eventToCanvasPoint(canvas, e);
             return screenToWorld(useScene.getState().camera, p.x, p.y);
           },
+          // A creation tool that has drawn its shape hands control back to Select.
+          toolDone: () => chooseTool("select"),
         };
         // Presence: who else is here, and where my cursor and selection are.
         // It starts after sync.start() because it must never delay the document.

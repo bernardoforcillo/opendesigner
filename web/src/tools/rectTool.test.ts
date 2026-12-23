@@ -226,4 +226,34 @@ describe("rectTool", () => {
     // And the node really landed under page2 in the scene.
     expect(useScene.getState().scene!.nodes.at(createdNode(submitted[0]).id).parentId).toBe("page2");
   });
+
+  it("selects the shape it drew, so its properties are at hand", () => {
+    const tool = createRectTool();
+    const { ctx, submitted } = fakeCtx();
+    tool.onPointerDown!(at(10, 20), ctx);
+    tool.onPointerUp!(at(60, 80), ctx);
+    expect(useScene.getState().selection).toEqual([createdNode(submitted[0]).id]);
+  });
+
+  it("tells the editor it is done, once per shape, so it goes back to Select", () => {
+    const tool = createRectTool();
+    const { ctx } = fakeCtx();
+    const toolDone = vi.fn();
+    (ctx as { toolDone?: () => void }).toolDone = toolDone;
+    tool.onPointerDown!(at(10, 20), ctx);
+    tool.onPointerMove!(at(30, 40), ctx);
+    expect(toolDone).not.toHaveBeenCalled(); // not while dragging
+    tool.onPointerUp!(at(60, 80), ctx);
+    expect(toolDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("a click that never started a drag draws and selects nothing", () => {
+    const tool = createRectTool();
+    const { ctx, submitted } = fakeCtx();
+    const toolDone = vi.fn();
+    (ctx as { toolDone?: () => void }).toolDone = toolDone;
+    tool.onPointerUp!(at(10, 10), ctx);
+    expect(submitted).toHaveLength(0);
+    expect(toolDone).not.toHaveBeenCalled();
+  });
 });
