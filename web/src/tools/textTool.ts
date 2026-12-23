@@ -146,6 +146,9 @@ export function createTextTool(): Tool {
       // session -- ITS gesture, the overlaid textarea -- belongs to
       // Task 5: here only the flag that tells it which node is turned on.
       store.beginTextEditing(id);
+      // The tool has done its one job: back to Select, like the shapes (and Figma). The text stays in edit mode,
+      // which lives in the store and not in the tool, so typing carries on and a click elsewhere just selects.
+      ctx.toolDone?.();
     },
 
     // Abandoned gesture (tool change, pointercancel, unmount): no op,

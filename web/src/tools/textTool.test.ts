@@ -456,4 +456,15 @@ describe("store: editingNodeId / beginTextEditing / endTextEditing", () => {
       expect(useScene.getState().undoStack.length).toBe(undoDepth); // no spurious deletion
     });
   });
+
+  it("hands the tool back to Select once the text is created and in edit mode", () => {
+    const tool = createTextTool();
+    const { ctx } = fakeCtx();
+    const toolDone = vi.fn();
+    (ctx as { toolDone?: () => void }).toolDone = toolDone;
+    tool.onPointerDown!(at(10, 20), ctx);
+    tool.onPointerUp!(at(10, 20), ctx);
+    expect(toolDone).toHaveBeenCalledTimes(1);
+    expect(useScene.getState().editingNodeId).not.toBeNull();
+  });
 });
