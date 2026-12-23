@@ -819,10 +819,6 @@ export function PropertiesPanel() {
       <TextOnPathControls />
       <AnchorControls />
       <TableControls />
-      <WrapControls />
-      <ImageLinkControls />
-      <ObjectStyleControls />
-      <LayerControls />
 
       {/* LAYOUT: position, size, rotation and (rectangles) radius, in a
           two-column grid of fields with the prefix INSIDE (X, Y, W, H, °, R). */}
@@ -1133,6 +1129,13 @@ export function PropertiesPanel() {
           up) -- it is the same condition that used to live in the ToolDock's
           button as the "Scope" radio, now made superfluous by moving the
           control inside the branch that already guarantees it. */}
+      {/* The layout-and-print controls (text wrap, image link, object style, mask and layer) come AFTER what every
+          shape has: position and size first, as in Figma. Each renders nothing unless the selection calls for it. */}
+      <WrapControls />
+      <ImageLinkControls />
+      <ObjectStyleControls />
+      <LayerControls />
+
       <VariablesSection />
 
       <Section title="Export" defaultOpen={false}>
