@@ -22,7 +22,7 @@ describe("useDocumentActions", () => {
 
   it("offers the document's common commands, each with a group the search can use", () => {
     const a = get();
-    expect(Object.keys(a)).toEqual(expect.arrayContaining(["doc:home", "doc:new", "doc:rename", "doc:share", "doc:variables", "export:pdf", "export:html", "export:epub", "theme:dark"]));
+    expect(Object.keys(a)).toEqual(expect.arrayContaining(["doc:home", "doc:new", "doc:rename", "doc:share", "doc:variables", "export:pdf", "export:html", "export:pptx", "theme:dark"]));
     expect(a["export:pdf"].group).toBe("Export");
   });
 
@@ -47,6 +47,20 @@ describe("useDocumentActions", () => {
       expect(d.getState().open).toBe(true);
       d.getState().setOpen(false);
     }
+  });
+
+  it("offers the book formats only to a book, as the document menu does", async () => {
+    const { useScene } = await import("@/store/store");
+    const { emptyScene } = await import("@/store/types");
+    useScene.getState().setScene(emptyScene("d", "d"));
+    expect(Object.keys(get())).not.toEqual(expect.arrayContaining(["export:epub"]));
+    expect(get()["export:idml"]).toBeUndefined();
+    useScene.getState().setScene({ ...emptyScene("d", "d"), settings: { vertical: "publishing" } });
+    const book = get();
+    for (const id of ["export:epub", "export:epub-reflow", "export:html-text", "export:idml"]) expect(book[id]).toBeDefined();
+    book["export:epub-reflow"].run();
+    expect(runDocumentExport).toHaveBeenCalledWith("epub-reflow");
+    useScene.getState().setScene(null);
   });
 
   it("exports in the format it names and switches the theme", () => {

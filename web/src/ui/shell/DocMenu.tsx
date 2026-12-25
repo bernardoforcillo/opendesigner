@@ -214,11 +214,11 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
                 <Icon name="download" size={14} /> Export all pages as HTML
               </MenuItem>
               <MenuItem id="export-pptx" className={ITEM}>
-                <Icon name="download" size={14} /> Export as PowerPoint (.pptx)
+                <Icon name="download" size={14} /> {t("Export as PowerPoint (.pptx)")}
               </MenuItem>
               {show("export-idml") && (
                 <MenuItem id="export-idml" className={ITEM}>
-                  <Icon name="download" size={14} /> Export as InDesign IDML
+                  <Icon name="download" size={14} /> {t("Export as InDesign IDML")}
                 </MenuItem>
               )}
               <MenuItem id="export-pdf" className={ITEM}>
@@ -236,12 +236,12 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
               )}
               {show("export-epub") && (
                 <MenuItem id="export-epub-reflow" className={ITEM}>
-                  <Icon name="download" size={14} /> Export text as EPUB (reflowable)
+                  <Icon name="download" size={14} /> {t("Export text as EPUB (reflowable)")}
                 </MenuItem>
               )}
               {show("export-epub") && (
                 <MenuItem id="export-html-text" className={ITEM}>
-                  <Icon name="download" size={14} /> Export text as HTML (reflowable)
+                  <Icon name="download" size={14} /> {t("Export text as HTML (reflowable)")}
                 </MenuItem>
               )}
               {show("page-setup") && (
