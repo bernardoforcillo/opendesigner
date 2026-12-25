@@ -1,7 +1,7 @@
 import { usePosedScene } from "@/animation/posedScene";
 import { useT } from "@/i18n";
 import { Fragment, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import {
   Label, Slider, SliderOutput, SliderStateContext, SliderThumb, SliderTrack,
 } from "react-aria-components";
@@ -37,6 +37,8 @@ import { BooleanControls } from "@/ui/BooleanControls";
 import { ConnectorControls } from "@/ui/ConnectorControls";
 import { PathControls } from "@/ui/PathControls";
 import { CmykField } from "@/ui/fields/CmykField";
+import { panelShows } from "@/verticals";
+import { verticalOf } from "@/store/docSettings";
 import { EffectsControls } from "@/ui/EffectsControls";
 import { LayoutGridControls } from "@/ui/LayoutGridControls";
 import { StrokeStyleControls } from "@/ui/StrokeStyleControls";
@@ -159,6 +161,12 @@ function positionValueFor(scene: SceneState, n: NodeLite, key: "x" | "y", value:
 // goes to all selected nodes -- not a relative translation.
 // The only translation is positionValueFor's, which brings each node to the
 // same POSITION even when its x/y is not its edge.
+/** Reading a colour in print terms belongs to a document made for print: a book, or any document set to CMYK. */
+function PrintColor({ children }: { children: ReactNode }) {
+  const show = useScene((st) => panelShows(verticalOf(st.scene), "cmyk") || st.scene?.settings?.colorMode === "cmyk");
+  return show ? <>{children}</> : null;
+}
+
 export function numericOps(ids: readonly string[], field: NumericField, value: number): Op[] {
   const scene = useScene.getState().scene;
   return ids.map((id) => {
@@ -987,7 +995,7 @@ export function PropertiesPanel() {
                 isDisabled={boundFill !== undefined}
                 onCommit={(rgb) => runGesture((ids) => fillOps(ids, rgb))}
               />
-              <CmykField value={boundFill !== undefined ? null : fill} onCommit={(rgb) => runGesture((ids) => fillOps(ids, rgb))} />
+              <PrintColor><CmykField value={boundFill !== undefined ? null : fill} onCommit={(rgb) => runGesture((ids) => fillOps(ids, rgb))} /></PrintColor>
               </>
             }
           />

@@ -36,9 +36,9 @@ export interface VerticalDef {
   journey: readonly { label: string; icon: IconName }[];
 }
 
-// Page-layout controls (text wrap, object styles, threaded frames and columns): the daily tools of a book, noise
+// Page-layout controls (text wrap, object styles, threaded frames and columns, the CMYK read-out of a colour): the daily tools of a book, noise
 // on a screen design.
-const PAGE_LAYOUT_PANEL = ["text-wrap", "object-style", "text-thread"] as const;
+const PAGE_LAYOUT_PANEL = ["text-wrap", "object-style", "text-thread", "cmyk"] as const;
 
 // Document-menu entries of the book trade (EPUB, bleed, page setup, InDesign and Word exchange, inks, object
 // styles, linked pictures, long-document and book records, data merge): not offered on a screen design.

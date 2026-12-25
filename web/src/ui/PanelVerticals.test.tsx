@@ -32,7 +32,7 @@ describe("properties panel sections per vertical", () => {
   afterEach(cleanup);
 
   it("publishing offers the page-layout sections, product and design do not", () => {
-    for (const id of ["text-wrap", "object-style", "text-thread"]) {
+    for (const id of ["text-wrap", "object-style", "text-thread", "cmyk"]) {
       expect(panelShows("publishing", id)).toBe(true);
       expect(panelShows("product", id)).toBe(false);
       expect(panelShows("design", id)).toBe(false);
@@ -61,6 +61,23 @@ describe("properties panel sections per vertical", () => {
     install("publishing", text);
     render(<ThreadControls />);
     expect(screen.getByRole("button", { name: "Add next frame" })).toBeInTheDocument();
+  });
+
+  it("the CMYK read-out of a fill is for print: a book or a CMYK document shows it, a screen design does not", async () => {
+    const { PropertiesPanel } = await import("@/ui/PropertiesPanel");
+    install(undefined, rect);
+    const screenDoc = render(<PropertiesPanel />);
+    expect(screen.queryByRole("button", { name: "CMYK" })).toBeNull();
+    screenDoc.unmount();
+    install("publishing", rect);
+    const book = render(<PropertiesPanel />);
+    expect(screen.getByRole("button", { name: "CMYK" })).toBeInTheDocument();
+    book.unmount();
+    install(undefined, rect);
+    useScene.getState().setScene({ ...useScene.getState().scene!, settings: { colorMode: "cmyk" } });
+    useScene.setState({ selection: [rect.id] });
+    render(<PropertiesPanel />);
+    expect(screen.getByRole("button", { name: "CMYK" })).toBeInTheDocument();
   });
 
   it("an object that already wraps text keeps the control in any vertical, so it can be turned off", () => {
