@@ -113,6 +113,8 @@ export const useLanguage = create<{
   lang: LanguageCode;
   /** Goes up when the catalog of the language in force arrives, so `useT()` redraws out of the English fallback. */
   revision: number;
+  /** The choice being fetched, while its catalog is on the way: the picker shows it and says it is busy. */
+  pending: LanguageChoice | null;
   /**
    * Switches at once when the catalog is loaded. Otherwise fetches it first and switches when it
    * arrives; if the fetch fails, or another choice was made meanwhile, nothing changes.
@@ -125,16 +127,23 @@ export const useLanguage = create<{
     choice,
     lang: resolve(choice),
     revision: 0,
+    pending: null,
     set: (c) => {
       const lang = resolve(c);
       const turn = ++request;
       const commit = () => {
         try { if (c === "system") localStorage.removeItem(KEY); else localStorage.setItem(KEY, c); } catch { /* no storage */ }
         apply(lang);
-        set({ choice: c, lang });
+        set({ choice: c, lang, pending: null });
       };
       if (loaded.has(lang)) commit();
-      else void loadCatalog(lang).then((ok) => { if (ok && turn === request) commit(); });
+      else {
+        set({ pending: c });
+        void loadCatalog(lang).then((ok) => {
+          if (turn !== request) return;
+          if (ok) commit(); else set({ pending: null });
+        });
+      }
     },
   };
 });

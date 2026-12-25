@@ -6,12 +6,15 @@ import { LANGUAGES, useLanguage, useT, type LanguageChoice } from ".";
 export function LanguageSelect({ className = "" }: { className?: string }) {
   const { t } = useT();
   const choice = useLanguage((s) => s.choice);
+  // While a catalog is on the way the picker already shows what was chosen, marked busy.
+  const pending = useLanguage((s) => s.pending);
   return (
     <select
       aria-label={t("Language")}
-      value={choice}
+      value={pending ?? choice}
+      aria-busy={pending !== null || undefined}
       onChange={(e) => useLanguage.getState().set(e.target.value as LanguageChoice)}
-      className={`h-8 rounded-md border border-transparent bg-surface-2 px-2 text-[13px] text-fg hover:border-line-strong focus:border-accent focus:outline-none ${className}`}
+      className={`h-8 rounded-md border border-transparent bg-surface-2 px-2 text-[13px] text-fg hover:border-line-strong focus:border-accent focus:outline-none ${pending !== null ? "cursor-progress opacity-70" : ""} ${className}`}
     >
       <option value="system">{t("System")}</option>
       {LANGUAGES.map((l) => (

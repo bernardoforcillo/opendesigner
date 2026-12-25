@@ -98,6 +98,36 @@ describe("catalogs on demand", () => {
     expect(screen.getByText("Annulla")).toBeInTheDocument();
   });
 
+  it("the picker shows the choice as busy while its catalog is on the way, and settles when it arrives or fails", async () => {
+    const { i18n, arrive } = await fresh();
+    const { LanguageSelect } = await import("@/i18n/LanguageSelect");
+    render(<LanguageSelect />);
+    const select = screen.getByRole("combobox") as HTMLSelectElement;
+    act(() => i18n.useLanguage.getState().set("it"));
+    expect(select.value).toBe("it");
+    expect(select).toHaveAttribute("aria-busy", "true");
+    expect(i18n.useLanguage.getState().lang).toBe("en");
+    await settle();
+    arrive();
+    await settle();
+    expect(select.value).toBe("it");
+    expect(select).not.toHaveAttribute("aria-busy");
+    expect(i18n.useLanguage.getState().lang).toBe("it");
+  });
+
+  it("a choice whose catalog cannot be fetched goes back to the language in force", async () => {
+    const { i18n, fail } = await fresh();
+    const { LanguageSelect } = await import("@/i18n/LanguageSelect");
+    render(<LanguageSelect />);
+    const select = screen.getByRole("combobox") as HTMLSelectElement;
+    act(() => i18n.useLanguage.getState().set("it"));
+    await settle();
+    fail();
+    await settle();
+    expect(select.value).toBe("system");
+    expect(select).not.toHaveAttribute("aria-busy");
+  });
+
   it("a catalog that hangs does not hold the first paint: startup goes on in English and redraws on arrival", async () => {
     localStorage.setItem("od.language", "it");
     const { i18n, arrive } = await fresh();
