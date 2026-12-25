@@ -127,6 +127,43 @@ export function Home({
     }
   }
 
+  const returning = !!docs && docs.length > 0;
+  const templatesSection = (
+<section ref={templatesRef} aria-labelledby="home-templates" className={returning ? "mt-10" : "mt-9"}>
+            <h2 id="home-templates" className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">{t("Start from a template")}</h2>
+            <div className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(188px,1fr))]">
+              {templates.map((t) => (
+                <TemplateCard key={t.id} template={t} busy={starting?.id === t.id ? starting : null} disabled={!!starting} onPick={() => void start(t)} />
+              ))}
+            </div>
+          </section>
+  );
+  const docsSection = (
+<section aria-labelledby="home-docs" className={returning ? "mt-9" : "mt-10"}>
+            <h2 id="home-docs" className="flex items-baseline gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">
+              {t("Your documents")}
+              {docs && docs.length > 0 && <span aria-label={tn("{n} documents", docs.length)} className="tabular-nums">{docs.length}</span>}
+            </h2>
+            {docs === null ? (
+              <p role="status" className="mt-4 text-[13px] text-fg-subtle">{t("Loading documents…")}</p>
+            ) : docs.length === 0 ? (
+              <div className="mt-3 rounded-xl border border-dashed border-line-strong bg-surface">
+                <EmptyState
+                  icon="page"
+                  title={t("No documents yet")}
+                  hint={t("Pick a template above: in one click you get screens that are already connected, ready to try.")}
+                />
+              </div>
+            ) : (
+              <div className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(220px,1fr))]">
+                {docs.map((d) => (
+                  <DocCard key={d.id} doc={d} now={now()} onRename={rename} onDelete={(x) => { setDeleteError(null); setToDelete(x); }} />
+                ))}
+              </div>
+            )}
+          </section>
+  );
+
   return (
     <div className="flex h-screen flex-col bg-canvas text-fg">
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4 sm:px-6">
@@ -178,38 +215,9 @@ export function Home({
             ))}
           </ol>
 
-          <section ref={templatesRef} aria-labelledby="home-templates" className="mt-9">
-            <h2 id="home-templates" className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">{t("Start from a template")}</h2>
-            <div className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(188px,1fr))]">
-              {templates.map((t) => (
-                <TemplateCard key={t.id} template={t} busy={starting?.id === t.id ? starting : null} disabled={!!starting} onPick={() => void start(t)} />
-              ))}
-            </div>
-          </section>
-
-          <section aria-labelledby="home-docs" className="mt-10">
-            <h2 id="home-docs" className="flex items-baseline gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">
-              {t("Your documents")}
-              {docs && docs.length > 0 && <span aria-label={tn("{n} documents", docs.length)} className="tabular-nums">{docs.length}</span>}
-            </h2>
-            {docs === null ? (
-              <p role="status" className="mt-4 text-[13px] text-fg-subtle">{t("Loading documents…")}</p>
-            ) : docs.length === 0 ? (
-              <div className="mt-3 rounded-xl border border-dashed border-line-strong bg-surface">
-                <EmptyState
-                  icon="page"
-                  title={t("No documents yet")}
-                  hint={t("Pick a template above: in one click you get screens that are already connected, ready to try.")}
-                />
-              </div>
-            ) : (
-              <div className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(220px,1fr))]">
-                {docs.map((d) => (
-                  <DocCard key={d.id} doc={d} now={now()} onRename={rename} onDelete={(x) => { setDeleteError(null); setToDelete(x); }} />
-                ))}
-              </div>
-            )}
-          </section>
+          {/* Someone who already has documents came back to one of them: their work comes first, the templates
+              after. A first visit has nothing to reopen, so it starts from the templates. */}
+          {returning ? <>{docsSection}{templatesSection}</> : <>{templatesSection}{docsSection}</>}
 
           {vertical === "publishing" && client.listBooks && docs && (
             <BooksSection client={client as BooksClient} docs={docs} />

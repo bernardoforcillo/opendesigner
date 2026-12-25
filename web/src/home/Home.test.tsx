@@ -48,6 +48,17 @@ describe("Home", () => {
     }
   });
 
+  it("puts your documents before the templates once you have some, and the templates first on a first visit", async () => {
+    const order = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent?.replace(/\d+$/, "").trim());
+    const first = render(<Home client={makeClient()} navigate={() => {}} now={() => NOW} />);
+    await screen.findByText("No documents yet");
+    expect(order().slice(0, 2)).toEqual(["Start from a template", "Your documents"]);
+    first.unmount();
+    render(<Home client={makeClient(DOCS)} navigate={() => {}} now={() => NOW} />);
+    await screen.findAllByRole("article");
+    expect(order().slice(0, 2)).toEqual(["Your documents", "Start from a template"]);
+  });
+
   it("lists the documents from the most recent, with last edit and counts", async () => {
     render(<Home client={makeClient(DOCS)} navigate={() => {}} now={() => NOW} />);
     const cards = await screen.findAllByRole("article");
