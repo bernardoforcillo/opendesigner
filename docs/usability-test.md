@@ -1,0 +1,73 @@
+# Usability test script
+
+A script for watching five people use opendesigner for the first time. It answers one question: can someone
+who has never seen the product finish its main journeys without help? The automated suite cannot answer that;
+only people can.
+
+## Who and how
+
+- Five participants per round is enough to surface most of the problems of one journey. Mix the two audiences
+  the product is for: people who design screens (Figma users) and people who lay out books (InDesign users).
+- One session is 30 minutes, one participant, one observer. The observer does not help. When the participant
+  is stuck for more than a minute, note it as a failure of that task and give the hint, so the session can go on.
+- Ask the participant to think aloud. Record the screen if they agree.
+- Start every session from the Home with no documents (a fresh workspace: `opendesigner serve -workspace <empty dir>`).
+
+## Tasks: screens (Design x Development)
+
+Read each task aloud as written. Do not name tools, menus or shortcuts.
+
+1. "Start a new, empty document and draw a phone screen."
+2. "Put a title on that screen that says Welcome."
+3. "Make a second screen, and make the first one lead to it."
+4. "Show me what a user would see: try it as a prototype."
+5. "Get the code for these screens."
+6. "Save this as a PDF."
+
+## Tasks: books (Publishing)
+
+1. "Start a book from a template."
+2. "Change the title on the cover to your own."
+3. "Make the body text flow in two columns."
+4. "Get an EPUB of the book."
+
+## What to record
+
+For every task:
+
+| Measure | How |
+| --- | --- |
+| Completed without a hint | yes / no |
+| Time to complete | seconds, from the end of the instruction |
+| Wrong turns | every menu, panel or tool opened that was not on the way |
+| Where they looked first | the first thing clicked |
+| What they said | quotes, especially surprise and guesses about what a control does |
+
+After the tasks, ask the ten System Usability Scale questions and two open ones: "What was the hardest part?"
+and "What did you expect to find and did not?"
+
+## What good looks like
+
+These are targets to judge a round against, not measured results; the first round sets the real baseline.
+
+- Tasks 1 and 2 of each list: every participant completes them without a hint, in under a minute each.
+- The whole screens list: four of five participants finish it without a hint, in under ten minutes.
+- No task where more than one participant needs a hint. A task that fails this is the next thing to fix.
+
+## Things to watch for
+
+Behaviour that earlier walkthroughs changed, so a regression or a wrong guess shows up here first:
+
+- After drawing a shape or a text the editor goes back to the Select tool, with the new object selected.
+- Escape leaves a text and keeps what was typed.
+- The start card in the middle of an empty canvas steps aside once a drawing tool is picked.
+- The canvas does not move when the first screen is drawn.
+- Page-layout controls (text wrap, columns, object styles, CMYK) appear in books and not in screen documents.
+  Watch whether a book designer misses them when they open a screen document, and the other way round.
+- The command palette (Ctrl/Cmd+K) holds exports, versions, fonts and styles. Note whether anyone finds it
+  without being told, and what they type into it.
+
+## After the round
+
+List the problems by how many participants hit them. Fix the ones that stopped a task first, then the ones
+that slowed several people down. Rerun the same script after the fixes, with new participants.
