@@ -5,6 +5,8 @@ import { canDraw } from "@/animation/pose";
 import { fxStringProp, parseFxLayerProp, parseFxProp, parseFxStringProp } from "@/animation/fx/props";
 import { fxDef, fxParam } from "@/animation/fx/library";
 import { FX_CATALOG } from "@/animation/fx/catalog";
+import { fxParamLabel, type Tx } from "@/animation/fx/labels";
+import { interpolate } from "@/i18n/core";
 
 // THE TIMELINE LOGIC: PURE functions on the clip, with no DOM or store.
 //
@@ -69,29 +71,39 @@ export const PROP_LABEL: Record<string, string> = {
 };
 export const PROP_UNIT: Record<string, string> = { opacity: "", x: "px", y: "px", scale: "×", rotation: "°", draw: "" };
 
-/** The label of a track property: the built-in ones, or "Effect name · Parameter" for `fx.*`. */
-export function propLabel(prop: string, layerName?: (id: string) => string | undefined): string {
-  if (PROP_LABEL[prop]) return PROP_LABEL[prop];
+/** With no translator the labels are English: the key is the text, only the `{placeholders}` are filled. */
+const english: Tx = (key, vars) => interpolate(key, vars);
+
+/**
+ * The label of a track property: the built-in ones, or "Effect name · Parameter" for `fx.*`. English unless
+ * the view passes its `tx` (docs/localization.md): the built-in names, the shared parameter labels
+ * (fx/labels.ts) and the words this function adds are catalog keys; an effect's name, a parameter only it
+ * has, and what the document holds (the text, the layer's name) show as written.
+ */
+export function propLabel(prop: string, layerName?: (id: string) => string | undefined, tx: Tx = english): string {
+  if (PROP_LABEL[prop]) return tx(PROP_LABEL[prop]);
+  const valued = (label: string, value: string) => tx("{label}: {value}", { label, value });
   const str = parseFxStringProp(prop);
   if (str) {
     const name = FX_CATALOG.find((e) => e.id === str.effect)?.name ?? str.effect;
     const sp = fxDef(str.effect)?.strings?.find((x) => x.id === str.param);
-    const label = sp?.label ?? str.param;
-    if (sp?.file) return `${name} · ${label}: ${str.text === "" ? "(none)" : `file ${str.text.slice(0, 8)}`}`;
+    const label = sp ? fxParamLabel(sp.label, tx) : str.param;
+    if (sp?.file) return `${name} · ${valued(label, str.text === "" ? tx("(none)") : tx("file {id}", { id: str.text.slice(0, 8) }))}`;
     const shown = str.text.replace(/\s+/g, " ");
-    return `${name} · ${label}: "${shown.length > 24 ? `${shown.slice(0, 23)}…` : shown}"`;
+    return `${name} · ${valued(label, `"${shown.length > 24 ? `${shown.slice(0, 23)}…` : shown}"`)}`;
   }
   const ref = parseFxLayerProp(prop);
   if (ref) {
     const name = FX_CATALOG.find((e) => e.id === ref.effect)?.name ?? ref.effect;
     const two = fxDef(ref.effect)?.needsLayer === 2;
-    const which = ref.slot > 1 ? "Outer layer" : two ? "Inner layer" : "Layer";
-    return `${name} · ${which}: ${layerName?.(ref.layerId) ?? "(missing)"}`;
+    const which = ref.slot > 1 ? tx("Outer layer") : two ? tx("Inner layer") : tx("Layer");
+    return `${name} · ${valued(which, layerName?.(ref.layerId) ?? tx("(missing)"))}`;
   }
   const fx = parseFxProp(prop);
   if (!fx) return prop;
   const name = FX_CATALOG.find((e) => e.id === fx.effect)?.name ?? fx.effect;
-  return `${name} · ${fxParam(fx.effect, fx.param)?.label ?? fx.param}`;
+  const p = fxParam(fx.effect, fx.param);
+  return `${name} · ${p ? fxParamLabel(p.label, tx) : fx.param}`;
 }
 
 export function propUnit(prop: string): string {

@@ -9,6 +9,7 @@ import { LABEL_W } from "@/ui/timeline/TrackArea";
 import { useScene } from "@/store/store";
 import { useTimeline } from "@/animation/timelineStore";
 import { baseScene } from "@/flow/testSupport";
+import { fxLayerProp } from "@/animation/fx/props";
 import type { ClipLite, SceneState } from "@/store/types";
 
 // The timeline pieces under jsdom: what it shows, what it writes (one op per gesture),
@@ -441,6 +442,17 @@ describe("the timeline in another language", () => {
     }
     expect(within(bar).getByRole("combobox", { name: "Velocità" })).toBeInTheDocument();
     expect(within(bar).getByRole("status", { name: "Tempo corrente" })).toBeInTheDocument();
+  });
+
+  it("Italian: an effect track says its layer in Italian and keeps the effect's and the layer's names", () => {
+    act(() => { useLanguage.getState().set("it"); });
+    const matte = (layerId: string) => ({ nodeId: "btn", prop: fxLayerProp("ec.channel.setmatte", layerId), keyframes: [{ time: 0, value: 1, easing: "" }] });
+    install({ ...baseScene(), clips: { k: clip({ tracks: [matte("btn"), matte("nobody")] }) } });
+    tl().openClip("k");
+    render(<TimelinePanel />);
+    const name = sc().nodes.get("btn")!.name;
+    expect(screen.getByRole("group", { name: `Traccia Set Matte · Livello: ${name} di ${name}` })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: `Traccia Set Matte · Livello: (mancante) di ${name}` })).toBeInTheDocument();
   });
 
   it("Italian: the tracks, a keyframe and its inspector", () => {

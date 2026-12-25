@@ -5,6 +5,7 @@ import { ActionsPalette } from "@/ui/shell/ActionsPalette";
 import { buildPaletteActions } from "@/ui/shell/paletteActions";
 import { rankActions, useActionsPalette, type PaletteAction } from "@/store/actions";
 import { useScene } from "@/store/store";
+import { translator, useLanguage } from "@/i18n";
 
 const act1 = (id: string, label: string, group = "Tools", run: () => void = () => {}): PaletteAction => ({ id, label, group, run });
 
@@ -130,5 +131,59 @@ describe("ActionsPalette", () => {
     act(() => useActionsPalette.getState().setOpen(true));
     fireEvent.change(screen.getByRole("combobox", { name: /Search/ }), { target: { value: "share" } });
     expect(screen.getByRole("option", { name: /Share…/ })).toBeInTheDocument();
+  });
+});
+
+describe("the palette in another language", () => {
+  const base = { tools: [{ id: "select" as const, label: "Select" }, { id: "text" as const, label: "Text" }], chooseTool: () => {}, modes: ["design" as const, "flows" as const], publishing: true };
+  beforeEach(() => { useActionsPalette.getState().setOpen(false); });
+  afterEach(() => { cleanup(); act(() => { useLanguage.getState().set("system"); }); });
+
+  it("builds the entries in the translator's language and keeps the English text beside them", () => {
+    const byId = Object.fromEntries(buildPaletteActions(base, translator("it")).map((a) => [a.id, a]));
+    expect(byId["tool:select"]).toMatchObject({ label: "Seleziona", group: "Strumenti", alt: { label: "Select", group: "Tools" } });
+    expect(byId["mode:flows"]).toMatchObject({ label: "Vai a Flussi", group: "Modalità", alt: { label: "Go to Flows", group: "Modes" } });
+    expect(byId["zoom:in"]).toMatchObject({ label: "Ingrandisci", group: "Vista" });
+    expect(byId["panel:left"].label).toBe("Mostra o nascondi il pannello sinistro");
+    expect(byId["dock:layers"]).toMatchObject({ label: "Mostra Livelli", group: "Pannelli", alt: { label: "Show Layers", group: "Panels" } });
+    expect(byId["edit:undo"]).toMatchObject({ label: "Annulla", group: "Modifica", alt: { label: "Undo", group: "Edit" } });
+    // English is the default and carries no second text.
+    const en = buildPaletteActions(base).find((a) => a.id === "edit:undo")!;
+    expect(en).toMatchObject({ label: "Undo", group: "Edit" });
+    expect(en.alt).toBeUndefined();
+  });
+
+  it("ranks on the translated text first and still finds an action by its English name", () => {
+    const list = buildPaletteActions(base, translator("it"));
+    expect(rankActions(list, "ingrand").map((a) => a.id)).toEqual(["zoom:in"]);
+    expect(rankActions(list, "zoom in").map((a) => a.id)).toEqual(["zoom:in"]); // "Ingrandisci" does not contain it: found by `alt`
+    expect(rankActions(list, "pannelli").map((a) => a.id)).toContain("dock:styles"); // the translated group
+    expect(rankActions(list, "panels").map((a) => a.id)).toContain("dock:styles"); // the English group
+    expect(rankActions(list, "zzz")).toEqual([]);
+  });
+
+  it("Italian: shows translated rows, finds them by an Italian word and by the English one", () => {
+    act(() => { useLanguage.getState().set("it"); });
+    const run = vi.fn();
+    const list = buildPaletteActions({ ...base, chooseTool: run }, translator("it"));
+    render(<ActionsPalette actions={list} />);
+    act(() => useActionsPalette.getState().setOpen(true));
+    const box = screen.getByRole("combobox", { name: "Cerca azioni" });
+    // every row is Italian, the document's own commands included
+    expect(screen.getByRole("option", { name: /Annulla/ })).toHaveTextContent("Modifica");
+    expect(screen.getByRole("option", { name: /Condividi…/ })).toHaveTextContent("Documento");
+    expect(screen.queryByRole("option", { name: /^Undo/ })).toBeNull();
+    // an Italian word
+    fireEvent.change(box, { target: { value: "selez" } });
+    expect(screen.getAllByRole("option")[0]).toHaveTextContent("Seleziona");
+    // the English word still finds it, and the row stays Italian
+    fireEvent.change(box, { target: { value: "select" } });
+    expect(screen.getAllByRole("option")[0]).toHaveTextContent("Seleziona");
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(run).toHaveBeenCalledWith("select");
+    // a document command by its English name
+    act(() => useActionsPalette.getState().setOpen(true));
+    fireEvent.change(screen.getByRole("combobox", { name: "Cerca azioni" }), { target: { value: "share" } });
+    expect(screen.getAllByRole("option")[0]).toHaveTextContent("Condividi…");
   });
 });

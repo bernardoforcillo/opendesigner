@@ -235,7 +235,7 @@ export function TrackArea({ clip }: { clip: ClipLite }) {
             const node = scene?.nodes.get(tr.nodeId);
             const nodeSelected = nodeSelection.includes(tr.nodeId);
             const kf = tr.keyframes;
-            const prop = i18n.tx(propLabel(tr.prop, layerName));
+            const prop = propLabel(tr.prop, layerName, i18n.tx);
             return (
               <div key={`${tr.nodeId}|${tr.prop}`} className="flex border-b border-line/70" style={{ height: ROW_H }}>
                 <div

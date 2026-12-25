@@ -1106,7 +1106,9 @@ export function PropertiesPanel() {
                         />
                       ) : (
                         <ColorField
+                          // A layer's name is document content: shown as written.
                           label={name}
+                          literal
                           showLabel
                           // Effective value: the override's first fill if there is one,
                           // otherwise the master's.

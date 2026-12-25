@@ -4,6 +4,7 @@ import { useLanguage } from "@/i18n";
 import { Button, IconButton } from "@/ui/ds";
 import { NumberField } from "@/ui/fields/NumberField";
 import { SegRadio } from "@/ui/ds/props-controls";
+import { ColorField } from "@/shared/components/molecules/ColorField";
 
 afterEach(() => { cleanup(); useLanguage.getState().set("en"); });
 
@@ -29,5 +30,17 @@ describe("shared controls follow the interface language", () => {
     useLanguage.getState().set("fr");
     render(<IconButton icon="plus" label="Something unlisted" />);
     expect(screen.getByRole("button", { name: "Something unlisted" })).toBeTruthy();
+  });
+
+  it("a colour field shows a name from the document as written when told it is one", () => {
+    useLanguage.getState().set("es");
+    render(
+      <>
+        <ColorField label="Fill" value={null} onCommit={() => {}} />
+        <ColorField label="Stroke" literal value={null} onCommit={() => {}} />
+      </>,
+    );
+    expect(screen.getByRole("textbox", { name: "Relleno" })).toBeTruthy(); // a catalog key
+    expect(screen.getByRole("textbox", { name: "Stroke" })).toBeTruthy(); // a layer called "Stroke"
   });
 });

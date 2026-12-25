@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { Tab, TabList, TabPanel, Tabs } from "react-aria-components";
 import { Banner, Icon } from "@/ui/ds";
-import { useT } from "@/i18n";
+import { translator, useT } from "@/i18n";
 import { ToolDock } from "@/ui/shell/ToolDock";
 import { ControlPanel } from "@/ui/shell/ControlPanel";
 import { useZoomShortcuts } from "@/canvas/zoomCommands";
@@ -673,11 +673,13 @@ export function App() {
   // Who is here, with the nickname and the link: in the document bar for Publishing, at the top of the right panel
   // (next to Share) in the design workspace.
   const presenceBar = <PresenceBar compact nickname={nickname} onNickname={(n) => { nicknameRef.current = n; setNickname(n); presenceRef.current?.setNickname(n); }} />;
+  // The palette's entries are built in the language in force and rebuilt on a switch (ui/shell/paletteActions.ts).
+  const { t, lang } = useT();
   const paletteActions = useMemo(
-    () => buildPaletteActions({ tools: toolsForMode(mode, role), chooseTool, modes: verticalDef(vertical).modes, publishing }),
+    () => buildPaletteActions({ tools: toolsForMode(mode, role), chooseTool, modes: verticalDef(vertical).modes, publishing }, translator(lang)),
     // chooseTool is recreated every render but only writes a ref and a setState: the list is stable enough.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [mode, role, vertical, publishing],
+    [mode, role, vertical, publishing, lang],
   );
   useEffect(() => {
     const wanted = modeFor(vertical, useFlowUi.getState().mode);
@@ -717,7 +719,6 @@ export function App() {
   // and nobody looked at that state again. Now it is SyncClient that
   // keeps `connection` up to date for the whole life of the stream, reconnections
   // included, and the pill just reads it.
-  const { t } = useT();
   const statusLabel =
     connection === "connected"
       ? t("connected")

@@ -10,6 +10,11 @@ export interface PaletteAction {
   group: string;
   /** Its shortcut, for display. */
   keys?: string;
+  /**
+   * The English label and group, when `label` and `group` are in another language: searched too, so the
+   * English name of a command still finds it (docs/localization.md).
+   */
+  alt?: { label: string; group: string };
   run: () => void;
 }
 
@@ -20,18 +25,24 @@ export const useActionsPalette = create<{ open: boolean; setOpen: (open: boolean
 
 const MAX_RESULTS = 60;
 
+function tierOf(labelText: string, group: string, q: string): number {
+  const label = labelText.toLowerCase();
+  return label.startsWith(q) ? 0 : label.includes(` ${q}`) ? 1 : label.includes(q) ? 2 : group.toLowerCase().includes(q) ? 3 : -1;
+}
+
 /**
  * The actions that match `query`, best first: a label that starts with it, then one with a word that does,
  * then one that contains it, then one whose group does; shorter labels first within a tier. An empty query
- * lists everything in the order given. At most 60.
+ * lists everything in the order given. At most 60. The label and group on screen (the user's language) are
+ * tried first; an action that carries its English text in `alt` is found by that too, in the same tiers.
  */
 export function rankActions(actions: readonly PaletteAction[], query: string, limit = MAX_RESULTS): PaletteAction[] {
   const q = query.trim().toLowerCase();
   if (q === "") return actions.slice(0, limit);
   const scored: { a: PaletteAction; tier: number; i: number }[] = [];
   actions.forEach((a, i) => {
-    const label = a.label.toLowerCase();
-    const tier = label.startsWith(q) ? 0 : label.includes(` ${q}`) ? 1 : label.includes(q) ? 2 : a.group.toLowerCase().includes(q) ? 3 : -1;
+    const shown = tierOf(a.label, a.group, q);
+    const tier = shown >= 0 || !a.alt ? shown : tierOf(a.alt.label, a.alt.group, q);
     if (tier >= 0) scored.push({ a, tier, i });
   });
   scored.sort((x, y) => x.tier - y.tier || x.a.label.length - y.a.label.length || x.i - y.i);

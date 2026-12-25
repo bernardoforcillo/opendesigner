@@ -1,9 +1,10 @@
 import { describe, it, expect } from "vitest";
 import {
-  applyEffect, back, backTo, canGoBack, applyVariants, closeOverlay, isGestureTrigger, restoreVariant, entryScreen, evalGuard, follow, optionsFrom, parseEffect, startState,
+  applyEffect, back, backTo, blockText, canGoBack, applyVariants, closeOverlay, isGestureTrigger, restoreVariant, entryScreen, evalGuard, follow, optionsFrom, parseEffect, startState,
   trail, truthy, varEntries,
 } from "@/flow/prototype";
 import { baseScene, flowOf, transition, withFlows } from "@/flow/testSupport";
+import { translator } from "@/i18n";
 
 describe("parseEffect", () => {
   it("splits on ; and , and reads k=v", () => {
@@ -253,5 +254,32 @@ describe("component state changes", () => {
     const withVariant = follow(s, startState(s, null, null)!, s.transitions.v);
     const moved = follow(s, withVariant, s.transitions.go);
     expect(back(moved).variants).toEqual({ btn: { State: "hover" } });
+  });
+});
+
+describe("why a transition is blocked, in another language", () => {
+  const it_ = translator("it").tx;
+
+  it("the reason comes as data too, and its English sentence is the `reason`", () => {
+    const r = evalGuard("user=guest && cart=empty || paid", { user: "guest", cart: "full" });
+    expect(r.why).toEqual({ kind: "requires", alts: [["cart=empty"], ["paid"]] });
+    expect(r.reason).toBe("Requires cart=empty or paid");
+    expect(blockText(r.why!)).toBe(r.reason);
+  });
+
+  it("Italian: the sentence and its joining words are translated, the guard is not", () => {
+    expect(blockText(evalGuard("cart=empty && ghost", {}).why!, it_)).toBe("Richiede cart=empty e ghost");
+    expect(blockText(evalGuard("a=1 || b=2", {}).why!, it_)).toBe("Richiede a=1 o b=2");
+    expect(blockText(evalGuard("premium user", {}).why!, it_)).toBe('Impossibile valutare la condizione: "premium user"');
+    expect(blockText(evalGuard("else", {}).why!, it_)).toBe("Solo quando nessun’altra condizione è vera");
+    expect(blockText({ kind: "notWhen", guard: "user=admin", chain: true }, it_)).toBe("Non quando user=admin");
+    expect(blockText({ kind: "notWhen", guard: "", chain: true }, it_)).toBe("Non quando vale un ramo precedente");
+  });
+
+  it("an option whose destination is gone says so in the user's language", () => {
+    const s = withFlows(baseScene(), [flowOf("f1", "A")], [transition("t", "f1", "A", "gone")]);
+    const o = optionsFrom(s, "f1", startState(s, s.flows.f1, null)!)[0];
+    expect(o.reason).toBe("The destination screen no longer exists");
+    expect(blockText(o.why!, it_)).toBe("La schermata di destinazione non esiste più");
   });
 });

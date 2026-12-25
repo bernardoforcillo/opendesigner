@@ -7,6 +7,7 @@ import { addPropertyTracks, commitClip, useTimeline } from "@/animation/timeline
 import { fxLayerProp, fxStringProp } from "@/animation/fx/props";
 import { fxDef, resolveStrings } from "@/animation/fx/library";
 import { FX_CATALOG } from "@/animation/fx/catalog";
+import { fxParamLabel } from "@/animation/fx/labels";
 import { setStringParam, stringParamOf } from "@/animation/timelineLogic";
 import { parseFxFile, registerFxData, wrapFxFile } from "@/animation/fx/files";
 import { StrokePad } from "@/ui/timeline/StrokePad";
@@ -21,8 +22,9 @@ interface State { target: Target | null; open: (t: Target) => void; close: () =>
 export const useEffectText = create<State>((set) => ({ target: null, open: (target) => set({ target }), close: () => set({ target: null }) }));
 
 function Form({ target }: { target: Target }) {
-  // The effect's name and the labels of its fields come from the EffectCraft catalog and stay English.
-  const { t } = useT();
+  // The effect's name comes from the EffectCraft catalog and stays as written; the labels of its fields are
+  // among the shared ones (animation/fx/labels.ts).
+  const { t, tx } = useT();
   const def = fxDef(target.effectId);
   const scene = useScene((s) => s.scene);
   const clipId = useTimeline((s) => s.clipId);
@@ -83,22 +85,22 @@ function Form({ target }: { target: Target }) {
       <h2 className="text-[14px] font-semibold">{name}</h2>
       {strings.map((s) => s.strokes ? (
         <div key={s.id} className="flex flex-col gap-1">
-          {s.label}
+          {fxParamLabel(s.label, tx)}
           <StrokePad value={values[s.id] ?? ""} aspect={aspect} onChange={(v) => setValues((o) => ({ ...o, [s.id]: v }))} />
         </div>
       ) : s.file ? (
         <label key={s.id} className="flex flex-col gap-1">
-          {s.label}
-          <input type="file" aria-label={s.label} accept={s.file} disabled={busy} className="text-[12px]" onChange={(e) => void pickFile(s.id, e.target.files?.[0])} />
+          {fxParamLabel(s.label, tx)}
+          <input type="file" aria-label={fxParamLabel(s.label, tx)} accept={s.file} disabled={busy} className="text-[12px]" onChange={(e) => void pickFile(s.id, e.target.files?.[0])} />
           <span role="status" className="text-[11px] text-fg-subtle">{note !== "" ? note : (values[s.id] ?? "") !== "" ? t("A file is attached.") : t("No file yet: the node is drawn without the effect.")}</span>
         </label>
       ) : (
         <label key={s.id} className="flex flex-col gap-1">
-          {s.label}
+          {fxParamLabel(s.label, tx)}
           {s.multiline ? (
-            <textarea aria-label={s.label} rows={3} className={cls.input} value={values[s.id] ?? ""} onChange={(e) => setValues({ ...values, [s.id]: e.target.value })} />
+            <textarea aria-label={fxParamLabel(s.label, tx)} rows={3} className={cls.input} value={values[s.id] ?? ""} onChange={(e) => setValues({ ...values, [s.id]: e.target.value })} />
           ) : (
-            <input aria-label={s.label} className={cls.input} value={values[s.id] ?? ""} onChange={(e) => setValues({ ...values, [s.id]: e.target.value })} />
+            <input aria-label={fxParamLabel(s.label, tx)} className={cls.input} value={values[s.id] ?? ""} onChange={(e) => setValues({ ...values, [s.id]: e.target.value })} />
           )}
         </label>
       ))}

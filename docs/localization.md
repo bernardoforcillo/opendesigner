@@ -87,12 +87,10 @@ found" page are translated too.
 
 Still English, on purpose or for now:
 
-- The entries of the actions palette (`ui/shell/paletteActions.ts` builds their labels and groups outside React; only
-  the palette's own chrome is translated).
-- The EffectCraft catalog on the timeline: effect names, categories and parameter labels, and so the name of an effect
-  track (`animation/timelineLogic.propLabel` composes it, glue words included).
-- A prototype guard's reason (`flow/prototype`), guard and effect expressions, and whatever the server, MCP or an
-  exception says: such a message is shown inside a translated sentence ("Could not create the document: {error}").
+- The names of the EffectCraft effects (some three hundred, in the generated `animation/fx/catalog.ts`) and the
+  parameter labels only one or two effects have. See "Text built outside React" for what of that catalog is translated.
+- Guard and effect expressions (inside a translated reason too: "Richiede cart=full"), and whatever the server, MCP or
+  an exception says: such a message is shown inside a translated sentence ("Could not create the document: {error}").
 - The access role in the Share dialog's "You have {role} access" sentence and the vertical id on a Home document card:
   both are ids shown as written.
 - Default names written into the document ("Style 1", "Fill 1", "Text frame", a branch's "(copy)") because they are
@@ -107,6 +105,31 @@ Three labels share an English key with another meaning and so read wrong in some
 font weight) and the blend mode "Screen", which is left in English for that reason.
 A string with no catalog entry shows as written, so the interface is never half-blank.
 
+## Text built outside React
+
+Three kinds of text are composed by a module that is not a component. Each stays English when nobody passes a
+translator, so its own tests and any caller outside the editor read what they always did.
+
+- **The actions palette.** `buildPaletteActions(options, translator)` (`ui/shell/paletteActions.ts`) and
+  `useDocumentActions()` (`ui/shell/documentActions.ts`) build the list **in the language in force**; the editor page
+  passes `translator(lang)` and rebuilds the list on a switch. So `PaletteAction.label` and `.group` are what is on
+  screen, and `rankActions` (`store/actions.ts`) matches what the person types in their language with no change to
+  its tiers. In a language other than English each action also carries `alt: { label, group }`, its English text,
+  which the ranking tries when the text on screen does not match: "undo" still finds "Annulla". A source of actions
+  that sets no `alt` (a test, a plugin) is ranked on its label and group only. Mode and panel names are placed in a
+  sentence key ("Go to {mode}", "Show {panel}") after being translated themselves.
+- **The name of a timeline track.** `propLabel(prop, layerName, tx)` (`animation/timelineLogic.ts`) takes the
+  component's `tx` as its third argument and composes the label with it: the built-in names, "Layer" / "Inner layer" /
+  "Outer layer", "(none)", "(missing)", "file {id}" and the "{label}: {value}" pattern are catalog keys. Of the
+  EffectCraft catalog, **every category** is a key (a test checks it) and so are the **parameter labels many effects
+  share**, listed in `animation/fx/labels.ts` (`fxParamLabel`); the effect text dialog uses the same list. A label
+  is translated only when it is on that list, not whenever the catalog happens to hold the same English text:
+  "Center" there is an alignment and "Spread" a page spread. Effect names and the other parameter labels show as
+  EffectCraft writes them, and so does what the document holds (the effect's text, the layer's name).
+- **Why a prototype transition is locked.** `flow/prototype` returns the reason as data (`why: BlockReason`) next to
+  its English sentence (`reason`), and the player calls `blockText(why, tx)`. The sentence and the words that join
+  the failed terms ("and", "or") are translated; the guard's own text is an expression of the document and is not.
+
 ## Shared controls translate themselves
 
 `NumberField`, `ColorField`, `IconButton`, the design system's `Button` (when its child is a plain string), `SegRadio` /
@@ -114,9 +137,13 @@ A string with no catalog entry shows as written, so the interface is never half-
 panel built from them is translated by adding its labels to the catalogs, with no change in the panel; the per-section
 controls of the properties panel (auto layout, effects, styles, shapes, gradients, constraints, grids, export, variables)
 work this way. What the primitives cannot reach (the text of `<option>`s, plain text nodes, labels built from a name) uses
-`t` / `tn` from `useT()` in the component (a few older files still go through a `tr(key, vars)` helper over `currentT()`, which does not redraw on a switch; `currentT()` is right inside a callback, where a captured `t` could be stale). Because the lookup is by English text, a **user-written string must not be
+`t` / `tn` from `useT()` in the component, called before any early return. No component reads the language through
+`currentT()` at render any more (it would not redraw on a switch); `currentT()` is right inside a callback, where a
+captured `t` could be stale. Because the lookup is by English text, a **user-written string must not be
 passed as a label**: a layer called "Fill" would read "Relleno". Names that come from the document go in as children of a
-raw element, not as a label.
+raw element, not as a label; where the control needs the name as its label, `ColorField` takes `literal` and shows it as
+written (the instance overrides of the properties panel label each field with the layer's name), as a context-menu
+entry does.
 
 ## Migrating more strings
 
@@ -155,5 +182,5 @@ and tool ids, and anything the server or MCP returns.
 
 - Right-to-left layout, locale-aware dates and numbers (relative times on the Home are still English),
   and translated server errors.
-- Command-palette entries and shortcut labels (see above).
+- Shortcut labels (⌘Z, ⇧1) and the names of the EffectCraft effects (see above).
 - A language setting kept with the account rather than the browser.

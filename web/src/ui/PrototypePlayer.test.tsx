@@ -4,6 +4,7 @@ import { act, render, screen, fireEvent, cleanup, within } from "@testing-librar
 import { PrototypePlayer } from "@/ui/PrototypePlayer";
 import { useScene } from "@/store/store";
 import { useFlowUi } from "@/store/flowUi";
+import { useLanguage } from "@/i18n";
 import { baseScene, flowOf, transition, withFlows } from "@/flow/testSupport";
 import type { SceneState } from "@/store/types";
 import * as renderer from "@/renderer/canvasRenderer";
@@ -425,5 +426,21 @@ describe("PrototypePlayer gestures", () => {
     fireEvent.pointerLeave(hot);
     expect(lastBtn() ?? {}).toEqual({});
     expect(screen.getByRole("navigation", { name: "Path" })).toHaveTextContent("A");
+  });
+});
+
+describe("PrototypePlayer: a locked option in another language", () => {
+  afterEach(() => { act(() => { useLanguage.getState().set("system"); }); });
+
+  it("Italian: the reason is translated, the guard and the transition's label are not", () => {
+    act(() => { useLanguage.getState().set("it"); });
+    install(withFlows(baseScene(), [flowOf("f1", "A")], [
+      transition("t", "f1", "A", "B", { label: "Pay", elementId: "btn", guard: "cart=full" }),
+      transition("u", "f1", "A", "C", { label: "Admin", guard: "user=admin && paid" }),
+    ]));
+    render(<PrototypePlayer onClose={() => {}} />);
+    expect(screen.getByRole("button", { name: "Pay" })).toHaveAttribute("title", "Richiede cart=full");
+    expect(screen.getByText(/Pay: Richiede cart=full/)).toBeInTheDocument();
+    expect(screen.getByText("Richiede user=admin e paid")).toBeInTheDocument();
   });
 });

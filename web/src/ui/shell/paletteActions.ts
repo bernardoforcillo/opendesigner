@@ -7,11 +7,18 @@ import { showDockTab, type DockTab } from "@/store/dock";
 import { usePanels } from "@/ui/shell/panels";
 import { TOOL_KEYS } from "@/ui/shell/ToolDock";
 import type { ToolId } from "@/tools/types";
+import { translator, type MessageKey, type Translator } from "@/i18n";
 
 // WHAT THE PALETTE CAN DO, built from what the editor has right now: the tools of the mode on screen, the
 // modes this kind of document offers, the zoom commands, the panels, the history. Each is one line that calls
 // the same function a button or a shortcut would.
-const MODE_LABEL: Record<EditorMode, string> = { board: "Board", design: "Design", flows: "Flows", dev: "Develop" };
+//
+// LANGUAGE: the list is built with the caller's translator (the editor page passes the one from `useT()` and
+// rebuilds on a switch), so labels and groups are in the user's language and the palette ranks what is on
+// screen. Every label here is a catalog key; with no translator the list is English. In another language each
+// action also carries its English text in `alt`, which the ranking tries second.
+const EN = translator("en");
+const MODE_LABEL: Record<EditorMode, MessageKey> = { board: "Board", design: "Design", flows: "Flows", dev: "Develop" };
 
 export function buildPaletteActions(o: {
   tools: readonly { id: ToolId; label: string }[];
@@ -19,27 +26,28 @@ export function buildPaletteActions(o: {
   modes: readonly EditorMode[];
   /** The Publishing workspace has a dock with tabs, and spreads. */
   publishing: boolean;
-}): PaletteAction[] {
+}, tr: Translator = EN): PaletteAction[] {
   const out: PaletteAction[] = [];
-  for (const t of o.tools) out.push({ id: `tool:${t.id}`, label: t.label, group: "Tools", keys: TOOL_KEYS[t.id], run: () => o.chooseTool(t.id) });
-  for (const m of o.modes) out.push({ id: `mode:${m}`, label: `Go to ${MODE_LABEL[m]}`, group: "Modes", run: () => useFlowUi.getState().setMode(m) });
-  out.push(
-    { id: "zoom:in", label: "Zoom in", group: "View", keys: "⌘+", run: () => runZoom("in") },
-    { id: "zoom:out", label: "Zoom out", group: "View", keys: "⌘−", run: () => runZoom("out") },
-    { id: "zoom:100", label: "Zoom to 100%", group: "View", keys: "⇧0", run: () => runZoom("100") },
-    { id: "zoom:fit", label: "Zoom to fit", group: "View", keys: "⇧1", run: () => runZoom("fit") },
-    { id: "zoom:selection", label: "Zoom to selection", group: "View", keys: "⇧2", run: () => runZoom("selection") },
-    { id: "panel:left", label: "Show or hide the left panel", group: "View", keys: "[", run: () => usePanels.getState().toggle("left") },
-    { id: "panel:right", label: "Show or hide the right panel", group: "View", keys: "]", run: () => usePanels.getState().toggle("right") },
-  );
+  // One entry, written once: `text` gives its label and group in a language.
+  const add = (id: string, text: (x: Translator) => { label: string; group: string }, run: () => void, keys?: string) => {
+    out.push({ id, ...text(tr), keys, run, ...(tr.lang === "en" ? {} : { alt: text(EN) }) });
+  };
+  const plain = (label: MessageKey, group: MessageKey) => (x: Translator) => ({ label: x.t(label), group: x.t(group) });
+  for (const t of o.tools) add(`tool:${t.id}`, (x) => ({ label: x.tx(t.label), group: x.t("Tools") }), () => o.chooseTool(t.id), TOOL_KEYS[t.id]);
+  for (const m of o.modes) add(`mode:${m}`, (x) => ({ label: x.t("Go to {mode}", { mode: x.t(MODE_LABEL[m]) }), group: x.t("Modes") }), () => useFlowUi.getState().setMode(m));
+  add("zoom:in", plain("Zoom in", "View"), () => runZoom("in"), "⌘+");
+  add("zoom:out", plain("Zoom out", "View"), () => runZoom("out"), "⌘−");
+  add("zoom:100", plain("Zoom to 100%", "View"), () => runZoom("100"), "⇧0");
+  add("zoom:fit", plain("Zoom to fit", "View"), () => runZoom("fit"), "⇧1");
+  add("zoom:selection", plain("Zoom to selection", "View"), () => runZoom("selection"), "⇧2");
+  add("panel:left", plain("Show or hide the left panel", "View"), () => usePanels.getState().toggle("left"), "[");
+  add("panel:right", plain("Show or hide the right panel", "View"), () => usePanels.getState().toggle("right"), "]");
   if (o.publishing) {
-    out.push({ id: "view:spread", label: "Show or hide spreads", group: "View", run: () => useSpreadView.getState().setOn(!useSpreadView.getState().on) });
-    const tabs: [DockTab, string][] = [["properties", "Properties"], ["pages", "Pages"], ["layers", "Layers"], ["styles", "Styles"], ["preflight", "Preflight"], ["comments", "Comments"]];
-    for (const [tab, label] of tabs) out.push({ id: `dock:${tab}`, label: `Show ${label}`, group: "Panels", run: () => showDockTab(tab) });
+    add("view:spread", plain("Show or hide spreads", "View"), () => useSpreadView.getState().setOn(!useSpreadView.getState().on));
+    const tabs: [DockTab, MessageKey][] = [["properties", "Properties"], ["pages", "Pages"], ["layers", "Layers"], ["styles", "Styles"], ["preflight", "Preflight"], ["comments", "Comments"]];
+    for (const [tab, label] of tabs) add(`dock:${tab}`, (x) => ({ label: x.t("Show {panel}", { panel: x.t(label) }), group: x.t("Panels") }), () => showDockTab(tab));
   }
-  out.push(
-    { id: "edit:undo", label: "Undo", group: "Edit", keys: "⌘Z", run: () => useScene.getState().undo() },
-    { id: "edit:redo", label: "Redo", group: "Edit", keys: "⇧⌘Z", run: () => useScene.getState().redo() },
-  );
+  add("edit:undo", plain("Undo", "Edit"), () => useScene.getState().undo(), "⌘Z");
+  add("edit:redo", plain("Redo", "Edit"), () => useScene.getState().redo(), "⇧⌘Z");
   return out;
 }

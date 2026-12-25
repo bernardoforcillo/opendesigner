@@ -1725,6 +1725,23 @@ const PLAIN = [
   "Could not upload the file.",
   "A file is attached.",
   "No file yet: the node is drawn without the effect.",
+  // Actions palette: tools, modes, view, panels, history
+  "Modes", "Panels", "Edit", "Go to {mode}", "Show or hide the left panel", "Show or hide the right panel",
+  "Show or hide spreads", "Show {panel}",
+  // Timeline: the name of an effect track (animation/timelineLogic.propLabel)
+  "{label}: {value}", "(none)", "(missing)", "file {id}", "Inner layer", "Outer layer",
+  // EffectCraft: the categories of the effect menu
+  "3D Channel", "Audio", "Blur & Sharpen", "Channel", "Color Correction", "Distort", "Expression Controls",
+  "Generate", "Immersive Video", "Keying", "Matte", "Noise & Grain", "Obsolete", "Paint", "Perspective",
+  "Simulation", "Stylize", "Transition", "Utility",
+  // EffectCraft: the parameter labels many effects share (animation/fx/labels.ts)
+  "Amount", "Blend With Original", "Feather", "Threshold", "Phase", "Invert", "Contrast", "Softness", "Completion",
+  "Center X", "Center Y", "Transition Completion", "Random Seed", "Tolerance", "Smoothness", "Evolution", "Shine",
+  "Light Intensity", "Intensity", "Frame Rate", "Brightness", "Wave Height", "Tilt", "Strength", "Gravity",
+  "Edge Softness", "Color (hue)", "Brush Size", "Strokes",
+  // Prototype player: why a transition is locked (flow/prototype blockText)
+  "Only when no other condition holds", "Condition cannot be evaluated: \"{guard}\"", "Requires {conditions}",
+  "Not when {condition}", "an earlier branch", "another action", "or", "The destination screen no longer exists",
 ] as const;
 
 const PLURALS = {

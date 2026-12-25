@@ -9,8 +9,12 @@ const valid = (c: ClipLite) => isValidClip(SCENE, c);
 import {
   SNAP_MS, addKeyframe, addPropertyTrack, addTrack, clipsForSelection, defaultTargetId, deleteKeyframes, dragDelta,
   duplicateKeyframes, formatClock, formatTime, isInside, moveKeyframes, propsFor, recordChanges, removeTrack, rulerStep,
-  rulerTicks, snapTime, unwrapDegrees, updateKeyframe, valueAt, withDuration, type KeyRef,
+  propLabel, rulerTicks, snapTime, unwrapDegrees, updateKeyframe, valueAt, withDuration, type KeyRef,
 } from "@/animation/timelineLogic";
+import { fxLayerProp, fxStringProp } from "@/animation/fx/props";
+import { FX_CATALOG } from "@/animation/fx/catalog";
+import { translator } from "@/i18n";
+import { en } from "@/i18n/locales/en";
 
 const clip = (over: Partial<ClipLite> = {}): ClipLite => ({
   id: "k", name: "k", duration: 1000, trigger: "enter", delay: 0, repeat: 0, yoyo: false, targetId: "A",
@@ -320,4 +324,38 @@ describe("target and selection", () => {
 
 describe("costanti", () => {
   it("the grid is 10 ms", () => expect(SNAP_MS).toBe(10));
+});
+
+describe("propLabel in another language", () => {
+  const it_ = translator("it").tx;
+  const fr = translator("fr").tx;
+
+  it("is English with no translator, as before", () => {
+    expect(propLabel("opacity")).toBe("Opacity");
+    expect(propLabel("fx.ec.blur.gaussian.blurriness")).toBe("Gaussian Blur · Blurriness");
+    expect(propLabel(fxLayerProp("ec.channel.setmatte", "L1"))).toBe("Set Matte · Layer: (missing)");
+  });
+
+  it("translates the built-in names, the shared parameter labels and the words it adds; the effect's name stays", () => {
+    expect(propLabel("opacity", undefined, it_)).toBe("Opacità");
+    expect(propLabel("x", undefined, it_)).toBe("X");
+    // a parameter only this effect has shows as written
+    expect(propLabel("fx.ec.blur.gaussian.blurriness", undefined, it_)).toBe("Gaussian Blur · Blurriness");
+    expect(propLabel(fxLayerProp("ec.channel.setmatte", "L1"), undefined, it_)).toBe("Set Matte · Livello: (mancante)");
+    // the layer's name is document content, even when it is a catalog key
+    expect(propLabel(fxLayerProp("ec.channel.setmatte", "L1"), () => "Fill", it_)).toBe("Set Matte · Livello: Fill");
+    expect(propLabel(fxStringProp("ec.obsolete.basictext", "text", "Hello"), undefined, it_)).toBe('Basic Text · Testo: "Hello"');
+    // French puts a no-break space before the colon
+    expect(propLabel(fxLayerProp("ec.channel.setmatte", "L1"), undefined, fr)).toBe("Set Matte · Calque\u00a0: (manquant)");
+  });
+
+  it("a shared parameter label is translated", () => {
+    const shared = FX_CATALOG.map((e) => `fx.${e.id}.blend`).map((p) => [propLabel(p), propLabel(p, undefined, it_)]).find(([english]) => english.endsWith("· Blend With Original"));
+    expect(shared).toBeDefined();
+    expect(shared![1]).toBe(shared![0].replace("Blend With Original", "Fondi con originale"));
+  });
+
+  it("every effect category has a catalog entry", () => {
+    for (const c of new Set(FX_CATALOG.map((e) => e.category))) expect(en, c).toHaveProperty([c]);
+  });
 });

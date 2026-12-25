@@ -19,7 +19,7 @@ import { makeSetDocSettingsOp } from "@/tools/ops";
 import { DEVICES, deviceById, deviceGeometry, type DeviceId } from "@/flow/devices";
 import "@/ui/ds/flow-stage.css";
 import {
-  applyVariants, back, backTo, canGoBack, closeOverlay, follow, restoreVariant, SET_VARIANT, isGestureTrigger, optionsFrom, startState, trail, varEntries,
+  applyVariants, back, backTo, blockText, canGoBack, closeOverlay, follow, restoreVariant, SET_VARIANT, isGestureTrigger, optionsFrom, startState, trail, varEntries,
   type Option, type ProtoState,
 } from "@/flow/prototype";
 
@@ -54,6 +54,11 @@ function loadPersonalDevice(): DeviceId | null {
 function fitCamera(b: Bounds, w: number, h: number) {
   const zoom = Math.min(MAX_ZOOM, Math.max(0.05, Math.min((w - PAD * 2) / Math.max(1, b.width), (h - PAD * 2) / Math.max(1, b.height))));
   return { zoom, x: w / 2 - (b.x + b.width / 2) * zoom, y: h / 2 - (b.y + b.height / 2) * zoom };
+}
+
+// Why an option is locked, in the user's language (the guard inside the sentence stays as written).
+function reasonOf(tx: Translator["tx"], o: Option): string | undefined {
+  return o.why ? blockText(o.why, tx) : o.reason;
 }
 
 // A transition's own label is document content; only the fallback built from the screen's name is translated.
@@ -369,7 +374,7 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
                     type="button"
                     aria-label={optionLabel(t, scene, o)}
                     aria-disabled={!o.enabled}
-                    title={o.enabled ? optionLabel(t, scene, o) : o.reason}
+                    title={o.enabled ? optionLabel(t, scene, o) : reasonOf(translate, o)}
                     // A hover, drag or scroll hotspot is performed by that gesture; a keyboard activation (detail 0) still works.
                     onClick={(e) => { if (isGestureTrigger(o.transition.trigger) && e.detail !== 0) return; go(o); }}
                     onPointerEnter={() => { if (o.transition.trigger === "hover") press(o); }}
@@ -443,14 +448,14 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
                 <AnyIcon name={o.enabled ? "arrowRight" : "lock"} size={14} />
               </RacButton>
               {!o.enabled && o.reason && (
-                <span className="max-w-64 rounded-md bg-warn-soft px-2 py-0.5 text-center text-[11px] font-medium text-warn">{o.reason}</span>
+                <span className="max-w-64 rounded-md bg-warn-soft px-2 py-0.5 text-center text-[11px] font-medium text-warn">{reasonOf(translate, o)}</span>
               )}
             </div>
           ))}
           {disabledAll.length > 0 && (
             <span className="od-rise inline-flex items-center gap-1.5 rounded-md bg-warn-soft px-2 py-1 text-[11px] font-medium text-warn">
               <Icon name="lock" size={12} className="shrink-0" />
-              <span>{disabledAll.map((h) => `${optionLabel(t, scene, h.o)}: ${h.o.reason}`).join(" · ")}</span>
+              <span>{disabledAll.map((h) => t("{label}: {value}", { label: optionLabel(t, scene, h.o), value: reasonOf(translate, h.o) ?? "" })).join(" · ")}</span>
             </span>
           )}
         </div>

@@ -15,8 +15,9 @@ import { useT } from "@/i18n";
 // track at a time, on what is selected) and "Animate with a preset" (a ready-made
 // clip). They appear as compact buttons in the timeline's header.
 //
-// The built-in property names and the presets are catalog keys, translated at render (`tx`). The names,
-// categories and parameters of the EffectCraft effects come from that library's catalog and stay English.
+// The built-in property names and the presets are catalog keys, translated at render (`tx`). Of the EffectCraft
+// catalog, the categories and the parameter labels many effects share are translated (animation/fx/labels.ts);
+// the effect names stay as that library writes them.
 
 const TRIGGER =
   "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-surface-2 px-2 text-[12px] font-medium text-fg outline-none " +
@@ -68,9 +69,9 @@ export function AddPropertyMenu() {
           {props.map((p) => {
             const have = !!(clip && node && findTrack(clip, node.id, p) >= 0);
             return (
-              <MenuItem key={p} id={p} isDisabled={outside || have} textValue={tx(propLabel(p))} className={ITEM}>
+              <MenuItem key={p} id={p} isDisabled={outside || have} textValue={propLabel(p, undefined, tx)} className={ITEM}>
                 <AnimIcon name="diamond" size={11} className="text-fg-subtle" />
-                {tx(propLabel(p))}
+                {propLabel(p, undefined, tx)}
                 {have && <span className="ml-auto text-[11px] text-fg-subtle">{t("already animated")}</span>}
               </MenuItem>
             );
@@ -121,7 +122,7 @@ export const FX_AVAILABLE = FX_CATALOG.filter((e) => hasFx(e.id)).length;
 
 /** "+ Effect": the EffectCraft effects, by category; the ones OpenDesigner can draw first. */
 export function AddEffectMenu() {
-  const { t } = useT();
+  const { t, tx } = useT();
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   const node = scene && selection.length > 0 ? scene.nodes.get(selection[0]) : undefined;
@@ -158,7 +159,7 @@ export function AddEffectMenu() {
             if (ready.length === 0) return null;
             return (
               <MenuSection key={cat}>
-                <Header className="px-2 pb-0.5 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">{cat}</Header>
+                <Header className="px-2 pb-0.5 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">{tx(cat)}</Header>
                 {ready.map((e) =>
                   fxDef(e.id)?.needsLayer || fxDef(e.id)?.layerOptional ? (
                     [...(fxDef(e.id)?.layerOptional ? [0] : []), 1, ...(fxDef(e.id)?.needsLayer === 2 ? [2] : [])].map((slot) => slot === 0 ? (

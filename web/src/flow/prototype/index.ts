@@ -1,6 +1,7 @@
 import type { FlowLite, SceneState, TransitionLite } from "@/store/types";
 import { topLevelScreens } from "@/flow/screens";
 import { evalCondition, evalExpr, truthy } from "@/flow/expr";
+import { interpolate } from "@/i18n/core";
 
 export { truthy };
 
@@ -119,11 +120,47 @@ function unquote(v: string): string {
   return v;
 }
 
+/**
+ * WHY a transition cannot be followed, as data: the view says it in the user's language with `blockText`
+ * (docs/localization.md). The guard's own text is an expression of the document and is never translated.
+ */
+export type BlockReason =
+  /** An `else` whose turn it is not. */
+  | { kind: "else" }
+  /** The guard is not in the grammar. */
+  | { kind: "unevaluable"; guard: string }
+  /** The terms that do not hold: alternatives (`||`), each a list of terms (`&&`). */
+  | { kind: "requires"; alts: string[][] }
+  /** Another transition of the hotspot applies: its guard, "" if it has none; `chain` = an earlier member of an ordered chain. */
+  | { kind: "notWhen"; guard: string; chain: boolean }
+  /** The destination screen was deleted. */
+  | { kind: "gone" };
+
+type Tx = (key: string, vars?: Record<string, string | number>) => string;
+/** With no translator the text is English: the key is the text, only the `{placeholders}` are filled. */
+const english: Tx = (key, vars) => interpolate(key, vars);
+
+/** The sentence for a block reason: English, or in the language of the `tx` given (every sentence is a catalog key). */
+export function blockText(r: BlockReason, tx: Tx = english): string {
+  switch (r.kind) {
+    case "else": return tx("Only when no other condition holds");
+    case "unevaluable": return tx('Condition cannot be evaluated: "{guard}"', { guard: r.guard });
+    case "requires": return tx("Requires {conditions}", { conditions: r.alts.map((a) => a.join(` ${tx("and")} `)).join(` ${tx("or")} `) });
+    case "notWhen": return tx("Not when {condition}", { condition: r.guard !== "" ? r.guard : r.chain ? tx("an earlier branch") : tx("another action") });
+    case "gone": return tx("The destination screen no longer exists");
+  }
+}
+
+/** A refusal: the reason as data and as its English sentence. */
+const blocked = (why: BlockReason): { ok: false; why: BlockReason; reason: string } => ({ ok: false, why, reason: blockText(why) });
+
 export interface GuardResult {
   /** The transition can be followed right now. */
   ok: boolean;
-  /** Why it cannot (absent if ok). */
+  /** Why it cannot, in English (absent if ok). */
   reason?: string;
+  /** The same as data, for the view to translate. */
+  why?: BlockReason;
   /** The guard was understood. false = free text: never evaluated, never "true". */
   parsed: boolean;
   /** The guard is `else`: it holds when no other transition of the same hotspot does (see guardFor). */
@@ -144,23 +181,23 @@ const ELSE = /^(else|otherwise)$/i;
 export function evalGuard(guard: string, vars: Vars): GuardResult {
   const g = guard.trim();
   if (g === "") return { ok: true, parsed: true };
-  if (ELSE.test(g)) return { ok: false, parsed: true, otherwise: true, reason: "Only when no other condition holds" };
+  if (ELSE.test(g)) return { ...blocked({ kind: "else" }), parsed: true, otherwise: true };
   // Every term is read, even after an alternative already holds: a guard with a term nobody can
   // evaluate is unevaluable as a whole, whatever the variables say today.
-  const failedAlts: string[] = [];
+  const failedAlts: string[][] = [];
   let holds = false;
   for (const alt of splitTop(g, ["||"])) {
     const failed: string[] = [];
     for (const term of splitTop(alt, ["&&"]).map((t) => t.trim())) {
       const r = evalTerm(term, vars);
-      if (r === null) return { ok: false, parsed: false, reason: `Condition cannot be evaluated: "${g}"` };
+      if (r === null) return { ...blocked({ kind: "unevaluable", guard: g }), parsed: false };
       if (!r) failed.push(term);
     }
     if (failed.length === 0) holds = true;
-    else failedAlts.push(failed.join(" and "));
+    else failedAlts.push(failed);
   }
   if (holds) return { ok: true, parsed: true };
-  return { ok: false, parsed: true, reason: `Requires ${failedAlts.join(" or ")}` };
+  return { ...blocked({ kind: "requires", alts: failedAlts }), parsed: true };
 }
 
 /** Both numbers -> compared as numbers ("3" and "3.0" are the same count); otherwise as text. */
@@ -209,8 +246,10 @@ export interface Option {
   transition: TransitionLite;
   /** Clickable now? */
   enabled: boolean;
-  /** If it is not: why. */
+  /** If it is not: why, in English. */
   reason?: string;
+  /** The same as data: the player says it in the user's language (`blockText`). */
+  why?: BlockReason;
   /** Not enabled, but another transition on the same hotspot and trigger is: a branch that does not apply. */
   superseded?: boolean;
 }
@@ -250,7 +289,7 @@ export function guardFor(scene: SceneState, state: ProtoState, t: TransitionLite
       if (o.id === t.id) break;
       if (ELSE.test(o.guard.trim()) || !scene.nodes.has(o.toId)) continue;
       if (evalGuard(o.guard, state.vars).ok) {
-        return { ok: false, parsed: true, reason: `Not when ${o.guard.trim() === "" ? "an earlier branch" : o.guard.trim()}` };
+        return { ...blocked({ kind: "notWhen", guard: o.guard.trim(), chain: true }), parsed: true };
       }
     }
     return g;
@@ -259,7 +298,7 @@ export function guardFor(scene: SceneState, state: ProtoState, t: TransitionLite
     if (o.id === t.id || o.flowId !== t.flowId || o.fromId !== t.fromId || o.trigger !== t.trigger || o.elementId !== t.elementId) continue;
     if (ELSE.test(o.guard.trim()) || !scene.nodes.has(o.toId)) continue;
     if (evalGuard(o.guard, state.vars).ok) {
-      return { ok: false, parsed: true, otherwise: true, reason: `Not when ${o.guard.trim() === "" ? "another action" : o.guard.trim()}` };
+      return { ...blocked({ kind: "notWhen", guard: o.guard.trim(), chain: false }), parsed: true, otherwise: true };
     }
   }
   return { ok: true, parsed: true, otherwise: true };
@@ -278,11 +317,11 @@ export function optionsFrom(scene: SceneState, flowId: string, state: ProtoState
     if (t.flowId !== flowId || t.fromId !== from) continue;
     // A vanished target is not reachable: it is not offered as clickable.
     if (!scene.nodes.has(t.toId)) {
-      out.push({ transition: t, enabled: false, reason: "The destination screen no longer exists" });
+      out.push({ transition: t, enabled: false, why: { kind: "gone" }, reason: blockText({ kind: "gone" }) });
       continue;
     }
     const g = guardFor(scene, state, t);
-    out.push({ transition: t, enabled: g.ok, reason: g.reason });
+    out.push({ transition: t, enabled: g.ok, reason: g.reason, why: g.why });
   }
   // On one hotspot, a branch that does not apply while another does is not "locked": it is simply
   // the other side of an if / else. The player does not draw it.

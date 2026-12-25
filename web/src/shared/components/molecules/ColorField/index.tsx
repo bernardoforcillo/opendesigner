@@ -57,8 +57,13 @@ export function colorToRgb(color: Color): RgbLite {
 }
 
 export interface ColorFieldProps {
-  /** VISIBLE label and accessible name of the field (e.g. "Fill"). */
+  /** VISIBLE label and accessible name of the field (e.g. "Fill"): a catalog key, translated here. */
   label: string;
+  /**
+   * The label is a name from the document (a layer's): shown as written, never looked up in the catalog.
+   * Without it a layer called "Fill" would read "Relleno" (docs/localization.md).
+   */
+  literal?: boolean;
   /**
    * Current color, or null for "no single value to show" (mixed
    * selection, node without tints). null and NOT undefined, for the same reason
@@ -107,9 +112,9 @@ function HexInput({ placeholder }: { placeholder?: string }) {
   );
 }
 
-export function ColorField({ label: labelProp, value, onCommit, showLabel = false, trailing, isDisabled, placeholder }: ColorFieldProps) {
+export function ColorField({ label: labelProp, literal = false, value, onCommit, showLabel = false, trailing, isDisabled, placeholder }: ColorFieldProps) {
   const { tx } = useT();
-  const label = tx(labelProp);
+  const label = literal ? labelProp : tx(labelProp);
   const hex = value ? rgbToHex(value) : null;
   return (
     <AriaColorField
