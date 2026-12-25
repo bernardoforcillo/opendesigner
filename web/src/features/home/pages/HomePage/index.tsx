@@ -171,10 +171,10 @@ export function Home({
           <Logo />
           <span className="text-[14px] font-semibold tracking-[-0.01em]">opendesigner</span>
         </div>
-        <div className="ml-auto flex items-center gap-2">
-          <LanguageSelect />
+        <div className="ml-auto flex min-w-0 items-center gap-2">
+          <LanguageSelect className="min-w-0 max-w-[10rem]" />
           <JoinField navigate={navigate} />
-          <Button variant="primary" icon="plus" onPress={() => void start(blankFor(vertical))} isDisabled={!!starting} className="h-8">
+          <Button variant="primary" icon="plus" onPress={() => void start(blankFor(vertical))} isDisabled={!!starting} className="h-8 shrink-0 whitespace-nowrap">
             {t("New document")}
           </Button>
         </div>
@@ -300,7 +300,7 @@ function JoinField({ navigate }: { navigate: (path: string) => void }) {
   }
 
   return (
-    <form className="relative hidden items-center gap-1.5 sm:flex" onSubmit={(e) => { e.preventDefault(); join(); }}>
+    <form className="relative hidden min-w-0 items-center gap-1.5 sm:flex" onSubmit={(e) => { e.preventDefault(); join(); }}>
       <input
         aria-label={t("Link to a shared document")}
         aria-invalid={error ? true : undefined}
@@ -309,7 +309,7 @@ function JoinField({ navigate }: { navigate: (path: string) => void }) {
         onChange={(e) => { setText(e.target.value); setError(null); }}
         className="h-8 w-[220px] min-w-0 rounded-md border border-transparent bg-surface-2 px-2.5 text-[13px] text-fg placeholder:text-fg-subtle hover:border-line-strong focus:border-accent focus:bg-surface focus:outline-none"
       />
-      <Button type="submit" variant="secondary" icon="link" isDisabled={text.trim() === ""} className="h-8">{t("Join")}</Button>
+      <Button type="submit" variant="secondary" icon="link" isDisabled={text.trim() === ""} className="h-8 shrink-0">{t("Join")}</Button>
       {error && <p role="alert" className="absolute right-0 top-9 z-10 whitespace-nowrap rounded-md bg-danger-soft px-2 py-1 text-[12px] text-danger">{error}</p>}
     </form>
   );
