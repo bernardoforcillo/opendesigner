@@ -1269,7 +1269,7 @@ export const it: Record<MessageKey, Message> = {
   "Planned": "Pianificata",
   "Implemented": "Implementata",
   "Tested": "Testata",
-  "Plan": "Piano",
+  "Plan": "Da fare",
   "Route": "Route",
   "The app route that implements the screen (e.g. /login)": "La route dell’app che implementa la schermata (ad es. /login)",
   "Code component (e.g. LoginPage)": "Componente nel codice (ad es. LoginPage)",
