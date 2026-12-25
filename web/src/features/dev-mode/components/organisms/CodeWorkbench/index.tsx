@@ -268,12 +268,12 @@ export function CodeWorkbench() {
 
   return (
     <div className="absolute inset-0 z-10 flex flex-col bg-surface" data-testid="code-workbench">
-      <div className="flex h-10 shrink-0 items-center gap-3 border-b border-line px-2">
+      <div className="flex h-10 shrink-0 items-center gap-3 overflow-x-auto border-b border-line px-2">
         <PipelineStepper />
         <span className="ml-auto" />
         {loading && <span className="flex items-center gap-1.5 text-[12px] text-fg-subtle" role="status"><Icon name="rotate" size={12} className="animate-spin" />Generating the code…</span>}
         {code.warnings.length > 0 && !loading && <Badge tone="warn">{code.warnings.length} warnings</Badge>}
-        <RadioGroup aria-label="Target" orientation="horizontal" value={target} onChange={(v) => setTarget(v as CodeTarget)} className={SEGMENTED_TRACK}>
+        <RadioGroup aria-label="Target" orientation="horizontal" value={target} onChange={(v) => setTarget(v as CodeTarget)} className={`${SEGMENTED_TRACK} shrink-0 whitespace-nowrap`}>
           {TARGETS.map((t) => (
             <Radio key={t.id} value={t.id} className={SEGMENT}>{t.label}</Radio>
           ))}
