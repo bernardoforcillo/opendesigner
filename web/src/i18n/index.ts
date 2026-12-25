@@ -1,13 +1,6 @@
 import { create } from "zustand";
 import { firstSupported, interpolate, matchLanguage, pick, type LanguageCode, type Message, type MessageRef, type Vars } from "@/i18n/core";
 import { en, type MessageKey } from "@/i18n/locales/en";
-import { es } from "@/i18n/locales/es";
-import { fr } from "@/i18n/locales/fr";
-import { de } from "@/i18n/locales/de";
-import { it } from "@/i18n/locales/it";
-import { ptBR } from "@/i18n/locales/pt-BR";
-import { ja } from "@/i18n/locales/ja";
-import { zhHans } from "@/i18n/locales/zh-Hans";
 
 export type { LanguageCode, MessageKey, MessageRef, Vars };
 
@@ -17,6 +10,8 @@ export type { LanguageCode, MessageKey, MessageRef, Vars };
 // reload, and without localStorage (private window, jsdom) it stays on "system".
 // There is no provider to mount: the store is global and every component that
 // calls `useT()` redraws when the language changes.
+// Only English is part of the first script: every other catalog is its own chunk,
+// fetched when its language becomes the one in force (see `loadCatalog`).
 
 export type LanguageChoice = "system" | LanguageCode;
 
@@ -32,10 +27,63 @@ export const LANGUAGES: readonly { code: LanguageCode; name: string; draft: bool
   { code: "zh-Hans", name: "简体中文", draft: true },
 ];
 
-/** Every catalog by language. A missing key reads English, so partial catalogs are safe. */
-export const CATALOGS: Record<LanguageCode, Partial<Record<string, Message>>> = {
-  en, es, fr, de, it, "pt-BR": ptBR, ja, "zh-Hans": zhHans,
+export type Catalog = Partial<Record<string, Message>>;
+type LazyCode = Exclude<LanguageCode, "en">;
+
+/**
+ * Every catalog by language. Only English is there from the start: another language is empty
+ * until `loadCatalog` has fetched it. A missing key reads English, so an empty or partial
+ * catalog is safe.
+ */
+export const CATALOGS: Record<LanguageCode, Catalog> = {
+  en, es: {}, fr: {}, de: {}, it: {}, "pt-BR": {}, ja: {}, "zh-Hans": {},
 };
+
+// One dynamic import per language, each written out so the bundler cuts one chunk per catalog.
+const LOADERS: Record<LazyCode, () => Promise<Catalog>> = {
+  es: () => import("@/i18n/locales/es").then((m) => m.es),
+  fr: () => import("@/i18n/locales/fr").then((m) => m.fr),
+  de: () => import("@/i18n/locales/de").then((m) => m.de),
+  it: () => import("@/i18n/locales/it").then((m) => m.it),
+  "pt-BR": () => import("@/i18n/locales/pt-BR").then((m) => m.ptBR),
+  ja: () => import("@/i18n/locales/ja").then((m) => m.ja),
+  "zh-Hans": () => import("@/i18n/locales/zh-Hans").then((m) => m.zhHans),
+};
+
+const loaded = new Set<LanguageCode>(["en"]);
+const loading = new Map<LanguageCode, Promise<boolean>>();
+
+/** Whether `lang` can be shown right now, without a fetch. */
+export const isCatalogLoaded = (lang: LanguageCode): boolean => loaded.has(lang);
+
+/** Installs a catalog. If its language is the one in force, every `useT()` component redraws. */
+export function registerCatalog(lang: LanguageCode, catalog: Catalog) {
+  CATALOGS[lang] = catalog;
+  loaded.add(lang);
+  if (useLanguage.getState().lang === lang) useLanguage.setState((s) => ({ revision: s.revision + 1 }));
+}
+
+/**
+ * Fetches the catalog of `lang` unless it is already here. Never rejects: `false` means the
+ * chunk could not be loaded (offline, a deploy that removed it), and a later call tries again.
+ */
+export function loadCatalog(lang: LanguageCode): Promise<boolean> {
+  if (loaded.has(lang) || lang === "en") return Promise.resolve(true);
+  let p = loading.get(lang);
+  if (!p) {
+    p = LOADERS[lang]().then(
+      (catalog) => { registerCatalog(lang, catalog); return true; },
+      () => false,
+    ).finally(() => { loading.delete(lang); });
+    loading.set(lang, p);
+  }
+  return p;
+}
+
+/** Loads every catalog. The shared test setup calls it, so that in a test a switch is always synchronous. */
+export async function loadAllCatalogs(): Promise<void> {
+  await Promise.all(CODES.map(loadCatalog));
+}
 
 const CODES = LANGUAGES.map((l) => l.code);
 const KEY = "od.language";
@@ -63,29 +111,53 @@ export const useLanguage = create<{
   choice: LanguageChoice;
   /** The language in force (the choice, or what "system" resolved to). */
   lang: LanguageCode;
+  /** Goes up when the catalog of the language in force arrives, so `useT()` redraws out of the English fallback. */
+  revision: number;
+  /**
+   * Switches at once when the catalog is loaded. Otherwise fetches it first and switches when it
+   * arrives; if the fetch fails, or another choice was made meanwhile, nothing changes.
+   */
   set: (c: LanguageChoice) => void;
 }>((set) => {
   const choice = readChoice();
+  let request = 0;
   return {
     choice,
     lang: resolve(choice),
+    revision: 0,
     set: (c) => {
-      try { if (c === "system") localStorage.removeItem(KEY); else localStorage.setItem(KEY, c); } catch { /* no storage */ }
       const lang = resolve(c);
-      apply(lang);
-      set({ choice: c, lang });
+      const turn = ++request;
+      const commit = () => {
+        try { if (c === "system") localStorage.removeItem(KEY); else localStorage.setItem(KEY, c); } catch { /* no storage */ }
+        apply(lang);
+        set({ choice: c, lang });
+      };
+      if (loaded.has(lang)) commit();
+      else void loadCatalog(lang).then((ok) => { if (ok && turn === request) commit(); });
     },
   };
 });
 
-// To be called once at startup, next to initTheme(): sets <html lang>.
-export function initLanguage() {
-  apply(useLanguage.getState().lang);
+/**
+ * To be called once at startup, next to initTheme(): sets <html lang> and resolves when the
+ * catalog of the language in force is here, so the first paint is already translated. Never
+ * rejects: if the catalog cannot be fetched the interface starts in English (the stored choice
+ * is kept, so the next visit tries again).
+ */
+export async function initLanguage(): Promise<void> {
+  const { lang } = useLanguage.getState();
+  apply(lang);
+  if (await loadCatalog(lang)) return;
+  if (useLanguage.getState().lang !== lang) return;
+  apply("en");
+  useLanguage.setState({ lang: "en" });
 }
 
 /**
  * Translates `key` into `lang`: the catalog's text, else the English one, else the key as written,
- * without its context ("Screen|blend mode" reads "Screen", never the raw key).
+ * without its context ("Screen|blend mode" reads "Screen", never the raw key). A catalog that is
+ * not loaded yet has no text, so it reads English.
  */
 export function translate(lang: LanguageCode, key: string, vars?: Vars, count?: number): string {
   const m = CATALOGS[lang][key] ?? CATALOGS.en[key];
@@ -119,6 +191,7 @@ export function refText(tr: Translator, m: MessageRef): string {
 /** For components: the translator of the language in force, redrawn on a switch. */
 export function useT(): Translator {
   const lang = useLanguage((s) => s.lang);
+  useLanguage((s) => s.revision);
   return translator(lang);
 }
 

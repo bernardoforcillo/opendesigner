@@ -11,7 +11,8 @@ language from preferences or the browser, plural forms), written from scratch fo
   and the matching of a browser tag to a catalog. Pure functions, no React.
 - **Catalogs** (`web/src/i18n/locales/<code>.ts`): one typed file per language. `en.ts` is the source;
   its keys are the English text as the code writes it. The other files are typed
-  `Record<MessageKey, Message>`, so a missing key is a compile error.
+  `Record<MessageKey, Message>`, so a missing key is a compile error. Only `en` is in the first
+  script; the others are fetched on demand (see "How catalogs load").
 - **Store and hook** (`web/src/i18n/index.ts`): `useLanguage` holds the choice (`system` or a code) and
   the language in force; `useT()` returns `{ t, tn, tx, lang }` and redraws the component on a switch;
   `currentT()` is the same outside React. No provider is needed. Also sets `<html lang>`.
@@ -21,6 +22,30 @@ language from preferences or the browser, plural forms), written from scratch fo
   `zh-HK`, `zh-MO`) has no catalog and reads English or the next browser language.
 - **Pickers**: the document menu section Language (`ui/shell/DocMenu.tsx`) and the select on the Home
   (`i18n/LanguageSelect.tsx`). Each language shows in its own name, and a draft says so.
+
+## How catalogs load
+
+Only English is part of the first script: it is the fallback and the source of the keys. Every other catalog is its
+own chunk (`LOADERS` in `i18n/index.ts`, one dynamic import per language), fetched when its language becomes the one
+in force. `CATALOGS[code]` is an empty object until then, so `translate` and `currentT()` stay synchronous and read
+English for a catalog that has not arrived.
+
+- **Startup.** `initLanguage()` returns a promise that resolves once the catalog of the language in force is here, and
+  `main.tsx` draws the root after it, so a non-English interface never flashes English. It never rejects: if the chunk
+  cannot be fetched the interface starts in English and the stored choice is kept for the next visit.
+- **A switch.** `useLanguage.getState().set(choice)` switches at once when the catalog is loaded. Otherwise it fetches
+  the catalog and switches when it arrives (the choice, `od.language` and `<html lang>` change only then); if the fetch
+  fails, or the person chose again meanwhile, nothing changes. A failure is not remembered: the next choice tries again.
+- **Redraw.** When the catalog of the language in force arrives, the store's `revision` goes up and every `useT()`
+  component redraws out of the English fallback.
+- **Helpers.** `loadCatalog(code)` (resolves `true` / `false`, never rejects), `isCatalogLoaded(code)`,
+  `registerCatalog(code, catalog)` and `loadAllCatalogs()`.
+- **Tests.** The shared Vitest setup (`src/test/setup.ts`) awaits `loadAllCatalogs()`, so in a test every catalog is
+  there and a switch is synchronous: `set("it")` and assert at once, or read `CATALOGS.de` directly. A test that calls
+  `vi.resetModules()` gets a fresh `@/i18n` with English only and must call `loadAllCatalogs()` itself if it needs
+  another language; `i18n/lazy.test.tsx` uses exactly that to test the loading.
+- A string read through `translate` or `currentT()` **when a module loads** is read before the catalog arrives and
+  stays English (it would not follow a switch either: see "Migrating more strings", step 6).
 
 ## Editor only
 
@@ -204,8 +229,9 @@ and tool ids, and anything the server or MCP returns.
 ## Adding a language
 
 1. Copy `locales/es.ts` to `locales/<code>.ts`, translate the values, keep the keys and placeholders.
-2. Add the code to `LanguageCode` (`core.ts`), the catalog to `CATALOGS` and a row to `LANGUAGES`
-   (`index.ts`), and mark it `draft: true` until a native speaker approves it.
+2. Add the code to `LanguageCode` (`core.ts`), an empty entry to `CATALOGS`, its dynamic import to `LOADERS`
+   and a row to `LANGUAGES` (`index.ts`), and mark it `draft: true` until a native speaker approves it.
+   The compiler asks for the first two; do not import the catalog statically, or it joins the first script.
 3. If browser tags need mapping (`pt` → `pt-BR`), add the rule to `matchLanguage` with a test.
 4. A script that needs a font the UI does not load (Arabic, Korean...) needs that font first; the
    Japanese and Chinese catalogs rely on the system's CJK fonts.
