@@ -134,7 +134,7 @@ export function ToolDock({
             <MenuTrigger>
               <RacButton
                 aria-label={i18n.t("More shapes")}
-                className={rail ? "absolute -right-0.5 bottom-0 flex h-3 w-3 items-center justify-center rounded-sm text-fg-subtle outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]" : "-ml-1 flex h-9 w-4 items-center justify-center rounded-md text-fg-subtle outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]"}
+                className={rail ? "absolute -right-0.5 bottom-0 flex h-3 w-3 items-center justify-center rounded-sm text-fg-subtle outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]" : "flex h-9 w-6 items-center justify-center rounded-md text-fg-subtle outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]"}
               >
                 <Icon name="chevronUp" size={10} />
               </RacButton>
