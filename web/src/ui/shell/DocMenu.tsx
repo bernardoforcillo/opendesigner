@@ -197,21 +197,27 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
               <MenuItem id="import-pdf-image" className={ITEM}>
                 <Icon name="image" size={14} /> {t("Import PDF as pictures…")}
               </MenuItem>
-              <MenuItem id="import-idml" className={ITEM}>
-                <Icon name="page" size={14} /> Import InDesign IDML… <span className="ml-auto text-[11px] text-fg-subtle">shapes and text</span>
-              </MenuItem>
-              <MenuItem id="place-document" className={ITEM}>
-                <Icon name="page" size={14} /> Place Word, RTF or Excel…
-              </MenuItem>
+              {show("import-idml") && (
+                <MenuItem id="import-idml" className={ITEM}>
+                  <Icon name="page" size={14} /> Import InDesign IDML… <span className="ml-auto text-[11px] text-fg-subtle">shapes and text</span>
+                </MenuItem>
+              )}
+              {show("place-document") && (
+                <MenuItem id="place-document" className={ITEM}>
+                  <Icon name="page" size={14} /> Place Word, RTF or Excel…
+                </MenuItem>
+              )}
               <MenuItem id="export-html" className={ITEM}>
                 <Icon name="download" size={14} /> Export all pages as HTML
               </MenuItem>
               <MenuItem id="export-pptx" className={ITEM}>
                 <Icon name="download" size={14} /> Export as PowerPoint (.pptx)
               </MenuItem>
-              <MenuItem id="export-idml" className={ITEM}>
-                <Icon name="download" size={14} /> Export as InDesign IDML
-              </MenuItem>
+              {show("export-idml") && (
+                <MenuItem id="export-idml" className={ITEM}>
+                  <Icon name="download" size={14} /> Export as InDesign IDML
+                </MenuItem>
+              )}
               <MenuItem id="export-pdf" className={ITEM}>
                 <Icon name="download" size={14} /> {t("Export all pages as PDF…")}
               </MenuItem>
@@ -262,30 +268,42 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
               <MenuItem id="swatches" className={ITEM}>
                 <Icon name="grid" size={14} /> Swatches and colour mode…
               </MenuItem>
-              <MenuItem id="object-styles" className={ITEM}>
-                <Icon name="plus" size={14} /> Object styles…
-              </MenuItem>
+              {show("object-styles") && (
+                <MenuItem id="object-styles" className={ITEM}>
+                  <Icon name="plus" size={14} /> Object styles…
+                </MenuItem>
+              )}
               <MenuItem id="layers" className={ITEM}>
                 <Icon name="layers" size={14} /> Layers (shared by all pages)…
               </MenuItem>
-              <MenuItem id="links" className={ITEM}>
-                <Icon name="link" size={14} /> Links (images)…
-              </MenuItem>
-              <MenuItem id="ink-manager" className={ITEM}>
-                <Icon name="plus" size={14} /> Ink manager (spot inks, overprint)…
-              </MenuItem>
+              {show("links") && (
+                <MenuItem id="links" className={ITEM}>
+                  <Icon name="link" size={14} /> Links (images)…
+                </MenuItem>
+              )}
+              {show("ink-manager") && (
+                <MenuItem id="ink-manager" className={ITEM}>
+                  <Icon name="plus" size={14} /> Ink manager (spot inks, overprint)…
+                </MenuItem>
+              )}
               <MenuItem id="object-tools" className={ITEM}>
                 <Icon name="plus" size={14} /> Object tools (repeat, gap, QR, clip, snippets)…
               </MenuItem>
-              <MenuItem id="long-document" className={ITEM}>
-                <Icon name="plus" size={14} /> Long documents (conditions, table styles, notes)…
-              </MenuItem>
-              <MenuItem id="book-metadata" className={ITEM}>
-                <Icon name="plus" size={14} /> Book metadata (ONIX)…
-              </MenuItem>
-              <MenuItem id="data-merge" className={ITEM}>
-                <Icon name="plus" size={14} /> Data merge (CSV)…
-              </MenuItem>
+              {show("long-document") && (
+                <MenuItem id="long-document" className={ITEM}>
+                  <Icon name="plus" size={14} /> Long documents (conditions, table styles, notes)…
+                </MenuItem>
+              )}
+              {show("book-metadata") && (
+                <MenuItem id="book-metadata" className={ITEM}>
+                  <Icon name="plus" size={14} /> Book metadata (ONIX)…
+                </MenuItem>
+              )}
+              {show("data-merge") && (
+                <MenuItem id="data-merge" className={ITEM}>
+                  <Icon name="plus" size={14} /> Data merge (CSV)…
+                </MenuItem>
+              )}
               <MenuItem id="find" className={ITEM}>
                 <Icon name="search" size={14} /> Find and change…
               </MenuItem>

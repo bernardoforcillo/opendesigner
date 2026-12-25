@@ -40,6 +40,13 @@ export interface VerticalDef {
 // on a screen design.
 const PAGE_LAYOUT_PANEL = ["text-wrap", "object-style", "text-thread"] as const;
 
+// Document-menu entries of the book trade (EPUB, bleed, page setup, InDesign and Word exchange, inks, object
+// styles, linked pictures, long-document and book records, data merge): not offered on a screen design.
+const SCREEN_HIDDEN_MENU = [
+  "export-epub", "export-pdf-bleed", "page-setup", "contents",
+  "import-idml", "place-document", "export-idml", "object-styles", "links", "ink-manager", "long-document", "book-metadata", "data-merge",
+] as const;
+
 export const VERTICAL_DEFS: Readonly<Record<Vertical, VerticalDef>> = {
   publishing: {
     id: "publishing",
@@ -62,7 +69,7 @@ export const VERTICAL_DEFS: Readonly<Record<Vertical, VerticalDef>> = {
     icon: "pen",
     modes: ["design", "board"],
     modeLabels: {},
-    hiddenMenu: ["export-epub", "export-pdf-bleed", "page-setup", "contents"],
+    hiddenMenu: SCREEN_HIDDEN_MENU,
     hiddenPanel: PAGE_LAYOUT_PANEL,
     blank: { docName: "Untitled design" },
     headline: "What do you want to design today?",
@@ -76,7 +83,7 @@ export const VERTICAL_DEFS: Readonly<Record<Vertical, VerticalDef>> = {
     icon: "code",
     modes: ["design", "flows", "dev", "board"],
     modeLabels: {},
-    hiddenMenu: ["export-epub", "export-pdf-bleed", "page-setup", "contents"],
+    hiddenMenu: SCREEN_HIDDEN_MENU,
     hiddenPanel: PAGE_LAYOUT_PANEL,
     blank: { docName: "Untitled" },
     headline: "What do you want to design today?",

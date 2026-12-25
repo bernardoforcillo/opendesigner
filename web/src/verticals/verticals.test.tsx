@@ -49,6 +49,12 @@ describe("vertical definitions", () => {
     expect(menuShows("design", "page-setup")).toBe(false);
     expect(menuShows("product", "export-epub")).toBe(false);
     expect(menuShows("publishing", "board")).toBe(false);
+    // The book trade's entries are a book's: offered in publishing, left out of the two screen verticals.
+    for (const id of ["import-idml", "place-document", "export-idml", "object-styles", "links", "ink-manager", "long-document", "book-metadata", "data-merge"]) {
+      expect(menuShows("publishing", id)).toBe(true);
+      expect(menuShows("product", id)).toBe(false);
+      expect(menuShows("design", id)).toBe(false);
+    }
     expect(menuShows("product", "board")).toBe(true);
   });
 });
