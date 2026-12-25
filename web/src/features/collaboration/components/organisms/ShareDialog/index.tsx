@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useT } from "@/i18n";
+import { currentT, useT } from "@/i18n";
 import { formatDate } from "@/i18n/format";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import type { AccessLink, GetAccessResponse } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -40,7 +40,7 @@ export function ShareDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
       setAccess(r);
       useAccess.getState().setRole(r.role as Role);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "could not read the access settings");
+      setError(e instanceof Error ? e.message : currentT().t("could not read the access settings"));
     }
   }, [docId]);
 
@@ -51,7 +51,7 @@ export function ShareDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
   const guard = async (fn: () => Promise<void>) => {
     setBusy(true);
     setError(null);
-    try { await fn(); } catch (e) { setError(e instanceof Error ? e.message.replace(/^\[\w+\]\s*/, "") : "the request failed"); } finally { setBusy(false); }
+    try { await fn(); } catch (e) { setError(e instanceof Error ? e.message.replace(/^\[\w+\]\s*/, "") : t("the request failed")); } finally { setBusy(false); }
   };
 
   const protect = () => guard(async () => {
@@ -83,10 +83,15 @@ export function ShareDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
   });
 
   const copy = async (text: string) => {
-    try { await navigator.clipboard.writeText(text); } catch { window.prompt("Copy this link:", text); }
+    try { await navigator.clipboard.writeText(text); } catch { window.prompt(t("Copy this link:"), text); }
   };
 
   const owner = access?.enabled === true && access.role === "owner";
+  // Three sentences carry one word in bold, so each is cut at its placeholder. The role is the link's stored
+  // identifier (view, comment, edit) and is shown as written.
+  const [openBefore, openAfter = ""] = t("This document is {state}: anyone who can reach this server can read and edit it (fine on a trusted network). Protect it to reach it only through share links, each one view-only, comment-only, edit or owner.").split("{state}");
+  const [roleBefore, roleAfter = ""] = t("You have {role} access to this protected document through your link.").split("{role}");
+  const [protectedBefore, protectedAfter = ""] = t("This document is {state}. Only these links reach it. A link is shown once, when it is made; revoke it to cut it off at once. This browser holds the owner link.").split("{state}");
   return (
     <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <Modal className="max-h-[85vh] w-full max-w-[540px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
@@ -97,18 +102,16 @@ export function ShareDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
           ) : !access.enabled ? (
             <>
               <p className="text-fg-subtle">
-                This document is <strong>open</strong>: anyone who can reach this server can read and edit it (fine on a trusted network). Protect it to
-                reach it only through share links, each one view-only, comment-only, edit or owner.
+                {openBefore}<strong>{t("open")}</strong>{openAfter}
               </p>
               <div><Button variant="primary" isDisabled={busy} onPress={() => void protect()}>{t("Protect with share links")}</Button></div>
             </>
           ) : !owner ? (
-            <p>You have <strong>{access.role}</strong> access to this protected document through your link.</p>
+            <p>{roleBefore}<strong>{access.role}</strong>{roleAfter}</p>
           ) : (
             <>
               <p className="text-fg-subtle">
-                This document is <strong>protected</strong>. Only these links reach it. A link is shown once, when it is made; revoke it to
-                cut it off at once. This browser holds the owner link.
+                {protectedBefore}<strong>{t("protected")}</strong>{protectedAfter}
               </p>
               <ul aria-label={t("Share links")} className="flex flex-col gap-1">
                 {access.links.map((l) => (

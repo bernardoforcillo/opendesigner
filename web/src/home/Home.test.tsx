@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { Home, type HomeClient } from "@/home/Home";
 import { DESIGN_TEMPLATES, PUBLISHING_TEMPLATES, TEMPLATES } from "@/templates/catalog";
 import { useLanguage } from "@/i18n";
+import { VERTICAL_LIST } from "@/verticals";
 import { en } from "@/i18n/locales/en";
 
 const tpl = (id: string) => TEMPLATES.find((t) => t.id === id)!;
@@ -296,11 +297,61 @@ describe("Home templates in another language", () => {
     act(() => { useLanguage.getState().set("it"); });
     render(<Home client={makeClient()} navigate={() => {}} now={() => NOW} />);
     await screen.findByText("Ancora nessun documento");
-    const blank = screen.getByRole("button", { name: "Create from template: Blank" });
+    const blank = screen.getByRole("button", { name: "Crea dal modello: Vuoto" });
     expect(within(blank).getByRole("heading", { level: 3 })).toHaveTextContent("Vuoto");
     expect(blank).toHaveTextContent("Una lavagna vuota: disegni tu.");
-    expect(screen.getByRole("button", { name: "Create from template: Login and sign-up" })).toHaveTextContent("Accesso e registrazione");
-    await userEvent.click(screen.getByRole("radio", { name: "Publishing" }));
-    expect(screen.getByRole("button", { name: "Create from template: Blank publication" })).toHaveTextContent("Un foglio A4 con margini: lo impagini tu.");
+    expect(screen.getByRole("button", { name: "Crea dal modello: Accesso e registrazione" })).toHaveTextContent("Accesso e registrazione");
+    await userEvent.click(screen.getByRole("radio", { name: "Editoria" }));
+    expect(screen.getByRole("button", { name: "Crea dal modello: Pubblicazione vuota" })).toHaveTextContent("Un foglio A4 con margini: lo impagini tu.");
+  });
+
+  it("the name, headline, intro and journey of every vertical are catalog keys", () => {
+    for (const v of VERTICAL_LIST) {
+      for (const key of [v.name, v.headline, v.intro, ...v.journey.map((s) => s.label), ...Object.values(v.modeLabels)]) {
+        expect(en, key).toHaveProperty([key]);
+      }
+    }
+  });
+
+  it("Italian: the kinds of document, the headline and the journey", async () => {
+    act(() => { useLanguage.getState().set("it"); });
+    render(<Home client={makeClient()} navigate={() => {}} now={() => NOW} />);
+    await screen.findByText("Ancora nessun documento");
+    const kinds = screen.getByRole("radiogroup", { name: "Tipo di documento" });
+    expect(within(kinds).getAllByRole("radio").map((r) => r.textContent?.trim())).toEqual(["Editoria", "Design", "Design × Sviluppo"]);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Che cosa vuoi progettare oggi?");
+    expect(screen.getByText(/^Parti da un modello o da una lavagna vuota: disegna le schermate/)).toBeInTheDocument();
+    const steps = () => within(screen.getByRole("list", { name: "Il percorso" })).getAllByRole("listitem").map((li) => li.textContent?.trim());
+    expect(steps()).toEqual(["Design", "Flussi", "Prova", "Sviluppo", "Esporta"]);
+
+    await userEvent.click(within(kinds).getByRole("radio", { name: "Editoria" }));
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Che cosa vuoi pubblicare?");
+    expect(steps()).toEqual(["Impostazione", "Layout", "Stili", "Flusso", "Esporta"]);
+  });
+
+  it("Italian: a document's menu and the delete dialog; the document's name stays as written", async () => {
+    act(() => { useLanguage.getState().set("it"); });
+    const client = makeClient(DOCS);
+    render(<Home client={client} navigate={() => {}} now={() => NOW} />);
+    const card = (await screen.findAllByRole("article"))[1];
+    await userEvent.click(within(card).getByRole("button", { name: "Azioni per Old" }));
+    expect(await screen.findByRole("menuitem", { name: "Rinomina" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Elimina" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByRole("heading")).toHaveTextContent("Eliminare “Old”?");
+    expect(dialog).toHaveTextContent("Il documento sparisce dall’elenco. I file restano nella cartella .trash dell’area di lavoro, quindi si può ancora recuperare a mano.");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Elimina" }));
+    await waitFor(() => expect(client.deleteDocument).toHaveBeenCalledWith({ docId: ID_A }));
+  });
+
+  it("Italian: a failed start says what happened around the server's own message", async () => {
+    act(() => { useLanguage.getState().set("it"); });
+    const client = makeClient();
+    client.createDocument = vi.fn(async () => { throw new Error("disk full"); });
+    render(<Home client={client} navigate={() => {}} now={() => NOW} />);
+    await screen.findByText("Ancora nessun documento");
+    await userEvent.click(screen.getByRole("button", { name: "Crea dal modello: Vuoto" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Impossibile creare il documento: disk full");
+    expect(screen.getByRole("button", { name: "Chiudi l’avviso" })).toBeInTheDocument();
   });
 });

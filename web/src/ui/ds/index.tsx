@@ -195,6 +195,7 @@ export function EmptyState({
 export function Banner({
   tone, children, onClose,
 }: { tone: "warn" | "danger" | "info"; children: ReactNode; onClose?: () => void }) {
+  const { tx } = useT();
   const t = {
     warn: "bg-warn-soft text-warn",
     danger: "bg-danger-soft text-danger",
@@ -205,7 +206,7 @@ export function Banner({
       <Icon name={tone === "info" ? "info" : "warning"} size={14} />
       <span className="flex-1">{children}</span>
       {onClose && (
-        <RacButton aria-label="Dismiss the notice" onPress={onClose} className={`rounded p-1 hover:bg-black/5 ${FOCUS}`}>
+        <RacButton aria-label={tx("Dismiss the notice")} onPress={onClose} className={`rounded p-1 hover:bg-black/5 ${FOCUS}`}>
           <Icon name="x" size={12} />
         </RacButton>
       )}

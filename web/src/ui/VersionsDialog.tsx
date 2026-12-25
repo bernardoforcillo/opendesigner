@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useT } from "@/i18n";
+import { currentT, useT } from "@/i18n";
 import { formatDate } from "@/i18n/format";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { create } from "@bufbuild/protobuf";
@@ -23,7 +23,7 @@ function when(sec: bigint): string {
 }
 
 export function VersionsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
-  const { t } = useT();
+  const { t, tn } = useT();
   const docId = useScene((s) => s.scene?.id ?? "");
   const docName = useScene((s) => s.scene?.name ?? "");
   const navigate = useAppNavigate();
@@ -43,7 +43,7 @@ export function VersionsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
       const r = await docClient.listVersions(create(ListVersionsRequestSchema, { docId }));
       setVersions(r.versions);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "could not list the versions");
+      setError(e instanceof Error ? e.message : currentT().t("could not list the versions"));
     }
   }, [docId]);
 
@@ -61,7 +61,7 @@ export function VersionsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
   const guard = async (fn: () => Promise<void>) => {
     setBusy(true);
     setError(null);
-    try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : "the request failed"); } finally { setBusy(false); }
+    try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : t("the request failed")); } finally { setBusy(false); }
   };
 
   const save = () => guard(async () => {
@@ -85,16 +85,21 @@ export function VersionsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
   const mergeBack = () => guard(async () => {
     const r = await docClient.mergeBranch(create(MergeBranchRequestSchema, { docId, preferBranch }));
     setReview(null);
-    setMerged(
-      `${r.applied} change${r.applied === 1 ? "" : "s"} merged into ${origin?.sourceName ?? "the original"}` +
-      (r.skippedConflicts > 0 ? `; ${r.skippedConflicts} conflict${r.skippedConflicts === 1 ? "" : "s"} left as the original has them` : "") + ".",
-    );
+    const into = { name: origin?.sourceName ?? t("the original") };
+    setMerged(r.skippedConflicts > 0
+      ? `${tn("{n} changes merged into {name};", r.applied, into)} ${tn("{n} conflicts left as the original has them.", r.skippedConflicts)}`
+      : tn("{n} changes merged into {name}.", r.applied, into));
   });
 
   const remove = (v: VersionInfo) => guard(async () => {
     await docClient.deleteVersion(create(DeleteVersionRequestSchema, { docId, versionId: v.id }));
     await refresh();
   });
+
+  // The branch sentence carries the original's name in bold, so it is cut at the placeholder.
+  const [branchBefore, branchAfter = ""] = (origin?.sourceExists
+    ? t("This document is a branch of {name}.")
+    : t("This document is a branch of {name}, which no longer exists.")).split("{name}");
 
   return (
     <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
@@ -135,46 +140,45 @@ export function VersionsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
           )}
 
           {origin?.isBranch && (
-            <section aria-label="Merge back" className="flex flex-col gap-2 border-t border-line pt-3">
-              <h3 className="font-semibold">Merge back</h3>
+            <section aria-label={t("Merge back")} className="flex flex-col gap-2 border-t border-line pt-3">
+              <h3 className="font-semibold">{t("Merge back")}</h3>
               <p className="text-fg-subtle">
-                This document is a branch of <strong>{origin.sourceName}</strong>
-                {origin.sourceExists ? "." : ", which no longer exists."} Review what it changed, then merge it back: the original gets the
-                changes as ordinary edits (one undo step each), and what you both changed the same way is left as the original has it unless you choose otherwise.
+                {branchBefore}<strong>{origin.sourceName}</strong>{branchAfter}{" "}
+                {t("Review what it changed, then merge it back: the original gets the changes as ordinary edits (one undo step each), and what you both changed the same way is left as the original has it unless you choose otherwise.")}
               </p>
               {origin.sourceExists && (
                 <div className="flex items-center gap-2">
-                  <Button isDisabled={busy} onPress={() => void reviewMerge()}>Review changes</Button>
-                  {origin.sourceExists && <Button isDisabled={busy} onPress={() => navigate(pathForDoc(origin.sourceDocId))}>Open the original</Button>}
+                  <Button isDisabled={busy} onPress={() => void reviewMerge()}>{t("Review changes")}</Button>
+                  {origin.sourceExists && <Button isDisabled={busy} onPress={() => navigate(pathForDoc(origin.sourceDocId))}>{t("Open the original")}</Button>}
                 </div>
               )}
               {merged && <p role="status" className="text-ok">{merged}</p>}
               {review && (
                 <>
                   {review.changes.length === 0 ? (
-                    <p>Nothing to merge: the branch has no changes the original does not have.</p>
+                    <p>{t("Nothing to merge: the branch has no changes the original does not have.")}</p>
                   ) : (
-                    <ul aria-label="Changes to merge" className="flex max-h-48 flex-col gap-0.5 overflow-auto">
+                    <ul aria-label={t("Changes to merge")} className="flex max-h-48 flex-col gap-0.5 overflow-auto">
                       {review.changes.map((c, i) => (
                         <li key={i} className={`flex items-baseline gap-2 rounded px-2 py-1 ${c.conflict ? "bg-warn-soft text-warn" : "bg-surface-2"}`}>
                           <span className="w-16 shrink-0 text-[11px] uppercase tracking-wide">{c.kind}</span>
                           <span className="min-w-0 flex-1 truncate">{c.name || c.id} <span className="text-fg-subtle">({c.entity})</span></span>
                           {c.paths.length > 0 && <span className="shrink-0 text-[11px] text-fg-subtle">{c.paths.join(", ")}</span>}
-                          {c.conflict && <span className="shrink-0 text-[11px] font-semibold">conflict</span>}
+                          {c.conflict && <span className="shrink-0 text-[11px] font-semibold">{t("conflict")}</span>}
                         </li>
                       ))}
                     </ul>
                   )}
-                  {review.warnings.map((w, i) => <p key={i} className="text-[12px] text-fg-subtle">Not merged: {w}</p>)}
+                  {review.warnings.map((w, i) => <p key={i} className="text-[12px] text-fg-subtle">{t("Not merged: {message}", { message: w })}</p>)}
                   {review.changes.some((c) => c.conflict) && (
                     <label className="flex items-center gap-2">
                       <input type="checkbox" checked={preferBranch} onChange={(e) => setPreferBranch(e.target.checked)} />
-                      On a conflict, use the branch's version
+                      {t("On a conflict, use the branch's version")}
                     </label>
                   )}
                   {review.changes.length > 0 && (
                     <Button variant="primary" isDisabled={busy} onPress={() => void mergeBack()}>
-                      Merge into {review.sourceName}
+                      {t("Merge into {name}", { name: review.sourceName })}
                     </Button>
                   )}
                 </>

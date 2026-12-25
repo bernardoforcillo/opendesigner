@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useT } from "@/i18n";
+import { useT, type MessageKey } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useScene } from "@/store/store";
 import { OBJECT_STYLE_PROPS, type ObjectStyleProp } from "@/store/types";
@@ -10,7 +10,8 @@ import { Button, cls } from "@/ui/ds";
 // radius and blend mode; everything that applies it takes those, and redefining the style updates them all. The
 // node's own values stay under it, so detaching gives them back. See docs/graphics-colour.md.
 
-const LABELS: Record<ObjectStyleProp, string> = {
+// Catalog keys, translated at render.
+const LABELS: Record<ObjectStyleProp, MessageKey> = {
   fills: "Fill", strokes: "Stroke", effects: "Effects", opacity: "Opacity", corner_radius: "Corner radius", blend_mode: "Blend mode",
 };
 
@@ -23,7 +24,7 @@ function run(ops: Ops) {
 }
 
 export function ObjectStylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
-  const { t, tn, tx } = useT();
+  const { t, tn } = useT();
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   const [selected, setSelected] = useState<string | null>(null);
@@ -64,8 +65,8 @@ export function ObjectStylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; 
                   <div className="grid grid-cols-2 gap-1.5">
                     {OBJECT_STYLE_PROPS.map((p) => (
                       <label key={p} className="flex items-center gap-1.5">
-                        <input type="checkbox" aria-label={tx(LABELS[p])} checked={cur.sets.includes(p)}
-                          onChange={(e) => run(updateObjectStyleOps(scene, cur.id, { sets: OBJECT_STYLE_PROPS.filter((q) => (q === p ? e.target.checked : cur.sets.includes(q))) }))} /> {tx(LABELS[p])}
+                        <input type="checkbox" aria-label={t(LABELS[p])} checked={cur.sets.includes(p)}
+                          onChange={(e) => run(updateObjectStyleOps(scene, cur.id, { sets: OBJECT_STYLE_PROPS.filter((q) => (q === p ? e.target.checked : cur.sets.includes(q))) }))} /> {t(LABELS[p])}
                       </label>
                     ))}
                   </div>

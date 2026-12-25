@@ -5,6 +5,7 @@ import { useScene } from "@/store/store";
 import { attachAudioFile, removeAudio } from "@/animation/audio/attach";
 import { attachAudioPlayer } from "@/animation/audio/player";
 import { soundOf } from "@/animation/audio/library";
+import { useT } from "@/i18n";
 
 // "Sound": attach an audio file to the selected layer (the audio effects work on it and it plays with the timeline), or take it off. The
 // player itself is mounted here too: it follows the timeline for as long as the transport is on screen. See animation/audio.
@@ -19,6 +20,8 @@ const ITEM =
   "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40";
 
 export function SoundMenu() {
+  // Under another name: the status effect below has a local `t` (its timer).
+  const i18n = useT();
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   const node = scene && selection.length > 0 ? scene.nodes.get(selection[0]) : undefined;
@@ -38,12 +41,12 @@ export function SoundMenu() {
   const onFile = async (file: File | undefined) => {
     if (!file || !node) return;
     setBusy(true);
-    setStatus(`Uploading ${file.name}…`);
+    setStatus(i18n.t("Uploading {name}…", { name: file.name }));
     try {
       await attachAudioFile(file, node.id);
-      setStatus(`Sound attached to ${node.name.trim() !== "" ? node.name : node.kind}.`);
+      setStatus(i18n.t("Sound attached to {name}.", { name: node.name.trim() !== "" ? node.name : node.kind }));
     } catch (e) {
-      setStatus(e instanceof Error ? e.message : "Could not attach the sound.");
+      setStatus(e instanceof Error ? e.message : i18n.t("Could not attach the sound."));
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";
@@ -53,29 +56,29 @@ export function SoundMenu() {
   return (
     <>
       <MenuTrigger>
-        <RacButton aria-label="Sound" isDisabled={!node || busy} className={TRIGGER}>
+        <RacButton aria-label={i18n.t("Sound")} isDisabled={!node || busy} className={TRIGGER}>
           <AnimIcon name="curve" size={12} />
-          Sound
+          {i18n.t("Sound")}
         </RacButton>
         <Popover placement="bottom start" offset={6} className={POPOVER}>
           <Menu
-            aria-label="Sound of the layer"
+            aria-label={i18n.t("Sound of the layer")}
             className="outline-none"
             onAction={(k) => {
               if (k === "attach") input.current?.click();
-              else if (k === "remove" && node) { removeAudio(node.id); setStatus("Sound removed."); }
+              else if (k === "remove" && node) { removeAudio(node.id); setStatus(i18n.t("Sound removed.")); }
             }}
           >
-            <MenuItem id="attach" textValue="Attach a sound file" className={ITEM}>{sound ? "Replace the sound file…" : "Attach a sound file…"}</MenuItem>
-            <MenuItem id="remove" isDisabled={!sound} textValue="Remove the sound" className={ITEM}>
-              Remove the sound
+            <MenuItem id="attach" textValue={i18n.t("Attach a sound file…")} className={ITEM}>{sound ? i18n.t("Replace the sound file…") : i18n.t("Attach a sound file…")}</MenuItem>
+            <MenuItem id="remove" isDisabled={!sound} textValue={i18n.t("Remove the sound")} className={ITEM}>
+              {i18n.t("Remove the sound")}
               {sound && <span className="ml-auto max-w-[110px] truncate text-[11px] text-fg-subtle">{sound.name}</span>}
             </MenuItem>
           </Menu>
-          <p className="max-w-[240px] px-2 py-1 text-[11px] leading-snug text-fg-subtle">WAV, MP3, Ogg, FLAC or M4A. It plays with the timeline; the Audio effects change it.</p>
+          <p className="max-w-[240px] px-2 py-1 text-[11px] leading-snug text-fg-subtle">{i18n.t("WAV, MP3, Ogg, FLAC or M4A. It plays with the timeline; the Audio effects change it.")}</p>
         </Popover>
       </MenuTrigger>
-      <input ref={input} type="file" accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a" aria-label="Sound file" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
+      <input ref={input} type="file" accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a" aria-label={i18n.t("Sound file")} className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
       {status !== "" && <span role="status" className="max-w-[220px] truncate text-[11px] text-fg-subtle">{status}</span>}
     </>
   );

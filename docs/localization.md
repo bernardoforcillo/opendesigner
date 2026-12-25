@@ -61,7 +61,7 @@ The comment, version, share and Dev-mode dates and the Home's "Edited ..." line 
 
 The top bar, the tool dock (labels, tooltips, undo/redo, Present), the document menu, the Home (headings,
 empty state, join field, document cards with plural counts) and the headings of the properties-panel
-sections (the `Section` component translates its title), the Versions dialog (all but the merge-back section), the Share dialog, Insert table, the Comments panel, Page setup, Fonts, Variables, Styles, Find and change, Data merge, the Preflight panel (its messages included), the Export PDF dialog, Object styles, the Layers and Pages panels, the page bar, the properties panel header and common controls (segmented choices, align, text and stroke fields), and the per-section controls (auto layout, effects, styles, shapes, gradients, constraints, layout grids, export, variables) through the shared controls and the prototype player's controls. The Whiteboard, Diagram, Links, Story, Ink manager, Object tools, Swatches, Layers, Plugins, Long documents, Book metadata and
+sections (the `Section` component translates its title), the Versions dialog, the Share dialog, Insert table, the Comments panel, Page setup, Fonts, Variables, Styles, Find and change, Data merge, the Preflight panel (its messages included), the Export PDF dialog, Object styles, the Layers and Pages panels, the page bar, the properties panel header and common controls (segmented choices, align, text and stroke fields), and the per-section controls (auto layout, effects, styles, shapes, gradients, constraints, layout grids, export, variables) through the shared controls and the prototype player's controls. The Whiteboard, Diagram, Links, Story, Ink manager, Object tools, Swatches, Layers, Plugins, Long documents, Book metadata and
 Component dialogs are translated too (chrome, status lines and the labels they build; the Plugins API reference, the ONIX
 completeness messages and the text-check messages come from libraries and stay English).
 The Components panel and the Board's facilitation strip are translated as well.
@@ -76,13 +76,32 @@ object style, layer and image link, brush, variable width, path tools and the in
 Styles panel and control strip, the animation clip's settings and paint pad, and the names and taglines of every template
 on the Home, the blank ones included. There the option tables hold catalog keys typed `MessageKey` and the component
 translates them at render.
-Still English: the typography controls (`ui/TypographyControls.tsx`), the stroke dash and cap controls, the size limits and
-grid placement of `ui/LayoutRelationControls.tsx`, the rest of the animation timeline (clip list, transport, keyframe
-inspector, track area, property and sound menus, easing), the prototype player's device and path menus, the zoom menu, the
-actions palette and the context menu, the boolean and vector tool strips, the Libraries dialog, the Versions dialog's
-merge-back section, on the Home the vertical names, headline, journey, the delete dialog and the "document not found" page,
-plus notices, MCP and server messages. Default names written into the document ("Style 1", "Fill 1", "Text frame") stay
-English because they are content, and so do units (px, pt, ppi, %, ms, °) and a layer's kind shown in place of a missing name.
+The typography controls, the stroke dash, cap and join controls, the size limits and grid placement of
+`ui/LayoutRelationControls.tsx`, the variable bindings, the boolean and vector tool strips, the zoom menu, the context
+menu, the share button, the notices of the editor page (connection lost, change rolled back) and its panel tabs, the
+renderer toggle, the document name, the Libraries dialog, the Versions dialog's merge-back section, the prototype player
+(device, path and variables menus), the whole animation timeline (clip list, transport, track area, keyframe inspector,
+property, preset, effect and sound menus, easing, effect text dialog) and, on the Home, the vertical names, headline,
+intro and journey (keys in `@/verticals`, translated at render), the delete dialog, the start errors and the "document not
+found" page are translated too.
+
+Still English, on purpose or for now:
+
+- The entries of the actions palette (`ui/shell/paletteActions.ts` builds their labels and groups outside React; only
+  the palette's own chrome is translated).
+- The EffectCraft catalog on the timeline: effect names, categories and parameter labels, and so the name of an effect
+  track (`animation/timelineLogic.propLabel` composes it, glue words included).
+- A prototype guard's reason (`flow/prototype`), guard and effect expressions, and whatever the server, MCP or an
+  exception says: such a message is shown inside a translated sentence ("Could not create the document: {error}").
+- The access role in the Share dialog's "You have {role} access" sentence and the vertical id on a Home document card:
+  both are ids shown as written.
+- Default names written into the document ("Style 1", "Fill 1", "Text frame", a branch's "(copy)") because they are
+  content, units (px, pt, ppi, %, ms, °), single-letter axis labels, format and product names (PNG, SVG, PDF, EPS, GPU,
+  CPU, CanvasKit, ONIX, CMYK), and a layer's kind shown in place of a missing name.
+
+A context-menu entry whose label is a name from the document (a component to swap to) carries `literal: true` and is
+shown as written; every other entry is a catalog key. The stroke cap and join groups are labelled "Stroke cap" and
+"Stroke join" because "Join" already means joining a document on the Home; the cap "Square" shares the shape's key.
 Three labels share an English key with another meaning and so read wrong in some languages until keys can carry a context:
 "Light" (the glass effect's highlight, translated as the light theme), "Weight" (a grid track's `fr` weight, translated as a
 font weight) and the blend mode "Screen", which is left in English for that reason.
@@ -95,7 +114,7 @@ A string with no catalog entry shows as written, so the interface is never half-
 panel built from them is translated by adding its labels to the catalogs, with no change in the panel; the per-section
 controls of the properties panel (auto layout, effects, styles, shapes, gradients, constraints, grids, export, variables)
 work this way. What the primitives cannot reach (the text of `<option>`s, plain text nodes, labels built from a name) uses
-`t` / `tn` from `useT()` in the component (a few older files still go through a `tr(key, vars)` helper over `currentT()`). Because the lookup is by English text, a **user-written string must not be
+`t` / `tn` from `useT()` in the component (a few older files still go through a `tr(key, vars)` helper over `currentT()`, which does not redraw on a switch; `currentT()` is right inside a callback, where a captured `t` could be stale). Because the lookup is by English text, a **user-written string must not be
 passed as a label**: a layer called "Fill" would read "Relleno". Names that come from the document go in as children of a
 raw element, not as a label.
 
@@ -112,6 +131,9 @@ raw element, not as a label.
    placeholder, since word order differs.
 4. If the component is used in a loop or has a local variable called `t`, destructure under another name
    (`const i18n = useT()`), as `ToolDock` does.
+   A sentence with a word in bold or in `<code>` is still one key: translate it whole and cut it at the placeholder
+   (`t("This document is a branch of {name}.").split("{name}")`), as the Versions and Share dialogs do.
+   Behaviour must never read a translated label: mark the element (`data-keyframe`) instead of testing its `aria-label`.
 5. Attributes count too: `aria-label`, `title`, `placeholder`. Tests that look elements up by their
    English name keep working, because the default language in a test is English.
 6. A string read when the page loads (a module constant) will not follow a switch; keep the key in the
@@ -133,5 +155,5 @@ and tool ids, and anything the server or MCP returns.
 
 - Right-to-left layout, locale-aware dates and numbers (relative times on the Home are still English),
   and translated server errors.
-- Command-palette and shortcut labels, dialogs and most panels (see above).
+- Command-palette entries and shortcut labels (see above).
 - A language setting kept with the account rather than the browser.

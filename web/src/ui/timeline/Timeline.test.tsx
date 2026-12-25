@@ -416,3 +416,75 @@ describe("clip settings in another language", () => {
     expect(screen.getByRole("combobox", { name: "Destinazione" })).toBeInTheDocument();
   });
 });
+
+describe("the timeline in another language", () => {
+  afterEach(() => { act(() => { useLanguage.getState().set("system"); }); });
+
+  it("Italian: the empty panel, the clip list and the transport", () => {
+    act(() => { useLanguage.getState().set("it"); });
+    render(<TimelinePanel />);
+    const panel = screen.getByRole("region", { name: "Timeline" });
+    expect(within(panel).getByText("Anima qualcosa: seleziona un livello e premi + Proprietà")).toBeInTheDocument();
+    expect(within(panel).getByRole("button", { name: "Crea una clip" })).toBeInTheDocument();
+
+    const clips = screen.getByRole("region", { name: "Clip" });
+    expect(within(clips).getByRole("button", { name: "Nuova clip" })).toBeInTheDocument();
+    expect(within(clips).getByRole("button", { name: "Solo le clip della selezione" })).toBeInTheDocument();
+    // The clip's name is document content; its trigger and its count of tracks are translated.
+    const row = within(screen.getByRole("list", { name: "Elenco delle clip" })).getByRole("button", { name: /Entrance/ });
+    expect(row).toHaveTextContent("Ingresso");
+    expect(row).toHaveTextContent("2 tracce");
+
+    const bar = screen.getByRole("toolbar", { name: "Controlli di riproduzione" });
+    for (const name of ["Comprimi la timeline", "Vai all’inizio", "Riproduci", "Ferma", "Ripeti in ciclo", "Registra", "Aggiungi proprietà", "Aggiungi effetto", "Suono", "Anima con un predefinito", "Chiudi la timeline"]) {
+      expect(within(bar).getByRole("button", { name })).toBeInTheDocument();
+    }
+    expect(within(bar).getByRole("combobox", { name: "Velocità" })).toBeInTheDocument();
+    expect(within(bar).getByRole("status", { name: "Tempo corrente" })).toBeInTheDocument();
+  });
+
+  it("Italian: the tracks, a keyframe and its inspector", () => {
+    act(() => { useLanguage.getState().set("it"); });
+    tl().openClip("k");
+    render(<TimelinePanel />);
+    expect(screen.getByRole("slider", { name: "Indicatore di riproduzione" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Adatta alla clip" })).toBeInTheDocument();
+    // A built-in property is translated (Opacità); the layer's name is the document's.
+    const name = sc().nodes.get("btn")!.name;
+    expect(screen.getByRole("group", { name: `Traccia Opacità di ${name}` })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Rimuovi la traccia Opacità" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Aggiungi un fotogramma chiave all’indicatore su X" })).toBeInTheDocument();
+
+    const first = screen.getAllByRole("button", { name: /^Fotogramma chiave a 0 ms, valore 0$/ })[0];
+    fireEvent.pointerDown(first, { button: 0, pointerId: 1, clientX: 20 });
+    fireEvent.pointerUp(first, { button: 0, pointerId: 1, clientX: 20 });
+    const insp = screen.getByRole("complementary", { name: "Fotogramma chiave" });
+    expect(insp).toHaveTextContent("Opacità · fotogramma chiave 1 di 2");
+    expect(within(insp).getByRole("textbox", { name: "Tempo" })).toHaveValue("0");
+    expect(within(insp).getByRole("textbox", { name: "Valore" })).toBeInTheDocument();
+    expect(insp).toHaveTextContent("Curva verso il successivo");
+    const easing = within(insp).getByRole("combobox", { name: "Andamento" }) as HTMLSelectElement;
+    expect([...easing.options].map((o) => o.textContent)).toEqual(["Lineare", "Ease in", "Ease out", "Ease in-out", "Molla", "Curva…"]);
+    expect(within(insp).getByRole("group", { name: "Curva di andamento" })).toBeInTheDocument();
+    expect(within(insp).getByRole("button", { name: "Punto di controllo 2" })).toBeInTheDocument();
+  });
+
+  it("the arrow keys move a keyframe whatever the language of its name", () => {
+    act(() => { useLanguage.getState().set("it"); });
+    tl().openClip("k");
+    render(<TimelinePanel />);
+    const key = screen.getAllByRole("button", { name: /^Fotogramma chiave a 500 ms/ })[0];
+    fireEvent.pointerDown(key, { button: 0, pointerId: 1, clientX: 100 });
+    fireEvent.pointerUp(key, { button: 0, pointerId: 1, clientX: 100 });
+    const before = sc().clips.k.tracks[0].keyframes[1].time;
+    fireEvent.keyDown(key, { key: "ArrowRight" });
+    expect(sc().clips.k.tracks[0].keyframes[1].time).toBeGreaterThan(before);
+  });
+
+  it("follows a language switch while it is open", () => {
+    render(<TimelinePanel />);
+    expect(screen.getByRole("toolbar", { name: "Transport" })).toBeInTheDocument();
+    act(() => { useLanguage.getState().set("it"); });
+    expect(screen.getByRole("toolbar", { name: "Controlli di riproduzione" })).toBeInTheDocument();
+  });
+});

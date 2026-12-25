@@ -11,6 +11,7 @@ import {
   propLabel, SNAP_MS, addKeyframe, dragDelta, formatTime, moveKeyframes, removeTrack,
   rulerTicks, sameKey, snapTime, valueAt, type KeyRef,
 } from "@/animation/timelineLogic";
+import { useT } from "@/i18n";
 
 // THE TRACK AREA: the ruler, one row per track with its keyframes and the
 // playhead. Everything that is dragged works on a DRAFT in the view store
@@ -40,6 +41,9 @@ interface KfDrag {
 }
 
 export function TrackArea({ clip }: { clip: ClipLite }) {
+  // Under another name: `t` is a ruler tick and `tr` a track below. A built-in property name is a catalog key;
+  // an effect's label is built from the EffectCraft catalog and shows as written.
+  const i18n = useT();
   const scene = useScene((s) => s.scene);
   const layerName = (id: string) => scene?.nodes.get(id)?.name;
   const nodeSelection = useScene((s) => s.selection);
@@ -179,14 +183,14 @@ export function TrackArea({ clip }: { clip: ClipLite }) {
           <div className="sticky left-0 z-30 flex shrink-0 items-center border-r border-line bg-surface px-3 text-[11px] text-fg-subtle" style={{ width: LABEL_W }}>
             <span className="tabular-nums">{formatTime(clip.duration)}</span>
             <span className="ml-auto flex items-center gap-0.5">
-              <AnimIconButton icon="zoomOut" label="Zoom out" size={22} onPress={() => tl().setZoom(zoom / 1.5)} />
-              <AnimIconButton icon="fit" label="Fit to clip" size={22} onPress={() => tl().setZoom(1)} />
-              <AnimIconButton icon="zoomIn" label="Zoom in" size={22} onPress={() => tl().setZoom(zoom * 1.5)} />
+              <AnimIconButton icon="zoomOut" label={i18n.t("Zoom out")} size={22} onPress={() => tl().setZoom(zoom / 1.5)} />
+              <AnimIconButton icon="fit" label={i18n.t("Fit to clip")} size={22} onPress={() => tl().setZoom(1)} />
+              <AnimIconButton icon="zoomIn" label={i18n.t("Zoom in")} size={22} onPress={() => tl().setZoom(zoom * 1.5)} />
             </span>
           </div>
           <div
             role="slider"
-            aria-label="Playhead"
+            aria-label={i18n.t("Playhead")}
             aria-valuemin={0}
             aria-valuemax={clip.duration}
             aria-valuenow={Math.round(playhead)}
@@ -222,8 +226,8 @@ export function TrackArea({ clip }: { clip: ClipLite }) {
           <div className="sticky left-0" style={{ width: viewW || undefined }}>
             <EmptyState
               icon="sparkle"
-              title="Animate something: select a layer and press + Property"
-              hint="Or start from a preset: Fade in, Slide up, Pop, Spin, Pulse, Draw."
+              title={i18n.t("Animate something: select a layer and press + Property")}
+              hint={i18n.t("Or start from a preset: Fade in, Slide up, Pop, Spin, Pulse, Draw.")}
             />
           </div>
         ) : (
@@ -231,6 +235,7 @@ export function TrackArea({ clip }: { clip: ClipLite }) {
             const node = scene?.nodes.get(tr.nodeId);
             const nodeSelected = nodeSelection.includes(tr.nodeId);
             const kf = tr.keyframes;
+            const prop = i18n.tx(propLabel(tr.prop, layerName));
             return (
               <div key={`${tr.nodeId}|${tr.prop}`} className="flex border-b border-line/70" style={{ height: ROW_H }}>
                 <div
@@ -238,29 +243,29 @@ export function TrackArea({ clip }: { clip: ClipLite }) {
                   style={{ width: LABEL_W }}
                 >
                   <RacButton
-                    aria-label={`Select ${node?.name ?? tr.nodeId}`}
+                    aria-label={i18n.t("Select {name}", { name: node?.name ?? tr.nodeId })}
                     onPress={() => node && useScene.getState().setSelection([tr.nodeId])}
                     className="flex min-w-0 flex-1 items-center gap-1.5 rounded text-left text-[12px] outline-none data-[focus-visible]:shadow-[var(--ring)]"
                   >
                     <span className="shrink-0 text-fg-subtle"><AnyAnimIcon name={nodeKindIcon(node)} size={13} /></span>
                     <span className={`truncate font-medium ${nodeSelected ? "text-accent" : "text-fg"}`}>
-                      {node ? (node.name.trim() !== "" ? node.name : node.kind) : "(deleted)"}
+                      {node ? (node.name.trim() !== "" ? node.name : node.kind) : i18n.t("(deleted)")}
                     </span>
-                    <span className="shrink-0 text-fg-subtle">{propLabel(tr.prop, layerName)}</span>
+                    <span className="shrink-0 text-fg-subtle">{prop}</span>
                   </RacButton>
                   {parseFxStringProp(tr.prop) ? (
-                    <AnimIconButton icon="sliders" label="Edit the text" size={22} onPress={() => { const sp = parseFxStringProp(tr.prop); if (sp) useEffectText.getState().open({ effectId: sp.effect, mode: "edit", nodeId: tr.nodeId }); }} />
+                    <AnimIconButton icon="sliders" label={i18n.t("Edit the text")} size={22} onPress={() => { const sp = parseFxStringProp(tr.prop); if (sp) useEffectText.getState().open({ effectId: sp.effect, mode: "edit", nodeId: tr.nodeId }); }} />
                   ) : parseFxLayerProp(tr.prop) ? null : (
                   <AnimIconButton
                     icon="diamondPlus"
-                    label={`Add a keyframe at the playhead on ${propLabel(tr.prop, layerName)}`}
+                    label={i18n.t("Add a keyframe at the playhead on {prop}", { prop })}
                     size={22}
                     onPress={() => addAt(ti, Math.round(playhead))}
                   />
                   )}
                   <AnimIconButton
                     icon="x"
-                    label={`Remove the ${propLabel(tr.prop, layerName)} track`}
+                    label={i18n.t("Remove the {prop} track", { prop })}
                     size={22}
                     onPress={() => {
                       commitClip(removeTrack(clip, ti));
@@ -270,7 +275,7 @@ export function TrackArea({ clip }: { clip: ClipLite }) {
                 </div>
                 <div
                   role="group"
-                  aria-label={`${propLabel(tr.prop, layerName)} track of ${node?.name ?? tr.nodeId}`}
+                  aria-label={i18n.t("{prop} track of {name}", { prop, name: node?.name ?? tr.nodeId })}
                   className="relative shrink-0 cursor-col-resize touch-none"
                   style={{ width: innerW }}
                   onPointerDown={(e) => {
@@ -299,7 +304,9 @@ export function TrackArea({ clip }: { clip: ClipLite }) {
                       <button
                         key={ki}
                         type="button"
-                        aria-label={`Keyframe at ${formatTime(k.time)}, value ${Math.round(k.value * 1000) / 1000}`}
+                        // What the panel's arrow keys look for: the accessible name changes with the language.
+                        data-keyframe=""
+                        aria-label={i18n.t("Keyframe at {time}, value {value}", { time: formatTime(k.time), value: Math.round(k.value * 1000) / 1000 })}
                         aria-pressed={sel}
                         className="group absolute top-1/2 flex h-4 w-4 -translate-x-1/2 -translate-y-1/2 cursor-grab items-center justify-center outline-none active:cursor-grabbing"
                         style={{ left: xOf(k.time) }}

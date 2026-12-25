@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { Tab, TabList, TabPanel, Tabs } from "react-aria-components";
 import { Banner, Icon } from "@/ui/ds";
+import { useT } from "@/i18n";
 import { ToolDock } from "@/ui/shell/ToolDock";
 import { ControlPanel } from "@/ui/shell/ControlPanel";
 import { useZoomShortcuts } from "@/canvas/zoomCommands";
@@ -716,14 +717,15 @@ export function App() {
   // and nobody looked at that state again. Now it is SyncClient that
   // keeps `connection` up to date for the whole life of the stream, reconnections
   // included, and the pill just reads it.
+  const { t } = useT();
   const statusLabel =
     connection === "connected"
-      ? "connected"
+      ? t("connected")
       : connection === "reconnecting"
-        ? "reconnecting…"
+        ? t("reconnecting…")
         : connection === "error"
-          ? "disconnected"
-          : "connecting…";
+          ? t("disconnected")
+          : t("connecting…");
 
   const leftOpen = usePanels((s) => s.left);
   const rightOpen = usePanels((s) => s.right);
@@ -738,18 +740,16 @@ export function App() {
           the backlog will confirm them), with attempts exhausted they cannot. */}
       {connection === "reconnecting" && (
         <Banner tone="warn">
-          Connection to the server lost ({syncError}). Reconnecting: changes made
-          in the meantime stay queued and will be confirmed on return.
+          {t("Connection to the server lost ({error}). Reconnecting: changes made in the meantime stay queued and will be confirmed on return.", { error: syncError ?? "" })}
         </Banner>
       )}
       {connection === "error" && (
         <Banner tone="warn">
-          Connection to the server lost ({syncError}). Reconnection attempts are over: changes
-          are no longer confirmed, reload the page to resume.
+          {t("Connection to the server lost ({error}). Reconnection attempts are over: changes are no longer confirmed, reload the page to resume.", { error: syncError ?? "" })}
         </Banner>
       )}
       {lastError && (
-        <Banner tone="danger" onClose={clearError}>Change not saved and rolled back: {lastError}</Banner>
+        <Banner tone="danger" onClose={clearError}>{t("Change not saved and rolled back: {error}", { error: lastError })}</Banner>
       )}
       {notice && <Banner tone="info" onClose={clearNotice}>{notice}</Banner>}
       {/* The document bar: a full-width island above the columns. */}
@@ -768,26 +768,26 @@ export function App() {
       <div className="flex min-h-0 flex-1 gap-px">
         {publishing && <ToolDock variant="rail" tools={toolsForMode(mode, role)} toolId={toolId} onChoose={chooseTool} mode={mode} />}
         {publishing ? null : mode === "dev" ? (
-          <aside aria-label="Readiness" className={`${leftOpen ? "flex" : "hidden"} w-72 shrink-0 flex-col overflow-hidden ${ISLAND_CLS}`}>
+          <aside aria-label={t("Readiness")} className={`${leftOpen ? "flex" : "hidden"} w-72 shrink-0 flex-col overflow-hidden ${ISLAND_CLS}`}>
             <ReadinessPanel />
           </aside>
         ) : mode === "flows" ? (
-          <aside aria-label="Flows" className={`${leftOpen ? "flex" : "hidden"} w-72 shrink-0 flex-col overflow-hidden ${ISLAND_CLS}`}>
+          <aside aria-label={t("Flows")} className={`${leftOpen ? "flex" : "hidden"} w-72 shrink-0 flex-col overflow-hidden ${ISLAND_CLS}`}>
             <FlowPanel />
           </aside>
         ) : (
-          <aside aria-label="Layers and components" className={`${leftOpen ? "flex" : "hidden"} w-72 shrink-0 overflow-hidden ${ISLAND_CLS}`}>
+          <aside aria-label={t("Layers and components")} className={`${leftOpen ? "flex" : "hidden"} w-72 shrink-0 overflow-hidden ${ISLAND_CLS}`}>
             {/* THE FIGMA-STYLE LEFT SIDE: an icon rail (File, Assets, Comments, Variables) and, beside it, the
                 panel of the one chosen -- Pages above Layers under File. The rail is the tab list, so the tabs
                 keep their names ("Layers", "Components", "Comments"). */}
             <Tabs orientation="vertical" className="flex min-h-0 flex-1" selectedKey={leftTab} onSelectionChange={(k) => setLeftTab(String(k))}>
               <div className="flex w-12 shrink-0 flex-col items-center gap-1 border-r border-line py-2">
-              <TabList aria-label="Panel" className="flex flex-col items-center gap-1">
+              <TabList aria-label={t("Panel")} className="flex flex-col items-center gap-1">
                 {([["layers", "Layers", "layers"], ["components", "Components", "components"], ["comments", "Comments", "comment"]] as const).map(([id, label, icon]) => (
                   <Tab
                     key={id}
                     id={id}
-                    aria-label={label}
+                    aria-label={t(label)}
                     className={({ isSelected }) =>
                       `flex h-9 w-9 cursor-default items-center justify-center rounded-md outline-none focus-visible:shadow-[var(--ring)] ` +
                       (isSelected ? "bg-accent-soft text-accent" : "text-fg-subtle hover:bg-surface-3 hover:text-fg")
@@ -799,8 +799,8 @@ export function App() {
               </TabList>
                 <button
                   type="button"
-                  aria-label="Variables"
-                  title="Variables"
+                  aria-label={t("Variables")}
+                  title={t("Variables")}
                   onClick={() => useVariablesDialog.getState().setOpen(true)}
                   className="flex h-9 w-9 items-center justify-center rounded-md text-fg-subtle outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]"
                 >
@@ -888,20 +888,20 @@ export function App() {
         {mode === "design" && !publishing && <TimelinePanel />}
         </div>
         {publishing ? (
-          <aside aria-label="Dock" className={`${rightOpen ? "flex" : "hidden"} w-80 shrink-0 flex-col overflow-hidden ${ISLAND_CLS}`}>
+          <aside aria-label={t("Dock")} className={`${rightOpen ? "flex" : "hidden"} w-80 shrink-0 flex-col overflow-hidden ${ISLAND_CLS}`}>
             <Tabs className="flex min-h-0 flex-1 flex-col" selectedKey={dockTab} onSelectionChange={(k) => setDockTab(String(k) as DockTab)}>
-              <TabList aria-label="Dock" className="flex shrink-0 gap-0 border-b border-line px-1 pt-1">
+              <TabList aria-label={t("Dock")} className="flex shrink-0 gap-0 border-b border-line px-1 pt-1">
                 {([["properties", "Properties"], ["pages", "Pages"], ["layers", "Layers"], ["styles", "Styles"], ["preflight", "Preflight"], ["comments", "Comments"]] as const).map(([id, label]) => (
                   <Tab
                     key={id}
                     id={id}
-                    aria-label={label}
+                    aria-label={t(label)}
                     className={({ isSelected }) =>
                       `flex h-9 cursor-default items-center border-b-2 px-1.5 text-[12px] font-medium outline-none focus-visible:shadow-[var(--ring)] ` +
                       (isSelected ? "border-accent text-fg" : "border-transparent text-fg-subtle hover:text-fg")
                     }
                   >
-                    {id === "comments" ? <Icon name="comment" size={14} /> : label}
+                    {id === "comments" ? <Icon name="comment" size={14} /> : t(label)}
                   </Tab>
                 ))}
               </TabList>
@@ -914,7 +914,7 @@ export function App() {
             </Tabs>
           </aside>
         ) : (
-        <aside aria-label={mode === "dev" ? "Ship" : "Properties"} className={`${rightOpen ? "flex" : "hidden"} ${mode === "dev" ? "w-72" : "w-64"} shrink-0 flex-col overflow-hidden ${ISLAND_CLS}`}>
+        <aside aria-label={mode === "dev" ? t("Ship") : t("Properties")} className={`${rightOpen ? "flex" : "hidden"} ${mode === "dev" ? "w-72" : "w-64"} shrink-0 flex-col overflow-hidden ${ISLAND_CLS}`}>
           <ShareHeader presence={presenceBar} />
           {/* The mode tabs and the zoom, at the top of the right panel as in a design tool. */}
           <div className="flex h-10 shrink-0 items-center gap-1 border-b border-line pl-1.5 pr-1.5">

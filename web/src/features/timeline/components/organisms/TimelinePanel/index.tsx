@@ -8,6 +8,7 @@ import {
 } from "@/animation/timelineStore";
 import { deleteKeyframes, duplicateKeyframes, moveKeyframes, SNAP_MS } from "@/animation/timelineLogic";
 import { isTextField } from "@/tools/toolManager";
+import { useT } from "@/i18n";
 import { ClipList } from "@/ui/timeline/ClipList";
 import { KeyframeInspector } from "@/ui/timeline/KeyframeInspector";
 import { TrackArea } from "@/ui/timeline/TrackArea";
@@ -21,6 +22,7 @@ export function TimelinePanel() {
 }
 
 function TimelineBody() {
+  const { t } = useT();
   const scene = useScene((s) => s.scene);
   const height = useTimeline((s) => s.height);
   const collapsed = useTimeline((s) => s.collapsed);
@@ -57,7 +59,7 @@ function TimelineBody() {
       const r = duplicateKeyframes(docClip, st.selection, st.playhead);
       commitClip(r.clip);
       st.select(r.sel);
-    } else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && docClip && st.selection.length > 0 && (e.target as HTMLElement).getAttribute?.("aria-label")?.startsWith("Keyframe")) {
+    } else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && docClip && st.selection.length > 0 && (e.target as HTMLElement).hasAttribute?.("data-keyframe")) {
       // Arrows on a keyframe: move it by one grid step (Shift: ten).
       swallow();
       const d = (e.key === "ArrowRight" ? 1 : -1) * SNAP_MS * (e.shiftKey ? 10 : 1);
@@ -82,7 +84,7 @@ function TimelineBody() {
   return (
     <section
       ref={root}
-      aria-label="Timeline"
+      aria-label={t("Timeline")}
       tabIndex={-1}
       onKeyDown={onKeyDown}
       // A click on a neutral spot of the panel gives it focus: this way space
@@ -98,7 +100,7 @@ function TimelineBody() {
         <div
           role="separator"
           aria-orientation="horizontal"
-          aria-label="Timeline height"
+          aria-label={t("Timeline height")}
           aria-valuemin={MIN_HEIGHT}
           aria-valuemax={MAX_HEIGHT}
           aria-valuenow={height}
@@ -130,12 +132,12 @@ function TimelineBody() {
       {collapsed && (
         <header className="flex h-8 shrink-0 items-center gap-2 pl-3 pr-1.5">
           <AnimIcon name="timeline" size={14} className="text-fg-subtle" />
-          <h2 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">Animation</h2>
+          <h2 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">{t("Animation")}</h2>
           {clip && <span className="truncate text-[12px] text-fg-muted">{clip.name}</span>}
-          {record && <span className="rounded-full bg-danger-soft px-2 text-[11px] font-medium text-danger">Recording</span>}
+          {record && <span className="rounded-full bg-danger-soft px-2 text-[11px] font-medium text-danger">{t("Recording")}</span>}
           <div className="ml-auto flex items-center gap-0.5">
-            <AnimIconButton icon="chevronUp" label="Expand the timeline" size={24} onPress={() => useTimeline.getState().setCollapsed(false)} />
-            <AnimIconButton icon="x" label="Close the timeline" shortcut="M" size={24} onPress={() => useTimeline.getState().setOpen(false)} />
+            <AnimIconButton icon="chevronUp" label={t("Expand the timeline")} size={24} onPress={() => useTimeline.getState().setCollapsed(false)} />
+            <AnimIconButton icon="x" label={t("Close the timeline")} shortcut="M" size={24} onPress={() => useTimeline.getState().setOpen(false)} />
           </div>
         </header>
       )}
@@ -156,8 +158,8 @@ function TimelineBody() {
               <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto">
                 <EmptyState
                   icon="sparkle"
-                  title="Animate something: select a layer and press + Property"
-                  hint="Or create an empty clip, or start from a preset (Fade in, Slide up, Pop...)."
+                  title={t("Animate something: select a layer and press + Property")}
+                  hint={t("Or create an empty clip, or start from a preset (Fade in, Slide up, Pop...).")}
                   action={
                     <Button variant="primary" icon="plus" onPress={() => scene && createClip(scene, useScene.getState().selection)}>
                       Create a clip

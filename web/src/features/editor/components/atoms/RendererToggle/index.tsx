@@ -1,5 +1,6 @@
 import { useRenderer } from "@/store/rendererChoice";
 import { Icon } from "@/ui/ds";
+import { useT } from "@/i18n";
 
 /**
  * Chooses the scene's renderer: CPU (Canvas 2D) or GPU (CanvasKit on WebGL).
@@ -12,6 +13,8 @@ export function RendererToggle() {
   const error = useRenderer((s) => s.error);
   const frameMs = useRenderer((s) => s.frameMs);
   const setChoice = useRenderer((s) => s.setChoice);
+  // "GPU" and "CPU" are names and stay as they are; the sentences around them are translated.
+  const { t } = useT();
 
   const next = choice === "gpu" ? "cpu" : "gpu";
   const label =
@@ -19,11 +22,11 @@ export function RendererToggle() {
     : status === "error" ? "GPU ✕"
     : choice === "gpu" ? "GPU" : "CPU";
   const title =
-    status === "error" ? `The GPU is not available (${error}). Drawing on the CPU. Click to retry.`
-    : status === "loading" ? "Loading CanvasKit…"
+    status === "error" ? t("The GPU is not available ({error}). Drawing on the CPU. Click to retry.", { error: error ?? "" })
+    : status === "loading" ? t("Loading CanvasKit…")
     : choice === "gpu"
-      ? "GPU renderer (CanvasKit, WebGL). Click to switch to the CPU."
-      : "CPU renderer (Canvas 2D). Click to try the GPU (CanvasKit, WebGL): downloads ~7 MB the first time.";
+      ? t("GPU renderer (CanvasKit, WebGL). Click to switch to the CPU.")
+      : t("CPU renderer (Canvas 2D). Click to try the GPU (CanvasKit, WebGL): downloads ~7 MB the first time.");
 
   // A tiny chip: icon (CPU/bolt), CPU/GPU text and, faint, the ms of the last
   // frame. GPU active = accent; on error = warning; loading = faint.
@@ -36,7 +39,7 @@ export function RendererToggle() {
     <button
       type="button"
       title={title}
-      aria-label={`Renderer: ${label}. Switch to ${next === "gpu" ? "GPU" : "CPU"}`}
+      aria-label={t("Renderer: {name}. Switch to {next}", { name: label, next: next === "gpu" ? "GPU" : "CPU" })}
       onClick={() => setChoice(next)}
       className={`inline-flex h-5 items-center gap-1 rounded-full px-1.5 text-[11px] font-semibold outline-none transition-colors focus-visible:shadow-[var(--ring)] ${tone}`}
     >

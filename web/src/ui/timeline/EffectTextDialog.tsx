@@ -11,6 +11,7 @@ import { setStringParam, stringParamOf } from "@/animation/timelineLogic";
 import { parseFxFile, registerFxData, wrapFxFile } from "@/animation/fx/files";
 import { StrokePad } from "@/ui/timeline/StrokePad";
 import { uploadAsset } from "@/rpc/assets";
+import { useT } from "@/i18n";
 
 // THE TEXT OF AN EFFECT (Basic Text, Path Text): a string parameter cannot be a keyframe value, so it is typed here. Adding the
 // effect opens it; the pencil on the effect's text track in the timeline opens it again to change the text. See animation/fx/props.ts.
@@ -20,6 +21,8 @@ interface State { target: Target | null; open: (t: Target) => void; close: () =>
 export const useEffectText = create<State>((set) => ({ target: null, open: (target) => set({ target }), close: () => set({ target: null }) }));
 
 function Form({ target }: { target: Target }) {
+  // The effect's name and the labels of its fields come from the EffectCraft catalog and stay English.
+  const { t } = useT();
   const def = fxDef(target.effectId);
   const scene = useScene((s) => s.scene);
   const clipId = useTimeline((s) => s.clipId);
@@ -39,17 +42,17 @@ function Form({ target }: { target: Target }) {
     const docId = useScene.getState().scene?.id;
     if (!file || !docId) return;
     setBusy(true);
-    setNote(`Reading ${file.name}…`);
+    setNote(t("Reading {name}…", { name: file.name }));
     try {
       const wrapped = wrapFxFile(new Uint8Array(await file.arrayBuffer()));
       const data = parseFxFile(wrapped);
-      if (!data) { setNote("The editor cannot read this file (.cube, .3dl, .cdl, .cc, .ccc, .acv or .amp)."); return; }
+      if (!data) { setNote(t("The editor cannot read this file (.cube, .3dl, .cdl, .cc, .ccc, .acv or .amp).")); return; }
       const ref = await uploadAsset(docId, new Blob([wrapped as BlobPart]));
       registerFxData(ref.hash, data);
       setValues((v) => ({ ...v, [id]: ref.hash }));
       setNote(file.name);
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Could not upload the file.");
+      setNote(e instanceof Error ? e.message : t("Could not upload the file."));
     } finally {
       setBusy(false);
     }
@@ -76,7 +79,7 @@ function Form({ target }: { target: Target }) {
   };
 
   return (
-    <Dialog aria-label={`${name} text`} className="flex flex-col gap-3 outline-none">
+    <Dialog aria-label={t("{name} text", { name })} className="flex flex-col gap-3 outline-none">
       <h2 className="text-[14px] font-semibold">{name}</h2>
       {strings.map((s) => s.strokes ? (
         <div key={s.id} className="flex flex-col gap-1">
@@ -87,7 +90,7 @@ function Form({ target }: { target: Target }) {
         <label key={s.id} className="flex flex-col gap-1">
           {s.label}
           <input type="file" aria-label={s.label} accept={s.file} disabled={busy} className="text-[12px]" onChange={(e) => void pickFile(s.id, e.target.files?.[0])} />
-          <span role="status" className="text-[11px] text-fg-subtle">{note !== "" ? note : (values[s.id] ?? "") !== "" ? "A file is attached." : "No file yet: the node is drawn without the effect."}</span>
+          <span role="status" className="text-[11px] text-fg-subtle">{note !== "" ? note : (values[s.id] ?? "") !== "" ? t("A file is attached.") : t("No file yet: the node is drawn without the effect.")}</span>
         </label>
       ) : (
         <label key={s.id} className="flex flex-col gap-1">

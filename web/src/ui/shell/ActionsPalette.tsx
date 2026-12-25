@@ -107,14 +107,14 @@ export function ActionsPalette({ actions: given }: { actions: readonly PaletteAc
   return (
     <ModalOverlay isDismissable isOpen={open} onOpenChange={setOpen} className="fixed inset-0 z-50 flex items-start justify-center bg-black/30 p-4 pt-[15vh]">
       <Modal className="w-full max-w-[520px] overflow-hidden rounded-xl glass-thick text-[13px] text-fg">
-        <Dialog aria-label="Actions" className="flex flex-col outline-none">
+        <Dialog aria-label={t("Actions")} className="flex flex-col outline-none">
           <input
             autoFocus
             role="combobox"
             aria-expanded="true"
             aria-controls="palette-list"
             aria-activedescendant={results[active] ? `palette-${results[active].id}` : undefined}
-            aria-label="Search actions"
+            aria-label={t("Search actions")}
             placeholder={t("Search, or describe what you want")}
             value={query}
             onChange={(e) => { setQuery(e.target.value); setAt(0); setSent(null); }}
@@ -128,7 +128,7 @@ export function ActionsPalette({ actions: given }: { actions: readonly PaletteAc
             }}
             className="h-11 border-b border-line bg-transparent px-4 text-[14px] outline-none placeholder:text-fg-subtle"
           />
-          <ul id="palette-list" ref={listRef} role="listbox" aria-label="Actions" className="max-h-[50vh] overflow-y-auto p-1">
+          <ul id="palette-list" ref={listRef} role="listbox" aria-label={t("Actions")} className="max-h-[50vh] overflow-y-auto p-1">
             {matches.length === 0 && <li className="px-3 py-3 text-center text-fg-subtle">{t("No matching action")}</li>}
             {results.map((a, i) => (
               <li

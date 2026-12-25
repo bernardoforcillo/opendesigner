@@ -48,7 +48,7 @@ function instanceEntries(scene: SceneState, selection: readonly string[]): MenuE
   return [
     {
       id: "swap", label: "Swap instance", disabled: choices.length === 0,
-      children: choices.map((c) => ({ id: `swap:${c.id}`, label: c.name, disabled: c.id === current, onSelect: () => swapSelectedInstances(c.id) })),
+      children: choices.map((c) => ({ id: `swap:${c.id}`, label: c.name, literal: true, disabled: c.id === current, onSelect: () => swapSelectedInstances(c.id) })),
     },
     { id: "reset-overrides", label: "Reset all changes", disabled: !hasChanges, onSelect: () => resetSelectedInstances() },
     { id: "detach", label: "Detach instance", shortcut: `${mod}Alt+B`, onSelect: () => detachSelectedInstances() },

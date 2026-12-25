@@ -1,11 +1,9 @@
 import { useScene } from "@/store/store";
-import { currentT } from "@/i18n";
+import { useT } from "@/i18n";
 import { makeSetPropsOp } from "@/tools/ops";
 import { canOutlineStroke, outlineStrokeOps } from "@/vector/outlineStroke";
 import { flattenGroupOps, isBooleanSource, liveBooleanOps, setBooleanOpOps, BOOLEAN_NAMES, type BooleanOp } from "@/vector/boolean";
 import { booleanOpOf } from "@/vector/regions";
-
-const tr = (key: string, vars?: Record<string, string | number>) => currentT().tx(key, vars);
 
 const OPS: BooleanOp[] = ["union", "subtract", "intersect", "exclude"];
 
@@ -91,6 +89,7 @@ function OpIcon({ op }: { op: BooleanOp }) {
  * or more shapes selected; the result is a plain vector node ("flatten").
  */
 export function BooleanControls() {
+  const { t, tx } = useT();
   const count = useScene((s) => {
     const scene = s.scene;
     if (!scene) return 0;
@@ -113,10 +112,10 @@ export function BooleanControls() {
   });
   if (liveOp !== null) {
     return (
-      <div role="group" aria-label="Boolean operations" className="flex shrink-0 items-center gap-0.5 border-b border-line px-2 py-1.5">
+      <div role="group" aria-label={t("Boolean operations")} className="flex shrink-0 items-center gap-0.5 border-b border-line px-2 py-1.5">
         {OPS.map((op) => (
           <button
-            key={op} type="button" aria-label={BOOLEAN_NAMES[op]} aria-pressed={op === liveOp} title={BOOLEAN_NAMES[op]}
+            key={op} type="button" aria-label={tx(BOOLEAN_NAMES[op])} aria-pressed={op === liveOp} title={tx(BOOLEAN_NAMES[op])}
             className={`flex h-7 flex-1 items-center justify-center rounded-md outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)] ${op === liveOp ? "bg-surface-3 text-fg" : "text-fg-muted"}`}
             onClick={() => runBoolean(op)}
           >
@@ -124,7 +123,7 @@ export function BooleanControls() {
           </button>
         ))}
         <button type="button" className="ml-1 h-7 rounded-md px-2 text-[12px] text-fg-muted outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]" onClick={runFlatten}>
-          {tr("Flatten")}
+          {t("Flatten")}
         </button>
       </div>
     );
@@ -132,13 +131,13 @@ export function BooleanControls() {
   if (maskable !== null) {
     const btn = "h-7 flex-1 rounded-md text-[12px] text-fg-muted outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]";
     return (
-      <div role="group" aria-label="Vector tools" className="flex shrink-0 items-center gap-0.5 border-b border-line px-2 py-1.5">
+      <div role="group" aria-label={t("Vector tools")} className="flex shrink-0 items-center gap-0.5 border-b border-line px-2 py-1.5">
         <button type="button" aria-pressed={maskable === "on"} className={`${btn} ${maskable === "on" ? "bg-surface-3 text-fg" : ""}`} onClick={toggleMask}>
-          {tr("Use as mask")}
+          {t("Use as mask")}
         </button>
         {outlinable && (
           <button type="button" className={btn} onClick={runOutlineStroke}>
-            {tr("Outline stroke")}
+            {t("Outline stroke")}
           </button>
         )}
       </div>
@@ -146,13 +145,13 @@ export function BooleanControls() {
   }
   if (count < 2) return null;
   return (
-    <div role="group" aria-label="Boolean operations" className="flex shrink-0 items-center gap-0.5 border-b border-line px-2 py-1.5">
+    <div role="group" aria-label={t("Boolean operations")} className="flex shrink-0 items-center gap-0.5 border-b border-line px-2 py-1.5">
       {OPS.map((op) => (
         <button
           key={op}
           type="button"
-          aria-label={BOOLEAN_NAMES[op]}
-          title={BOOLEAN_NAMES[op]}
+          aria-label={tx(BOOLEAN_NAMES[op])}
+          title={tx(BOOLEAN_NAMES[op])}
           className="flex h-7 flex-1 items-center justify-center rounded-md text-fg-muted outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]"
           onClick={() => runBoolean(op)}
         >

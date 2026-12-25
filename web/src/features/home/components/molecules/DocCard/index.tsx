@@ -108,7 +108,7 @@ export function DocCard({
           </p>
           <p className="truncate text-[12px] text-fg-muted">
             {doc.vertical === "publishing" || doc.vertical === "design" ? <span className="mr-1.5 rounded-sm bg-surface-3 px-1 font-mono text-[10px] font-semibold uppercase text-fg-muted">{doc.vertical}</span> : null}
-            {doc.vertical === "publishing" ? "Publication" : meta}
+            {doc.vertical === "publishing" ? t("Publication") : meta}
           </p>
         </div>
       </a>
@@ -117,7 +117,7 @@ export function DocCard({
         <div className="absolute inset-x-2 top-[122px]">
           <input
             ref={input}
-            aria-label="Document name"
+            aria-label={t("Document name")}
             value={draft}
             maxLength={120}
             onChange={(e) => setDraft(e.target.value)}
@@ -134,7 +134,7 @@ export function DocCard({
 
       <MenuTrigger>
         <RacButton
-          aria-label={`Actions for ${doc.name}`}
+          aria-label={t("Actions for {name}", { name: doc.name })}
           className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-md bg-surface/90 text-fg-muted opacity-0 shadow-[0_0_0_1px_var(--line)] outline-none transition-opacity hover:text-fg focus-visible:opacity-100 focus-visible:shadow-[var(--ring)] group-hover:opacity-100 data-[pressed]:opacity-100"
         >
           <Icon name="more" size={16} />
@@ -144,8 +144,8 @@ export function DocCard({
             if (k === "rename") { setDraft(doc.name); setRenaming(true); }
             else if (k === "delete") onDelete(doc);
           }}>
-            <MenuItem id="rename" className={ITEM}><Icon name="pen" size={14} /> Rename</MenuItem>
-            <MenuItem id="delete" className={`${ITEM} text-danger`}><Icon name="trash" size={14} /> Delete</MenuItem>
+            <MenuItem id="rename" className={ITEM}><Icon name="pen" size={14} /> {t("Rename")}</MenuItem>
+            <MenuItem id="delete" className={`${ITEM} text-danger`}><Icon name="trash" size={14} /> {t("Delete")}</MenuItem>
           </Menu>
         </Popover>
       </MenuTrigger>

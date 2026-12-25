@@ -9,10 +9,14 @@ import { FX_CATALOG } from "@/animation/fx/catalog";
 import { fxDef, hasFx } from "@/animation/fx/library";
 import { useEffectText } from "@/ui/timeline/EffectTextDialog";
 import { PRESETS } from "@/animation/presets";
+import { useT } from "@/i18n";
 
 // THE TWO MENUS that bring a layer into an animation: "+ Property" (one
 // track at a time, on what is selected) and "Animate with a preset" (a ready-made
 // clip). They appear as compact buttons in the timeline's header.
+//
+// The built-in property names and the presets are catalog keys, translated at render (`tx`). The names,
+// categories and parameters of the EffectCraft effects come from that library's catalog and stay English.
 
 const TRIGGER =
   "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-surface-2 px-2 text-[12px] font-medium text-fg outline-none " +
@@ -25,6 +29,7 @@ const ITEM =
 
 /** "+ Property": the animatable properties of the selected node. */
 export function AddPropertyMenu() {
+  const { t, tx } = useT();
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   const clipId = useTimeline((s) => s.clipId);
@@ -42,31 +47,31 @@ export function AddPropertyMenu() {
   return (
     <MenuTrigger>
       <RacButton
-        aria-label="Add property"
+        aria-label={t("Add property")}
         isDisabled={!node}
         className={TRIGGER}
       >
         <Icon name="plus" size={12} />
-        Property
+        {t("Property")}
       </RacButton>
       <Popover placement="bottom start" offset={6} className={POPOVER}>
         {outside && (
           <p className="max-w-[220px] px-2 py-1.5 text-[12px] leading-snug text-warn">
-            The layer is outside the clip's target: choose another target or another clip.
+            {t("The layer is outside the clip's target: choose another target or another clip.")}
           </p>
         )}
         <Menu
-          aria-label="Property to animate"
+          aria-label={t("Property to animate")}
           className="outline-none"
           onAction={(k) => scene && addPropertyTracks(scene, selection, String(k))}
         >
           {props.map((p) => {
             const have = !!(clip && node && findTrack(clip, node.id, p) >= 0);
             return (
-              <MenuItem key={p} id={p} isDisabled={outside || have} textValue={propLabel(p)} className={ITEM}>
+              <MenuItem key={p} id={p} isDisabled={outside || have} textValue={tx(propLabel(p))} className={ITEM}>
                 <AnimIcon name="diamond" size={11} className="text-fg-subtle" />
-                {propLabel(p)}
-                {have && <span className="ml-auto text-[11px] text-fg-subtle">already animated</span>}
+                {tx(propLabel(p))}
+                {have && <span className="ml-auto text-[11px] text-fg-subtle">{t("already animated")}</span>}
               </MenuItem>
             );
           })}
@@ -78,33 +83,34 @@ export function AddPropertyMenu() {
 
 /** "Animate with a preset": ready-made clips for the selected node. */
 export function PresetMenu() {
+  const { t, tx } = useT();
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   const node = scene && selection.length > 0 ? scene.nodes.get(selection[0]) : undefined;
 
   return (
     <MenuTrigger>
-      <RacButton aria-label="Animate with a preset" isDisabled={!node} className={TRIGGER}>
+      <RacButton aria-label={t("Animate with a preset")} isDisabled={!node} className={TRIGGER}>
         <AnimIcon name="wand" size={13} />
-        Preset
+        {t("Preset")}
       </RacButton>
       <Popover placement="bottom start" offset={6} className={POPOVER}>
         <Menu
-          aria-label="Animation presets"
+          aria-label={t("Animation presets")}
           className="outline-none"
           onAction={(k) => scene && node && applyPreset(scene, node.id, k as (typeof PRESETS)[number]["id"])}
         >
           {PRESETS.map((p) => (
-            <MenuItem key={p.id} id={p.id} isDisabled={!node || !p.applicable(node)} textValue={p.label} className={ITEM}>
+            <MenuItem key={p.id} id={p.id} isDisabled={!node || !p.applicable(node)} textValue={tx(p.label)} className={ITEM}>
               <span className="flex flex-col">
-                <span>{p.label}</span>
-                <span className="text-[11px] text-fg-subtle">{p.hint}</span>
+                <span>{tx(p.label)}</span>
+                <span className="text-[11px] text-fg-subtle">{tx(p.hint)}</span>
               </span>
             </MenuItem>
           ))}
         </Menu>
         <Separator className="mx-1 my-1 border-t border-line" />
-        <p className="px-2 py-1 text-[11px] text-fg-subtle">Creates a new clip on the selected layer.</p>
+        <p className="px-2 py-1 text-[11px] text-fg-subtle">{t("Creates a new clip on the selected layer.")}</p>
       </Popover>
     </MenuTrigger>
   );
@@ -115,6 +121,7 @@ export const FX_AVAILABLE = FX_CATALOG.filter((e) => hasFx(e.id)).length;
 
 /** "+ Effect": the EffectCraft effects, by category; the ones OpenDesigner can draw first. */
 export function AddEffectMenu() {
+  const { t } = useT();
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   const node = scene && selection.length > 0 ? scene.nodes.get(selection[0]) : undefined;
@@ -125,13 +132,13 @@ export function AddEffectMenu() {
 
   return (
     <MenuTrigger>
-      <RacButton aria-label="Add effect" isDisabled={!node} className={TRIGGER}>
+      <RacButton aria-label={t("Add effect")} isDisabled={!node} className={TRIGGER}>
         <AnimIcon name="sliders" size={13} />
-        Effect
+        {t("Effect")}
       </RacButton>
       <Popover placement="bottom start" offset={6} className={POPOVER}>
         <Menu
-          aria-label="Effect to add"
+          aria-label={t("Effect to add")}
           className="max-h-[360px] overflow-y-auto outline-none"
           onAction={(k) => {
             // "layer:<effect>:<node>" / "layer2:<effect>:<node>" is a layer picked for an effect that uses one or two, otherwise "<effect>"
@@ -160,11 +167,11 @@ export function AddEffectMenu() {
                       <SubmenuTrigger key={`${e.id}:${slot}`}>
                         <MenuItem id={`${e.id}:${slot}`} textValue={e.name} className={ITEM}>
                           {e.name}
-                          <span className="ml-auto text-[11px] text-fg-subtle">{fxDef(e.id)?.needsLayer === 2 ? (slot === 1 ? "inner layer ›" : "outer layer ›") : fxDef(e.id)?.layerOptional ? "on a layer ›" : "layer ›"}</span>
+                          <span className="ml-auto text-[11px] text-fg-subtle">{fxDef(e.id)?.needsLayer === 2 ? (slot === 1 ? t("inner layer ›") : t("outer layer ›")) : fxDef(e.id)?.layerOptional ? t("on a layer ›") : t("layer ›")}</span>
                         </MenuItem>
                         <Popover className={POPOVER} offset={4}>
-                          <Menu aria-label={`Layer for ${e.name}`} className="max-h-[300px] overflow-y-auto outline-none">
-                            {layers.length === 0 && <MenuItem id="none" isDisabled textValue="No other layers" className={ITEM}>No other layers</MenuItem>}
+                          <Menu aria-label={t("Layer for {name}", { name: e.name })} className="max-h-[300px] overflow-y-auto outline-none">
+                            {layers.length === 0 && <MenuItem id="none" isDisabled textValue={t("No other layers")} className={ITEM}>{t("No other layers")}</MenuItem>}
                             {layers.map((l) => (
                               <MenuItem key={l.id} id={`${slot === 2 ? "layer2" : "layer"}:${e.id}:${l.id}`} textValue={l.name} className={ITEM}>{l.name}</MenuItem>
                             ))}
@@ -182,7 +189,7 @@ export function AddEffectMenu() {
         </Menu>
         <Separator className="mx-1 my-1 border-t border-line" />
         <p className="max-w-[240px] px-2 py-1 text-[11px] leading-snug text-fg-subtle">
-          {FX_AVAILABLE} of {FX_CATALOG.length} EffectCraft effects can be drawn here; add more parameters with + Property.
+          {t("{n} of {total} EffectCraft effects can be drawn here; add more parameters with + Property.", { n: FX_AVAILABLE, total: FX_CATALOG.length })}
         </p>
       </Popover>
     </MenuTrigger>

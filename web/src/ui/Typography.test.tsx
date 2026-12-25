@@ -1,12 +1,13 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
 import { emptyScene, type FontLite, type NodeLite, type TextStyleDefLite } from "@/store/types";
 import { FontsDialog } from "@/ui/FontsDialog";
 import { PropertiesPanel } from "@/ui/PropertiesPanel";
 import { TypographyControls } from "@/ui/TypographyControls";
+import { useLanguage } from "@/i18n";
 import { applyStyleOps, createStyleOps, familyChoices, guessFontFromFilename, sharedStyleOf, styleOps } from "@/ui/typographyOps";
 
 class FakeSync {
@@ -198,5 +199,64 @@ describe("FontsDialog", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/already exists/);
     expect(Object.keys(useScene.getState().scene!.fonts)).toHaveLength(1);
     vi.unstubAllGlobals();
+  });
+});
+
+describe("TypographyControls in another language", () => {
+  afterEach(() => { act(() => { useLanguage.getState().set("system"); }); });
+
+  // A text with a shared style, so the buttons that update and delete the style show.
+  const styled = () => text("a", { textStyleId: "h" });
+
+  it("Italian: the buttons, the fields, the menus and their options", () => {
+    install(styled());
+    useScene.setState({ selection: ["a"] });
+    act(() => { useLanguage.getState().set("it"); });
+    render(<TypographyControls />);
+
+    for (const name of ["Corsivo", "Sottolineato", "Barrato", "Maiuscoletto", "Apice", "Pedice", "Kerning disattivato", "Legature", "Cifre tabellari"]) {
+      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    }
+    for (const name of ["Tracking", "Interlinea", "Larghezza", "Rientro", "Margine interno", "Scala %"]) {
+      expect(screen.getByRole("textbox", { name })).toBeInTheDocument();
+    }
+    expect(screen.getByText("Altre opzioni tipografiche")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Funzioni OpenType" })).toBeInTheDocument();
+
+    const options = (name: string) => [...(screen.getByRole("combobox", { name }) as HTMLSelectElement).options];
+    expect(options("Maiuscole/minuscole del testo").map((o) => o.textContent)).toEqual(["Come digitato", "MAIUSCOLO", "minuscolo", "Iniziali Maiuscole", "Maiuscoletto"]);
+    // The values on the wire do not change with the language.
+    expect(options("Maiuscole/minuscole del testo").map((o) => o.value)).toEqual(["", "upper", "lower", "title", "smallCaps"]);
+    expect(options("Apice/pedice").map((o) => o.textContent)).toEqual(["Linea di base", "Apice", "Pedice"]);
+    expect(options("Elenco").map((o) => o.textContent)).toEqual(["Nessun elenco", "Puntato", "Numerato"]);
+    expect(options("Allineamento verticale").map((o) => o.textContent)).toEqual(["Allinea in alto", "Allinea al centro", "Allinea in basso"]);
+    expect(options("Direzione")).toHaveLength(3);
+    expect(options("Modalità di scrittura").map((o) => o.textContent)).toEqual(["Orizzontale", "Verticale"]);
+
+    // A style's name is document content: it is shown as written, next to the translated "none" entry.
+    expect(options("Stile di testo").map((o) => o.textContent)).toEqual(["Nessuno stile di testo", "Heading"]);
+    expect(options("Stile di paragrafo")[0]).toHaveTextContent("Nessuno stile di paragrafo");
+    expect(options("Stile di carattere")[0]).toHaveTextContent("Nessuno stile di carattere");
+    expect(screen.getByRole("button", { name: "Aggiorna stile" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Elimina stile" })).toBeInTheDocument();
+  });
+
+  it("Italian: a mixed selection says so in the menus and the fields", () => {
+    install(text("a"), text("b", { text: { content: "Hi", style: { fontFamily: "Brand Sans", fontSize: 16, fontWeight: "400", lineHeight: 2, align: "left", italic: true } } }));
+    useScene.setState({ selection: ["a", "b"] });
+    act(() => { useLanguage.getState().set("it"); });
+    render(<TypographyControls />);
+    expect(within(screen.getByRole("combobox", { name: "Font" })).getByRole("option", { name: "Misto" })).toBeDisabled();
+    expect(screen.getByRole("textbox", { name: "Interlinea" })).toHaveAttribute("placeholder", "Misto");
+  });
+
+  it("follows a language switch while it is open", () => {
+    install(styled());
+    useScene.setState({ selection: ["a"] });
+    render(<TypographyControls />);
+    expect(screen.getByRole("combobox", { name: "Text style" })).toBeInTheDocument();
+    act(() => { useLanguage.getState().set("it"); });
+    expect(screen.getByRole("combobox", { name: "Stile di testo" })).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Text style" })).toBeNull();
   });
 });

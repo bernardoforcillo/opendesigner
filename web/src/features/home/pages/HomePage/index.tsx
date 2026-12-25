@@ -55,7 +55,7 @@ export function Home({
   focusTemplates?: boolean;
   now?: () => number;
 }) {
-  const { t, tn } = useT();
+  const { t, tn, tx } = useT();
   const routerNavigate = useAppNavigate();
   const navigate = navigateProp ?? routerNavigate;
   const [docs, setDocs] = useState<DocSummary[] | null>(null);
@@ -91,20 +91,20 @@ export function Home({
     if (focusTemplates) templatesRef.current?.scrollIntoView?.({ block: "start" });
   }, [focusTemplates]);
 
-  async function start(t: Template) {
+  async function start(template: Template) {
     if (starting) return;
     setStartError(null);
-    setStarting({ id: t.id, done: 0, total: 1 });
+    setStarting({ id: template.id, done: 0, total: 1 });
     try {
-      const id = await startDocument(client, t, {
+      const id = await startDocument(client, template, {
         clientId: "home",
-        onProgress: (done, total) => setStarting({ id: t.id, done, total }),
+        onProgress: (done, total) => setStarting({ id: template.id, done, total }),
       });
       navigate(pathForDoc(id));
     } catch (e) {
       setStartError(e instanceof StartError && e.docId
-        ? `The template was not fully applied (${e.message}). The document is in the list: you can open or delete it.`
-        : `Could not create the document: ${errText(e)}`);
+        ? t("The template was not fully applied ({error}). The document is in the list: you can open or delete it.", { error: e.message })
+        : t("Could not create the document: {error}", { error: errText(e) }));
       setStarting(null);
       void load();
     }
@@ -127,13 +127,16 @@ export function Home({
     }
   }
 
+  // The vertical's name, headline, intro and journey (verticals/index.ts) are English text, which is the key.
+  // The delete dialog names the folder in code type, so its sentence is cut at the placeholder.
+  const [trashBefore, trashAfter = ""] = t("The document disappears from the list. The files stay in the workspace's {folder} folder, so it can still be recovered by hand.").split("{folder}");
   const returning = !!docs && docs.length > 0;
   const templatesSection = (
 <section ref={templatesRef} aria-labelledby="home-templates" className={returning ? "mt-10" : "mt-9"}>
             <h2 id="home-templates" className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">{t("Start from a template")}</h2>
             <div className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(188px,1fr))]">
-              {templates.map((t) => (
-                <TemplateCard key={t.id} template={t} busy={starting?.id === t.id ? starting : null} disabled={!!starting} onPick={() => void start(t)} />
+              {templates.map((tpl) => (
+                <TemplateCard key={tpl.id} template={tpl} busy={starting?.id === tpl.id ? starting : null} disabled={!!starting} onPick={() => void start(tpl)} />
               ))}
             </div>
           </section>
@@ -198,17 +201,17 @@ export function Home({
                   (vertical === v.id ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-fg-muted hover:border-line-strong hover:text-fg")
                 }
               >
-                <Icon name={v.icon} size={14} /> <span className="font-medium">{v.name}</span>
+                <Icon name={v.icon} size={14} /> <span className="font-medium">{tx(v.name)}</span>
               </button>
             ))}
           </div>
-          <h1 className="text-[22px] font-semibold tracking-[-0.02em]">{def.headline}</h1>
-          <p className="mt-1 max-w-[560px] text-[13px] leading-relaxed text-fg-muted">{def.intro}</p>
-          <ol aria-label="The journey" className="mt-4 flex flex-wrap items-center gap-1.5 text-[12px] text-fg-muted">
+          <h1 className="text-[22px] font-semibold tracking-[-0.02em]">{tx(def.headline)}</h1>
+          <p className="mt-1 max-w-[560px] text-[13px] leading-relaxed text-fg-muted">{tx(def.intro)}</p>
+          <ol aria-label={t("The journey")} className="mt-4 flex flex-wrap items-center gap-1.5 text-[12px] text-fg-muted">
             {def.journey.map((s, i) => (
               <li key={s.label} className="flex items-center gap-1.5">
                 <span className="flex h-6 items-center gap-1.5 rounded-sm bg-surface px-2.5 shadow-[0_0_0_1px_var(--line)]">
-                  <Icon name={s.icon} size={12} className="text-fg-subtle" /> {s.label}
+                  <Icon name={s.icon} size={12} className="text-fg-subtle" /> {tx(s.label)}
                 </span>
                 {i < def.journey.length - 1 && <Icon name="chevronRight" size={10} className="text-fg-subtle" />}
               </li>
@@ -235,10 +238,9 @@ export function Home({
           <Dialog role="alertdialog" className="outline-none">
             {({ close }) => (
               <>
-                <Heading slot="title" className="text-[14px] font-semibold">Delete “{toDelete?.name}”?</Heading>
+                <Heading slot="title" className="text-[14px] font-semibold">{t("Delete “{name}”?", { name: toDelete?.name ?? "" })}</Heading>
                 <p className="mt-1.5 text-[13px] leading-relaxed text-fg-muted">
-                  The document disappears from the list. The files stay in the workspace's <code className="text-[12px]">.trash</code>
-                  folder, so it can still be recovered by hand.
+                  {trashBefore}<code className="text-[12px]">.trash</code>{trashAfter}
                 </p>
                 {deleteError && <p role="alert" className="mt-2 text-[12px] text-danger">{deleteError}</p>}
                 <div className="mt-4 flex justify-end gap-2">
@@ -247,7 +249,7 @@ export function Home({
                     onPress={() => void confirmDelete()}
                     className="inline-flex h-7 items-center justify-center gap-1.5 rounded-md bg-danger px-2.5 text-[13px] font-medium text-white outline-none hover:brightness-110 focus-visible:shadow-[var(--ring)]"
                   >
-                    <Icon name="trash" size={14} /> Delete
+                    <Icon name="trash" size={14} /> {t("Delete")}
                   </RacButton>
                 </div>
               </>
@@ -263,19 +265,19 @@ function TemplateCard({
   template, busy, disabled, onPick,
 }: { template: Template; busy: { done: number; total: number } | null; disabled: boolean; onPick: () => void }) {
   // The catalog of templates holds English text, which is the key (templates/catalog.ts).
-  const { tx } = useT();
+  const { t, tx } = useT();
   return (
     <RacButton
       onPress={onPick}
       isDisabled={disabled && !busy}
-      aria-label={`Create from template: ${template.name}`}
+      aria-label={t("Create from template: {name}", { name: tx(template.name) })}
       className="group flex flex-col overflow-hidden rounded-xl border border-line bg-surface text-left outline-none transition-shadow hover:shadow-[var(--shadow-bar)] focus-visible:shadow-[var(--ring)] disabled:opacity-50"
     >
       <div className="relative flex h-[112px] items-center justify-center border-b border-line bg-surface-2 px-3 py-2">
         <TemplatePreview template={template} className="h-full w-full" />
         {busy && (
           <div role="status" className="absolute inset-0 flex items-center justify-center bg-surface/80 text-[12px] font-medium text-fg-muted">
-            Creating… {busy.total > 1 ? `${Math.round((busy.done / busy.total) * 100)}%` : ""}
+            {t("Creating…")} {busy.total > 1 ? `${Math.round((busy.done / busy.total) * 100)}%` : ""}
           </div>
         )}
       </div>

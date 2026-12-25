@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { Template } from "@/templates/catalog";
 import type { FillLite, NodeLite } from "@/store/types";
+import { useT } from "@/i18n";
 
 // A TEMPLATE'S PREVIEW: the same BuiltTemplate that will end up in the document,
 // drawn as a miniature diagram (the screens, their elements as solid
@@ -34,6 +35,8 @@ function layout(t: Template) {
 }
 
 export function TemplatePreview({ template, className = "" }: { template: Template; className?: string }) {
+  // A template's name is English text, which is the catalog key (templates/catalog.ts).
+  const { t, tx } = useT();
   const L = useMemo(() => {
     let c = cache.get(template.id);
     if (!c) { c = layout(template); cache.set(template.id, c); }
@@ -46,7 +49,7 @@ export function TemplatePreview({ template, className = "" }: { template: Templa
   if (L.screens.length === 0) {
     // "Blank": a dashed board, with a plus sign.
     return (
-      <svg viewBox="0 0 120 80" className={className} role="img" aria-label="Blank board">
+      <svg viewBox="0 0 120 80" className={className} role="img" aria-label={t("Blank board")}>
         <rect x="34" y="12" width="52" height="56" rx="6" fill="none" stroke="var(--line-strong)" strokeWidth="1.5" strokeDasharray="4 3" />
         <path d="M60 33v14M53 40h14" stroke="var(--fg-subtle)" strokeWidth="2" strokeLinecap="round" />
       </svg>
@@ -57,7 +60,7 @@ export function TemplatePreview({ template, className = "" }: { template: Templa
   const pad = 40;
   const vb = `${minX - pad} ${minY - pad} ${maxX - minX + 2 * pad} ${maxY - minY + 2 * pad}`;
   return (
-    <svg viewBox={vb} preserveAspectRatio="xMidYMid meet" className={className} role="img" aria-label={`Anteprima: ${template.name}`}>
+    <svg viewBox={vb} preserveAspectRatio="xMidYMid meet" className={className} role="img" aria-label={t("Preview: {name}", { name: tx(template.name) })}>
       {L.screens.map((s) => (
         <g key={s.id}>
           <rect x={s.x} y={s.y} width={s.width} height={s.height} rx={26} fill={css(s.fills[0])} stroke="var(--line-strong)" strokeWidth={5} />
@@ -104,6 +107,7 @@ export function TemplatePreview({ template, className = "" }: { template: Templa
 // SHEETS: the pages of a publishing / design template side by side (masters are not pages: their
 // content is drawn under the pages that apply them), each as paper with its text as little bars.
 function SheetsPreview({ built, className, name }: { built: NonNullable<ReturnType<typeof layout>["built"]>; className: string; name: string }) {
+  const { t, tx } = useT();
   const pages = (built.pages ?? []).filter((p) => !p.isMaster).slice(0, 4);
   const byParent = new Map<string, NodeLite[]>();
   for (const n of built.nodes) byParent.set(n.parentId, [...(byParent.get(n.parentId) ?? []), n]);
@@ -127,7 +131,7 @@ function SheetsPreview({ built, className, name }: { built: NonNullable<ReturnTy
     ));
   };
   return (
-    <svg viewBox={`-20 -20 ${totalW + 40} ${maxH + 40}`} preserveAspectRatio="xMidYMid meet" className={className} role="img" aria-label={`Preview: ${name}`}>
+    <svg viewBox={`-20 -20 ${totalW + 40} ${maxH + 40}`} preserveAspectRatio="xMidYMid meet" className={className} role="img" aria-label={t("Preview: {name}", { name: tx(name) })}>
       {drawn.map(({ p, w, h, at }) => (
         <g key={p.id}>
           <rect x={at} y={0} width={w} height={h} fill="#ffffff" stroke="var(--line-strong)" strokeWidth={3} />

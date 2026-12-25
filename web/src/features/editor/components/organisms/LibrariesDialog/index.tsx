@@ -6,7 +6,7 @@ import {
   SetLibraryRequestSchema,
 } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { DocInfo, ImportFromLibraryResponse, LibraryItem } from "@/gen/opendesigner/v1/opendesigner_pb";
-import { useT } from "@/i18n";
+import { currentT, useT } from "@/i18n";
 import { docClient } from "@/rpc/client";
 import { useScene } from "@/store/store";
 import { Button, cls } from "@/ui/ds";
@@ -44,7 +44,7 @@ export function LibrariesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
   const guard = useCallback(async (fn: () => Promise<void>) => {
     setBusy(true);
     setError(null);
-    try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : "the request failed"); } finally { setBusy(false); }
+    try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : currentT().t("the request failed")); } finally { setBusy(false); }
   }, []);
 
   const refresh = useCallback(() => guard(async () => {
@@ -71,7 +71,7 @@ export function LibrariesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
     let live = true;
     docClient.getLibrary(create(GetLibraryRequestSchema, { docId: libraryId })).then(
       (r) => { if (live) setItems(r.items); },
-      (e) => { if (live) setError(e instanceof Error ? e.message : "could not read the library"); },
+      (e) => { if (live) setError(e instanceof Error ? e.message : currentT().t("could not read the library")); },
     );
     return () => { live = false; };
   }, [isOpen, libraryId]);

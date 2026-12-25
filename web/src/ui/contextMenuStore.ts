@@ -9,7 +9,10 @@ export type MenuEntry =
   | {
       type?: "item";
       id: string;
+      /** A catalog key (English text), translated by the host when it draws the menu. */
       label: string;
+      /** The label is a name from the document (a component, a layer): shown as written, never looked up. */
+      literal?: boolean;
       /** Shown right-aligned, e.g. "Ctrl+D". Informational: the shortcut itself lives elsewhere. */
       shortcut?: string;
       disabled?: boolean;

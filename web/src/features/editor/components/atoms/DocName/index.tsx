@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { Icon } from "@/ui/ds";
 import { useScene } from "@/store/store";
 import { docClient } from "@/rpc/client";
+import { useT } from "@/i18n";
 
 /**
  * Renames the open document: first on the server (which makes it durable), then
@@ -37,6 +38,8 @@ export function DocName() {
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const done = useRef(false);
+  // Under another name: the effect below has a local `t` (its timer).
+  const i18n = useT();
 
   useEffect(() => {
     if (!editing) return;
@@ -71,12 +74,12 @@ export function DocName() {
     return (
       <button
         type="button"
-        aria-label="Rename document"
-        title="Rename document"
+        aria-label={i18n.t("Rename document")}
+        title={i18n.t("Rename document")}
         onClick={() => setEditing(true)}
         className="group flex h-8 max-w-[320px] items-center gap-1.5 rounded-md px-2 text-[13px] font-semibold outline-none hover:bg-surface-3 focus-visible:shadow-[var(--ring)]"
       >
-        <span className="min-w-0 truncate">{docName === "" ? "Untitled" : docName}</span>
+        <span className="min-w-0 truncate">{docName === "" ? i18n.t("Untitled") : docName}</span>
         <Icon name="pen" size={12} className="shrink-0 text-fg-subtle opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" />
       </button>
     );
@@ -85,7 +88,7 @@ export function DocName() {
     <div className="relative">
       <input
         ref={input}
-        aria-label="Document name"
+        aria-label={i18n.t("Document name")}
         value={draft}
         maxLength={120}
         onChange={(e) => setDraft(e.target.value)}

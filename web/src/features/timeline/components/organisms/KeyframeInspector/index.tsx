@@ -7,10 +7,13 @@ import {
   propLabel, propUnit, deleteKeyframes, duplicateKeyframes, updateKeyframe, type KeyRef,
 } from "@/animation/timelineLogic";
 import { EasingEditor } from "@/ui/timeline/EasingEditor";
+import { useT } from "@/i18n";
 
 // THE INSPECTOR of the selected keyframe (right column of the timeline): time,
 // value, easing with the mini-curve, duplicate and delete. Every change is ONE SetClip.
 export function KeyframeInspector({ clip, selection }: { clip: ClipLite; selection: KeyRef[] }) {
+  // NumberField translates its own label. A built-in property name is a catalog key (`tx`).
+  const { t, tn, tx } = useT();
   const scene = useScene((s) => s.scene);
   const refs = selection.filter((r) => clip.tracks[r.track]?.keyframes[r.key]);
   if (refs.length === 0) return null;
@@ -26,19 +29,19 @@ export function KeyframeInspector({ clip, selection }: { clip: ClipLite; selecti
   };
   const actions = (
     <div className="flex shrink-0 items-center gap-0.5">
-      <AnimIconButton icon="copy" label="Duplicate the keyframes at the playhead" shortcut="⌘D" size={24} onPress={dup} />
-      <AnimIconButton icon="trash" label="Delete the keyframes" shortcut="Del" size={24} onPress={del} />
+      <AnimIconButton icon="copy" label={t("Duplicate the keyframes at the playhead")} shortcut="⌘D" size={24} onPress={dup} />
+      <AnimIconButton icon="trash" label={t("Delete the keyframes")} shortcut="Del" size={24} onPress={del} />
     </div>
   );
 
   if (refs.length > 1) {
     return (
-      <aside aria-label="Selected keyframes" className="flex w-60 shrink-0 flex-col gap-2 overflow-y-auto border-l border-line p-3">
+      <aside aria-label={t("Selected keyframes")} className="flex w-60 shrink-0 flex-col gap-2 overflow-y-auto border-l border-line p-3">
         <div className="flex items-center gap-2">
-          <p className="min-w-0 flex-1 text-[13px] font-medium text-fg">{refs.length} keyframes selected</p>
+          <p className="min-w-0 flex-1 text-[13px] font-medium text-fg">{tn("{n} keyframes selected", refs.length)}</p>
           {actions}
         </div>
-        <p className="text-[12px] leading-snug text-fg-subtle">Drag one to move them together. Shift releases snapping.</p>
+        <p className="text-[12px] leading-snug text-fg-subtle">{t("Drag one to move them together. Shift releases snapping.")}</p>
       </aside>
     );
   }
@@ -56,11 +59,11 @@ export function KeyframeInspector({ clip, selection }: { clip: ClipLite; selecti
   const seg = ref.key < tr.keyframes.length - 1;
 
   return (
-    <aside aria-label="Keyframe" className="flex w-60 shrink-0 flex-col gap-2 overflow-y-auto border-l border-line p-3">
+    <aside aria-label={t("Keyframe")} className="flex w-60 shrink-0 flex-col gap-2 overflow-y-auto border-l border-line p-3">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-medium text-fg">{node?.name.trim() ? node.name : tr.nodeId}</p>
-          <p className="truncate text-[11px] text-fg-subtle">{propLabel(tr.prop, (id) => scene?.nodes.get(id)?.name)} · keyframe {ref.key + 1} di {tr.keyframes.length}</p>
+          <p className="truncate text-[11px] text-fg-subtle">{t("{prop} · keyframe {n} of {total}", { prop: tx(propLabel(tr.prop, (id) => scene?.nodes.get(id)?.name)), n: ref.key + 1, total: tr.keyframes.length })}</p>
         </div>
         {actions}
       </div>
@@ -76,11 +79,11 @@ export function KeyframeInspector({ clip, selection }: { clip: ClipLite; selecti
         />
       </div>
       <div className="flex flex-col gap-1">
-        <span className="text-[11px] font-medium text-fg-subtle">Curve to the next one</span>
+        <span className="text-[11px] font-medium text-fg-subtle">{t("Curve to the next one")}</span>
         {seg ? (
           <EasingEditor value={kf.easing} onCommit={(easing) => edit({ easing })} />
         ) : (
-          <p className="text-[12px] leading-snug text-fg-subtle">Last keyframe: no segment after it.</p>
+          <p className="text-[12px] leading-snug text-fg-subtle">{t("Last keyframe: no segment after it.")}</p>
         )}
       </div>
     </aside>

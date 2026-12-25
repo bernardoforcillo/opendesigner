@@ -61,7 +61,7 @@ export { renameOpenDocument } from "@/ui/shell/DocName";
 
 export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
   const navigate = useAppNavigate();
-  const { t } = useT();
+  const { t, tx } = useT();
   const langChoice = useLanguage((s) => s.choice);
   const theme = useTheme((s) => s.choice);
   const setTheme = useTheme((s) => s.set);
@@ -202,16 +202,16 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
               </MenuItem>
               {show("import-idml") && (
                 <MenuItem id="import-idml" className={ITEM}>
-                  <Icon name="page" size={14} /> Import InDesign IDML… <span className="ml-auto text-[11px] text-fg-subtle">shapes and text</span>
+                  <Icon name="page" size={14} /> {t("Import InDesign IDML…")} <span className="ml-auto text-[11px] text-fg-subtle">{t("shapes and text")}</span>
                 </MenuItem>
               )}
               {show("place-document") && (
                 <MenuItem id="place-document" className={ITEM}>
-                  <Icon name="page" size={14} /> Place Word, RTF or Excel…
+                  <Icon name="page" size={14} /> {t("Place Word, RTF or Excel…")}
                 </MenuItem>
               )}
               <MenuItem id="export-html" className={ITEM}>
-                <Icon name="download" size={14} /> Export all pages as HTML
+                <Icon name="download" size={14} /> {t("Export all pages as HTML")}
               </MenuItem>
               <MenuItem id="export-pptx" className={ITEM}>
                 <Icon name="download" size={14} /> {t("Export as PowerPoint (.pptx)")}
@@ -269,60 +269,60 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
                 <Icon name="plus" size={14} /> {t("Styles (paragraph, character)…")}
               </MenuItem>
               <MenuItem id="swatches" className={ITEM}>
-                <Icon name="grid" size={14} /> Swatches and colour mode…
+                <Icon name="grid" size={14} /> {t("Swatches and colour mode…")}
               </MenuItem>
               {show("object-styles") && (
                 <MenuItem id="object-styles" className={ITEM}>
-                  <Icon name="plus" size={14} /> Object styles…
+                  <Icon name="plus" size={14} /> {t("Object styles…")}
                 </MenuItem>
               )}
               <MenuItem id="layers" className={ITEM}>
-                <Icon name="layers" size={14} /> Layers (shared by all pages)…
+                <Icon name="layers" size={14} /> {t("Layers (shared by all pages)…")}
               </MenuItem>
               {show("links") && (
                 <MenuItem id="links" className={ITEM}>
-                  <Icon name="link" size={14} /> Links (images)…
+                  <Icon name="link" size={14} /> {t("Links (images)…")}
                 </MenuItem>
               )}
               {show("ink-manager") && (
                 <MenuItem id="ink-manager" className={ITEM}>
-                  <Icon name="plus" size={14} /> Ink manager (spot inks, overprint)…
+                  <Icon name="plus" size={14} /> {t("Ink manager (spot inks, overprint)…")}
                 </MenuItem>
               )}
               <MenuItem id="object-tools" className={ITEM}>
-                <Icon name="plus" size={14} /> Object tools (repeat, gap, QR, clip, snippets)…
+                <Icon name="plus" size={14} /> {t("Object tools (repeat, gap, QR, clip, snippets)…")}
               </MenuItem>
               {show("long-document") && (
                 <MenuItem id="long-document" className={ITEM}>
-                  <Icon name="plus" size={14} /> Long documents (conditions, table styles, notes)…
+                  <Icon name="plus" size={14} /> {t("Long documents (conditions, table styles, notes)…")}
                 </MenuItem>
               )}
               {show("book-metadata") && (
                 <MenuItem id="book-metadata" className={ITEM}>
-                  <Icon name="plus" size={14} /> Book metadata (ONIX)…
+                  <Icon name="plus" size={14} /> {t("Book metadata (ONIX)…")}
                 </MenuItem>
               )}
               {show("data-merge") && (
                 <MenuItem id="data-merge" className={ITEM}>
-                  <Icon name="plus" size={14} /> Data merge (CSV)…
+                  <Icon name="plus" size={14} /> {t("Data merge (CSV)…")}
                 </MenuItem>
               )}
               <MenuItem id="find" className={ITEM}>
-                <Icon name="search" size={14} /> Find and change…
+                <Icon name="search" size={14} /> {t("Find and change…")}
               </MenuItem>
               <MenuItem id="table" className={ITEM}>
-                <Icon name="plus" size={14} /> Insert table…
+                <Icon name="plus" size={14} /> {t("Insert table…")}
               </MenuItem>
               {show("contents") && (
                 <>
                   <MenuItem id="contents" className={ITEM}>
-                    <Icon name="page" size={14} /> Table of contents <span className="ml-auto text-[11px] text-fg-subtle">from heading styles</span>
+                    <Icon name="page" size={14} /> {t("Table of contents")} <span className="ml-auto text-[11px] text-fg-subtle">{t("from heading styles")}</span>
                   </MenuItem>
                   <MenuItem id="index" className={ITEM}>
-                    <Icon name="page" size={14} /> Index <span className="ml-auto text-[11px] text-fg-subtle">from [#term] marks</span>
+                    <Icon name="page" size={14} /> {t("Index")} <span className="ml-auto text-[11px] text-fg-subtle">{t("from [#term] marks")}</span>
                   </MenuItem>
                   <MenuItem id="endnotes" className={ITEM}>
-                    <Icon name="page" size={14} /> Endnotes <span className="ml-auto text-[11px] text-fg-subtle">from [*note] marks</span>
+                    <Icon name="page" size={14} /> {t("Endnotes")} <span className="ml-auto text-[11px] text-fg-subtle">{t("from [*note] marks")}</span>
                   </MenuItem>
                 </>
               )}
@@ -351,7 +351,7 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
               <Header className="px-2 pb-0.5 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">{t("Document type")}</Header>
               {VERTICAL_LIST.map((v) => (
                 <MenuItem key={v.id} id={`vertical:${v.id}`} className={ITEM}>
-                  <Icon name={v.icon} size={14} /> {v.name}
+                  <Icon name={v.icon} size={14} /> {tx(v.name)}
                   {vertical === v.id && <Icon name="check" size={14} className="ml-auto text-accent" />}
                 </MenuItem>
               ))}

@@ -1,11 +1,8 @@
 import { useScene } from "@/store/store";
-import { currentT } from "@/i18n";
+import { useT, type MessageKey } from "@/i18n";
 import type { NodeLite, SceneState, VariableTypeLite } from "@/store/types";
 import { cls, Section } from "@/ui/ds";
 import { MIXED, bindingOps, boundVariable, modeOps, pinnedMode, variablesOfType } from "@/ui/variableOps";
-
-// Names the shared controls cannot translate on their own (options, text nodes). See docs/localization.md.
-const tr = (key: string, vars?: Record<string, string | number>) => currentT().tx(key, vars);
 
 // THE VARIABLES SECTION of the properties panel: binds a property of the
 // selection to a variable (design token) and pins a collection to a mode.
@@ -15,7 +12,8 @@ const tr = (key: string, vars?: Record<string, string | number>) => currentT().t
 // Every choice is ONE gesture = one op per node = one undo step, like the other
 // sections. The pure half (what op each choice builds) is variableOps.ts.
 
-interface Row { key: string; label: string; type: VariableTypeLite; applies: (n: NodeLite) => boolean }
+// `label` is a catalog key, translated at render.
+interface Row { key: string; label: MessageKey; type: VariableTypeLite; applies: (n: NodeLite) => boolean }
 
 const ROWS: Row[] = [
   { key: "fills.0", label: "Fill", type: "color", applies: (n) => n.fills.length > 0 },
@@ -43,13 +41,15 @@ function commit(ops: ReturnType<typeof bindingOps>) {
   store.endGesture(ops);
 }
 
+// `label` arrives already in the reader's language (a translated property name) or is a collection's own name,
+// which is document content and is never looked up in the catalog.
 function Pick({ label, value, onChange, children }: {
   label: string; value: string; onChange: (v: string) => void; children: React.ReactNode;
 }) {
   return (
     <label className="grid grid-cols-[5.5rem_1fr] items-center gap-2">
-      <span className={cls.label}>{tr(label)}</span>
-      <select aria-label={tr(label)} className={cls.select} value={value} onChange={(e) => onChange(e.target.value)}>
+      <span className={cls.label}>{label}</span>
+      <select aria-label={label} className={cls.select} value={value} onChange={(e) => onChange(e.target.value)}>
         {children}
       </select>
     </label>
@@ -59,6 +59,7 @@ function Pick({ label, value, onChange, children }: {
 export function VariablesSection() {
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
+  const { t } = useT();
   if (!scene || selection.length === 0) return null;
   const ids = selection;
   const nodes = ids.map((id) => scene.nodes.at(id)).filter((n): n is NodeLite => !!n);
@@ -67,9 +68,9 @@ export function VariablesSection() {
   const boundCount = nodes.reduce((n, node) => n + Object.keys(node.bindings ?? {}).length, 0);
 
   return (
-    <Section title={tr("Variables")} count={boundCount || undefined} defaultOpen={boundCount > 0}>
+    <Section title="Variables" count={boundCount || undefined} defaultOpen={boundCount > 0}>
       {!hasVariables ? (
-        <p className="text-[12px] text-fg-subtle">No variables yet. Create them from the document menu → Variables.</p>
+        <p className="text-[12px] text-fg-subtle">{t("No variables yet. Create them from the document menu → Variables.")}</p>
       ) : (
         <div className="flex flex-col gap-1.5">
           {ROWS.filter((r) => nodes.some(r.applies)).map((r) => (
@@ -84,8 +85,8 @@ export function VariablesSection() {
                 value={pinned === MIXED ? "__mixed" : (pinned ?? "")}
                 onChange={(v) => commit(modeOps(scene, ids, c.id, v === "" ? null : v))}
               >
-                {pinned === MIXED && <option value="__mixed" disabled>{tr("Mixed")}</option>}
-                <option value="">Inherit ({c.modes[0].name} by default)</option>
+                {pinned === MIXED && <option value="__mixed" disabled>{t("Mixed")}</option>}
+                <option value="">{t("Inherit ({name} by default)", { name: c.modes[0].name })}</option>
                 {c.modes.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
               </Pick>
             );
@@ -97,15 +98,16 @@ export function VariablesSection() {
 }
 
 function BindRow({ row, scene, ids }: { row: Row; scene: SceneState; ids: readonly string[] }) {
+  const { t } = useT();
   const bound = boundVariable(scene, ids, row.key);
   const options = variablesOfType(scene, row.type);
   // A binding whose variable is gone is cleaned by the server (cascade); this
   // only guards the frame between the op and the echo.
   const value = bound === MIXED ? "__mixed" : (bound !== null && scene.variables[bound] ? bound : "");
   return (
-    <Pick label={row.label} value={value} onChange={(v) => commit(bindingOps(scene, ids, row.key, v === "" ? null : v))}>
-      {bound === MIXED && <option value="__mixed" disabled>{tr("Mixed")}</option>}
-      <option value="">{tr("None")}</option>
+    <Pick label={t(row.label)} value={value} onChange={(v) => commit(bindingOps(scene, ids, row.key, v === "" ? null : v))}>
+      {bound === MIXED && <option value="__mixed" disabled>{t("Mixed")}</option>}
+      <option value="">{t("None")}</option>
       {options.map((v) => (
         <option key={v.id} value={v.id}>{scene.collections[v.collectionId]?.name ?? "?"} / {v.name}</option>
       ))}

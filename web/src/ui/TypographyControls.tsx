@@ -91,23 +91,23 @@ export function TypographyControls() {
 
   return (
     <div className="flex flex-col gap-2">
-      <select aria-label="Font" className={cls.select} value={family}
+      <select aria-label={t("Font")} className={cls.select} value={family}
         onChange={(e) => run(styleOps(scene, selection, { fontFamily: e.target.value }))}>
-        {family === MIXED && <option value={MIXED} disabled>Mixed</option>}
+        {family === MIXED && <option value={MIXED} disabled>{t("Mixed")}</option>}
         {!known && <option value={family}>{String(family)}</option>}
         {choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
       </select>
       {/* What nearly every text needs stays in view: font, emphasis, tracking and line height. */}
       <div className="flex gap-1.5">
-        <Button aria-label="Italic" aria-pressed={italic === true} variant={italic === true ? "primary" : "secondary"}
+        <Button aria-label={t("Italic")} aria-pressed={italic === true} variant={italic === true ? "primary" : "secondary"}
           onPress={() => run(styleOps(scene, selection, { italic: italic !== true }))}>
           <span className="italic">I</span>
         </Button>
-          <Button aria-label="Underline" aria-pressed={underline === true} variant={underline === true ? "primary" : "secondary"}
+          <Button aria-label={t("Underline")} aria-pressed={underline === true} variant={underline === true ? "primary" : "secondary"}
             onPress={() => run(styleOps(scene, selection, { underline: underline !== true }))}>
             <span className="underline">U</span>
           </Button>
-          <Button aria-label="Strikethrough" aria-pressed={strike === true} variant={strike === true ? "primary" : "secondary"}
+          <Button aria-label={t("Strikethrough")} aria-pressed={strike === true} variant={strike === true ? "primary" : "secondary"}
             onPress={() => run(styleOps(scene, selection, { strikethrough: strike !== true }))}>
             <span className="line-through">S</span>
           </Button>
@@ -116,13 +116,13 @@ export function TypographyControls() {
         <NumberField
           label="Tracking" suffix="px"
           value={tracking === MIXED ? NaN : tracking}
-          placeholder={tracking === MIXED ? "Mixed" : undefined}
+          placeholder={tracking === MIXED ? t("Mixed") : undefined}
           onCommit={(v) => run(styleOps(scene, selection, { letterSpacing: v === 0 ? undefined : v }))}
         />
         <NumberField
           label="Line" minValue={0.5} suffix="×"
           value={lineHeight === MIXED ? NaN : lineHeight}
-          placeholder={lineHeight === MIXED ? "Mixed" : undefined}
+          placeholder={lineHeight === MIXED ? t("Mixed") : undefined}
           onCommit={(v) => run(styleOps(scene, selection, { lineHeight: v }))}
         />
       </div>
@@ -134,19 +134,19 @@ export function TypographyControls() {
         </summary>
         <div className="mt-1.5 flex flex-col gap-2">
         <div className="flex gap-1.5">
-          <Button aria-label="Small caps" aria-pressed={smallCaps === true} variant={smallCaps === true ? "primary" : "secondary"}
+          <Button aria-label={t("Small caps")} aria-pressed={smallCaps === true} variant={smallCaps === true ? "primary" : "secondary"}
             onPress={() => run(styleOps(scene, selection, { smallCaps: smallCaps !== true ? true : undefined }))}>
             <span className="text-[10px] font-semibold">Aa</span>
           </Button>
-          <Button aria-label="Superscript" aria-pressed={position === "super"} variant={position === "super" ? "primary" : "secondary"}
+          <Button aria-label={t("Superscript")} aria-pressed={position === "super"} variant={position === "super" ? "primary" : "secondary"}
             onPress={() => run(styleOps(scene, selection, { script: position === "super" ? undefined : "super" }))}>
             <span>x<sup className="text-[9px]">2</sup></span>
           </Button>
-          <Button aria-label="Subscript" aria-pressed={position === "sub"} variant={position === "sub" ? "primary" : "secondary"}
+          <Button aria-label={t("Subscript")} aria-pressed={position === "sub"} variant={position === "sub" ? "primary" : "secondary"}
             onPress={() => run(styleOps(scene, selection, { script: position === "sub" ? undefined : "sub" }))}>
             <span>x<sub className="text-[9px]">2</sub></span>
           </Button>
-          <Button aria-label="Kerning off" aria-pressed={noKerning === true} variant={noKerning === true ? "primary" : "secondary"}
+          <Button aria-label={t("Kerning off")} aria-pressed={noKerning === true} variant={noKerning === true ? "primary" : "secondary"}
             onPress={() => run(styleOps(scene, selection, { noKerning: noKerning !== true ? true : undefined }))}>
             <span className="text-[10px]">AV</span>
           </Button>
@@ -154,39 +154,39 @@ export function TypographyControls() {
         <NumberField
           label="Width" minValue={10} suffix="%"
           value={hscale === MIXED ? NaN : hscale}
-          placeholder={hscale === MIXED ? "Mixed" : undefined}
+          placeholder={hscale === MIXED ? t("Mixed") : undefined}
           onCommit={(v) => run(styleOps(scene, selection, { horizontalScale: v === 100 ? undefined : v / 100 }))}
         />
       <div className="grid grid-cols-2 gap-1.5">
-        <select aria-label="Text case" className={cls.select} value={textCase}
+        <select aria-label={t("Text case")} className={cls.select} value={textCase}
           onChange={(e) => run(styleOps(scene, selection, { textCase: e.target.value === "" ? undefined : e.target.value as TextStyleLite["textCase"] }))}>
-          {textCase === MIXED && <option value={MIXED} disabled>Mixed</option>}
-          <option value="">As typed</option>
-          <option value="upper">UPPER</option>
-          <option value="lower">lower</option>
-          <option value="title">Title Case</option>
-          <option value="smallCaps">Small caps</option>
+          {textCase === MIXED && <option value={MIXED} disabled>{t("Mixed")}</option>}
+          <option value="">{t("As typed")}</option>
+          <option value="upper">{t("UPPER")}</option>
+          <option value="lower">{t("lower")}</option>
+          <option value="title">{t("Title Case")}</option>
+          <option value="smallCaps">{t("Small caps")}</option>
         </select>
-        <select aria-label="Script" className={cls.select} value={script}
+        <select aria-label={t("Script")} className={cls.select} value={script}
           onChange={(e) => run(styleOps(scene, selection, { textScript: e.target.value === "" ? undefined : e.target.value as TextStyleLite["textScript"] }))}>
-          {script === MIXED && <option value={MIXED} disabled>Mixed</option>}
-          <option value="">Baseline</option>
-          <option value="super">Superscript</option>
-          <option value="sub">Subscript</option>
+          {script === MIXED && <option value={MIXED} disabled>{t("Mixed")}</option>}
+          <option value="">{t("Baseline")}</option>
+          <option value="super">{t("Superscript")}</option>
+          <option value="sub">{t("Subscript")}</option>
         </select>
-        <select aria-label="List" className={cls.select} value={list}
+        <select aria-label={t("List")} className={cls.select} value={list}
           onChange={(e) => run(styleOps(scene, selection, { listKind: e.target.value === "" ? undefined : e.target.value as TextStyleLite["listKind"] }))}>
-          {list === MIXED && <option value={MIXED} disabled>Mixed</option>}
-          <option value="">No list</option>
-          <option value="bullet">Bulleted</option>
-          <option value="numbered">Numbered</option>
+          {list === MIXED && <option value={MIXED} disabled>{t("Mixed")}</option>}
+          <option value="">{t("No list")}</option>
+          <option value="bullet">{t("Bulleted")}</option>
+          <option value="numbered">{t("Numbered")}</option>
         </select>
-        <select aria-label="Vertical align" className={cls.select} value={valign}
+        <select aria-label={t("Vertical align")} className={cls.select} value={valign}
           onChange={(e) => run(styleOps(scene, selection, { verticalAlign: e.target.value === "" ? undefined : e.target.value as TextStyleLite["verticalAlign"] }))}>
-          {valign === MIXED && <option value={MIXED} disabled>Mixed</option>}
-          <option value="">Align top</option>
-          <option value="middle">Align middle</option>
-          <option value="bottom">Align bottom</option>
+          {valign === MIXED && <option value={MIXED} disabled>{t("Mixed")}</option>}
+          <option value="">{t("Align top")}</option>
+          <option value="middle">{t("Align middle")}</option>
+          <option value="bottom">{t("Align bottom")}</option>
         </select>
         <select aria-label={t("Direction")} className={cls.select} value={direction}
           onChange={(e) => run(styleOps(scene, selection, { direction: e.target.value === "" ? undefined : e.target.value as TextStyleLite["direction"] }))}>
@@ -202,23 +202,23 @@ export function TypographyControls() {
           <option value="vertical">{t("Vertical")}</option>
         </select>
         <NumberField label="Indent" minValue={0} value={indent === MIXED ? NaN : indent}
-          placeholder={indent === MIXED ? "Mixed" : undefined}
+          placeholder={indent === MIXED ? t("Mixed") : undefined}
           onCommit={(v) => run(styleOps(scene, selection, { indent: v > 0 ? v : undefined }))} />
         <NumberField label="Inset" minValue={0} value={inset === MIXED ? NaN : inset}
-          placeholder={inset === MIXED ? "Mixed" : undefined}
+          placeholder={inset === MIXED ? t("Mixed") : undefined}
           onCommit={(v) => run(styleOps(scene, selection, { inset: v > 0 ? v : undefined }))} />
         <NumberField label="Scale %" minValue={1} value={textScale === MIXED ? NaN : textScale}
-          placeholder={textScale === MIXED ? "Mixed" : undefined}
+          placeholder={textScale === MIXED ? t("Mixed") : undefined}
           onCommit={(v) => run(styleOps(scene, selection, { textScale: v > 0 && v !== 100 ? Math.min(1000, v) : undefined }))} />
       </div>
       <div className="flex flex-col gap-1.5">
         <div className="flex gap-1.5">
-          <Button aria-label="Ligatures" aria-pressed={ligatures === true} variant={ligatures === true ? "primary" : "secondary"}
+          <Button aria-label={t("Ligatures")} aria-pressed={ligatures === true} variant={ligatures === true ? "primary" : "secondary"}
             onPress={() => toggleFeature("liga", ligatures === true ? 0 : null)}>fi</Button>
-          <Button aria-label="Tabular figures" aria-pressed={tabular === true} variant={tabular === true ? "primary" : "secondary"}
+          <Button aria-label={t("Tabular figures")} aria-pressed={tabular === true} variant={tabular === true ? "primary" : "secondary"}
             onPress={() => toggleFeature("tnum", tabular === true ? null : 1)}>123</Button>
         </div>
-        <input aria-label="OpenType features" className={cls.input} placeholder={'"ss01", "cv05" 1'}
+        <input aria-label={t("OpenType features")} className={cls.input} placeholder={'"ss01", "cv05" 1'}
           key={String(features)} defaultValue={features === MIXED ? "" : features}
           onBlur={(e) => {
             const v = e.target.value.trim();
@@ -230,27 +230,27 @@ export function TypographyControls() {
         </div>
       </details>
       <div className="flex flex-col gap-1.5">
-        <select aria-label="Text style" className={cls.select}
+        <select aria-label={t("Text style")} className={cls.select}
           value={shared === undefined ? MIXED : (shared ?? "")}
           onChange={(e) => run(applyStyleOps(scene, selection, e.target.value === "" ? null : e.target.value))}>
-          {shared === undefined && <option value={MIXED} disabled>Mixed</option>}
-          <option value="">No text style</option>
+          {shared === undefined && <option value={MIXED} disabled>{t("Mixed")}</option>}
+          <option value="">{t("No text style")}</option>
           {styleList.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
         {(styleList.length > 0 || characterList.length > 0) && (
           <>
-            <select aria-label="Paragraph style" className={cls.select}
+            <select aria-label={t("Paragraph style")} className={cls.select}
               value={paragraphValue === undefined ? MIXED : paragraphValue}
               onChange={(e) => run(formatOps(scene, selection, { paragraph: e.target.value }))}>
-              {paragraphValue === undefined && <option value={MIXED} disabled>Mixed</option>}
-              <option value="">No paragraph style</option>
+              {paragraphValue === undefined && <option value={MIXED} disabled>{t("Mixed")}</option>}
+              <option value="">{t("No paragraph style")}</option>
               {styleList.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
-            <select aria-label="Character style" className={cls.select}
+            <select aria-label={t("Character style")} className={cls.select}
               value={characterValue === undefined ? MIXED : characterValue}
               onChange={(e) => run(formatOps(scene, selection, { character: e.target.value }))}>
-              {characterValue === undefined && <option value={MIXED} disabled>Mixed</option>}
-              <option value="">No character style</option>
+              {characterValue === undefined && <option value={MIXED} disabled>{t("Mixed")}</option>}
+              <option value="">{t("No character style")}</option>
               {characterList.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
           </>

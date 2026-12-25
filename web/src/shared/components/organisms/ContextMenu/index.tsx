@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useContextMenu, type MenuEntry } from "@/ui/contextMenuStore";
+import { useT } from "@/i18n";
 
 // The context menu host: mounted once (in the App), it draws the menu `useContextMenu` holds at the
 // pointer, kept inside the viewport. It closes on Escape, on a click elsewhere, on scroll and on
@@ -14,6 +15,7 @@ const ITEM = "flex h-7 w-full items-center justify-between gap-6 rounded-md px-2
 type Item = Extract<MenuEntry, { id: string }>;
 
 function Menu({ entries, x, y, onClose, closeAll, depth = 0 }: { entries: readonly MenuEntry[]; x: number; y: number; onClose: () => void; closeAll: () => void; depth?: number }) {
+  const { t, tx } = useT();
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ x, y });
   const [sub, setSub] = useState<{ id: string; x: number; y: number } | null>(null);
@@ -59,7 +61,7 @@ function Menu({ entries, x, y, onClose, closeAll, depth = 0 }: { entries: readon
   };
 
   return (
-    <div ref={ref} role="menu" aria-label="Context menu" className={`${PANEL} fixed`} style={{ left: pos.x, top: pos.y }} onKeyDown={onKeyDown}>
+    <div ref={ref} role="menu" aria-label={t("Context menu")} className={`${PANEL} fixed`} style={{ left: pos.x, top: pos.y }} onKeyDown={onKeyDown}>
       {entries.map((e, k) => {
         if (e.type === "separator") return <div key={`sep${k}`} role="separator" className="my-1 h-px bg-line" />;
         const it = e;
@@ -83,7 +85,7 @@ function Menu({ entries, x, y, onClose, closeAll, depth = 0 }: { entries: readon
                 it.onSelect?.();
               }}
             >
-              <span className="truncate">{it.label}</span>
+              <span className="truncate">{it.literal ? it.label : tx(it.label)}</span>
               {it.children ? <span aria-hidden>›</span> : it.shortcut ? <span className="font-mono text-[11px] text-fg-subtle">{it.shortcut}</span> : null}
             </button>
             {it.children && sub?.id === it.id && (

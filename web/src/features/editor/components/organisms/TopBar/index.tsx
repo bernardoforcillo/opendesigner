@@ -37,7 +37,7 @@ export function TopBar({
   mode: EditorMode; presence: ReactNode; onNewDocument: () => void;
   connection: string; statusLabel: string;
 }) {
-  const { t } = useT();
+  const { t, tx } = useT();
   const accessRole = useAccess((s) => s.role);
   const vertical = useScene((s) => verticalOf(s.scene));
   const def = verticalDef(vertical);
@@ -70,7 +70,7 @@ export function TopBar({
         }}
       >
         {modes.map(([id, defaultLabel, icon, key, hint]) => {
-          const label = def.modeLabels[id] ?? t(defaultLabel);
+          const label = tx(def.modeLabels[id] ?? defaultLabel);
           return (
           <TooltipTrigger key={id} delay={300} closeDelay={0}>
             <ToggleButton

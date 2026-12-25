@@ -1,5 +1,5 @@
 import { resolveScene } from "@/store/variables";
-import { useT } from "@/i18n";
+import { useT, type Translator } from "@/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button as RacButton } from "react-aria-components";
 import { useScene } from "@/store/store";
@@ -56,13 +56,15 @@ function fitCamera(b: Bounds, w: number, h: number) {
   return { zoom, x: w / 2 - (b.x + b.width / 2) * zoom, y: h / 2 - (b.y + b.height / 2) * zoom };
 }
 
-function optionLabel(scene: Parameters<typeof screenName>[0], o: Option): string {
-  const t = o.transition;
-  return t.label.trim() !== "" ? t.label : `Go to ${screenName(scene, t.toId)}`;
+// A transition's own label is document content; only the fallback built from the screen's name is translated.
+function optionLabel(t: Translator["t"], scene: Parameters<typeof screenName>[0], o: Option): string {
+  const tr = o.transition;
+  return tr.label.trim() !== "" ? tr.label : t("Go to {name}", { name: screenName(scene, tr.toId) });
 }
 
 export function PrototypePlayer({ onClose }: { onClose: () => void }) {
-  const { t } = useT();
+  // `tx` is this component's running transition, so the run-time lookup goes under another name.
+  const { t, tx: translate } = useT();
   const scene = useScene((s) => s.scene);
   const pageId = useScene((s) => s.currentPageId);
   const currentFlowId = useFlowUi((s) => s.currentFlowId);
@@ -330,7 +332,7 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
             )}
             <canvas
               ref={canvas}
-              aria-label={`Screen ${screenName(scene, state.screenId)}`}
+              aria-label={t("Screen {name}", { name: screenName(scene, state.screenId) })}
               className="absolute inset-0 block h-full w-full"
               // A click that misses every hotspot flashes them: "where can I click?".
               onClick={(e) => {
@@ -365,9 +367,9 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
                   <button
                     key={o.transition.id}
                     type="button"
-                    aria-label={optionLabel(scene, o)}
+                    aria-label={optionLabel(t, scene, o)}
                     aria-disabled={!o.enabled}
-                    title={o.enabled ? optionLabel(scene, o) : o.reason}
+                    title={o.enabled ? optionLabel(t, scene, o) : o.reason}
                     // A hover, drag or scroll hotspot is performed by that gesture; a keyboard activation (detail 0) still works.
                     onClick={(e) => { if (isGestureTrigger(o.transition.trigger) && e.detail !== 0) return; go(o); }}
                     onPointerEnter={() => { if (o.transition.trigger === "hover") press(o); }}
@@ -405,7 +407,7 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
       <div className="pointer-events-none absolute inset-x-4 top-4 flex items-start justify-between">
         <div className="pointer-events-auto flex h-8 items-center gap-2 rounded-full bg-raised pl-2.5 pr-3 shadow-bar">
           <Icon name="play" size={12} className="text-flow" />
-          <span className="text-[12px] font-semibold text-fg">Present</span>
+          <span className="text-[12px] font-semibold text-fg">{t("Present")}</span>
           {flowName !== "" && <span className="max-w-[200px] truncate text-[12px] text-fg-muted">{flowName}</span>}
         </div>
         <div className="pointer-events-auto rounded-full bg-raised p-1 shadow-bar">
@@ -417,7 +419,7 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
       <div className="pointer-events-none absolute inset-x-4 bottom-4 flex flex-col items-center gap-3">
         <div
           role="group"
-          aria-label="Screen actions"
+          aria-label={t("Screen actions")}
           className="pointer-events-auto flex max-w-[min(720px,100%)] flex-wrap items-start justify-center gap-2"
         >
           {state && bar.length === 0 && hotspots.length === 0 && (
@@ -437,7 +439,7 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
                   "data-[disabled]:cursor-not-allowed data-[disabled]:bg-surface-3 data-[disabled]:text-fg-subtle data-[disabled]:shadow-none data-[disabled]:hover:brightness-100"
                 }
               >
-                {optionLabel(scene, o)}
+                {optionLabel(t, scene, o)}
                 <AnyIcon name={o.enabled ? "arrowRight" : "lock"} size={14} />
               </RacButton>
               {!o.enabled && o.reason && (
@@ -448,7 +450,7 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
           {disabledAll.length > 0 && (
             <span className="od-rise inline-flex items-center gap-1.5 rounded-md bg-warn-soft px-2 py-1 text-[11px] font-medium text-warn">
               <Icon name="lock" size={12} className="shrink-0" />
-              <span>{disabledAll.map((h) => `${optionLabel(scene, h.o)}: ${h.o.reason}`).join(" · ")}</span>
+              <span>{disabledAll.map((h) => `${optionLabel(t, scene, h.o)}: ${h.o.reason}`).join(" · ")}</span>
             </span>
           )}
         </div>
@@ -463,7 +465,7 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
           <FlowIconButton icon="restart" label={t("Restart")} onPress={() => { setTx(null); setState(startState(scene, flow, pageId)); }} />
           {state && (
             <nav
-              aria-label="Path"
+              aria-label={t("Path")}
               className="mx-1 flex min-w-0 max-w-[46vw] items-center gap-0.5 overflow-x-auto border-x border-line px-2 text-[12px] text-fg-subtle"
             >
               {trail(state).map((id, i, all) => {
@@ -504,11 +506,11 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
               }}
               className="h-6 cursor-pointer rounded bg-transparent text-[12px] text-fg outline-none focus-visible:shadow-[var(--ring)]"
             >
-              {DEVICES.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
+              {DEVICES.map((d) => <option key={d.id} value={d.id}>{translate(d.label)}</option>)}
             </select>
             {device !== docDevice && (
               <RacButton
-                aria-label="Make this the document's device frame"
+                aria-label={t("Make this the document's device frame")}
                 onPress={() => {
                   const store = useScene.getState();
                   store.beginGesture();
@@ -519,23 +521,23 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
                 }}
                 className="h-6 rounded px-1.5 text-[11px] text-fg-muted outline-none hover:bg-surface-3 hover:text-fg data-[focus-visible]:shadow-[var(--ring)]"
               >
-                Make default
+                {t("Make default")}
               </RacButton>
             )}
             {personalDevice !== null && personalDevice !== docDevice && (
               <RacButton
-                aria-label="Use the document's device frame"
+                aria-label={t("Use the document's device frame")}
                 onPress={() => {
                   setPersonalDevice(null);
                   try { localStorage.removeItem(DEVICE_KEY); } catch { /* no storage */ }
                 }}
                 className="h-6 rounded px-1.5 text-[11px] text-fg-muted outline-none hover:bg-surface-3 hover:text-fg data-[focus-visible]:shadow-[var(--ring)]"
               >
-                Reset
+                {t("Reset")}
               </RacButton>
             )}
           </label>
-          <FlowIconButton icon="braces" label="Variables" selected={showVars} onPress={() => setShowVars((v) => !v)}>
+          <FlowIconButton icon="braces" label={t("Variables")} selected={showVars} onPress={() => setShowVars((v) => !v)}>
             {state && Object.keys(state.vars).length > 0 && (
               <Badge tone="flow" className="pointer-events-none absolute -right-1 -top-1 h-4 min-w-4 justify-center px-1 text-[10px]">
                 {Object.keys(state.vars).length}
@@ -545,12 +547,12 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
 
           {showVars && state && (
             <aside
-              aria-label="Prototype variables"
+              aria-label={t("Prototype variables")}
               className="od-rise absolute bottom-0 left-full ml-2 w-60 rounded-xl bg-raised p-3 text-[12px] shadow-pop"
             >
-              <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">Variables</h3>
+              <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">{t("Variables")}</h3>
               {varEntries(state.vars).length === 0 ? (
-                <div className="text-fg-subtle">No variables set.</div>
+                <div className="text-fg-subtle">{t("No variables set.")}</div>
               ) : (
                 <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                   {varEntries(state.vars).map(([k, v]) => (

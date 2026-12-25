@@ -17,7 +17,7 @@ const MODES = [
 ] as const;
 
 export function ModeTabs() {
-  const { t } = useT();
+  const { t, tx } = useT();
   const mode = useFlowUi((s) => s.mode);
   const def = verticalDef(useScene((s) => verticalOf(s.scene)));
   const modes = MODES.filter(([id]) => def.modes.includes(id));
@@ -43,7 +43,7 @@ export function ModeTabs() {
               <>
                 <Icon name={icon} size={13} />
                 {/* Only the open tab shows its name (the panel is narrow); the others keep it for screen readers. */}
-                <span className={isSelected ? "" : "sr-only"}>{def.modeLabels[id] ?? t(defaultLabel)}</span>
+                <span className={isSelected ? "" : "sr-only"}>{tx(def.modeLabels[id] ?? defaultLabel)}</span>
               </>
             )}
           </ToggleButton>

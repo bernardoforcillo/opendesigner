@@ -905,7 +905,7 @@ export function PropertiesPanel() {
           // An inset row like the numeric fields: label, slider, value.
           className="flex h-7 items-center gap-2 rounded-md bg-surface-2 pl-2 pr-1.5"
         >
-          <Label className="w-12 shrink-0 select-none text-[11px] font-medium text-fg-subtle">Opacity</Label>
+          <Label className="w-12 shrink-0 select-none text-[11px] font-medium text-fg-subtle">{t("Opacity")}</Label>
           <SliderTrack
             // "Mixed" is a STATE of the control, not just a text: it sits in the DOM
             // on the track (which contains both the rail and the thumb) and from there
@@ -1088,7 +1088,7 @@ export function PropertiesPanel() {
         <Section title="Override">
           <div className="flex flex-col gap-2">
             {overrideRows.length === 0 ? (
-              <p className="text-[12px] text-fg-subtle">No overridable elements</p>
+              <p className="text-[12px] text-fg-subtle">{t("No overridable elements")}</p>
             ) : (
               overrideRows.map((mn) => {
                 const name = layerDisplayName(mn);
@@ -1120,7 +1120,7 @@ export function PropertiesPanel() {
                         would cost an op and an empty undo entry. */}
                     <IconButton
                       icon="rotate"
-                      label={`Reset ${name}`}
+                      label={t("Reset {name}", { name })}
                       isDisabled={ov === undefined}
                       onPress={() => resetOverride(mn.id)}
                     />

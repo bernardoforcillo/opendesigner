@@ -4,6 +4,7 @@ import {
   EASING_PRESETS, curvePath, dragControl, easingToBezier, nudgeControl, presetIdOf, toPx, type CurveBox,
 } from "@/animation/easingEdit";
 import { EASING_LABELS } from "@/ui/timeline/labels";
+import { useT } from "@/i18n";
 
 // THE EASING EDITOR of a keyframe: a menu of ready-made curves and a mini-curve
 // with the Bézier's two control points to drag. Dragging works on a local
@@ -15,6 +16,8 @@ const BOX = CURVE_BOX;
 const HANDLE_R = 5;
 
 export function EasingEditor({ value, onCommit }: { value: string; onCommit: (spec: string) => void }) {
+  // The names of the ready-made curves are catalog keys, translated at render.
+  const { t, tx } = useT();
   // The draft exists only during the drag; outside it, the curve is `value`.
   const [draft, setDraft] = useState<string | null>(null);
   const drag = useRef<0 | 1 | null>(null);
@@ -66,7 +69,7 @@ export function EasingEditor({ value, onCommit }: { value: string; onCommit: (sp
   return (
     <div className="flex flex-col gap-1.5">
       <select
-        aria-label="Easing"
+        aria-label={t("Easing")}
         value={preset}
         onChange={(e) => {
           const id = e.target.value;
@@ -74,15 +77,15 @@ export function EasingEditor({ value, onCommit }: { value: string; onCommit: (sp
         }}
         className={cls.select}
       >
-        {EASING_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-        <option value="custom">{EASING_LABELS.custom}</option>
+        {EASING_PRESETS.map((p) => <option key={p.id} value={p.id}>{tx(p.label)}</option>)}
+        <option value="custom">{tx(EASING_LABELS.custom)}</option>
       </select>
       <svg
         ref={svg}
         viewBox={`0 0 ${BOX.width} ${BOX.height}`}
         className="w-full touch-none select-none rounded-md bg-surface-2"
         role="group"
-        aria-label="Easing curve"
+        aria-label={t("Easing curve")}
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={() => { drag.current = null; setDraft(null); }}
@@ -100,7 +103,7 @@ export function EasingEditor({ value, onCommit }: { value: string; onCommit: (sp
             r={HANDLE_R}
             tabIndex={0}
             role="button"
-            aria-label={`Control point ${which + 1}`}
+            aria-label={t("Control point {n}", { n: which + 1 })}
             className="cursor-grab fill-raised stroke-accent outline-none focus-visible:stroke-fg active:cursor-grabbing"
             strokeWidth={2}
             onPointerDown={down(which)}
@@ -108,7 +111,7 @@ export function EasingEditor({ value, onCommit }: { value: string; onCommit: (sp
           />
         ))}
       </svg>
-      <code className="truncate text-[11px] text-fg-subtle" title={spec}>{preset === "custom" ? spec : EASING_LABELS[preset] ?? spec}</code>
+      <code className="truncate text-[11px] text-fg-subtle" title={spec}>{preset === "custom" ? spec : tx(EASING_LABELS[preset] ?? spec)}</code>
     </div>
   );
 }
