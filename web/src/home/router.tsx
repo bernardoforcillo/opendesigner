@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import {
   Outlet,
   RouterProvider,
@@ -12,7 +12,6 @@ import {
 } from "@tanstack/react-router";
 import { NuqsAdapter } from "nuqs/adapters/tanstack-router";
 import { parseAsBoolean, parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
-import { App } from "@/ui/App";
 import { useScene } from "@/store/store";
 import { useFlowUi } from "@/store/flowUi";
 import { useRenderer } from "@/store/rendererChoice";
@@ -20,6 +19,9 @@ import { Home } from "@/home/Home";
 import { DocIdContext } from "@/home/DocIdContext";
 import { legacyRedirect, normalizeDocId } from "@/home/route";
 import { documentTitleFor } from "@/home/title";
+
+// The editor is most of the bundle and Home needs none of it: it loads when a document opens.
+const App = lazy(() => import("@/ui/App").then((m) => ({ default: m.App })));
 
 // THE APP ROUTER (TanStack Router, path history) + the query-string state
 // (nuqs). The routes are described in route.ts; the shared links are
@@ -80,7 +82,7 @@ export function createAppRouter({ editor, home, history }: RouterSlots & { histo
       // Back button) remounts the editor from scratch, with a new SyncClient.
       return (
         <DocIdContext.Provider value={docId.toLowerCase()}>
-          <EditorHost key={docId}>{editor ?? <App />}</EditorHost>
+          <EditorHost key={docId}>{editor ?? <Suspense fallback={null}><App /></Suspense>}</EditorHost>
         </DocIdContext.Provider>
       );
     },

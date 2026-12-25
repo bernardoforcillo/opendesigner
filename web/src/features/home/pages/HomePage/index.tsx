@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button as RacButton, Dialog, Heading, Modal, ModalOverlay } from "react-aria-components";
 import { Banner, Button, EmptyState, Icon } from "@/ui/ds";
-import { Logo } from "@/ui/shell/DocMenu";
+import { Logo } from "@/shared/components/atoms/Logo";
 import { blankFor, templatesFor } from "@/templates/catalog";
 import { VERTICAL_LIST, verticalDef } from "@/verticals";
 import type { Vertical } from "@/store/types";

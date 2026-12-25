@@ -149,9 +149,10 @@ describe("nonexistent document", () => {
     const { Root: FreshRoot } = await import("@/home/Root");
     const history = createMemoryHistory({ initialEntries: [`/doc/${ID}`] });
     render(<FreshRoot history={history} />);
-    const alert = await screen.findByRole("alert");
+    // The editor is a lazy chunk: with a fresh module registry its import takes longer than the default second.
+    const alert = await screen.findByRole("alert", {}, { timeout: 15000 });
     expect(alert).toHaveTextContent("Document not found");
     act(() => screen.getByRole("button", { name: "Back to Home" }).click());
     await waitFor(() => expect(history.location.pathname).toBe("/"));
-  });
+  }, 20000);
 });
