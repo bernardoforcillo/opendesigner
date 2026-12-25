@@ -934,6 +934,8 @@ const PLAIN = [
   "Ask the agent: {query}", "Agent", "Search, or describe what you want",
   "Sent. The agent connected to this document will pick it up.", "Agent requests", "Waiting for the agent", "Agent is working", "Failed", "Cancelled",
   "More type options",
+  "No matching action",
+  "Hide CMYK",
   "Export as PowerPoint (.pptx)",
   "Export as InDesign IDML",
   "Export text as EPUB (reflowable)",

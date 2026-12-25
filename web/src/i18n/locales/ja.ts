@@ -1001,6 +1001,8 @@ export const ja: Record<MessageKey, Message> = {
   "Export text as EPUB (reflowable)": "テキストを EPUB として書き出す（リフロー）",
   "Export text as HTML (reflowable)": "テキストを HTML として書き出す（リフロー）",
   "More type options": "その他の文字オプション",
+  "No matching action": "一致する操作がありません",
+  "Hide CMYK": "CMYK を隠す",
   "Agent connection": "エージェントの接続", "No agent connected. Requests wait until one joins.": "エージェントが接続されていません。接続されるまで依頼は待機します。", "Agent connected: {names}": "接続中のエージェント: {names}",
   "Export as HTML": "HTMLとして書き出し", "Light theme": "ライトテーマ", "Dark theme": "ダークテーマ", "System theme": "システムのテーマ", "Pixel snap": "ピクセルスナップ", "View": "表示",
   "Writing mode": "書字方向",

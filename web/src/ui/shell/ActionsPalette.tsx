@@ -129,7 +129,7 @@ export function ActionsPalette({ actions: given }: { actions: readonly PaletteAc
             className="h-11 border-b border-line bg-transparent px-4 text-[14px] outline-none placeholder:text-fg-subtle"
           />
           <ul id="palette-list" ref={listRef} role="listbox" aria-label="Actions" className="max-h-[50vh] overflow-y-auto p-1">
-            {matches.length === 0 && <li className="px-3 py-3 text-center text-fg-subtle">No matching action</li>}
+            {matches.length === 0 && <li className="px-3 py-3 text-center text-fg-subtle">{t("No matching action")}</li>}
             {results.map((a, i) => (
               <li
                 key={a.id}

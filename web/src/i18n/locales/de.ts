@@ -1001,6 +1001,8 @@ export const de: Record<MessageKey, Message> = {
   "Export text as EPUB (reflowable)": "Text als EPUB exportieren (umfließend)",
   "Export text as HTML (reflowable)": "Text als HTML exportieren (umfließend)",
   "More type options": "Weitere Schriftoptionen",
+  "No matching action": "Keine passende Aktion",
+  "Hide CMYK": "CMYK ausblenden",
   "Agent connection": "Agentenverbindung", "No agent connected. Requests wait until one joins.": "Kein Agent verbunden. Anfragen warten, bis einer beitritt.", "Agent connected: {names}": "Agent verbunden: {names}",
   "Export as HTML": "Als HTML exportieren", "Light theme": "Helles Design", "Dark theme": "Dunkles Design", "System theme": "System-Design", "Pixel snap": "Pixel-Einrasten", "View": "Ansicht",
   "Writing mode": "Schreibmodus",
