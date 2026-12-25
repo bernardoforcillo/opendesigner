@@ -34,8 +34,9 @@
   --accent-soft: #fdeee5;
   --accent-fg: #ffffff;
   --flow: #6d3df5;
+  --flow-fg: #ffffff;
   --flow-soft: #f1ecff;
-  --ok: #0f8a5f;
+  --ok: #0b7650;
   --ok-soft: #e6f5ee;
   --warn: #a35d00;
   --warn-soft: #fff3dc;
@@ -69,6 +70,7 @@
     --accent-soft: #3d2012;
     --accent-fg: #1a0a02;
     --flow: #9a78ff;
+    --flow-fg: #14101f;
     --flow-soft: #2a2250;
     --ok: #3ccb92;
     --ok-soft: #12302a;
@@ -101,6 +103,7 @@
   --accent-soft: #3d2012;
   --accent-fg: #1a0a02;
   --flow: #9a78ff;
+  --flow-fg: #14101f;
   --flow-soft: #2a2250;
   --ok: #3ccb92;
   --ok-soft: #12302a;
@@ -130,6 +133,7 @@
   --color-accent-soft: var(--accent-soft);
   --color-accent-fg: var(--accent-fg);
   --color-flow: var(--flow);
+  --color-flow-fg: var(--flow-fg);
   --color-flow-soft: var(--flow-soft);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);

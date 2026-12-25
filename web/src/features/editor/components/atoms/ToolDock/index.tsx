@@ -42,7 +42,7 @@ function readLastShape(): ToolId {
 
 const TOOL_BTN = (selected: boolean, flow: boolean) =>
   `flex h-9 w-9 items-center justify-center rounded-md outline-none transition-colors focus-visible:shadow-[var(--ring)] ` +
-  (selected ? (flow ? "bg-flow text-white" : "bg-accent text-accent-fg") : "text-fg-muted hover:bg-surface-3 hover:text-fg");
+  (selected ? (flow ? "bg-flow text-flow-fg" : "bg-accent text-accent-fg") : "text-fg-muted hover:bg-surface-3 hover:text-fg");
 
 const TOOLTIP_CLS = "z-50 flex items-center gap-2 rounded-md bg-fg px-2 py-1 text-[12px] font-medium text-surface shadow-pop";
 
@@ -129,12 +129,12 @@ export function ToolDock({
     if (SHAPE_IDS.includes(t.id)) {
       if (i === shapeIndex && shapeTool) {
         ordered.push(
-          <span key="shapes" className={rail ? "relative flex items-center" : "flex items-center"}>
+          <span key="shapes" className={rail ? "flex flex-col items-center" : "flex items-center"}>
             {renderTool(shapeTool, n++)}
             <MenuTrigger>
               <RacButton
                 aria-label={i18n.t("More shapes")}
-                className={rail ? "absolute -right-0.5 bottom-0 flex h-3 w-3 items-center justify-center rounded-sm text-fg-subtle outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]" : "flex h-9 w-6 items-center justify-center rounded-md text-fg-subtle outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]"}
+                className={rail ? "-mt-1 flex h-6 w-9 items-center justify-center rounded-sm text-fg-subtle outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]" : "flex h-9 w-6 items-center justify-center rounded-md text-fg-subtle outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]"}
               >
                 <Icon name="chevronUp" size={10} />
               </RacButton>

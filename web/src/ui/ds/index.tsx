@@ -38,7 +38,7 @@ type Variant = "primary" | "secondary" | "ghost" | "danger" | "flow";
 
 const VARIANT: Record<Variant, string> = {
   primary: "bg-accent text-accent-fg hover:bg-accent-hover",
-  flow: "bg-flow text-white hover:brightness-110",
+  flow: "bg-flow text-flow-fg hover:brightness-110",
   secondary: "bg-surface text-fg border border-line-strong hover:bg-surface-3",
   ghost: "text-fg-muted hover:bg-surface-3 hover:text-fg",
   danger: "text-danger hover:bg-danger-soft",
@@ -67,7 +67,7 @@ export function IconButton({
 }: Omit<ButtonProps, "children" | "aria-label"> & {
   icon: IconName; label: string; shortcut?: string; selected?: boolean; tone?: "default" | "flow"; size?: number; className?: string;
 }) {
-  const on = tone === "flow" ? "bg-flow text-white" : "bg-accent text-accent-fg";
+  const on = tone === "flow" ? "bg-flow text-flow-fg" : "bg-accent text-accent-fg";
   const { tx } = useT();
   label = tx(label);
   return (

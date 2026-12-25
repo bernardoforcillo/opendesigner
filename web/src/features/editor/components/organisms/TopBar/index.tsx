@@ -79,7 +79,7 @@ export function TopBar({
                 `flex h-7 items-center gap-1.5 rounded-[2px] px-2.5 text-[12px] font-medium outline-none transition-colors ` +
                 `focus-visible:shadow-[var(--ring)] ` +
                 (isSelected
-                  ? id === "flows" ? "bg-flow text-white" : id === "dev" ? "bg-accent text-accent-fg" : "bg-fg text-surface"
+                  ? id === "flows" ? "bg-flow text-flow-fg" : id === "dev" ? "bg-accent text-accent-fg" : "bg-fg text-surface"
                   : "text-fg-muted hover:text-fg")
               }
             >
