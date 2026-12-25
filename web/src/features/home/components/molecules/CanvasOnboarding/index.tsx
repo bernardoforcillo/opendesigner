@@ -42,8 +42,14 @@ export function fitCameraToScreens(scene: SceneState, w: number, h: number) {
 }
 
 export function CanvasOnboarding({
-  onDrawScreen, client = docClient as unknown as StartClient,
-}: { onDrawScreen: () => void; client?: Pick<StartClient, "submitOp"> }) {
+  onDrawScreen, drawing = false, client = docClient as unknown as StartClient,
+}: {
+  onDrawScreen: () => void;
+  // The user has picked a creation tool: they have answered "where do you want to start?" with "I draw", so the
+  // big card in the middle of the canvas steps aside instead of sitting where the first shape would go.
+  drawing?: boolean;
+  client?: Pick<StartClient, "submitOp">;
+}) {
   const docId = useScene((s) => s.scene?.id ?? "");
   const hasNodes = useScene((s) => (s.scene?.nodes.size ?? 0) > 0);
   const box = useRef<HTMLDivElement>(null);
@@ -98,7 +104,7 @@ export function CanvasOnboarding({
   if (!docId || prefs.dismissed) return <div ref={box} className="pointer-events-none absolute inset-0" />;
   return (
     <div ref={box} className="pointer-events-none absolute inset-0">
-      <Live docId={docId} prefs={prefs} update={update} onDrawScreen={onDrawScreen} client={client} refit={fit} />
+      <Live docId={docId} prefs={prefs} update={update} onDrawScreen={onDrawScreen} drawing={drawing} client={client} refit={fit} />
     </div>
   );
 }
@@ -106,10 +112,10 @@ export function CanvasOnboarding({
 // The part that reads the scene on every change: mounted ONLY while the card is
 // alive, so a completed (or closed) document pays nothing.
 function Live({
-  docId, prefs, update, onDrawScreen, client, refit,
+  docId, prefs, update, onDrawScreen, drawing, client, refit,
 }: {
   docId: string; prefs: DocPrefs; update: (p: Partial<DocPrefs>) => void;
-  onDrawScreen: () => void; client: Pick<StartClient, "submitOp">; refit: () => boolean;
+  onDrawScreen: () => void; drawing: boolean; client: Pick<StartClient, "submitOp">; refit: () => boolean;
 }) {
   const scene = useScene((s) => s.scene);
   const steps = useMemo(() => checklistSteps(scene, prefs), [scene, prefs]);
@@ -156,6 +162,11 @@ function Live({
   }
 
   if (mode === "none") return null;
+  // Drawing on an empty document: the big card would cover the canvas, so the product journey shrinks to its
+  // corner checklist and the other verticals show nothing. A template being applied keeps the big card.
+  if (mode === "empty" && drawing && !busy) {
+    return vertical === "product" ? <ProgressCard steps={steps} onClose={() => update({ dismissed: true })} /> : null;
+  }
   if (mode === "progress") return <ProgressCard steps={steps} onClose={() => update({ dismissed: true })} />;
   return <EmptyCard vertical={vertical} steps={steps} busy={busy} error={error} onPick={(t) => void pick(t)} onDraw={onDrawScreen} onClose={() => update({ dismissed: true })} />;
 }

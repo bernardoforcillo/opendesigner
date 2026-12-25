@@ -45,6 +45,18 @@ describe("CanvasOnboarding", () => {
     expect(screen.getByRole("region", { name: "Where do you want to start?" })).toHaveClass("pointer-events-auto");
   });
 
+  it("steps aside once a creation tool is picked: the corner checklist replaces the card in the middle", () => {
+    install();
+    const { rerender } = render(<CanvasOnboarding onDrawScreen={() => {}} client={client()} />);
+    expect(screen.getByRole("region", { name: "Where do you want to start?" })).toBeInTheDocument();
+    rerender(<CanvasOnboarding onDrawScreen={() => {}} drawing client={client()} />);
+    expect(screen.queryByRole("region", { name: "Where do you want to start?" })).toBeNull();
+    expect(screen.getByText("Draw")).toBeInTheDocument();
+    // Back to Select with nothing drawn: the question is asked again.
+    rerender(<CanvasOnboarding onDrawScreen={() => {}} client={client()} />);
+    expect(screen.getByRole("region", { name: "Where do you want to start?" })).toBeInTheDocument();
+  });
+
   it("'Draw a screen' notifies the editor (which activates the frame tool)", async () => {
     install();
     const onDraw = vi.fn();

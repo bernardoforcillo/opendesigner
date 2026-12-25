@@ -872,7 +872,7 @@ export function App() {
           <canvas id="overlay" ref={overlayRef} className="pointer-events-none absolute inset-0 block h-full w-full" />
           {/* Onboarding: "Where do you start?" on an empty document, then the first steps. It does not
               capture the canvas's events outside the card (home/CanvasOnboarding.tsx). */}
-          <CanvasOnboarding onDrawScreen={() => chooseTool("frame")} />
+          <CanvasOnboarding onDrawScreen={() => chooseTool("frame")} drawing={toolId !== "select" && toolId !== "hand"} />
           {/* The text editing field: INSIDE this container because it is
               positioned `absolute` on the node's screen coordinates, and above
               the two canvases because it must cover them. `key`: one session per node,
