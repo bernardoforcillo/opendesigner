@@ -5,11 +5,28 @@ import { nextOrderKey } from "@/store/orderKey";
 import { useScene } from "@/store/store";
 import { makeCreateNodeOp, uuid } from "@/tools/ops";
 import type { Tool, ToolContext, ToolId } from "@/tools/types";
+import type { SceneState } from "@/store/types";
 
 // Under this threshold (SCREEN px, hence independent of zoom) a drag is
 // considered a click: without a threshold, at high zoom a half-pixel jitter
 // would create a shape 0.008 world units wide, invisible and ungraspable.
 const CLICK_SLOP_PX = 3;
+
+/** "Frame 1", "Frame 2"...: the next free number for `base` in the document, so two screens never share a name
+ *  and a flow reads "Frame 1 -> Frame 2" instead of "Frame -> Frame". An un-numbered "Frame" counts as taken. */
+export function nextName(scene: SceneState | null, base: string): string {
+  let max = 0;
+  if (scene) {
+    for (const n of scene.nodes.values()) {
+      if (n.name === base) max = Math.max(max, 1);
+      else if (n.name.startsWith(base + " ")) {
+        const k = Number(n.name.slice(base.length + 1));
+        if (Number.isInteger(k) && k > 0) max = Math.max(max, k);
+      }
+    }
+  }
+  return `${base} ${max + 1}`;
+}
 
 export interface ShapeToolConfig {
   id: ToolId;
@@ -79,7 +96,7 @@ export function makeShapeTool(config: ShapeToolConfig): Tool {
         id: uuid(),
         parentId: useScene.getState().currentPageId ?? "page1",
         orderKey: nextOrderKey(ctx.getScene()),
-        name: config.name,
+        name: nextName(ctx.getScene(), config.name),
         visible: true,
         opacity: 1,
         x: box.x,

@@ -49,7 +49,7 @@ describe("frameTool", () => {
     const n = created(sent[0]);
     expect(n.shape.case).toBe("frame");
     expect(n.shape.case === "frame" && n.shape.value.clipsContent).toBe(true);
-    expect(n).toMatchObject({ name: "Frame", x: 10, y: 20, width: 200, height: 100, parentId: "page1" });
+    expect(n).toMatchObject({ name: "Frame 1", x: 10, y: 20, width: 200, height: 100, parentId: "page1" });
     const fill = n.fills[0].kind;
     expect(fill.case === "solid" && fill.value.color).toMatchObject({ r: 1, g: 1, b: 1, a: 1 });
     // No auto layout to start with: the children stay where you put them.

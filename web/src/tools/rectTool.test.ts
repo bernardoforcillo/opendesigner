@@ -256,4 +256,21 @@ describe("rectTool", () => {
     expect(submitted).toHaveLength(0);
     expect(toolDone).not.toHaveBeenCalled();
   });
+
+  it("numbers what it draws, so two shapes never share a name", () => {
+    const tool = createRectTool();
+    const { ctx, submitted } = fakeCtx();
+    for (let i = 0; i < 2; i++) {
+      tool.onPointerDown!(at(10 + i * 100, 20), ctx);
+      tool.onPointerUp!(at(60 + i * 100, 80), ctx);
+    }
+    expect(submitted.map((op) => createdNode(op).name)).toEqual(["Rectangle 1", "Rectangle 2"]);
+    // An older, un-numbered "Rectangle" counts as the first.
+    useScene.getState().setScene({ ...emptyScene("doc-1", "u"), nodes: emptyScene("doc-1", "u").nodes.set("old", node("old", "a0")) });
+    useScene.setState({ scene: { ...useScene.getState().scene!, nodes: useScene.getState().scene!.nodes.set("old", { ...node("old", "a0"), name: "Rectangle" }) } });
+    const next = fakeCtx();
+    tool.onPointerDown!(at(10, 20), next.ctx);
+    tool.onPointerUp!(at(60, 80), next.ctx);
+    expect(createdNode(next.submitted[0]).name).toBe("Rectangle 2");
+  });
 });
