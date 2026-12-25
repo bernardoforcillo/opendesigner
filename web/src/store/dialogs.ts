@@ -12,3 +12,13 @@ export const useShareDialog = create<{ open: boolean; setOpen: (open: boolean) =
   open: false,
   setOpen: (open) => set({ open }),
 }));
+
+// Dialogs the command palette opens as well as the document menu: keeping their open state here (not in the
+// menu) is what lets a search for "versions" or "fonts" reach them.
+const dialog = () => create<{ open: boolean; setOpen: (open: boolean) => void }>((set) => ({
+  open: false,
+  setOpen: (open) => set({ open }),
+}));
+export const useVersionsDialog = dialog();
+export const useFontsDialog = dialog();
+export const useStylesDialog = dialog();

@@ -36,6 +36,19 @@ describe("useDocumentActions", () => {
     expect(useDocNameEditing.getState().editing).toBe(true);
   });
 
+  it("reaches version history, fonts and styles, which only the menu could open before", async () => {
+    const { useFontsDialog, useStylesDialog, useVersionsDialog } = await import("@/store/dialogs");
+    const a = get();
+    for (const d of [useVersionsDialog, useFontsDialog, useStylesDialog]) d.getState().setOpen(false);
+    a["doc:versions"].run();
+    a["doc:fonts"].run();
+    a["doc:styles"].run();
+    for (const d of [useVersionsDialog, useFontsDialog, useStylesDialog]) {
+      expect(d.getState().open).toBe(true);
+      d.getState().setOpen(false);
+    }
+  });
+
   it("exports in the format it names and switches the theme", () => {
     const a = get();
     a["export:html"].run();
