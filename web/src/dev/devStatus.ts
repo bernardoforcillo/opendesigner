@@ -5,6 +5,7 @@ import { docClient } from "@/rpc/client";
 import { useScene } from "@/store/store";
 import type { SceneState } from "@/store/types";
 import { readyOfScene } from "@/store/devMode";
+import { interpolate, type MessageRef } from "@/i18n/core";
 import { makeClearReadyForDevOp, makeDeleteAnnotationOp, makeSetAnnotationOp, makeSetReadyForDevOp, uuid } from "@/tools/ops";
 
 // DEV STATUS: what Develop adds on top of a frame -- "ready for dev", the annotations a designer
@@ -80,15 +81,26 @@ export function groupChanges(rows: readonly ChangeRow[]): ChangeGroup[] {
   return out;
 }
 
-/** "corner_radius" -> "Corner radius", "fills[0]" -> "Fill 1", "text.font_size" -> "Text font size". */
-export function humanProperty(p: string): string {
+/**
+ * A property path as a catalog key and its values: "fills[0]" -> "Fill {n}" with n = 1,
+ * "corner_radius" -> "Corner radius", "text.font_size" -> "Text font size". The paths come from
+ * the server (every field of a node), so only the common ones have a catalog entry; the view
+ * shows the others in English, as written here.
+ */
+export function propertyMessage(p: string): MessageRef {
   const indexed = /^(fills|strokes|effects|layout_grids)\[(\d+)\]$/.exec(p);
   if (indexed) {
-    const singular: Record<string, string> = { fills: "Fill", strokes: "Stroke", effects: "Effect", layout_grids: "Layout grid" };
-    return `${singular[indexed[1]]} ${Number(indexed[2]) + 1}`;
+    const singular: Record<string, string> = { fills: "Fill {n}", strokes: "Stroke {n}", effects: "Effect {n}", layout_grids: "Layout grid {n}" };
+    return { key: singular[indexed[1]], args: { n: Number(indexed[2]) + 1 } };
   }
   const s = p.replace(/\[(\d+)\]/g, " $1").replace(/[._]/g, " ").trim();
-  return s.charAt(0).toUpperCase() + s.slice(1);
+  return { key: s.charAt(0).toUpperCase() + s.slice(1) };
+}
+
+/** "corner_radius" -> "Corner radius", "fills[0]" -> "Fill 1", "text.font_size" -> "Text font size". */
+export function humanProperty(p: string): string {
+  const m = propertyMessage(p);
+  return interpolate(m.key, m.args);
 }
 
 export interface Comparison {

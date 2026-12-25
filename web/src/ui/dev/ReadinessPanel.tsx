@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button as RacButton } from "react-aria-components";
 import { useScene } from "@/store/store";
 import type { Progress, ReadinessItem } from "@/dev/readiness";
-import { useT } from "@/i18n";
+import { refText, useT } from "@/i18n";
 import { Badge, Button, EmptyState, Icon, cls } from "@/ui/ds";
 import { DevIcon, type DevIconName } from "@/ui/ds/dev-parts";
 import { ReadyListSection } from "@/ui/dev/ReadyListSection";
@@ -26,7 +26,8 @@ const ROWS_SHOWN = 4;
 function ItemRow({ item }: { item: ReadinessItem }) {
   const scene = useScene((s) => s.scene);
   const [all, setAll] = useState(false);
-  const { t } = useT();
+  const tr = useT();
+  const { t, tx } = tr;
   const si = STATE_ICON[item.state];
   const rows = all ? item.rows : item.rows.slice(0, ROWS_SHOWN);
   const failing = item.state === "fail" || item.state === "warn";
@@ -35,8 +36,8 @@ function ItemRow({ item }: { item: ReadinessItem }) {
       <div className="flex items-start gap-2">
         <DevIcon name={si.icon} size={15} className={`mt-px shrink-0 ${si.cls}`} />
         <div className="min-w-0 flex-1">
-          <p className={`text-[13px] leading-snug ${failing ? "font-medium text-fg" : "text-fg-muted"}`}>{item.title}</p>
-          <p className="text-[12px] leading-snug text-fg-subtle">{item.detail}</p>
+          <p className={`text-[13px] leading-snug ${failing ? "font-medium text-fg" : "text-fg-muted"}`}>{tx(item.title)}</p>
+          <p className="text-[12px] leading-snug text-fg-subtle">{refText(tr, item.detailMsg)}</p>
         </div>
       </div>
       {item.fix && scene && failing && (
@@ -46,7 +47,7 @@ function ItemRow({ item }: { item: ReadinessItem }) {
             className="h-6 px-2 text-[12px]"
             onPress={() => applyFix(scene, item.fix!)}
           >
-            {item.fix.label}
+            {tx(item.fix.label)}
           </Button>
         </div>
       )}

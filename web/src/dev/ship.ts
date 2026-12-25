@@ -21,6 +21,8 @@ export function shq(s: string): string {
   return /^[A-Za-z0-9_./:@%+=,-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`;
 }
 
+// `title` and `hint` are English and double as keys of the interface catalogs: the view
+// translates them. The script that is copied (shipScript) and AGENT_PROMPT stay in English.
 export interface CommandStep {
   id: string;
   title: string;

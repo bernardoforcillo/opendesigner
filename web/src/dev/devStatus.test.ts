@@ -3,7 +3,8 @@ import { baseScene } from "@/flow/testSupport";
 import { annotationsInside, annotationsOf, categoryColor, readyFrames } from "@/store/devMode";
 import { applyOp } from "@/store/applyOp";
 import type { SceneState } from "@/store/types";
-import { annotateOps, deleteAnnotationOps, devFrameOf, groupChanges, humanProperty, markReadyOps, unmarkOps } from "@/dev/devStatus";
+import { annotateOps, deleteAnnotationOps, devFrameOf, groupChanges, humanProperty, markReadyOps, propertyMessage, unmarkOps } from "@/dev/devStatus";
+import { refText, translator } from "@/i18n";
 
 const run = (scene: SceneState, ops: ReturnType<typeof markReadyOps>) => ops.reduce(applyOp, scene);
 
@@ -95,5 +96,13 @@ describe("Compare changes: presentation", () => {
     expect(humanProperty("text.font_size")).toBe("Text font size");
     expect(humanProperty("meta.status")).toBe("Meta status");
     expect(humanProperty("width")).toBe("Width");
+  });
+
+  it("hands the view a catalog key: known properties translate, the others stay as written", () => {
+    expect(propertyMessage("fills[0]")).toEqual({ key: "Fill {n}", args: { n: 1 } });
+    const de = translator("de");
+    expect(refText(de, propertyMessage("strokes[1]"))).toBe("Kontur 2");
+    expect(refText(de, propertyMessage("width"))).toBe("Breite");
+    expect(refText(de, propertyMessage("text.font_size"))).toBe("Text font size");
   });
 });

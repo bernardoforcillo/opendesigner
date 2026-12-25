@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
-import { useT } from "@/i18n";
+import { refText, useT } from "@/i18n";
 import { formatDate } from "@/i18n/format";
 import { useScene } from "@/store/store";
 import { loadNickname } from "@/store/presence";
-import { ANNOTATION_CATEGORIES, annotationsOf, categoryColor, MAX_ANNOTATION_RUNES, MAX_READY_NOTE_RUNES, readyOfScene } from "@/store/devMode";
+import { ANNOTATION_CATEGORIES, annotationsOf, categoryColor, categoryLabel, MAX_ANNOTATION_RUNES, MAX_READY_NOTE_RUNES, readyOfScene } from "@/store/devMode";
 import { submit } from "@/flow/commands";
 import {
-  annotateOps, deleteAnnotationOps, devFrameOf, groupChanges, humanProperty, markReadyOps, unmarkOps, useReadyComparison,
+  annotateOps, deleteAnnotationOps, devFrameOf, groupChanges, markReadyOps, propertyMessage, unmarkOps, useReadyComparison,
 } from "@/dev/devStatus";
 import { Badge, Button, cls } from "@/ui/ds";
 
@@ -26,7 +26,8 @@ function Changes({ frameId, markedAt }: { frameId: string; markedAt: number }) {
   const cmp = useReadyComparison(frameId, true, markedAt);
   const groups = useMemo(() => groupChanges(cmp.result?.changes ?? []), [cmp.result]);
   const total = cmp.result?.changes.length ?? 0;
-  const { t, tn } = useT();
+  const tr = useT();
+  const { t, tn } = tr;
   const pick = (id: string) => {
     const st = useScene.getState();
     if (st.scene?.nodes.has(id)) st.setSelection([id]);
@@ -56,7 +57,7 @@ function Changes({ frameId, markedAt }: { frameId: string; markedAt: number }) {
               <ul className="pl-2">
                 {g.rows.map((r) => (
                   <li key={r.property} className="flex flex-wrap items-baseline gap-x-1.5 text-[12px] leading-5">
-                    <span className="text-fg-muted">{humanProperty(r.property)}</span>
+                    <span className="text-fg-muted">{refText(tr, propertyMessage(r.property))}</span>
                     <span className="font-mono text-[11px] text-fg-subtle line-through decoration-fg-subtle/60">{r.before === "" ? t("unset") : r.before}</span>
                     <span aria-hidden="true" className="text-fg-subtle">→</span>
                     <span className="font-mono text-[11px] text-fg">{r.after === "" ? t("unset") : r.after}</span>
@@ -75,8 +76,10 @@ function Annotations({ nodeId }: { nodeId: string }) {
   const scene = useScene((s) => s.scene);
   const [category, setCategory] = useState<string>("note");
   const [text, setText] = useState("");
-  const { t } = useT();
+  const { t, tx, lang } = useT();
   if (!scene) return null;
+  // A category inside a sentence: lower case, except in German, where nouns keep their capital.
+  const inSentence = (label: string) => (lang === "de" ? label : label.toLocaleLowerCase(lang));
   const list = annotationsOf(scene, nodeId);
   const node = scene.nodes.get(nodeId);
   const add = () => {
@@ -93,12 +96,12 @@ function Annotations({ nodeId }: { nodeId: string }) {
           <li key={a.id} className="group flex items-start gap-1.5 rounded-md bg-surface-2 px-2 py-1.5" data-category={a.category}>
             <span aria-hidden="true" className="mt-1 size-2 shrink-0 rounded-full" style={{ background: categoryColor(a.category) }} />
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-medium capitalize text-fg-subtle">{a.category}{a.author ? ` · ${a.author}` : ""}</p>
+              <p className="text-[11px] font-medium capitalize text-fg-subtle">{tx(categoryLabel(a.category))}{a.author ? ` · ${a.author}` : ""}</p>
               <p className="whitespace-pre-wrap break-words text-[12px] leading-snug text-fg">{a.text}</p>
             </div>
             <button
               type="button"
-              aria-label={t("Delete the {category} annotation", { category: a.category })}
+              aria-label={t("Delete the {category} annotation", { category: inSentence(tx(categoryLabel(a.category))) })}
               onClick={() => submit(deleteAnnotationOps(scene, a.id))}
               className="rounded px-1 text-[12px] text-fg-subtle opacity-0 outline-none hover:text-danger focus-visible:opacity-100 focus-visible:shadow-[var(--ring)] group-hover:opacity-100"
             >
@@ -120,7 +123,7 @@ function Annotations({ nodeId }: { nodeId: string }) {
             style={category === c.id ? { background: c.color } : undefined}
           >
             <span aria-hidden="true" className="size-1.5 rounded-full" style={{ background: category === c.id ? "#fff" : c.color }} />
-            {c.label}
+            {tx(c.label)}
           </button>
         ))}
       </div>

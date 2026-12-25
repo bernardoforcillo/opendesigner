@@ -9,7 +9,7 @@ export const MAX_ANNOTATION_RUNES = 2000;
 export const MAX_READY_NOTE_RUNES = 500;
 export const MAX_DEV_AUTHOR_RUNES = 80;
 
-/** The annotation categories, in display order, with the colour each is drawn with (core.AnnotationColors). */
+/** The annotation categories, in display order (the labels are English and are translated by the view), with the colour each is drawn with (core.AnnotationColors). */
 export const ANNOTATION_CATEGORIES = [
   { id: "note", label: "Note", color: "#8a8f98" },
   { id: "interaction", label: "Interaction", color: "#3b82f6" },
@@ -20,6 +20,11 @@ export const ANNOTATION_CATEGORIES = [
 ] as const;
 
 export type AnnotationCategory = (typeof ANNOTATION_CATEGORIES)[number]["id"];
+
+/** The category's English label, which is also its key in the interface catalogs; an unknown id reads as written. */
+export function categoryLabel(id: string): string {
+  return ANNOTATION_CATEGORIES.find((c) => c.id === id)?.label ?? id;
+}
 
 export function categoryColor(id: string): string {
   return ANNOTATION_CATEGORIES.find((c) => c.id === id)?.color ?? "#8a8f98";

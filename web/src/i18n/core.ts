@@ -13,6 +13,12 @@ export type Vars = Record<string, string | number>;
 /** The languages with a catalog. `pt-BR` and `zh-Hans` keep their region/script as FigCraft does. */
 export type LanguageCode = "en" | "es" | "fr" | "de" | "it" | "pt-BR" | "ja" | "zh-Hans";
 
+/**
+ * A message a module outside React hands to the view: the catalog key (its English text) and
+ * the values of its placeholders. `plural`: the key has plural forms counted by `args.n`.
+ */
+export interface MessageRef { key: string; args?: Vars; plural?: boolean }
+
 /** `{name}` placeholders; a variable the call does not give stays visible as written. */
 export function interpolate(text: string, vars?: Vars): string {
   if (!vars) return text;

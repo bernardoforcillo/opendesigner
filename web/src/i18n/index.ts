@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { firstSupported, interpolate, matchLanguage, pick, type LanguageCode, type Message, type Vars } from "@/i18n/core";
+import { firstSupported, interpolate, matchLanguage, pick, type LanguageCode, type Message, type MessageRef, type Vars } from "@/i18n/core";
 import { en, type MessageKey } from "@/i18n/locales/en";
 import { es } from "@/i18n/locales/es";
 import { fr } from "@/i18n/locales/fr";
@@ -9,7 +9,7 @@ import { ptBR } from "@/i18n/locales/pt-BR";
 import { ja } from "@/i18n/locales/ja";
 import { zhHans } from "@/i18n/locales/zh-Hans";
 
-export type { LanguageCode, MessageKey, Vars };
+export type { LanguageCode, MessageKey, MessageRef, Vars };
 
 // THE LANGUAGE LAYER (docs/localization.md): one catalog per language, a store that
 // holds the choice, and `useT()` for components. Like the theme (ui/shell/theme.ts),
@@ -106,6 +106,11 @@ export function translator(lang: LanguageCode): Translator {
     tn: (key, count, vars) => translate(lang, key, { n: count, ...vars }, count),
     tx: (key, vars) => translate(lang, key, vars),
   };
+}
+
+/** The text of a message a module handed over as key and values (a pipeline hint, a readiness detail). */
+export function refText(tr: Translator, m: MessageRef): string {
+  return m.plural ? tr.tn(m.key as MessageKey, Number(m.args?.n ?? 0), m.args) : tr.tx(m.key, m.args);
 }
 
 /** For components: the translator of the language in force, redrawn on a switch. */

@@ -4,7 +4,7 @@ import { useFlowUi } from "@/store/flowUi";
 import { usePanels } from "@/ui/shell/panels";
 import { hasPresented } from "@/dev/presented";
 import { pipelineSteps, type PipelineStep, type StepId } from "@/dev/pipeline";
-import { useT } from "@/i18n";
+import { refText, useT } from "@/i18n";
 import { Icon } from "@/ui/ds";
 import { useReadiness } from "@/ui/dev/useReadiness";
 
@@ -38,6 +38,7 @@ export function goToStep(id: StepId, hasFlow: boolean): void {
 }
 
 function StepButton({ step, index, active, onPress }: { step: PipelineStep; index: number; active: boolean; onPress: () => void }) {
+  const tr = useT();
   const tone = step.done ? "text-ok" : step.current ? "text-fg" : "text-fg-subtle";
   return (
     <TooltipTrigger delay={300} closeDelay={0}>
@@ -55,9 +56,9 @@ function StepButton({ step, index, active, onPress }: { step: PipelineStep; inde
         >
           {step.done ? <Icon name="check" size={10} /> : index + 1}
         </span>
-        {step.label}
+        {tr.tx(step.label)}
       </RacButton>
-      <Tooltip offset={8} className={TIP}>{step.hint}</Tooltip>
+      <Tooltip offset={8} className={TIP}>{refText(tr, step.hintMsg)}</Tooltip>
     </TooltipTrigger>
   );
 }

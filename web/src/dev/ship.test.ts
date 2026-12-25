@@ -2,6 +2,9 @@ import { describe, it, expect } from "vitest";
 import { AGENT_TOOLS, projectZip, shipCommands, shipScript, shq, zipName } from "@/dev/ship";
 import { PREVIEW_MSG, previewDoc, resolvePreviewHref } from "@/dev/preview";
 import type { CodeFile } from "@/dev/codegen";
+import { FILE_GROUP_LABELS } from "@/dev/codegen";
+import { ANNOTATION_CATEGORIES } from "@/store/devMode";
+import { en } from "@/i18n/locales/en";
 
 const enc = (s: string) => new TextEncoder().encode(s);
 const file = (path: string, text: string): CodeFile => ({ path, bytes: enc(text) });
@@ -85,5 +88,17 @@ describe("preview", () => {
     expect(resolvePreviewHref(files, "./pagamento.html?x=1#y")).toBe("pagamento.html");
     expect(resolvePreviewHref(files, "https://example.com")).toBeNull();
     expect(resolvePreviewHref(files, "manca.html")).toBeNull();
+  });
+});
+
+describe("the texts handed to the interface", () => {
+  it("step titles and hints, tool hints, file groups and annotation categories are catalog keys", () => {
+    const keys = [
+      ...shipCommands("Doc", "doc-react.zip").flatMap((s) => [s.title, s.hint]),
+      ...AGENT_TOOLS.map((t) => t.hint),
+      ...Object.values(FILE_GROUP_LABELS),
+      ...ANNOTATION_CATEGORIES.map((c) => c.label),
+    ];
+    for (const key of keys) expect(en, key).toHaveProperty([key]);
   });
 });

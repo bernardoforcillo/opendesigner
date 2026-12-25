@@ -153,10 +153,10 @@ export function ShipPanel() {
               <li key={s.id}>
                 <p className="mb-1 flex items-baseline gap-1.5 text-[12px]">
                   <span className="font-semibold tabular-nums text-fg-subtle">{i + 1}</span>
-                  <span className="font-medium text-fg">{s.title}</span>
+                  <span className="font-medium text-fg">{tx(s.title)}</span>
                 </p>
                 <Cmd command={s.command} />
-                <p className="mt-0.5 text-[11px] leading-snug text-fg-subtle">{s.hint}</p>
+                <p className="mt-0.5 text-[11px] leading-snug text-fg-subtle">{tx(s.hint)}</p>
               </li>
             ))}
           </ol>
@@ -173,7 +173,7 @@ export function ShipPanel() {
               <li key={tool.name} className="flex items-center gap-1 rounded-md bg-surface-2 py-1 pl-2 pr-1 ring-1 ring-inset ring-line">
                 <div className="min-w-0 flex-1">
                   <code className="font-mono text-[12px] text-fg">{tool.name}</code>
-                  <p className="truncate text-[11px] text-fg-subtle" title={tool.hint}>{tool.hint}</p>
+                  <p className="truncate text-[11px] text-fg-subtle" title={tx(tool.hint)}>{tx(tool.hint)}</p>
                 </div>
                 <CopyButton text={tool.name} iconOnly label={t("Copy {name}", { name: tool.name })} />
               </li>

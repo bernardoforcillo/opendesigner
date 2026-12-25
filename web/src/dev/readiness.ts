@@ -6,12 +6,17 @@ import { META_KEYS, kindOf, statusOf, withMeta, type Status } from "@/flow/meta"
 import { screenName } from "@/flow/screens";
 import { setStartOp } from "@/flow/commands";
 import { makeSetPropsOp } from "@/tools/ops";
+import type { MessageRef } from "@/i18n/core";
 
 // DELIVERY "READINESS": a pass/fail list that says whether the document is
 // ready to become code. It is PURE (scene + report -> checklist): no
 // store, no network, so it is tested with a table of cases. The flow
 // analysis is done by the SERVER (AnalyzeFlows, the same as CLI and MCP): here it is only read,
 // so as not to have two definitions of "dead end".
+//
+// The texts are ENGLISH and double as keys of the interface catalogs (i18n/locales): the
+// view translates `title` and the fix's `label` as they are, and `detail` through `detailMsg`
+// (the template and its count), the way export/preflight.ts hands over its messages.
 //
 // Every failing row carries, when possible, a one-click FIX (`fix`):
 // the descriptor says what to do, the ops are built with `assignRoutesOps` /
@@ -46,6 +51,8 @@ export interface ReadinessItem {
   /** How many wrong entities (0 if fine). */
   count: number;
   detail: string;
+  /** `detail` as a template of the interface catalogs with its values; `detail` is the English result. */
+  detailMsg: MessageRef;
   rows: ReadinessRow[];
   fix?: ReadinessFix;
 }
@@ -193,6 +200,9 @@ function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
+/** A catalog key with plural forms counted by `n` (the key is the English "other" form). */
+const counted = (key: string, n: number): MessageRef => ({ key, args: { n }, plural: true });
+
 /** The node to reach for an issue: the indicated node, or the edge's starting screen. */
 function issueNode(scene: SceneState, i: { nodeId: string; transitionId: string }): string | undefined {
   if (i.nodeId && scene.nodes.has(i.nodeId)) return i.nodeId;
@@ -219,10 +229,10 @@ export function computeReadiness(scene: SceneState, reports: Readonly<Record<str
   // 1. Are there screens? Without them, the rest makes no sense.
   items.push(
     screens.length > 0
-      ? { id: "screens", title: "Screens to export", state: "pass", blocking: true, count: 0, detail: plural(screens.length, "screen", "screens"), rows: [] }
+      ? { id: "screens", title: "Screens to export", state: "pass", blocking: true, count: 0, detail: plural(screens.length, "screen", "screens"), detailMsg: counted("{n} screens", screens.length), rows: [] }
       : {
           id: "screens", title: "Screens to export", state: "fail", blocking: true, count: 1,
-          detail: "No top-level frame: draw at least one screen.", rows: [],
+          detail: "No top-level frame: draw at least one screen.", detailMsg: { key: "No top-level frame: draw at least one screen." }, rows: [],
         },
   );
 
@@ -230,10 +240,11 @@ export function computeReadiness(scene: SceneState, reports: Readonly<Record<str
   const missing = screens.filter((n) => normalizeRoute(n.meta?.[META_KEYS.route] ?? "") === "");
   items.push(
     missing.length === 0
-      ? { id: "routes", title: "Every screen has a route", state: "pass", blocking: true, count: 0, detail: "code.route set everywhere", rows: [] }
+      ? { id: "routes", title: "Every screen has a route", state: "pass", blocking: true, count: 0, detail: "code.route set everywhere", detailMsg: { key: "code.route set everywhere" }, rows: [] }
       : {
           id: "routes", title: "Every screen has a route", state: "fail", blocking: true, count: missing.length,
           detail: `${plural(missing.length, "screen without", "screens without")} code.route`,
+          detailMsg: counted("{n} screens without code.route", missing.length),
           rows: missing.map((n) => ({ label: screenName(scene, n.id), nodeId: n.id })),
           fix: { kind: "assign-routes", label: "Assign routes" },
         },
@@ -248,10 +259,11 @@ export function computeReadiness(scene: SceneState, reports: Readonly<Record<str
   const dupeNodes = dupes.reduce((a, [, ns]) => a + ns.length - 1, 0);
   items.push(
     dupes.length === 0
-      ? { id: "routes-unique", title: "Unique routes", state: "pass", blocking: true, count: 0, detail: "no duplicates", rows: [] }
+      ? { id: "routes-unique", title: "Unique routes", state: "pass", blocking: true, count: 0, detail: "no duplicates", detailMsg: { key: "no duplicates" }, rows: [] }
       : {
           id: "routes-unique", title: "Unique routes", state: "fail", blocking: true, count: dupeNodes,
           detail: `${plural(dupes.length, "route used", "routes used")} by several screens`,
+          detailMsg: counted("{n} routes used by several screens", dupes.length),
           rows: dupes.flatMap(([r, ns]) => ns.map((n) => ({ label: `${screenName(scene, n.id)} · ${r}`, nodeId: n.id }))),
           fix: { kind: "assign-routes", label: "Assign routes" },
         },
@@ -261,17 +273,19 @@ export function computeReadiness(scene: SceneState, reports: Readonly<Record<str
   if (flows.length === 0) {
     items.push({
       id: "flows", title: "At least one flow", state: "fail", blocking: true, count: 1,
-      detail: "Without flows the code has no navigation or tests: connect the screens.", rows: [],
+      detail: "Without flows the code has no navigation or tests: connect the screens.",
+      detailMsg: { key: "Without flows the code has no navigation or tests: connect the screens." }, rows: [],
       fix: { kind: "goto-flows", label: "Go to Flows" },
     });
   } else {
     const noStart = flows.filter((f) => !hasStart(scene, f));
     items.push(
       noStart.length === 0
-        ? { id: "start", title: "Start set in every flow", state: "pass", blocking: true, count: 0, detail: plural(flows.length, "flow", "flows"), rows: [] }
+        ? { id: "start", title: "Start set in every flow", state: "pass", blocking: true, count: 0, detail: plural(flows.length, "flow", "flows"), detailMsg: counted("{n} flows", flows.length), rows: [] }
         : {
             id: "start", title: "Start set in every flow", state: "fail", blocking: true, count: noStart.length,
             detail: `${plural(noStart.length, "flow without", "flows without")} a start screen`,
+            detailMsg: counted("{n} flows without a start screen", noStart.length),
             rows: noStart.map((f) => ({ label: f.name })),
             fix: { kind: "set-starts", label: "Set the start" },
           },
@@ -281,7 +295,7 @@ export function computeReadiness(scene: SceneState, reports: Readonly<Record<str
   // 4. The issues the server finds.
   if (flows.length > 0) {
     if (!reports) {
-      items.push({ id: "analysis", title: "Flow paths", state: "pending", blocking: false, count: 0, detail: "analysis in progress…", rows: [] });
+      items.push({ id: "analysis", title: "Flow paths", state: "pending", blocking: false, count: 0, detail: "analysis in progress…", detailMsg: { key: "analysis in progress…" }, rows: [] });
     } else {
       for (const kind of [...BLOCKING_ISSUES, "no_exit", "empty"]) {
         const found = flows.flatMap((f) => (reports[f.id]?.issues ?? []).filter((i) => i.kind === kind));
@@ -289,7 +303,7 @@ export function computeReadiness(scene: SceneState, reports: Readonly<Record<str
         const title = ISSUE_TITLES[kind] ?? kind;
         if (found.length === 0) {
           // Only the blocking ones also appear when passed: they are the heart of the list.
-          if (blocking) items.push({ id: `issue:${kind}`, title, state: "pass", blocking, count: 0, detail: "none", rows: [] });
+          if (blocking) items.push({ id: `issue:${kind}`, title, state: "pass", blocking, count: 0, detail: "none", detailMsg: { key: "none" }, rows: [] });
           continue;
         }
         const rows = found.map((i) => {
@@ -298,7 +312,7 @@ export function computeReadiness(scene: SceneState, reports: Readonly<Record<str
         });
         items.push({
           id: `issue:${kind}`, title, state: blocking ? "fail" : "warn", blocking, count: found.length,
-          detail: plural(found.length, "case", "cases"), rows,
+          detail: plural(found.length, "case", "cases"), detailMsg: counted("{n} cases", found.length), rows,
           fix: rows[0].nodeId ? { kind: "select", label: "Select the screen", nodeId: rows[0].nodeId } : undefined,
         });
       }
@@ -321,10 +335,11 @@ export function computeReadiness(scene: SceneState, reports: Readonly<Record<str
   }
   items.push(
     hot.length === 0
-      ? { id: "hotspots", title: "Links recognizable in tests", state: "pass", blocking: false, count: 0, detail: "label, test.id or test.text everywhere", rows: [] }
+      ? { id: "hotspots", title: "Links recognizable in tests", state: "pass", blocking: false, count: 0, detail: "label, test.id or test.text everywhere", detailMsg: { key: "label, test.id or test.text everywhere" }, rows: [] }
       : {
           id: "hotspots", title: "Links recognizable in tests", state: "warn", blocking: false, count: hot.length,
           detail: `${plural(hot.length, "link without", "links without")} a label or test.id / test.text`,
+          detailMsg: counted("{n} links without a label or test.id / test.text", hot.length),
           rows: hot,
           fix: hot[0].nodeId ? { kind: "select", label: "Select the screen", nodeId: hot[0].nodeId } : undefined,
         },

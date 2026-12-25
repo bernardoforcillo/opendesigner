@@ -14,6 +14,7 @@ import { ShipPanel } from "@/ui/dev/ShipPanel";
 import { CodeWorkbench } from "@/ui/dev/CodeWorkbench";
 import { PipelineStepper, goToStep } from "@/ui/dev/PipelineStepper";
 import { usePanels } from "@/ui/shell/panels";
+import { useLanguage } from "@/i18n";
 
 // THE THREE DEVELOP PANELS with a fake RPC: the checklist and its one-click
 // fixes (one gesture = one undo), Ship (the zip and the commands), the code view
@@ -336,5 +337,23 @@ describe("PipelineStepper", () => {
     expect(usePanels.getState().right).toBe(true);
     goToStep("try", false);
     expect(useFlowUi.getState()).toMatchObject({ mode: "flows", presenting: false });
+  });
+});
+
+describe("in another language", () => {
+  afterEach(() => { act(() => { useLanguage.getState().set("system"); }); });
+
+  it("the text the pipeline, readiness and ship modules produce is translated", () => {
+    act(() => { useLanguage.getState().set("it"); });
+    withReport();
+    render(<><PipelineStepper /><ReadinessPanel /><ShipPanel /></>);
+    const nav = screen.getByRole("navigation", { name: "Percorso" });
+    expect(within(nav).getByText("Disegna")).toBeInTheDocument();
+    const routes = screen.getByTestId("ready-routes");
+    expect(within(routes).getByText("Ogni schermata ha una route")).toBeInTheDocument();
+    expect(within(routes).getByText("3 schermate senza code.route")).toBeInTheDocument();
+    expect(within(routes).getByRole("button", { name: "Assegna le route" })).toBeInTheDocument();
+    expect(screen.getByText("Avvia l’app")).toBeInTheDocument();
+    expect(screen.getByText("problemi e percorsi dei flussi")).toBeInTheDocument();
   });
 });

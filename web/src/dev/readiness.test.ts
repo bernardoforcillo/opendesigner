@@ -7,6 +7,8 @@ import {
   assignRoutesOps, computeReadiness, exportedScreens, normalizeRoute, plannedRoutes, progressOf, setStartsOps,
   slugOf, suggestStart, type ReportLike,
 } from "@/dev/readiness";
+import { refText, translator } from "@/i18n";
+import { en } from "@/i18n/locales/en";
 
 // The checklist is pure: scene + report -> rows. Every check has its "fine"
 // case and its "broken" one; the blocker counts are those the
@@ -212,5 +214,31 @@ describe("fix ops", () => {
     const v = ops[0].kind.value as { flow: { id: string; startId: string } };
     expect(ops[0].kind.case).toBe("setFlow");
     expect(v.flow).toMatchObject({ id: "f2", startId: "B" });
+  });
+});
+
+describe("the texts handed to the interface", () => {
+  it("every title, detail and fix label is a catalog key, and the English detail is its translation", () => {
+    const s = baseScene();
+    const dupes = sceneOf([routed("A", 0, "/x"), routed("B", 500, "/x")]);
+    const linked = withFlows(s, [flowOf("f1", ""), flowOf("f2", "A")], [transition("t1", "f1", "A", "B")]);
+    const results = [
+      computeReadiness(emptyScene("d", "t"), {}), computeReadiness(s, null), computeReadiness(dupes, null),
+      computeReadiness(linked, null), computeReadiness(linked, { f1: rep("f1", [{ kind: "dead_end", nodeId: "B" }, { kind: "empty" }]), f2: rep("f2") }),
+    ];
+    const tr = translator("en");
+    const seen = new Set<string>();
+    for (const r of results) {
+      for (const i of r.items) {
+        expect(refText(tr, i.detailMsg)).toBe(i.detail);
+        for (const key of [i.title, i.detailMsg.key, ...(i.fix ? [i.fix.label] : [])]) {
+          expect(en, key).toHaveProperty([key]);
+          seen.add(key);
+        }
+      }
+    }
+    expect(seen.size).toBeGreaterThan(20);
+    const it0 = computeReadiness(s, null).items.find((i) => i.id === "routes")!;
+    expect(refText(translator("it"), it0.detailMsg)).toBe("3 schermate senza code.route");
   });
 });

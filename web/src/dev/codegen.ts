@@ -147,6 +147,7 @@ export function useCodeExport(enabled: boolean, targets: readonly CodeTarget[]):
 
 export type FileGroupId = "screens" | "components" | "app" | "config" | "tests" | "assets";
 
+/** English, and the keys of the interface catalogs: the view translates them. */
 export const FILE_GROUP_LABELS: Record<FileGroupId, string> = {
   screens: "Screens",
   components: "Components",
