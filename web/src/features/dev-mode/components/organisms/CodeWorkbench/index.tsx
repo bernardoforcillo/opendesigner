@@ -9,6 +9,7 @@ import {
 } from "@/dev/codegen";
 import { highlight, langOf, type TokenKind } from "@/dev/highlight";
 import { PREVIEW_MSG, previewDoc, resolvePreviewHref } from "@/dev/preview";
+import { useT } from "@/i18n";
 import { Badge, Button, EmptyState, Icon } from "@/ui/ds";
 import { SEGMENT, SEGMENTED_TRACK } from "@/ui/ds/flow-parts";
 import { DevIcon } from "@/ui/ds/dev-parts";
@@ -54,8 +55,9 @@ function FileTree({
   files, target, selected, onPick,
 }: { files: readonly CodeFile[]; target: CodeTarget; selected: string; onPick: (f: CodeFile) => void }) {
   const groups = useMemo(() => groupFiles(files, target), [files, target]);
+  const { t } = useT();
   return (
-    <nav aria-label="Generated files" className="flex min-h-0 w-52 shrink-0 flex-col overflow-y-auto border-r border-line bg-surface-2 pb-16 pt-1">
+    <nav aria-label={t("Generated files")} className="flex min-h-0 w-52 shrink-0 flex-col overflow-y-auto border-r border-line bg-surface-2 pb-16 pt-1">
       {groups.map((g) => (
         <section key={g.id} aria-label={g.label} className="pb-1">
           <h3 className="flex h-6 items-center gap-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">
@@ -112,6 +114,7 @@ const CodeLines = memo(function CodeLines({ file, showAll }: { file: CodeFile; s
 
 function CodeView({ file }: { file: CodeFile }) {
   const [showAll, setShowAll] = useState(false);
+  const { t, tn } = useT();
   useEffect(() => setShowAll(false), [file.path]);
   const binary = isBinaryPath(file.path);
   const text = binary ? "" : textOf(file);
@@ -120,19 +123,19 @@ function CodeView({ file }: { file: CodeFile }) {
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="flex h-8 shrink-0 items-center gap-2 border-b border-line px-3">
         <span className="min-w-0 truncate font-mono text-[12px] text-fg-muted" title={file.path}>{file.path}</span>
-        {!binary && <span className="shrink-0 whitespace-nowrap text-[11px] tabular-nums text-fg-subtle">{total} lines</span>}
+        {!binary && <span className="shrink-0 whitespace-nowrap text-[11px] tabular-nums text-fg-subtle">{tn("{n} lines", total)}</span>}
         <span className="ml-auto" />
-        {!binary && <CopyButton text={text} label="Copy the code" doneLabel="Copied" />}
+        {!binary && <CopyButton text={text} label={t("Copy the code")} doneLabel={t("Copied")} />}
       </div>
-      <div className="min-h-0 flex-1 overflow-auto bg-surface pb-16" tabIndex={0} aria-label={`Code of ${file.path}`}>
+      <div className="min-h-0 flex-1 overflow-auto bg-surface pb-16" tabIndex={0} aria-label={t("Code of {path}", { path: file.path })}>
         {binary ? (
-          <EmptyState icon="image" title="Binary file" hint={`${(file.bytes.length / 1024).toFixed(1)} KB: it goes into the zip, it is not shown here.`} />
+          <EmptyState icon="image" title={t("Binary file")} hint={t("{size} KB: it goes into the zip, it is not shown here.", { size: (file.bytes.length / 1024).toFixed(1) })} />
         ) : (
           <>
             <CodeLines file={file} showAll={showAll} />
             {!showAll && total > MAX_LINES && (
               <div className="border-t border-line p-2 text-center">
-                <Button variant="secondary" onPress={() => setShowAll(true)}>Show all {total} lines</Button>
+                <Button variant="secondary" onPress={() => setShowAll(true)}>{t("Show all {n} lines", { n: total })}</Button>
               </div>
             )}
           </>
@@ -147,6 +150,7 @@ function CodeView({ file }: { file: CodeFile }) {
 function Preview({ files, path, onNavigate }: { files: readonly CodeFile[]; path: string | null; onNavigate: (path: string) => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const doc = useMemo(() => (path ? previewDoc(files, path) : null), [files, path]);
+  const { t } = useT();
   // A click on a link inside the screen asks the parent to show the other one.
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
@@ -160,17 +164,17 @@ function Preview({ files, path, onNavigate }: { files: readonly CodeFile[]; path
     return () => window.removeEventListener("message", onMsg);
   }, [files, onNavigate]);
   return (
-    <section aria-label="Preview" className="flex min-h-0 min-w-0 flex-1 flex-col border-l border-line bg-canvas">
+    <section aria-label={t("Preview")} className="flex min-h-0 min-w-0 flex-1 flex-col border-l border-line bg-canvas">
       <div className="flex h-8 shrink-0 items-center gap-2 border-b border-line bg-surface px-3">
         <Icon name="eye" size={13} className="text-fg-subtle" />
-        <span className="text-[12px] font-medium text-fg-muted">Preview</span>
+        <span className="text-[12px] font-medium text-fg-muted">{t("Preview")}</span>
         {path && <span className="min-w-0 truncate font-mono text-[11px] text-fg-subtle">{path}</span>}
       </div>
       <div className="min-h-0 flex-1 overflow-auto p-3">
         {doc ? (
           <iframe
             ref={frame}
-            title="Preview of the generated screen"
+            title={t("Preview of the generated screen")}
             srcDoc={doc}
             sandbox="allow-scripts"
             // `light`: the generated screen has its own background and must not inherit the editor theme.
@@ -178,7 +182,7 @@ function Preview({ files, path, onNavigate }: { files: readonly CodeFile[]; path
             className="h-full min-h-[320px] w-full rounded-md border border-line shadow-sm"
           />
         ) : (
-          <EmptyState icon="eye" title="No screen to show" hint="Select a screen or wait for generation." />
+          <EmptyState icon="eye" title={t("No screen to show")} hint={t("Select a screen or wait for generation.")} />
         )}
       </div>
     </section>
@@ -204,9 +208,10 @@ export function CodeWorkbench() {
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   const readiness = useReadiness();
+  const { t, tn } = useT();
   const [target, setTargetState] = useState<CodeTarget>(() => readStored(TARGET_KEY, ["react", "html", "swiftui", "compose", "leptos"] as const, "react"));
   const [preview, setPreviewState] = useState(() => readStored(PREVIEW_KEY, ["on", "off"] as const, "off") === "on");
-  const setTarget = (t: CodeTarget) => { setTargetState(t); store(TARGET_KEY, t); };
+  const setTarget = (v: CodeTarget) => { setTargetState(v); store(TARGET_KEY, v); };
   const setPreview = (v: boolean) => { setPreviewState(v); store(PREVIEW_KEY, v ? "on" : "off"); };
 
   // Mounted ONLY in Develop mode (App): this is where flow analysis (for the checklist)
@@ -271,24 +276,24 @@ export function CodeWorkbench() {
       <div className="flex h-10 shrink-0 items-center gap-3 overflow-x-auto border-b border-line px-2">
         <PipelineStepper />
         <span className="ml-auto" />
-        {loading && <span className="flex items-center gap-1.5 text-[12px] text-fg-subtle" role="status"><Icon name="rotate" size={12} className="animate-spin" />Generating the code…</span>}
-        {code.warnings.length > 0 && !loading && <Badge tone="warn">{code.warnings.length} warnings</Badge>}
-        <RadioGroup aria-label="Target" orientation="horizontal" value={target} onChange={(v) => setTarget(v as CodeTarget)} className={`${SEGMENTED_TRACK} shrink-0 whitespace-nowrap`}>
-          {TARGETS.map((t) => (
-            <Radio key={t.id} value={t.id} className={SEGMENT}>{t.label}</Radio>
+        {loading && <span className="flex items-center gap-1.5 text-[12px] text-fg-subtle" role="status"><Icon name="rotate" size={12} className="animate-spin" />{t("Generating the code…")}</span>}
+        {code.warnings.length > 0 && !loading && <Badge tone="warn">{tn("{n} warnings", code.warnings.length)}</Badge>}
+        <RadioGroup aria-label={t("Target")} orientation="horizontal" value={target} onChange={(v) => setTarget(v as CodeTarget)} className={`${SEGMENTED_TRACK} shrink-0 whitespace-nowrap`}>
+          {TARGETS.map((x) => (
+            <Radio key={x.id} value={x.id} className={SEGMENT}>{x.label}</Radio>
           ))}
         </RadioGroup>
         <ToggleButton
           isSelected={preview}
           onChange={setPreview}
-          aria-label="Preview"
+          aria-label={t("Preview")}
           className={({ isSelected }) =>
             `flex h-7 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium outline-none focus-visible:shadow-[var(--ring)] ` +
             (isSelected ? "bg-accent text-accent-fg" : "bg-surface-2 text-fg-muted hover:bg-surface-3 hover:text-fg")
           }
         >
           <DevIcon name="split" size={14} />
-          Preview
+          {t("Preview")}
         </ToggleButton>
       </div>
 
@@ -297,19 +302,19 @@ export function CodeWorkbench() {
       <div className="flex min-h-0 flex-1">
         {noScreens && files.length === 0 ? (
           <div className="flex flex-1 items-center justify-center">
-            <EmptyState icon="code" title="Nothing to export yet" hint="Draw at least one screen (a frame): the code appears here, and updates as you work." />
+            <EmptyState icon="code" title={t("Nothing to export yet")} hint={t("Draw at least one screen (a frame): the code appears here, and updates as you work.")} />
           </div>
         ) : code.status === "error" && files.length === 0 ? (
           <div className="flex flex-1 items-center justify-center">
             <EmptyState
               icon="warning"
-              title="Cannot generate the code"
+              title={t("Cannot generate the code")}
               hint={code.error ?? undefined}
-              action={<Button variant="secondary" icon="rotate" onPress={() => void refreshCode(target)}>Retry</Button>}
+              action={<Button variant="secondary" icon="rotate" onPress={() => void refreshCode(target)}>{t("Retry")}</Button>}
             />
           </div>
         ) : files.length === 0 ? (
-          <div className="flex flex-1 items-center justify-center text-[13px] text-fg-subtle" role="status">Generating the code…</div>
+          <div className="flex flex-1 items-center justify-center text-[13px] text-fg-subtle" role="status">{t("Generating the code…")}</div>
         ) : (
           <>
             <FileTree files={files} target={target} selected={effective?.path ?? ""} onPick={pick} />
@@ -321,8 +326,8 @@ export function CodeWorkbench() {
       {code.status === "error" && files.length > 0 && (
         <div role="alert" className="flex items-center gap-2 border-t border-line bg-danger-soft px-3 py-1 text-[12px] text-danger">
           <Icon name="warning" size={13} />
-          Update failed ({code.error}): the last generated version is shown.
-          <Button variant="ghost" className="ml-auto h-6 text-danger" onPress={() => void refreshCode(target)}>Retry</Button>
+          {t("Update failed ({error}): the last generated version is shown.", { error: code.error ?? "" })}
+          <Button variant="ghost" className="ml-auto h-6 text-danger" onPress={() => void refreshCode(target)}>{t("Retry")}</Button>
         </div>
       )}
     </div>
@@ -333,11 +338,12 @@ const EMPTY_FILES: CodeFile[] = [];
 
 function Warnings({ items }: { items: readonly string[] }) {
   const [open, setOpen] = useState(false);
+  const { tn } = useT();
   return (
     <div className="shrink-0 border-b border-line bg-warn-soft text-[12px] text-warn">
       <RacButton onPress={() => setOpen(!open)} aria-expanded={open} className="flex h-6 w-full items-center gap-1.5 px-3 text-left font-medium outline-none focus-visible:shadow-[var(--ring)]">
         <Icon name={open ? "chevronDown" : "chevronRight"} size={11} />
-        Il generatore ha segnalato {items.length} {items.length === 1 ? "approssimazione" : "approssimazioni"}
+        {tn("The generator reported {n} approximations", items.length)}
       </RacButton>
       {open && <ul className="max-h-24 list-disc overflow-y-auto pb-1.5 pl-8 pr-3">{items.map((w, i) => <li key={i}>{w}</li>)}</ul>}
     </div>

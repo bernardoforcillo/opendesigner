@@ -2,6 +2,7 @@ import { useState } from "react";
 import { create } from "@bufbuild/protobuf";
 import { ReviewDesignRequestSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { ReviewIssue } from "@/gen/opendesigner/v1/opendesigner_pb";
+import { useT } from "@/i18n";
 import { docClient } from "@/rpc/client";
 import { useScene } from "@/store/store";
 import { Badge, Button, cls } from "@/ui/ds";
@@ -15,6 +16,7 @@ export function ReviewSection() {
   const [issues, setIssues] = useState<ReviewIssue[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { t } = useT();
 
   const run = async () => {
     setBusy(true);
@@ -23,7 +25,7 @@ export function ReviewSection() {
       const r = await docClient.reviewDesign(create(ReviewDesignRequestSchema, { docId }));
       setIssues(r.issues);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "the review failed");
+      setError(e instanceof Error ? e.message : t("the review failed"));
     } finally {
       setBusy(false);
     }
@@ -35,18 +37,18 @@ export function ReviewSection() {
   };
 
   return (
-    <section className="border-t border-line pb-2" aria-label="Design review">
+    <section className="border-t border-line pb-2" aria-label={t("Design review")}>
       <div className="flex items-center gap-2 px-3 pb-1 pt-3">
-        <h3 className={cls.sectionTitle}>Design review</h3>
+        <h3 className={cls.sectionTitle}>{t("Design review")}</h3>
         <span className="ml-auto" />
-        {issues !== null && (issues.length === 0 ? <Badge tone="ok">Clean</Badge> : <Badge tone="danger">{issues.length}</Badge>)}
-        <Button isDisabled={busy || docId === ""} onPress={() => void run()}>{busy ? "Reviewing…" : issues === null ? "Review" : "Review again"}</Button>
+        {issues !== null && (issues.length === 0 ? <Badge tone="ok">{t("Clean")}</Badge> : <Badge tone="danger">{issues.length}</Badge>)}
+        <Button isDisabled={busy || docId === ""} onPress={() => void run()}>{busy ? t("Reviewing…") : issues === null ? t("Review") : t("Review again")}</Button>
       </div>
       {error && <p role="alert" className="px-3 text-[12px] text-danger">{error}</p>}
       {issues !== null && issues.length === 0 && (
-        <p className="px-3 text-[12px] text-fg-subtle">Contrast, tap targets and tokens all check out.</p>
+        <p className="px-3 text-[12px] text-fg-subtle">{t("Contrast, tap targets and tokens all check out.")}</p>
       )}
-      <ul aria-label="Review issues">
+      <ul aria-label={t("Review issues")}>
         {(issues ?? []).map((i, k) => (
           <li key={`${i.nodeId}-${i.rule}-${k}`}>
             <button
@@ -56,7 +58,7 @@ export function ReviewSection() {
             >
               <span className="flex items-center gap-1.5 text-[11px] text-fg-subtle">
                 <span className={i.severity === "error" ? "font-semibold text-danger" : "font-semibold text-warn"}>{i.rule}</span>
-                <span className="truncate">{i.nodeName || "(unnamed)"}</span>
+                <span className="truncate">{i.nodeName || t("(unnamed)")}</span>
               </span>
               <span className="text-[12px] text-fg-muted">{i.message}</span>
             </button>

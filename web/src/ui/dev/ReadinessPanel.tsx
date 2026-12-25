@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button as RacButton } from "react-aria-components";
 import { useScene } from "@/store/store";
 import type { Progress, ReadinessItem } from "@/dev/readiness";
+import { useT } from "@/i18n";
 import { Badge, Button, EmptyState, Icon, cls } from "@/ui/ds";
 import { DevIcon, type DevIconName } from "@/ui/ds/dev-parts";
 import { ReadyListSection } from "@/ui/dev/ReadyListSection";
@@ -25,6 +26,7 @@ const ROWS_SHOWN = 4;
 function ItemRow({ item }: { item: ReadinessItem }) {
   const scene = useScene((s) => s.scene);
   const [all, setAll] = useState(false);
+  const { t } = useT();
   const si = STATE_ICON[item.state];
   const rows = all ? item.rows : item.rows.slice(0, ROWS_SHOWN);
   const failing = item.state === "fail" || item.state === "warn";
@@ -54,7 +56,7 @@ function ItemRow({ item }: { item: ReadinessItem }) {
             <li key={`${r.label}-${i}`}>
               {r.nodeId ? (
                 <RacButton
-                  aria-label={`Select the screen: ${r.label}`}
+                  aria-label={t("Select the screen: {name}", { name: r.label })}
                   onPress={() => selectScreen(scene, r.nodeId!)}
                   className="group flex w-full items-center gap-1 rounded px-1.5 py-0.5 text-left text-[12px] text-fg-muted outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]"
                 >
@@ -72,7 +74,7 @@ function ItemRow({ item }: { item: ReadinessItem }) {
                 onPress={() => setAll(!all)}
                 className="rounded px-1.5 py-0.5 text-[12px] text-accent outline-none hover:underline focus-visible:shadow-[var(--ring)]"
               >
-                {all ? "Less" : `and ${item.rows.length - ROWS_SHOWN} more`}
+                {all ? t("Less") : t("and {n} more", { n: item.rows.length - ROWS_SHOWN })}
               </RacButton>
             </li>
           )}
@@ -86,14 +88,15 @@ function ItemRow({ item }: { item: ReadinessItem }) {
 // numbers below. It is information, not a control: "planned" is not an error.
 function ProgressBar({ p }: { p: Progress }) {
   const pct = (n: number) => (p.total === 0 ? 0 : (n / p.total) * 100);
-  const parts: { key: string; n: number; bar: string; dot: string; label: string }[] = [
-    { key: "tested", n: p.tested, bar: "bg-ok", dot: "bg-ok", label: "tested" },
-    { key: "implemented", n: p.implemented, bar: "bg-accent", dot: "bg-accent", label: "implemented" },
-    { key: "planned", n: p.planned, bar: "bg-line-strong", dot: "bg-fg-subtle", label: "planned" },
+  const { t } = useT();
+  const parts: { key: string; n: number; bar: string; dot: string; text: string }[] = [
+    { key: "tested", n: p.tested, bar: "bg-ok", dot: "bg-ok", text: t("{n} tested", { n: p.tested }) },
+    { key: "implemented", n: p.implemented, bar: "bg-accent", dot: "bg-accent", text: t("{n} implemented", { n: p.implemented }) },
+    { key: "planned", n: p.planned, bar: "bg-line-strong", dot: "bg-fg-subtle", text: t("{n} planned", { n: p.planned }) },
   ];
   return (
     <div className="px-3 pb-3 pt-1" data-testid="ready-progress">
-      <div role="img" aria-label={`${p.tested} tested, ${p.implemented} implemented, ${p.planned} planned out of ${p.total}`}
+      <div role="img" aria-label={t("{tested} tested, {implemented} implemented, {planned} planned out of {total}", { tested: p.tested, implemented: p.implemented, planned: p.planned, total: p.total })}
         className="flex h-1.5 overflow-hidden rounded-full bg-surface-3">
         {parts.map((x) => (
           <span key={x.key} className={x.bar} style={{ width: `${pct(x.n)}%` }} />
@@ -103,7 +106,7 @@ function ProgressBar({ p }: { p: Progress }) {
         {parts.map((x) => (
           <span key={x.key} className="flex items-center gap-1">
             <span className={`h-1.5 w-1.5 rounded-full ${x.dot}`} />
-            {x.n} {x.label}
+            {x.text}
           </span>
         ))}
       </div>
@@ -113,35 +116,36 @@ function ProgressBar({ p }: { p: Progress }) {
 
 export function ReadinessPanel() {
   const r = useReadiness();
-  if (!r) return <EmptyState icon="info" title="No document" />;
+  const { t, tn } = useT();
+  if (!r) return <EmptyState icon="info" title={t("No document")} />;
   const todo = r.items.filter((i) => i.state === "fail" || i.state === "warn");
   todo.sort((a, b) => Number(b.blocking && b.state === "fail") - Number(a.blocking && a.state === "fail"));
   const rest = r.items.filter((i) => i.state === "pass" || i.state === "pending");
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="readiness">
       <header className="flex h-10 shrink-0 items-center gap-2 border-b border-line px-3">
-        <h2 className="text-[13px] font-semibold text-fg">Readiness</h2>
+        <h2 className="text-[13px] font-semibold text-fg">{t("Readiness")}</h2>
         <span className="ml-auto" />
         {r.blockers > 0 ? (
-          <Badge tone="danger">{r.blockers} {r.blockers === 1 ? "blocker" : "blockers"}</Badge>
+          <Badge tone="danger">{tn("{n} blockers", r.blockers)}</Badge>
         ) : (
-          <Badge tone="ok">Ready</Badge>
+          <Badge tone="ok">{t("Ready")}</Badge>
         )}
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <section>
-          <h3 className={`${cls.sectionTitle} px-3 pb-1 pt-3`}>Progress</h3>
+          <h3 className={`${cls.sectionTitle} px-3 pb-1 pt-3`}>{t("Progress")}</h3>
           <ProgressBar p={r.progress} />
         </section>
         {todo.length > 0 && (
           <section className="border-t border-line">
-            <h3 className={`${cls.sectionTitle} px-3 pb-0.5 pt-3`}>To fix</h3>
+            <h3 className={`${cls.sectionTitle} px-3 pb-0.5 pt-3`}>{t("To fix")}</h3>
             <ul>{todo.map((i) => <ItemRow key={i.id} item={i} />)}</ul>
           </section>
         )}
         {rest.length > 0 && (
           <section className="border-t border-line">
-            <h3 className={`${cls.sectionTitle} px-3 pb-0.5 pt-3`}>All good</h3>
+            <h3 className={`${cls.sectionTitle} px-3 pb-0.5 pt-3`}>{t("All good")}</h3>
             <ul className="pb-2">{rest.map((i) => <ItemRow key={i.id} item={i} />)}</ul>
           </section>
         )}

@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useT } from "@/i18n";
 import { formatDate } from "@/i18n/format";
 import { useScene } from "@/store/store";
 import { annotationsInside, categoryColor, readyFrames } from "@/store/devMode";
@@ -28,16 +29,17 @@ export function ReadyListSection() {
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   const ready = useMemo(() => (scene ? readyFrames(scene) : []), [scene]);
+  const { t, tn } = useT();
   if (!scene) return null;
   return (
-    <section className="border-t border-line pb-2" aria-label="Ready for dev" data-testid="ready-list">
+    <section className="border-t border-line pb-2" aria-label={t("Ready for dev")} data-testid="ready-list">
       <div className="flex items-center gap-2 px-3 pb-1 pt-3">
-        <h3 className={cls.sectionTitle}>Ready for dev</h3>
+        <h3 className={cls.sectionTitle}>{t("Ready for dev")}</h3>
         <span className="ml-auto" />
         <Badge tone={ready.length > 0 ? "ok" : "neutral"}>{ready.length}</Badge>
       </div>
       {ready.length === 0 && (
-        <p className="px-3 text-[12px] text-fg-subtle">No frame is marked yet. Select one and use Mark ready for dev in Ship.</p>
+        <p className="px-3 text-[12px] text-fg-subtle">{t("No frame is marked yet. Select one and use Mark ready for dev in Ship.")}</p>
       )}
       <ul>
         {ready.map((r) => {
@@ -54,13 +56,13 @@ export function ReadyListSection() {
                 className="flex w-full items-center gap-2 px-3 py-1.5 text-left outline-none hover:bg-surface-3 focus-visible:shadow-[var(--ring)] disabled:opacity-60 aria-[current=true]:bg-accent-soft"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] text-fg">{node ? node.name || "(unnamed)" : "(deleted frame)"}</span>
+                  <span className="block truncate text-[13px] text-fg">{node ? node.name || t("(unnamed)") : t("(deleted frame)")}</span>
                   <span className="block truncate text-[11px] text-fg-subtle">
                     {when(r.markedAt)}{r.markedBy ? ` · ${r.markedBy}` : ""}{r.note ? ` · ${r.note}` : ""}
                   </span>
                 </span>
                 {colors.length > 0 && (
-                  <span className="flex shrink-0 items-center gap-0.5" title={`${notes.length} annotation${notes.length === 1 ? "" : "s"}`}>
+                  <span className="flex shrink-0 items-center gap-0.5" title={tn("{n} annotations", notes.length)}>
                     {colors.map((c) => <span key={c} aria-hidden="true" className="size-2 rounded-full" style={{ background: categoryColor(c) }} />)}
                     <span className="ml-0.5 font-mono text-[10px] text-fg-subtle">{notes.length}</span>
                   </span>

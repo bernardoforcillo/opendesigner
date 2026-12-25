@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useT } from "@/i18n";
 import { formatDate } from "@/i18n/format";
 import { useScene } from "@/store/store";
 import { loadNickname } from "@/store/presence";
@@ -25,6 +26,7 @@ function Changes({ frameId, markedAt }: { frameId: string; markedAt: number }) {
   const cmp = useReadyComparison(frameId, true, markedAt);
   const groups = useMemo(() => groupChanges(cmp.result?.changes ?? []), [cmp.result]);
   const total = cmp.result?.changes.length ?? 0;
+  const { t, tn } = useT();
   const pick = (id: string) => {
     const st = useScene.getState();
     if (st.scene?.nodes.has(id)) st.setSelection([id]);
@@ -32,13 +34,13 @@ function Changes({ frameId, markedAt }: { frameId: string; markedAt: number }) {
   return (
     <div className="mt-2" data-testid="compare-changes">
       <div className="mb-1 flex items-center gap-2">
-        <h4 className={cls.label}>Compare changes</h4>
+        <h4 className={cls.label}>{t("Compare changes")}</h4>
         <span className="ml-auto" />
-        {cmp.status === "loading" && <span role="status" className="text-[11px] text-fg-subtle">Comparing…</span>}
-        {cmp.result && (total === 0 ? <Badge tone="ok">Unchanged</Badge> : <Badge tone="warn">{total} {total === 1 ? "change" : "changes"}</Badge>)}
+        {cmp.status === "loading" && <span role="status" className="text-[11px] text-fg-subtle">{t("Comparing…")}</span>}
+        {cmp.result && (total === 0 ? <Badge tone="ok">{t("Unchanged")}</Badge> : <Badge tone="warn">{tn("{n} changes", total)}</Badge>)}
       </div>
-      {cmp.status === "error" && <p role="alert" className="rounded-md bg-danger-soft px-2 py-1 text-[12px] text-danger">Cannot compare: {cmp.error}</p>}
-      {cmp.result && total === 0 && <p className="text-[12px] text-fg-subtle">The frame is as it was when it was marked.</p>}
+      {cmp.status === "error" && <p role="alert" className="rounded-md bg-danger-soft px-2 py-1 text-[12px] text-danger">{t("Cannot compare: {error}", { error: cmp.error ?? "" })}</p>}
+      {cmp.result && total === 0 && <p className="text-[12px] text-fg-subtle">{t("The frame is as it was when it was marked.")}</p>}
       <ul className="flex flex-col gap-1.5">
         {groups.map((g) => (
           <li key={g.nodeId}>
@@ -47,17 +49,17 @@ function Changes({ frameId, markedAt }: { frameId: string; markedAt: number }) {
               onClick={() => pick(g.nodeId)}
               className="flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left text-[12px] outline-none hover:bg-surface-3 focus-visible:shadow-[var(--ring)]"
             >
-              <span className="truncate font-medium text-fg">{g.nodeName || "(unnamed)"}</span>
-              {g.kind !== "changed" && <Badge tone={g.kind === "added" ? "ok" : "danger"}>{g.kind}</Badge>}
+              <span className="truncate font-medium text-fg">{g.nodeName || t("(unnamed)")}</span>
+              {g.kind !== "changed" && <Badge tone={g.kind === "added" ? "ok" : "danger"}>{g.kind === "added" ? t("added") : g.kind === "removed" ? t("removed") : g.kind}</Badge>}
             </button>
             {g.rows.length > 0 && (
               <ul className="pl-2">
                 {g.rows.map((r) => (
                   <li key={r.property} className="flex flex-wrap items-baseline gap-x-1.5 text-[12px] leading-5">
                     <span className="text-fg-muted">{humanProperty(r.property)}</span>
-                    <span className="font-mono text-[11px] text-fg-subtle line-through decoration-fg-subtle/60">{r.before === "" ? "unset" : r.before}</span>
+                    <span className="font-mono text-[11px] text-fg-subtle line-through decoration-fg-subtle/60">{r.before === "" ? t("unset") : r.before}</span>
                     <span aria-hidden="true" className="text-fg-subtle">→</span>
-                    <span className="font-mono text-[11px] text-fg">{r.after === "" ? "unset" : r.after}</span>
+                    <span className="font-mono text-[11px] text-fg">{r.after === "" ? t("unset") : r.after}</span>
                   </li>
                 ))}
               </ul>
@@ -73,6 +75,7 @@ function Annotations({ nodeId }: { nodeId: string }) {
   const scene = useScene((s) => s.scene);
   const [category, setCategory] = useState<string>("note");
   const [text, setText] = useState("");
+  const { t } = useT();
   if (!scene) return null;
   const list = annotationsOf(scene, nodeId);
   const node = scene.nodes.get(nodeId);
@@ -84,8 +87,8 @@ function Annotations({ nodeId }: { nodeId: string }) {
   };
   return (
     <div className="mt-3" data-testid="annotations">
-      <h4 className={`${cls.label} mb-1`}>Annotations · {node?.name || "(unnamed)"}</h4>
-      <ul aria-label="Annotations" className="mb-2 flex flex-col gap-1">
+      <h4 className={`${cls.label} mb-1`}>{t("Annotations · {name}", { name: node?.name || t("(unnamed)") })}</h4>
+      <ul aria-label={t("Annotations")} className="mb-2 flex flex-col gap-1">
         {list.map((a) => (
           <li key={a.id} className="group flex items-start gap-1.5 rounded-md bg-surface-2 px-2 py-1.5" data-category={a.category}>
             <span aria-hidden="true" className="mt-1 size-2 shrink-0 rounded-full" style={{ background: categoryColor(a.category) }} />
@@ -95,7 +98,7 @@ function Annotations({ nodeId }: { nodeId: string }) {
             </div>
             <button
               type="button"
-              aria-label={`Delete the ${a.category} annotation`}
+              aria-label={t("Delete the {category} annotation", { category: a.category })}
               onClick={() => submit(deleteAnnotationOps(scene, a.id))}
               className="rounded px-1 text-[12px] text-fg-subtle opacity-0 outline-none hover:text-danger focus-visible:opacity-100 focus-visible:shadow-[var(--ring)] group-hover:opacity-100"
             >
@@ -103,9 +106,9 @@ function Annotations({ nodeId }: { nodeId: string }) {
             </button>
           </li>
         ))}
-        {list.length === 0 && <li className="text-[12px] text-fg-subtle">Nothing yet. Tell the developer what the picture does not.</li>}
+        {list.length === 0 && <li className="text-[12px] text-fg-subtle">{t("Nothing yet. Tell the developer what the picture does not.")}</li>}
       </ul>
-      <div role="radiogroup" aria-label="Category" className="mb-1.5 flex flex-wrap gap-1">
+      <div role="radiogroup" aria-label={t("Category")} className="mb-1.5 flex flex-wrap gap-1">
         {ANNOTATION_CATEGORIES.map((c) => (
           <button
             key={c.id}
@@ -122,16 +125,16 @@ function Annotations({ nodeId }: { nodeId: string }) {
         ))}
       </div>
       <textarea
-        aria-label="Annotation text"
+        aria-label={t("Annotation text")}
         value={text}
         rows={2}
         maxLength={MAX_ANNOTATION_RUNES}
-        placeholder="What should the developer know?"
+        placeholder={t("What should the developer know?")}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); add(); } }}
         className={`${cls.input} h-auto py-1.5 font-sans`}
       />
-      <Button className="mt-1.5 h-6 w-full text-[12px]" isDisabled={text.trim() === ""} onPress={add}>Add annotation</Button>
+      <Button className="mt-1.5 h-6 w-full text-[12px]" isDisabled={text.trim() === ""} onPress={add}>{t("Add annotation")}</Button>
     </div>
   );
 }
@@ -140,11 +143,12 @@ export function DevStatusSection() {
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   const [note, setNote] = useState("");
+  const { t } = useT();
   if (!scene || selection.length === 0) {
     return (
-      <section className="border-b border-line p-3" aria-label="Dev status" data-testid="dev-status">
-        <h3 className={`${cls.sectionTitle} mb-1`}>Dev status</h3>
-        <p className="text-[12px] text-fg-subtle">Select a frame to mark it ready for dev, or any layer to annotate it.</p>
+      <section className="border-b border-line p-3" aria-label={t("Dev status")} data-testid="dev-status">
+        <h3 className={`${cls.sectionTitle} mb-1`}>{t("Dev status")}</h3>
+        <p className="text-[12px] text-fg-subtle">{t("Select a frame to mark it ready for dev, or any layer to annotate it.")}</p>
       </section>
     );
   }
@@ -153,25 +157,25 @@ export function DevStatusSection() {
   const ready = frameId ? readyOfScene(scene)[frameId] : undefined;
   const layerId = selection[0];
   return (
-    <section className="border-b border-line p-3" aria-label="Dev status" data-testid="dev-status">
+    <section className="border-b border-line p-3" aria-label={t("Dev status")} data-testid="dev-status">
       <div className="mb-2 flex items-center gap-2">
-        <h3 className={cls.sectionTitle}>Dev status</h3>
+        <h3 className={cls.sectionTitle}>{t("Dev status")}</h3>
         <span className="ml-auto" />
-        {frame && (ready ? <Badge tone="ok">Ready</Badge> : <Badge>Not marked</Badge>)}
+        {frame && (ready ? <Badge tone="ok">{t("Ready")}</Badge> : <Badge>{t("Not marked")}</Badge>)}
       </div>
       {frame && frameId ? (
         <div>
-          <p className="mb-1.5 truncate text-[12px] text-fg-muted">{frame.name || "(unnamed)"}</p>
+          <p className="mb-1.5 truncate text-[12px] text-fg-muted">{frame.name || t("(unnamed)")}</p>
           {ready ? (
             <p className="mb-1.5 text-[12px] leading-snug text-fg-subtle">
-              Marked {when(ready.markedAt)}{ready.markedBy ? ` by ${ready.markedBy}` : ""}{ready.note ? `: ${ready.note}` : ""}
+              {ready.markedBy ? t("Marked {when} by {name}", { when: when(ready.markedAt), name: ready.markedBy }) : t("Marked {when}", { when: when(ready.markedAt) })}{ready.note ? `: ${ready.note}` : ""}
             </p>
           ) : null}
           <input
-            aria-label="Note for the developer"
+            aria-label={t("Note for the developer")}
             value={note}
             maxLength={MAX_READY_NOTE_RUNES}
-            placeholder={ready ? "Note for the new baseline (optional)" : "Note for the developer (optional)"}
+            placeholder={ready ? t("Note for the new baseline (optional)") : t("Note for the developer (optional)")}
             onChange={(e) => setNote(e.target.value)}
             className={`${cls.input} mb-1.5 font-sans`}
           />
@@ -181,16 +185,16 @@ export function DevStatusSection() {
               className="h-7 flex-1 text-[12px]"
               onPress={() => { submit(markReadyOps(frameId, note, loadNickname())); setNote(""); }}
             >
-              {ready ? "Mark ready again" : "Mark ready for dev"}
+              {ready ? t("Mark ready again") : t("Mark ready for dev")}
             </Button>
             {ready && (
-              <Button className="h-7 text-[12px]" onPress={() => submit(unmarkOps(scene, frameId))}>Unmark</Button>
+              <Button className="h-7 text-[12px]" onPress={() => submit(unmarkOps(scene, frameId))}>{t("Unmark")}</Button>
             )}
           </div>
           {ready && <Changes frameId={frameId} markedAt={ready.markedAt} />}
         </div>
       ) : (
-        <p className="text-[12px] text-fg-subtle">The selection is not inside a frame: only frames can be marked ready.</p>
+        <p className="text-[12px] text-fg-subtle">{t("The selection is not inside a frame: only frames can be marked ready.")}</p>
       )}
       <Annotations key={layerId} nodeId={layerId} />
     </section>

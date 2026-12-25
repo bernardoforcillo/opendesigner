@@ -5,6 +5,7 @@ import { refreshCode, useCodegen, type CodeTarget } from "@/dev/codegen";
 import { AGENT_PROMPT, AGENT_TOOLS, projectZip, shipCommands, shipScript, zipName } from "@/dev/ship";
 import { downloadBytes } from "@/dev/zip";
 import { SHIPPED_EVENT } from "@/home/docPrefs";
+import { useT, type MessageKey } from "@/i18n";
 import { Badge, Button, EmptyState, cls } from "@/ui/ds";
 import { DevIcon } from "@/ui/ds/dev-parts";
 import { CopyButton } from "@/ui/dev/CopyButton";
@@ -17,31 +18,34 @@ import { useReadiness } from "@/ui/dev/useReadiness";
 // Little text, no walls: every row is something you copy or press.
 
 function Cmd({ command }: { command: string }) {
+  const { t } = useT();
   return (
     <div className="group flex items-start gap-1 rounded-md bg-surface-2 py-1.5 pl-2 pr-1 ring-1 ring-inset ring-line">
       <span aria-hidden="true" className="select-none font-mono text-[12px] leading-5 text-fg-subtle">$</span>
       <code className="min-w-0 flex-1 whitespace-pre-wrap break-all font-mono text-[12px] leading-5 text-fg">{command}</code>
-      <CopyButton text={command} iconOnly label={`Copy: ${command}`} />
+      <CopyButton text={command} iconOnly label={t("Copy: {command}", { command })} />
     </div>
   );
 }
 
 const SIDES = ["top", "right", "bottom", "left"] as const;
+const SIDE_LABEL: Record<(typeof SIDES)[number], MessageKey> = { top: "Top", right: "Right", bottom: "Bottom", left: "Left" };
 
 // The redlines of the selected node: its size and position and the gaps around it, in px.
 function Measurements({ m }: { m: Measurement }) {
   const rows = SIDES.filter((k) => m.toParent[k] !== null || m.toSibling[k] !== null);
+  const { t } = useT();
   return (
     <section className="border-t border-line p-3" data-testid="measurements">
-      <h3 className={`${cls.sectionTitle} mb-2`}>Measurements · {m.name}</h3>
-      <p className="mb-1.5 font-mono text-[12px] text-fg">{m.width} × {m.height} at {m.x}, {m.y}</p>
+      <h3 className={`${cls.sectionTitle} mb-2`}>{t("Measurements · {name}", { name: m.name })}</h3>
+      <p className="mb-1.5 font-mono text-[12px] text-fg">{t("{width} × {height} at {x}, {y}", { width: m.width, height: m.height, x: m.x, y: m.y })}</p>
       {rows.length > 0 && (
         <table className="w-full text-[12px]">
-          <thead><tr className="text-left text-[11px] text-fg-subtle"><th className="font-medium">Side</th><th className="font-medium">To parent</th><th className="font-medium">To sibling</th></tr></thead>
+          <thead><tr className="text-left text-[11px] text-fg-subtle"><th className="font-medium">{t("Side")}</th><th className="font-medium">{t("To parent")}</th><th className="font-medium">{t("To sibling")}</th></tr></thead>
           <tbody>
             {rows.map((k) => (
               <tr key={k} className="font-mono tabular-nums text-fg">
-                <td className="font-sans capitalize text-fg-muted">{k}</td>
+                <td className="font-sans capitalize text-fg-muted">{t(SIDE_LABEL[k])}</td>
                 <td>{m.toParent[k] ?? "–"}</td>
                 <td>{m.toSibling[k] ?? "–"}</td>
               </tr>
@@ -69,8 +73,9 @@ export function ShipPanel() {
   const reactState = useCodegen((s) => s.byTarget.react);
   const [busy, setBusy] = useState<CodeTarget | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { t, tn, tx } = useT();
 
-  if (!scene) return <EmptyState icon="info" title="No document" />;
+  if (!scene) return <EmptyState icon="info" title={t("No document")} />;
   const docName = scene.name;
   const steps = shipCommands(docName, zipName(docName, "react"));
   const fileCount = reactState.docId === scene.id ? reactState.files.length : 0;
@@ -83,7 +88,7 @@ export function ShipPanel() {
     try {
       await refreshCode(target);
       const st = useCodegen.getState().byTarget[target];
-      if (st.status === "error" || st.files.length === 0) throw new Error(st.error ?? "no files generated");
+      if (st.status === "error" || st.files.length === 0) throw new Error(st.error ?? t("no files generated"));
       downloadBytes(zipName(docName, target), projectZip(st.files));
       // The onboarding checklist (home/CanvasOnboarding) ticks "Ship" from here.
       window.dispatchEvent(new Event(SHIPPED_EVENT));
@@ -95,27 +100,31 @@ export function ShipPanel() {
   };
 
   const blockers = r?.blockers ?? 0;
+  // One sentence around the command, so each language can put the command where it reads best.
+  const [cliBefore, cliAfter = ""] = t("From the command line: {command} lists what is left to build.").split("{command}");
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="ship-panel">
       <header className="flex h-10 shrink-0 items-center gap-2 border-b border-line px-3">
-        <h2 className="text-[13px] font-semibold text-fg">Ship</h2>
+        <h2 className="text-[13px] font-semibold text-fg">{t("Ship")}</h2>
         <span className="ml-auto" />
-        {r && (blockers > 0 ? <Badge tone="warn">{blockers} to fix</Badge> : <Badge tone="ok">Ready</Badge>)}
+        {r && (blockers > 0 ? <Badge tone="warn">{t("{n} to fix", { n: blockers })}</Badge> : <Badge tone="ok">{t("Ready")}</Badge>)}
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <section className="flex flex-col gap-2 p-3">
           <Button variant="primary" icon="download" className="h-8 w-full" isDisabled={busy !== null || (r?.screens.length ?? 0) === 0} onPress={() => void download("react")}>
-            {busy === "react" ? "Preparing the zip…" : zipName(docName, "react")}
+            {busy === "react" ? t("Preparing the zip…") : zipName(docName, "react")}
           </Button>
           <p className="text-[12px] leading-snug text-fg-subtle">
-            Vite + React + Tailwind project{fileCount > 0 ? `, ${fileCount} files` : ""}, with routes, navigation and e2e flow tests.
+            {fileCount > 0
+              ? tn("Vite + React + Tailwind project, {n} files, with routes, navigation and e2e flow tests.", fileCount)
+              : t("Vite + React + Tailwind project, with routes, navigation and e2e flow tests.")}
           </p>
           {blockers > 0 && (
             <p className="rounded-md bg-warn-soft px-2 py-1.5 text-[12px] leading-snug text-warn">
-              With {blockers} {blockers === 1 ? "open issue" : "open issues"} the zip is still generated, but routes and tests may be incomplete.
+              {tn("With {n} open issues the zip is still generated, but routes and tests may be incomplete.", blockers)}
             </p>
           )}
-          {error && <p role="alert" className="rounded-md bg-danger-soft px-2 py-1.5 text-[12px] leading-snug text-danger">Export failed: {error}</p>}
+          {error && <p role="alert" className="rounded-md bg-danger-soft px-2 py-1.5 text-[12px] leading-snug text-danger">{t("Export failed: {error}", { error })}</p>}
           {OTHER_FORMATS.map((f) => (
             <button
               key={f.target}
@@ -124,7 +133,7 @@ export function ShipPanel() {
               onClick={() => void download(f.target)}
               className="self-start rounded text-[12px] text-accent outline-none hover:underline focus-visible:shadow-[var(--ring)] disabled:opacity-40"
             >
-              {busy === f.target ? "Preparing the zip…" : `or ${zipName(docName, f.target)} (${f.label})`}
+              {busy === f.target ? t("Preparing the zip…") : t("or {file} ({format})", { file: zipName(docName, f.target), format: tx(f.label) })}
             </button>
           ))}
         </section>
@@ -135,9 +144,9 @@ export function ShipPanel() {
 
         <section className="border-t border-line p-3">
           <div className="mb-2 flex items-center">
-            <h3 className={`${cls.sectionTitle} flex items-center gap-1.5`}><DevIcon name="terminal" size={12} />From the terminal</h3>
+            <h3 className={`${cls.sectionTitle} flex items-center gap-1.5`}><DevIcon name="terminal" size={12} />{t("From the terminal")}</h3>
             <span className="ml-auto" />
-            <CopyButton text={() => shipScript(steps)} label="Copy all" />
+            <CopyButton text={() => shipScript(steps)} label={t("Copy all")} />
           </div>
           <ol className="flex flex-col gap-2.5">
             {steps.map((s, i) => (
@@ -155,23 +164,23 @@ export function ShipPanel() {
 
         <section className="border-t border-line p-3">
           <div className="mb-2 flex items-center">
-            <h3 className={`${cls.sectionTitle} flex items-center gap-1.5`}><DevIcon name="robot" size={12} />For agents</h3>
+            <h3 className={`${cls.sectionTitle} flex items-center gap-1.5`}><DevIcon name="robot" size={12} />{t("For agents")}</h3>
             <span className="ml-auto" />
-            <CopyButton text={AGENT_PROMPT} label="Copy the instructions" />
+            <CopyButton text={AGENT_PROMPT} label={t("Copy the instructions")} />
           </div>
           <ul className="flex flex-col gap-1">
-            {AGENT_TOOLS.map((t) => (
-              <li key={t.name} className="flex items-center gap-1 rounded-md bg-surface-2 py-1 pl-2 pr-1 ring-1 ring-inset ring-line">
+            {AGENT_TOOLS.map((tool) => (
+              <li key={tool.name} className="flex items-center gap-1 rounded-md bg-surface-2 py-1 pl-2 pr-1 ring-1 ring-inset ring-line">
                 <div className="min-w-0 flex-1">
-                  <code className="font-mono text-[12px] text-fg">{t.name}</code>
-                  <p className="truncate text-[11px] text-fg-subtle" title={t.hint}>{t.hint}</p>
+                  <code className="font-mono text-[12px] text-fg">{tool.name}</code>
+                  <p className="truncate text-[11px] text-fg-subtle" title={tool.hint}>{tool.hint}</p>
                 </div>
-                <CopyButton text={t.name} iconOnly label={`Copy ${t.name}`} />
+                <CopyButton text={tool.name} iconOnly label={t("Copy {name}", { name: tool.name })} />
               </li>
             ))}
           </ul>
           <p className="mt-2 text-[11px] leading-snug text-fg-subtle">
-            From the command line: <code className="font-mono text-fg-muted">opendesigner flow tasks -doc …</code> lists what is left to build.
+            {cliBefore}<code className="font-mono text-fg-muted">opendesigner flow tasks -doc …</code>{cliAfter}
           </p>
         </section>
       </div>

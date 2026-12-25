@@ -4,6 +4,7 @@ import { useFlowUi } from "@/store/flowUi";
 import { usePanels } from "@/ui/shell/panels";
 import { hasPresented } from "@/dev/presented";
 import { pipelineSteps, type PipelineStep, type StepId } from "@/dev/pipeline";
+import { useT } from "@/i18n";
 import { Icon } from "@/ui/ds";
 import { useReadiness } from "@/ui/dev/useReadiness";
 
@@ -65,6 +66,7 @@ export function PipelineStepper() {
   const scene = useScene((s) => s.scene);
   const r = useReadiness();
   const mode = useFlowUi((s) => s.mode);
+  const { t } = useT();
   const steps = pipelineSteps({
     scene,
     screens: r?.screens.length ?? 0,
@@ -73,7 +75,7 @@ export function PipelineStepper() {
   });
   const hasFlow = !!scene && Object.keys(scene.flows).length > 0;
   return (
-    <nav aria-label="Pipeline" className="flex items-center gap-0.5">
+    <nav aria-label={t("Pipeline")} className="flex items-center gap-0.5">
       {steps.map((s, i) => (
         <span key={s.id} className="flex items-center gap-0.5">
           {i > 0 && <Icon name="chevronRight" size={12} className="text-fg-subtle" />}

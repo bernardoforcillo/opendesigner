@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Button as RacButton } from "react-aria-components";
+import { useT } from "@/i18n";
 import { Icon } from "@/ui/ds";
 
 // Copy to the clipboard with confirmation ("Copied" for a second). `navigator.clipboard`
@@ -32,9 +33,13 @@ export async function copyText(text: string): Promise<boolean> {
 }
 
 export function CopyButton({
-  text, label = "Copy", doneLabel = "Copied", className = "", iconOnly,
+  text, label: labelProp, doneLabel: doneLabelProp, className = "", iconOnly,
 }: { text: string | (() => string); label?: string; doneLabel?: string; className?: string; iconOnly?: boolean }) {
   const [done, setDone] = useState(false);
+  const { t } = useT();
+  // Callers pass labels already translated; only the defaults are translated here.
+  const label = labelProp ?? t("Copy");
+  const doneLabel = doneLabelProp ?? t("Copied");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   return (

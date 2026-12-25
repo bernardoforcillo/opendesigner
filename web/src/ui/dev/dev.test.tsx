@@ -286,7 +286,7 @@ describe("CodeWorkbench", () => {
   it("the generator's approximations can be opened", async () => {
     setCodeFetcher(async () => ({ files: reactFiles(), warnings: ["missing asset"] }));
     render(<CodeWorkbench />);
-    fireEvent.click(await screen.findByRole("button", { name: /1 approssimazione/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /1 approximation/ }));
     expect(screen.getByText("missing asset")).toBeInTheDocument();
   });
 
