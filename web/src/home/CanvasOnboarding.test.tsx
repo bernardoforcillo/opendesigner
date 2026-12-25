@@ -157,6 +157,40 @@ describe("CanvasOnboarding in the other verticals", () => {
   });
 });
 
+describe("framing the document on open", () => {
+  const size = (w: number, h: number) => {
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => w });
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => h });
+  };
+  beforeEach(() => {
+    localStorage.clear();
+    useScene.getState().setScene(null);
+    size(1000, 600);
+  });
+  afterEach(() => {
+    cleanup();
+    size(0, 0);
+  });
+  const START = { x: 0, y: 0, zoom: 1 };
+
+  it("a document that opens with screens is framed whole", () => {
+    useScene.setState({ camera: START });
+    act(() => useScene.getState().setScene(baseScene()));
+    render(<CanvasOnboarding onDrawScreen={() => {}} client={client()} />);
+    expect(useScene.getState().camera).not.toEqual(START);
+  });
+
+  it("a document that opens empty is left alone when its first screen is drawn: the canvas does not jump", () => {
+    const filled = baseScene();
+    act(() => useScene.getState().setScene({ ...emptyScene(filled.id, "Doc") }));
+    useScene.setState({ camera: START });
+    render(<CanvasOnboarding onDrawScreen={() => {}} client={client()} />);
+    // The user draws: the same document now has screens.
+    act(() => useScene.getState().setScene(filled));
+    expect(useScene.getState().camera).toEqual(START);
+  });
+});
+
 describe("fitCameraToScreens", () => {
   it("frames all the screens, never beyond 1:1, centered", () => {
     const cam = fitCameraToScreens(baseScene(), 1000, 600)!;

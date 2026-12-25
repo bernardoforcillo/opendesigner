@@ -96,8 +96,12 @@ export function CanvasOnboarding({
     useScene.getState().setCamera(cam);
     return true;
   };
+  // Decided when the document ARRIVES, not when its first node does: a document that opens empty is never
+  // re-framed afterwards, or the canvas would jump under the first screen the user draws on it. (A template
+  // applied from the card frames itself, through `refit`.)
   useEffect(() => {
-    if (!docId || !hasNodes || fitted.current === docId) return;
+    if (!docId || fitted.current === docId) return;
+    if (!hasNodes) { fitted.current = docId; return; }
     if (fit()) fitted.current = docId;
   }, [docId, hasNodes]);
 
