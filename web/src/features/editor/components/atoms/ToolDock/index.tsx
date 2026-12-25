@@ -108,7 +108,7 @@ export function ToolDock({
   const shapeIndex = tools.findIndex((t) => SHAPE_IDS.includes(t.id));
 
   const renderTool = (t: { id: ToolId; label: string }, i: number) => (
-    <span key={t.id} className="flex items-center">
+    <span key={t.id} className={rail ? "flex flex-col items-center" : "flex items-center"}>
       {(t.id === "hand" || (t.id === "connect" && i > 0)) && i > 0 && sep}
       <TooltipTrigger delay={300} closeDelay={0}>
         <ToggleButton id={t.id} aria-label={i18n.tx(t.label)} className={({ isSelected }) => TOOL_BTN(isSelected, t.id === "connect")}>
