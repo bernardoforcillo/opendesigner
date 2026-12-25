@@ -1891,4 +1891,6 @@ export const de: Record<MessageKey, Message> = {
   "another action": "eine andere Aktion greift",
   "or": "oder",
   "The destination screen no longer exists": "Der Zielbildschirm existiert nicht mehr",
+  // One English word, a second meaning: the context after `|` says which (docs/localization.md)
+  "Screen|blend mode": "Negativ multiplizieren", "Light|glass effect": "Licht", "Weight|grid track": "Gewichtung", "Weight|stroke": "Stärke", "Square|stroke cap": "Quadratisch", "Draw|animation": "Zeichnen",
 };

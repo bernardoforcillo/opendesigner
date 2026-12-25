@@ -1891,4 +1891,6 @@ export const zhHans: Record<MessageKey, Message> = {
   "another action": "其他操作成立",
   "or": "或",
   "The destination screen no longer exists": "目标界面已不存在",
+  // One English word, a second meaning: the context after `|` says which (docs/localization.md)
+  "Screen|blend mode": "滤色", "Light|glass effect": "光照", "Weight|grid track": "权重", "Weight|stroke": "粗细", "Square|stroke cap": "方形", "Draw|animation": "绘制",
 };

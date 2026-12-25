@@ -83,7 +83,10 @@ export function initLanguage() {
   apply(useLanguage.getState().lang);
 }
 
-/** Translates `key` into `lang`: the catalog's text, else the English one, else the key itself. */
+/**
+ * Translates `key` into `lang`: the catalog's text, else the English one, else the key as written,
+ * without its context ("Screen|blend mode" reads "Screen", never the raw key).
+ */
 export function translate(lang: LanguageCode, key: string, vars?: Vars, count?: number): string {
   const m = CATALOGS[lang][key] ?? CATALOGS.en[key];
   return interpolate(m === undefined ? key : pick(m, lang, count), vars);

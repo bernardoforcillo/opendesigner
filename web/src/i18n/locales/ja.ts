@@ -1891,4 +1891,6 @@ export const ja: Record<MessageKey, Message> = {
   "another action": "ほかのアクションが成り立つ",
   "or": "または",
   "The destination screen no longer exists": "移動先の画面はもう存在しません",
+  // One English word, a second meaning: the context after `|` says which (docs/localization.md)
+  "Screen|blend mode": "スクリーン", "Light|glass effect": "光", "Weight|grid track": "重み", "Weight|stroke": "太さ", "Square|stroke cap": "角型", "Draw|animation": "描画",
 };

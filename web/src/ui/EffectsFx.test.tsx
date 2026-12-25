@@ -6,7 +6,7 @@ import { useScene } from "@/store/store";
 import { emptyScene, type EffectLite, type NodeLite } from "@/store/types";
 import { EffectsFxControls } from "@/ui/EffectsFxControls";
 import { BLEND_LABELS, EffectsControls } from "@/ui/EffectsControls";
-import { useLanguage } from "@/i18n";
+import { translate, useLanguage } from "@/i18n";
 import { BLEND_MODES } from "@/store/types";
 import { RAMP_DIRECTIONS, glassOps, noiseOps, progressiveOps, progressiveTargetOps, rampDirectionOf, textureOps } from "@/ui/effectFxOps";
 
@@ -115,9 +115,13 @@ describe("EffectsFxControls", () => {
 describe("Effects in another language", () => {
   afterEach(() => { act(() => { useLanguage.getState().set("system"); }); });
 
-  it("every blend mode but Screen has a catalog name", () => {
-    // "Screen" is already the catalog's word for an app screen, so that one mode keeps its English name.
-    expect(BLEND_MODES.filter((m) => !BLEND_LABELS[m])).toEqual(["screen"]);
+  it("every blend mode has a catalog name, and Screen's is not the app screen's", () => {
+    expect(BLEND_MODES.filter((m) => !BLEND_LABELS[m])).toEqual([]);
+    // "Screen" is the catalog's word for an app screen, so the mode's key carries a context.
+    expect(BLEND_LABELS.screen).toBe("Screen|blend mode");
+    expect(translate("en", BLEND_LABELS.screen)).toBe("Screen");
+    expect(translate("it", BLEND_LABELS.screen)).toBe("Scolora");
+    expect(translate("it", "Screen")).toBe("Schermata");
   });
 
   it("Italian: shadows, blend modes, progressive blur, noise, texture and glass", () => {
@@ -139,7 +143,7 @@ describe("Effects in another language", () => {
     expect(screen.getByRole("textbox", { name: "Sfocatura del livello" })).toBeInTheDocument();
 
     const blend = screen.getByRole("combobox", { name: "Metodo di fusione" }) as HTMLSelectElement;
-    expect([...blend.options].slice(0, 4).map((o) => o.textContent)).toEqual(["Normale", "Moltiplica", "Screen", "Sovrapponi"]);
+    expect([...blend.options].slice(0, 4).map((o) => o.textContent)).toEqual(["Normale", "Moltiplica", "Scolora", "Sovrapponi"]);
     // The values on the wire do not change with the language.
     expect([...blend.options].slice(0, 4).map((o) => o.value)).toEqual(["", "multiply", "screen", "overlay"]);
 

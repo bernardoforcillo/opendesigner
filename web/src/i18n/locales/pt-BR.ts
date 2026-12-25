@@ -1891,4 +1891,6 @@ export const ptBR: Record<MessageKey, Message> = {
   "another action": "outra ação se aplica",
   "or": "ou",
   "The destination screen no longer exists": "A tela de destino não existe mais",
+  // One English word, a second meaning: the context after `|` says which (docs/localization.md)
+  "Screen|blend mode": "Divisão", "Light|glass effect": "Luz", "Weight|grid track": "Peso", "Weight|stroke": "Espessura", "Square|stroke cap": "Quadrada", "Draw|animation": "Traçado",
 };

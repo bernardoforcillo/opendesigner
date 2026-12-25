@@ -27,7 +27,7 @@ export const PRESETS: readonly PresetInfo[] = [
   { id: "pop", label: "Pop", hint: "Appears growing with a small bounce", applicable: () => true },
   { id: "spin", label: "Spin", hint: "Spins on itself continuously", applicable: () => true },
   { id: "pulse", label: "Pulse", hint: "Pulses slowly", applicable: () => true },
-  { id: "draw", label: "Draw", hint: "The path draws itself from zero", applicable: canDraw },
+  { id: "draw", label: "Draw|animation", hint: "The path draws itself from zero", applicable: canDraw },
 ];
 
 const kf = (time: number, value: number, easing = "easeOut"): KeyframeLite => ({ time, value, easing });

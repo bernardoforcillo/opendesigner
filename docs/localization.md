@@ -99,11 +99,41 @@ Still English, on purpose or for now:
 
 A context-menu entry whose label is a name from the document (a component to swap to) carries `literal: true` and is
 shown as written; every other entry is a catalog key. The stroke cap and join groups are labelled "Stroke cap" and
-"Stroke join" because "Join" already means joining a document on the Home; the cap "Square" shares the shape's key.
-Three labels share an English key with another meaning and so read wrong in some languages until keys can carry a context:
-"Light" (the glass effect's highlight, translated as the light theme), "Weight" (a grid track's `fr` weight, translated as a
-font weight) and the blend mode "Screen", which is left in English for that reason.
+"Stroke join" because "Join" already means joining a document on the Home.
 A string with no catalog entry shows as written, so the interface is never half-blank.
+
+## One English word, two meanings
+
+Because the key is the English text, one word would get one translation. When the same word means two things on
+screen, the second meaning's key carries a **context** after a `|`: `"Screen"` is an app screen and
+`"Screen|blend mode"` the blend mode. English shows the text before the `|` (the `en` catalog is built that way, and
+its type says so: `PlainText<K>` in `i18n/core.ts`), and every other catalog translates each key on its own
+("Schermata" and "Scolora" in Italian). The context is only there to tell the meanings apart and to tell the
+translator which one it is; it is never shown.
+
+- A contextual key is a `MessageKey` like any other: it goes in `PLAIN` and in every catalog, the parity test covers
+  it, and `t`, `tx` and the shared controls take it as they take a plain key (`<NumberField label="Light|glass effect" />`).
+- A string that is not a key is shown as written, `|` included: document content (a layer named `Hero|v2`) can reach a
+  self-translating control and must not lose half its name. The compiler rejects a mistyped contextual key passed to `t`.
+- `|` is reserved: a test checks that a key has at most one, that the plain word before it is a key too, and that no
+  translation contains it. Keep the plain key for the first or commonest meaning and add a context only for a meaning
+  that needs another word in some language; do not add contexts in advance.
+
+The keys that have one today:
+
+| Key | Meaning | The plain key is |
+| --- | --- | --- |
+| `Screen|blend mode` | the blend mode | an app screen |
+| `Light|glass effect` | the strength of the glass effect's light | the light theme |
+| `Weight|grid track` | the `fr` weight of a grid track | a font weight |
+| `Weight|stroke` | the thickness of a paragraph rule or border (Styles dialog) | a font weight |
+| `Square|stroke cap` | the square stroke cap (it agrees with "Round" and "Butt" there) | the shape (arrowhead, brush tip) |
+| `Draw|animation` | the animation preset and the timeline property | the verb (the "Draw" step) |
+
+Still sharing a key: the effect categories "Paint", "Channel", "Transition", "Generate" and "Matte" have no second
+use on screen today, so they keep their plain keys; and the EffectCraft parameter labels "Center", "Spread", "Tracking"
+and "Weight" are not looked up at all (see the list in `animation/fx/labels.ts`), so they stay English rather than
+read as the alignment, the page spread or the font settings.
 
 ## Text built outside React
 
@@ -149,6 +179,8 @@ entry does.
 
 1. Add the English text to `PLAIN` in `locales/en.ts` (or to `PLURALS` with `one` / `other` forms, using
    `{n}` for the count). The text is the key: keep it exactly as the code would show it.
+   If the word is already a key with another meaning, give the new meaning a context: `"Word|what it is here"`
+   (see "One English word, two meanings").
 2. Add the same key to every other catalog. The compiler lists the ones you missed; the parity test
    (`i18n.test.tsx`) fails if a catalog has different keys or a different set of `{placeholders}`.
 3. In the component, `const { t, tn, tx } = useT();` and replace the literal:

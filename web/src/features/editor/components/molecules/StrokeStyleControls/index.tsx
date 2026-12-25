@@ -8,7 +8,7 @@ import { strokeStyleOps } from "@/ui/strokeStyleOps";
 const lookup = (id: string) => useScene.getState().scene?.nodes.at(id);
 
 const CAPS = [
-  { value: "butt", label: "Butt" }, { value: "round", label: "Round" }, { value: "square", label: "Square" },
+  { value: "butt", label: "Butt" }, { value: "round", label: "Round" }, { value: "square", label: "Square|stroke cap" },
 ] as const;
 const JOINS = [
   { value: "miter", label: "Miter" }, { value: "round", label: "Round" }, { value: "bevel", label: "Bevel" },

@@ -12,9 +12,9 @@ import {
 } from "@/ui/effectOps";
 
 // The blend modes' names as catalog keys (the English text); the view translates them at render.
-// "screen" has no entry: the catalog's "Screen" is an app screen, so the mode keeps its English name.
-export const BLEND_LABELS: Partial<Record<BlendModeLite, MessageKey>> = {
-  multiply: "Multiply", overlay: "Overlay", darken: "Darken", lighten: "Lighten",
+// The plain "Screen" is an app screen, so the mode's key carries its context (docs/localization.md).
+export const BLEND_LABELS: Record<BlendModeLite, MessageKey> = {
+  multiply: "Multiply", screen: "Screen|blend mode", overlay: "Overlay", darken: "Darken", lighten: "Lighten",
   "color-dodge": "Color dodge", "color-burn": "Color burn", "hard-light": "Hard light", "soft-light": "Soft light",
   difference: "Difference", exclusion: "Exclusion", hue: "Hue", saturation: "Saturation", color: "Color", luminosity: "Luminosity",
 };
@@ -107,7 +107,7 @@ export function EffectsControls({ run }: { run: (build: (ids: readonly string[])
           >
             <option value="">{t("Normal")}</option>
             {BLEND_MODES.map((m) => (
-              <option key={m} value={m}>{BLEND_LABELS[m] ? t(BLEND_LABELS[m]) : m.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase())}</option>
+              <option key={m} value={m}>{t(BLEND_LABELS[m])}</option>
             ))}
           </select>
         </label>

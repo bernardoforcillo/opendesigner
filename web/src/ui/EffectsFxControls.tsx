@@ -132,7 +132,7 @@ export function EffectsFxControls({ run }: { run: Run }) {
           <div className="grid grid-cols-2 gap-1.5">
             <NumberField label="Frost" value={glass.frost} minValue={0}
               onCommit={(v) => run((ids) => glassOps(ids, lookup, { frost: v }))} />
-            <NumberField label="Light" suffix="%" value={pct(glass.light)} minValue={0}
+            <NumberField label="Light|glass effect" suffix="%" value={pct(glass.light)} minValue={0}
               onCommit={(v) => run((ids) => glassOps(ids, lookup, { light: v / 100 }))} />
             <NumberField label="Light angle" suffix="°" value={glass.lightAngle}
               onCommit={(v) => run((ids) => glassOps(ids, lookup, { lightAngle: v }))} />

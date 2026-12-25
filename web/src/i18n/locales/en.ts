@@ -1,10 +1,13 @@
-import type { PluralForms } from "@/i18n/core";
+import { plainText, type PlainText, type PluralForms } from "@/i18n/core";
 
 // THE SOURCE CATALOG. Every key is the English text as the code writes it, and the
 // value is that same text, so `en` is built from the list: add a string by adding
 // it to PLAIN (or to PLURALS when it counts something) and then to every other
 // catalog (the type of the others makes the compiler ask for it). Order follows
 // the surface the string lives on, not the alphabet.
+// A word that means two things on screen is listed once per meaning, the second with
+// a context after `|` ("Screen|blend mode"): English shows the text before the `|`,
+// and the other catalogs give each meaning its own translation (docs/localization.md).
 const PLAIN = [
   // Top bar
   "Document", "Mode", "Open left panel", "Close left panel", "Open right panel", "Close right panel",
@@ -1734,6 +1737,8 @@ const PLAIN = [
   "3D Channel", "Audio", "Blur & Sharpen", "Channel", "Color Correction", "Distort", "Expression Controls",
   "Generate", "Immersive Video", "Keying", "Matte", "Noise & Grain", "Obsolete", "Paint", "Perspective",
   "Simulation", "Stylize", "Transition", "Utility",
+  // One English word, a second meaning (the first is the plain key): "Text|context"
+  "Screen|blend mode", "Light|glass effect", "Weight|grid track", "Weight|stroke", "Square|stroke cap", "Draw|animation",
   // EffectCraft: the parameter labels many effects share (animation/fx/labels.ts)
   "Amount", "Blend With Original", "Feather", "Threshold", "Phase", "Invert", "Contrast", "Softness", "Completion",
   "Center X", "Center Y", "Transition Completion", "Random Seed", "Tolerance", "Smoothness", "Evolution", "Shine",
@@ -1807,6 +1812,6 @@ const PLURALS = {
 export type MessageKey = (typeof PLAIN)[number] | keyof typeof PLURALS;
 
 export const en = {
-  ...Object.fromEntries(PLAIN.map((k) => [k, k])),
+  ...Object.fromEntries(PLAIN.map((k) => [k, plainText(k)])),
   ...PLURALS,
-} as { [K in (typeof PLAIN)[number]]: K } & typeof PLURALS;
+} as { [K in (typeof PLAIN)[number]]: PlainText<K> } & typeof PLURALS;

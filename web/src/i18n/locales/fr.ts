@@ -1892,4 +1892,6 @@ export const fr: Record<MessageKey, Message> = {
   "another action": "une autre action s’applique",
   "or": "ou",
   "The destination screen no longer exists": "L’écran de destination n’existe plus",
+  // One English word, a second meaning: the context after `|` says which (docs/localization.md)
+  "Screen|blend mode": "Superposition", "Light|glass effect": "Lumière", "Weight|grid track": "Poids", "Weight|stroke": "Épaisseur", "Square|stroke cap": "Carrée", "Draw|animation": "Tracé",
 };

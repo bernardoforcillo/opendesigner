@@ -3,6 +3,8 @@
 // stays readable (`t("Undo")`) and a key a catalog lacks falls back to its English
 // text, so a partial catalog is safe to ship. Plurals are objects keyed by the
 // CLDR category (`one`, `other`...), picked with Intl.PluralRules.
+// One English word with two meanings on screen takes a CONTEXT after `|`
+// ("Screen|blend mode"): English shows the word, every other catalog its own text.
 
 /** The CLDR plural categories a catalog entry may give; `other` is the one that must exist. */
 export type PluralForms = { other: string } & Partial<Record<Exclude<Intl.LDMLPluralRule, "other">, string>>;
@@ -18,6 +20,18 @@ export type LanguageCode = "en" | "es" | "fr" | "de" | "it" | "pt-BR" | "ja" | "
  * the values of its placeholders. `plural`: the key has plural forms counted by `args.n`.
  */
 export interface MessageRef { key: string; args?: Vars; plural?: boolean }
+
+/** Separates a key's English text from its context. No interface text contains it (a test checks the catalog). */
+export const CONTEXT_SEPARATOR = "|";
+
+/** The English text of a key: what stands before the context, or the whole key when it has none. */
+export type PlainText<K extends string> = K extends `${infer Text}|${string}` ? Text : K;
+
+/** The text English shows for `key`: "Screen|blend mode" reads "Screen". Also what an unknown key falls back to. */
+export function plainText<K extends string>(key: K): PlainText<K> {
+  const at = key.indexOf(CONTEXT_SEPARATOR);
+  return (at > 0 ? key.slice(0, at) : key) as PlainText<K>;
+}
 
 /** `{name}` placeholders; a variable the call does not give stays visible as written. */
 export function interpolate(text: string, vars?: Vars): string {

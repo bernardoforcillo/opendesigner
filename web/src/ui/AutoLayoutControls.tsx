@@ -75,7 +75,7 @@ function TrackList({ axis, al, patch }: { axis: GridAxis; al: AutoLayoutLite; pa
           </label>
           {track.kind === "hug" ? <span /> : (
             <NumberField
-              label={track.kind === "fr" ? "Weight" : "Size"} value={track.size} minValue={0}
+              label={track.kind === "fr" ? "Weight|grid track" : "Size"} value={track.size} minValue={0}
               onCommit={(v) => patch({ [axis]: withTrackChanged(al, axis, i, { size: v }) })}
             />
           )}

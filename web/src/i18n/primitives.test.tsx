@@ -1,9 +1,9 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
 import { useLanguage } from "@/i18n";
-import { Button, IconButton } from "@/ui/ds";
+import { Button, IconButton, Section } from "@/ui/ds";
 import { NumberField } from "@/ui/fields/NumberField";
-import { SegRadio } from "@/ui/ds/props-controls";
+import { SegButtons, SegRadio } from "@/ui/ds/props-controls";
 import { ColorField } from "@/shared/components/molecules/ColorField";
 
 afterEach(() => { cleanup(); useLanguage.getState().set("en"); });
@@ -24,6 +24,38 @@ describe("shared controls follow the interface language", () => {
     expect(screen.getByRole("button", { name: "Añadir sombra" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Desvincular" })).toBeTruthy();
     expect(screen.getByRole("radiogroup", { name: "Alineación" })).toBeTruthy();
+  });
+
+  it("a label with a context shows its own translation, and the plain word in English", () => {
+    const controls = (
+      <>
+        <NumberField label="Light|glass effect" value={1} onCommit={() => {}} />
+        <ColorField label="Weight|stroke" value={null} onCommit={() => {}} />
+        <IconButton icon="plus" label="Unlisted" />
+        <Button>Draw|animation</Button>
+        <SegButtons label="Stroke cap" value="square" onPick={() => {}} options={[{ value: "square", label: "Square|stroke cap" }]} />
+        <Section title="Screen|blend mode">x</Section>
+      </>
+    );
+    const { unmount } = render(controls);
+    expect(screen.getByRole("textbox", { name: "Light" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Weight" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Unlisted" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Draw" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Square" })).toBeTruthy();
+    expect(screen.getByText("Screen")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("|");
+    unmount();
+
+    useLanguage.getState().set("it");
+    render(controls);
+    expect(screen.getByRole("textbox", { name: "Luce" })).toBeTruthy(); // not "Chiaro", the light theme
+    expect(screen.getByRole("textbox", { name: "Spessore" })).toBeTruthy(); // not "Peso", the font weight
+    expect(screen.getByRole("button", { name: "Unlisted" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Disegno" })).toBeTruthy(); // not "Disegna", the step
+    expect(screen.getByRole("button", { name: "Quadrata" })).toBeTruthy(); // not "Quadrato", the shape
+    expect(screen.getByText("Scolora")).toBeTruthy(); // not "Schermata", an app screen
+    expect(document.body.innerHTML).not.toContain("|");
   });
 
   it("leaves a label with no entry as written", () => {

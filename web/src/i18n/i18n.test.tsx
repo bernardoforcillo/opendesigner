@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { interpolate, matchLanguage, pick, placeholders, type Message } from "@/i18n/core";
+import { CONTEXT_SEPARATOR, interpolate, matchLanguage, pick, placeholders, plainText, type Message } from "@/i18n/core";
 import { CATALOGS, LANGUAGES, detectLanguage, translate, useLanguage, useT } from ".";
 import { en } from "@/i18n/locales/en";
 import { LanguageSelect } from "@/i18n/LanguageSelect";
@@ -32,8 +32,24 @@ describe("catalog parity", () => {
     });
   }
 
-  it("English values are their keys, except plurals", () => {
-    for (const [k, v] of Object.entries(en)) if (typeof v === "string") expect(v).toBe(k);
+  it("English values are their keys (less the context), except plurals", () => {
+    for (const [k, v] of Object.entries(en)) if (typeof v === "string") expect(v).toBe(plainText(k));
+  });
+
+  it("only a context uses the separator: one per key, after a text that is a key itself, and never in a value", () => {
+    for (const k of KEYS) {
+      const parts = k.split(CONTEXT_SEPARATOR);
+      if (parts.length === 1) continue;
+      expect(parts.length, k).toBe(2);
+      expect(parts[1], k).not.toBe("");
+      // The context tells a second meaning from the first, which is the plain key.
+      expect(KEYS, k).toContain(parts[0]);
+    }
+    for (const code of CODES) {
+      for (const [k, m] of Object.entries(CATALOGS[code] as Record<string, Message>)) {
+        for (const text of typeof m === "string" ? [m] : Object.values(m)) expect(text, `${code}: ${k}`).not.toContain(CONTEXT_SEPARATOR);
+      }
+    }
   });
 
   it("a plural in English is a plural everywhere that has plural forms, and only uses {n}", () => {
@@ -84,6 +100,42 @@ describe("core", () => {
     const saved = CATALOGS.de.Undo;
     delete CATALOGS.de.Undo;
     try { expect(translate("de", "Undo")).toBe("Undo"); } finally { CATALOGS.de.Undo = saved; }
+  });
+});
+
+describe("a key with a context", () => {
+  it("reads the plain word in English and its own translation elsewhere", () => {
+    expect(plainText("Screen|blend mode")).toBe("Screen");
+    expect(plainText("Screen")).toBe("Screen");
+    expect(en["Screen|blend mode"]).toBe("Screen");
+    expect(translate("en", "Screen|blend mode")).toBe("Screen");
+    expect(translate("it", "Screen|blend mode")).toBe("Scolora");
+    expect(translate("it", "Screen")).toBe("Schermata");
+    expect(translate("de", "Screen|blend mode")).toBe("Negativ multiplizieren");
+    // The two meanings differ wherever the language has two words.
+    expect(translate("fr", "Weight|grid track")).not.toBe(translate("fr", "Weight"));
+    expect(translate("it", "Light|glass effect")).not.toBe(translate("it", "Light"));
+  });
+
+  it("a string that is not a key is shown as written, even with the separator in it", () => {
+    // Document content can reach a self-translating control: a layer named "Hero|v2" must not lose half its name.
+    expect(translate("en", "Hero|v2")).toBe("Hero|v2");
+    expect(translate("it", "Hero|v2")).toBe("Hero|v2");
+    // A catalog that lacks the key reads English: the plain word.
+    const saved = CATALOGS.de["Screen|blend mode"];
+    delete CATALOGS.de["Screen|blend mode"];
+    try { expect(translate("de", "Screen|blend mode")).toBe("Screen"); } finally { CATALOGS.de["Screen|blend mode"] = saved; }
+  });
+
+  it("works through t, tx and a component", () => {
+    function Probe() {
+      const { t, tx } = useT();
+      return <p>{t("Screen")} / {t("Screen|blend mode")} / {tx("Hero|v2")}</p>;
+    }
+    render(<Probe />);
+    expect(screen.getByText("Screen / Screen / Hero|v2")).toBeInTheDocument();
+    act(() => useLanguage.getState().set("it"));
+    expect(screen.getByText("Schermata / Scolora / Hero|v2")).toBeInTheDocument();
   });
 });
 

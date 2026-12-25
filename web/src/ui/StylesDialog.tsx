@@ -300,7 +300,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                           <div key={key} className="grid grid-cols-[auto_1fr_1fr_auto] items-end gap-2">
                             <label className="flex items-center gap-1.5"><input type="checkbox" aria-label={name} checked={!!r}
                               onChange={(e) => patchDef({ [key]: e.target.checked ? { weight: 1, color: BLACK } : undefined })} /> {name}</label>
-                            {r && <NumberField label={t("Weight")} minValue={0.25} value={r.weight} onCommit={(v) => patchDef({ [key]: { ...r, weight: v } })} />}
+                            {r && <NumberField label={t("Weight|stroke")} minValue={0.25} value={r.weight} onCommit={(v) => patchDef({ [key]: { ...r, weight: v } })} />}
                             {r && <NumberField label={t("Offset")} value={r.offset ?? 0} onCommit={(v) => patchDef({ [key]: { ...r, offset: v || undefined } })} />}
                             {r && <input type="color" aria-label={t("{name} colour", { name })} value={hexOf(r.color ?? BLACK)} onChange={(e) => patchDef({ [key]: { ...r, color: colorOf(e.target.value) } })} />}
                           </div>
@@ -315,7 +315,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                       <div className="grid grid-cols-[auto_1fr_auto] items-end gap-2">
                         <label className="flex items-center gap-1.5"><input type="checkbox" aria-label={t("Border")} checked={!!cur.borderColor && !!cur.borderWeight}
                           onChange={(e) => patchDef(e.target.checked ? { borderColor: BLACK, borderWeight: 1 } : { borderColor: undefined, borderWeight: undefined })} /> {t("Border")}</label>
-                        {cur.borderColor ? <NumberField label={t("Weight")} minValue={0.25} value={cur.borderWeight ?? 1} onCommit={(v) => patchDef({ borderWeight: v })} /> : <span />}
+                        {cur.borderColor ? <NumberField label={t("Weight|stroke")} minValue={0.25} value={cur.borderWeight ?? 1} onCommit={(v) => patchDef({ borderWeight: v })} /> : <span />}
                         {cur.borderColor ? <input type="color" aria-label={t("Border colour")} value={hexOf(cur.borderColor)} onChange={(e) => patchDef({ borderColor: colorOf(e.target.value) })} /> : <span />}
                       </div>
                       <label className="flex items-center gap-1.5"><input type="checkbox" aria-label={t("Optical margin alignment")} checked={cur.opticalMargin === true}

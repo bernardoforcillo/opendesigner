@@ -6,7 +6,7 @@ import { fxStringProp, parseFxLayerProp, parseFxProp, parseFxStringProp } from "
 import { fxDef, fxParam } from "@/animation/fx/library";
 import { FX_CATALOG } from "@/animation/fx/catalog";
 import { fxParamLabel, type Tx } from "@/animation/fx/labels";
-import { interpolate } from "@/i18n/core";
+import { interpolate, plainText } from "@/i18n/core";
 
 // THE TIMELINE LOGIC: PURE functions on the clip, with no DOM or store.
 //
@@ -67,12 +67,12 @@ export function propsFor(n: Pick<NodeLite, "kind">): TrackProp[] {
 }
 
 export const PROP_LABEL: Record<string, string> = {
-  opacity: "Opacity", x: "X", y: "Y", scale: "Scale", rotation: "Rotation", draw: "Draw",
+  opacity: "Opacity", x: "X", y: "Y", scale: "Scale", rotation: "Rotation", draw: "Draw|animation",
 };
 export const PROP_UNIT: Record<string, string> = { opacity: "", x: "px", y: "px", scale: "×", rotation: "°", draw: "" };
 
-/** With no translator the labels are English: the key is the text, only the `{placeholders}` are filled. */
-const english: Tx = (key, vars) => interpolate(key, vars);
+/** With no translator the labels are English: the key is the text (less its context), only the `{placeholders}` are filled. */
+const english: Tx = (key, vars) => interpolate(plainText(key), vars);
 
 /**
  * The label of a track property: the built-in ones, or "Effect name · Parameter" for `fx.*`. English unless
