@@ -10,7 +10,21 @@ function read(): { left: boolean; right: boolean } {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "null");
     if (v && typeof v.left === "boolean" && typeof v.right === "boolean") return v;
   } catch { /* no storage */ }
-  return { left: true, right: true };
+  return defaultPanels(typeof window === "undefined" ? Infinity : window.innerWidth);
+}
+
+/** Below this width the two panels (288 + 256 px) leave the canvas less room than they take. */
+export const NARROW_PX = 1100;
+/** Below this one even a single panel does. */
+export const TIGHT_PX = 760;
+
+/**
+ * The panels someone who has never chosen gets, by window width: both on a wide window, only the properties on
+ * a narrow one (the layers are the first to go: the canvas shows the same objects), none on a tight one. It is
+ * only a starting point -- the first toggle is remembered and wins from then on.
+ */
+export function defaultPanels(width: number): { left: boolean; right: boolean } {
+  return { left: width >= NARROW_PX, right: width >= TIGHT_PX };
 }
 
 function save(s: { left: boolean; right: boolean }) {
