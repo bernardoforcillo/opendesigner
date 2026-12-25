@@ -1,3 +1,5 @@
+import { panelShows } from "@/verticals";
+import { verticalOf } from "@/store/docSettings";
 import { useScene } from "@/store/store";
 import { currentT } from "@/i18n";
 import { DEFAULT_WRAP_OFFSET, isWrapper, wrapOffsetOf, wrapOps } from "@/store/wrap";
@@ -37,6 +39,8 @@ export function WrapControls() {
   const nodes = selection.map((id) => scene.nodes.get(id)).filter((n) => !!n);
   if (nodes.length !== selection.length || nodes.some((n) => n!.kind === "text" || n!.kind === "group")) return null;
   const on = nodes.every((n) => isWrapper(n!));
+  // Offered where pages are laid out; elsewhere only an object that already wraps shows it (to turn it off).
+  if (!nodes.some((n) => isWrapper(n!)) && !panelShows(verticalOf(scene), "text-wrap")) return null;
   const offset = nodes.length === 1 ? wrapOffsetOf(nodes[0]!) : DEFAULT_WRAP_OFFSET;
   return (
     <Box title="Text wrap">

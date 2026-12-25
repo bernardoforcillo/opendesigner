@@ -1,3 +1,5 @@
+import { panelShows } from "@/verticals";
+import { verticalOf } from "@/store/docSettings";
 import { useState } from "react";
 import { useScene } from "@/store/store";
 import { StoryDialog } from "@/ui/StoryDialog";
@@ -77,6 +79,9 @@ export function ThreadControls() {
   const hasNext = nextOf(scene, n) !== null;
   const info = status(n);
   const cols = columnsOf(n);
+  // Columns, the story editor and "Add next frame" are offered where pages are laid out; elsewhere only a frame
+  // that is already threaded or set in columns shows them.
+  if (!isThreaded(scene, n.id) && cols <= 1 && !panelShows(verticalOf(scene), "text-thread")) return null;
   const columnRow = headOf(scene, n.id) === n.id && (
     <div className="flex items-center gap-1.5" role="group" aria-label="Columns">
       <label className="text-[11px] text-fg-subtle" htmlFor="text-columns">Columns</label>

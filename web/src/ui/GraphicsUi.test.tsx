@@ -23,7 +23,7 @@ const node = (over: Partial<NodeLite> & { id: string }): NodeLite => ({
   fills: [{ r: 0, g: 0, b: 1, a: 1 }], strokes: [], kind: "rect", cornerRadius: 0, clipsContent: false, ...over,
 });
 function install(nodes: NodeLite[], extra: Partial<SceneState> = {}) {
-  const scene = nodes.reduce((s, n) => ({ ...s, nodes: s.nodes.set(n.id, n) }), { ...emptyScene("d", "d"), ...extra });
+  const scene = nodes.reduce((s, n) => ({ ...s, nodes: s.nodes.set(n.id, n) }), { ...emptyScene("d", "d"), settings: { vertical: "publishing" as const }, ...extra });
   useScene.getState().setScene(scene);
   useScene.getState().setSync(new FakeSync());
   useScene.setState({ currentPageId: "page1", selection: [], gesture: null, undoStack: [], redoStack: [], camera: { x: 0, y: 0, zoom: 1 } });

@@ -1,3 +1,5 @@
+import { panelShows } from "@/verticals";
+import { verticalOf } from "@/store/docSettings";
 import { useScene } from "@/store/store";
 import { currentT } from "@/i18n";
 import { applyObjectStyleOps, createObjectStyleOps, redefineObjectStyleOps, stylable } from "@/tools/objectStyles";
@@ -42,6 +44,8 @@ export function ObjectStyleControls() {
   const styles = Object.values(scene.objectStyles).sort((a, b) => a.name.localeCompare(b.name));
   const single = nodes.length === 1 ? nodes[0]! : null;
   if (styles.length === 0 && !single) return null;
+  // Offered where pages are laid out; elsewhere only once the document has object styles.
+  if (styles.length === 0 && !panelShows(verticalOf(scene), "object-style")) return null;
   return (
     <Box title="Object style">
       <select aria-label="Object style" className={cls.select} value={value}

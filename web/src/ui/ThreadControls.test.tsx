@@ -22,6 +22,7 @@ const frame = (id: string, over: Partial<NodeLite> = {}, content = ""): NodeLite
 
 function install(selection: string[], ...nodes: NodeLite[]) {
   const scene = emptyScene("doc-1", "Untitled");
+  scene.settings = { vertical: "publishing" };
   for (const n of nodes) scene.nodes = scene.nodes.set(n.id, n);
   useScene.getState().setScene(scene);
   useScene.setState({ selection, gesture: null, editingNodeId: null });

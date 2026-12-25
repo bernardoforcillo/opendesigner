@@ -25,6 +25,9 @@ export interface VerticalDef {
   modeLabels: Partial<Record<EditorMode, string>>;
   /** Document-menu entries that are not offered here (their ids, see ui/shell/DocMenu.tsx). */
   hiddenMenu: readonly string[];
+  /** Properties-panel sections not offered here (see panelShows). A section whose setting is already in use on
+   *  the selection is shown all the same: hiding is for controls nobody asked for, never for a value in force. */
+  hiddenPanel: readonly string[];
   /** What a "New document" of this vertical starts as. */
   blank: { docName: string };
   /** The Home's headline and the steps of the journey this kind of work follows. */
@@ -32,6 +35,10 @@ export interface VerticalDef {
   intro: string;
   journey: readonly { label: string; icon: IconName }[];
 }
+
+// Page-layout controls (text wrap, object styles, threaded frames and columns): the daily tools of a book, noise
+// on a screen design.
+const PAGE_LAYOUT_PANEL = ["text-wrap", "object-style", "text-thread"] as const;
 
 export const VERTICAL_DEFS: Readonly<Record<Vertical, VerticalDef>> = {
   publishing: {
@@ -42,6 +49,7 @@ export const VERTICAL_DEFS: Readonly<Record<Vertical, VerticalDef>> = {
     modes: ["design"],
     modeLabels: { design: "Layout" },
     hiddenMenu: ["board", "import-fig", "plugins", "variables"],
+    hiddenPanel: [],
     blank: { docName: "Untitled publication" },
     headline: "What do you want to publish?",
     intro: "Start from a template or a blank page: set the sheet, lay out the text so it flows, style it once, and take a PDF or an EPUB home.",
@@ -55,6 +63,7 @@ export const VERTICAL_DEFS: Readonly<Record<Vertical, VerticalDef>> = {
     modes: ["design", "board"],
     modeLabels: {},
     hiddenMenu: ["export-epub", "export-pdf-bleed", "page-setup", "contents"],
+    hiddenPanel: PAGE_LAYOUT_PANEL,
     blank: { docName: "Untitled design" },
     headline: "What do you want to design today?",
     intro: "Start from a template or an open canvas: draw with vector tools, build components and tokens, and export what you made.",
@@ -68,6 +77,7 @@ export const VERTICAL_DEFS: Readonly<Record<Vertical, VerticalDef>> = {
     modes: ["design", "flows", "dev", "board"],
     modeLabels: {},
     hiddenMenu: ["export-epub", "export-pdf-bleed", "page-setup", "contents"],
+    hiddenPanel: PAGE_LAYOUT_PANEL,
     blank: { docName: "Untitled" },
     headline: "What do you want to design today?",
     intro: "Start from a template or a blank board: draw the screens, connect them in a flow, try them out as a prototype and take the code home.",
@@ -85,6 +95,11 @@ export function verticalDef(v: Vertical | undefined): VerticalDef {
 export function modeFor(v: Vertical, mode: EditorMode): EditorMode {
   const def = verticalDef(v);
   return def.modes.includes(mode) ? mode : def.modes[0];
+}
+
+/** Is the properties-panel section `id` offered in this vertical? The caller still shows it when in use. */
+export function panelShows(v: Vertical, id: string): boolean {
+  return !verticalDef(v).hiddenPanel.includes(id);
 }
 
 /** Is the document-menu entry `id` offered in this vertical? */

@@ -21,7 +21,7 @@ const node = (over: Partial<NodeLite> & { id: string }): NodeLite => ({
   fills: [{ r: 0, g: 0, b: 0, a: 1 }], strokes: [], kind: "rect", cornerRadius: 0, clipsContent: false, ...over,
 });
 function install(nodes: NodeLite[], pages = [{ id: "page1", name: "Page 1" }, { id: "page2", name: "Page 2" }]) {
-  let scene: SceneState = { ...emptyScene("d", "d"), pages };
+  let scene: SceneState = { ...emptyScene("d", "d"), pages, settings: { vertical: "publishing" } };
   for (const n of nodes) scene = { ...scene, nodes: scene.nodes.set(n.id, n) };
   useScene.getState().setScene(scene);
   useScene.getState().setSync(new FakeSync());
