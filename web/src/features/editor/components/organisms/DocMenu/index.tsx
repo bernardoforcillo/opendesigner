@@ -15,6 +15,7 @@ import { runCommand } from "@/jobs/commands";
 import { runDocumentExport } from "@/export/exportScene";
 import { DiagramDialog } from "@/ui/DiagramDialog";
 import { VariablesDialog } from "@/ui/VariablesDialog";
+import { useFontsDialog, useShareDialog, useStylesDialog, useVariablesDialog, useVersionsDialog } from "@/store/dialogs";
 import { FontsDialog } from "@/ui/FontsDialog";
 import { StylesDialog } from "@/ui/StylesDialog";
 import { PageSetupDialog } from "@/ui/PageSetupDialog";
@@ -32,11 +33,9 @@ import { InkManagerDialog } from "@/ui/InkManagerDialog";
 import { InsertTableDialog } from "@/ui/InsertTableDialog";
 import { generateContentsOps } from "@/tools/contents";
 import { VersionsDialog } from "@/ui/VersionsDialog";
-import { LibrariesDialog } from "@features/editor/components/organisms/LibrariesDialog";
 import { PluginsDialog } from "@/ui/PluginsDialog";
 import { ShareDialog } from "@/ui/ShareDialog";
 import { BoardDialog } from "@/ui/BoardDialog";
-import { GenerateDialog } from "@features/generate/components/organisms/GenerateDialog";
 import { useAppNavigate } from "@/home/nav";
 import { verticalOf } from "@/store/docSettings";
 import { makeSetDocSettingsOp } from "@/tools/ops";
@@ -71,16 +70,19 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
   const pixelSnap = useViewPrefs((s) => s.pixelSnap);
   const [open, setOpen] = useState(false);
   const [diagramOpen, setDiagramOpen] = useState(false);
-  const [variablesOpen, setVariablesOpen] = useState(false);
-  const [fontsOpen, setFontsOpen] = useState(false);
-  const [stylesOpen, setStylesOpen] = useState(false);
+  const variablesOpen = useVariablesDialog((s) => s.open);
+  const setVariablesOpen = useVariablesDialog((s) => s.setOpen);
+  const fontsOpen = useFontsDialog((s) => s.open);
+  const setFontsOpen = useFontsDialog((s) => s.setOpen);
+  const stylesOpen = useStylesDialog((s) => s.open);
+  const setStylesOpen = useStylesDialog((s) => s.setOpen);
   const [pageSetupOpen, setPageSetupOpen] = useState(false);
-  const [versionsOpen, setVersionsOpen] = useState(false);
-  const [librariesOpen, setLibrariesOpen] = useState(false);
+  const versionsOpen = useVersionsDialog((s) => s.open);
+  const setVersionsOpen = useVersionsDialog((s) => s.setOpen);
   const [pluginsOpen, setPluginsOpen] = useState(false);
-  const [shareOpen, setShareOpen] = useState(false);
+  const shareOpen = useShareDialog((s) => s.open);
+  const setShareOpen = useShareDialog((s) => s.setOpen);
   const [boardOpen, setBoardOpen] = useState(false);
-  const [generateOpen, setGenerateOpen] = useState(false);
   const [findOpen, setFindOpen] = useState(false);
   const [swatchesOpen, setSwatchesOpen] = useState(false);
   const [objectStylesOpen, setObjectStylesOpen] = useState(false);
@@ -160,11 +162,9 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
           else if (k === "table") setTableOpen(true);
           else if (k === "contents" || k === "index" || k === "endnotes") generateContents(k === "contents" ? "toc" : k === "index" ? "index" : "endnotes");
           else if (k === "versions") setVersionsOpen(true);
-          else if (k === "libraries") setLibrariesOpen(true);
           else if (k === "plugins") setPluginsOpen(true);
           else if (k === "share") setShareOpen(true);
           else if (k === "board") setBoardOpen(true);
-          else if (k === "generate") setGenerateOpen(true);
           else if (typeof k === "string" && k.startsWith("vertical:")) {
             const v = k.slice("vertical:".length) as (typeof VERTICAL_LIST)[number]["id"];
             const st = useScene.getState();
@@ -200,21 +200,27 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
               <MenuItem id="import-pdf-image" className={ITEM}>
                 <Icon name="image" size={14} /> {t("Import PDF as pictures…")}
               </MenuItem>
-              <MenuItem id="import-idml" className={ITEM}>
-                <Icon name="page" size={14} /> Import InDesign IDML… <span className="ml-auto text-[11px] text-fg-subtle">shapes and text</span>
-              </MenuItem>
-              <MenuItem id="place-document" className={ITEM}>
-                <Icon name="page" size={14} /> Place Word, RTF or Excel…
-              </MenuItem>
+              {show("import-idml") && (
+                <MenuItem id="import-idml" className={ITEM}>
+                  <Icon name="page" size={14} /> Import InDesign IDML… <span className="ml-auto text-[11px] text-fg-subtle">shapes and text</span>
+                </MenuItem>
+              )}
+              {show("place-document") && (
+                <MenuItem id="place-document" className={ITEM}>
+                  <Icon name="page" size={14} /> Place Word, RTF or Excel…
+                </MenuItem>
+              )}
               <MenuItem id="export-html" className={ITEM}>
                 <Icon name="download" size={14} /> Export all pages as HTML
               </MenuItem>
               <MenuItem id="export-pptx" className={ITEM}>
-                <Icon name="download" size={14} /> Export as PowerPoint (.pptx)
+                <Icon name="download" size={14} /> {t("Export as PowerPoint (.pptx)")}
               </MenuItem>
-              <MenuItem id="export-idml" className={ITEM}>
-                <Icon name="download" size={14} /> Export as InDesign IDML
-              </MenuItem>
+              {show("export-idml") && (
+                <MenuItem id="export-idml" className={ITEM}>
+                  <Icon name="download" size={14} /> {t("Export as InDesign IDML")}
+                </MenuItem>
+              )}
               <MenuItem id="export-pdf" className={ITEM}>
                 <Icon name="download" size={14} /> {t("Export all pages as PDF…")}
               </MenuItem>
@@ -230,12 +236,12 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
               )}
               {show("export-epub") && (
                 <MenuItem id="export-epub-reflow" className={ITEM}>
-                  <Icon name="download" size={14} /> Export text as EPUB (reflowable)
+                  <Icon name="download" size={14} /> {t("Export text as EPUB (reflowable)")}
                 </MenuItem>
               )}
               {show("export-epub") && (
                 <MenuItem id="export-html-text" className={ITEM}>
-                  <Icon name="download" size={14} /> Export text as HTML (reflowable)
+                  <Icon name="download" size={14} /> {t("Export text as HTML (reflowable)")}
                 </MenuItem>
               )}
               {show("page-setup") && (
@@ -251,9 +257,6 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
                 <Icon name="plus" size={14} /> {t("Whiteboard (sticky, table, kanban…)…")}
               </MenuItem>
               )}
-              <MenuItem id="generate" className={ITEM}>
-                <Icon name="plus" size={14} /> {t("Generate screen from the kit…")}
-              </MenuItem>
               {show("variables") && (
                 <MenuItem id="variables" className={ITEM}>
                 <Icon name="plus" size={14} /> {t("Variables…")}
@@ -268,30 +271,42 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
               <MenuItem id="swatches" className={ITEM}>
                 <Icon name="grid" size={14} /> Swatches and colour mode…
               </MenuItem>
-              <MenuItem id="object-styles" className={ITEM}>
-                <Icon name="plus" size={14} /> Object styles…
-              </MenuItem>
+              {show("object-styles") && (
+                <MenuItem id="object-styles" className={ITEM}>
+                  <Icon name="plus" size={14} /> Object styles…
+                </MenuItem>
+              )}
               <MenuItem id="layers" className={ITEM}>
                 <Icon name="layers" size={14} /> Layers (shared by all pages)…
               </MenuItem>
-              <MenuItem id="links" className={ITEM}>
-                <Icon name="link" size={14} /> Links (images)…
-              </MenuItem>
-              <MenuItem id="ink-manager" className={ITEM}>
-                <Icon name="plus" size={14} /> Ink manager (spot inks, overprint)…
-              </MenuItem>
+              {show("links") && (
+                <MenuItem id="links" className={ITEM}>
+                  <Icon name="link" size={14} /> Links (images)…
+                </MenuItem>
+              )}
+              {show("ink-manager") && (
+                <MenuItem id="ink-manager" className={ITEM}>
+                  <Icon name="plus" size={14} /> Ink manager (spot inks, overprint)…
+                </MenuItem>
+              )}
               <MenuItem id="object-tools" className={ITEM}>
                 <Icon name="plus" size={14} /> Object tools (repeat, gap, QR, clip, snippets)…
               </MenuItem>
-              <MenuItem id="long-document" className={ITEM}>
-                <Icon name="plus" size={14} /> Long documents (conditions, table styles, notes)…
-              </MenuItem>
-              <MenuItem id="book-metadata" className={ITEM}>
-                <Icon name="plus" size={14} /> Book metadata (ONIX)…
-              </MenuItem>
-              <MenuItem id="data-merge" className={ITEM}>
-                <Icon name="plus" size={14} /> Data merge (CSV)…
-              </MenuItem>
+              {show("long-document") && (
+                <MenuItem id="long-document" className={ITEM}>
+                  <Icon name="plus" size={14} /> Long documents (conditions, table styles, notes)…
+                </MenuItem>
+              )}
+              {show("book-metadata") && (
+                <MenuItem id="book-metadata" className={ITEM}>
+                  <Icon name="plus" size={14} /> Book metadata (ONIX)…
+                </MenuItem>
+              )}
+              {show("data-merge") && (
+                <MenuItem id="data-merge" className={ITEM}>
+                  <Icon name="plus" size={14} /> Data merge (CSV)…
+                </MenuItem>
+              )}
               <MenuItem id="find" className={ITEM}>
                 <Icon name="search" size={14} /> Find and change…
               </MenuItem>
@@ -313,9 +328,6 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
               )}
               <MenuItem id="versions" className={ITEM}>
                 <Icon name="page" size={14} /> {t("Versions…")}
-              </MenuItem>
-              <MenuItem id="libraries" className={ITEM}>
-                <Icon name="component" size={14} /> {t("Libraries…")}
               </MenuItem>
               <MenuItem id="share" className={ITEM}>
                 <Icon name="share" size={14} /> {t("Share…")}
@@ -378,11 +390,9 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
     <StylesDialog isOpen={stylesOpen} onOpenChange={setStylesOpen} />
     <PageSetupDialog isOpen={pageSetupOpen} onOpenChange={setPageSetupOpen} />
     <VersionsDialog isOpen={versionsOpen} onOpenChange={setVersionsOpen} />
-    <LibrariesDialog isOpen={librariesOpen} onOpenChange={setLibrariesOpen} />
     <PluginsDialog isOpen={pluginsOpen} onOpenChange={setPluginsOpen} />
     <ShareDialog isOpen={shareOpen} onOpenChange={setShareOpen} />
     <BoardDialog isOpen={boardOpen} onOpenChange={setBoardOpen} />
-    <GenerateDialog isOpen={generateOpen} onOpenChange={setGenerateOpen} />
     <FindReplaceDialog isOpen={findOpen} onOpenChange={setFindOpen} />
     <SwatchesDialog isOpen={swatchesOpen} onOpenChange={setSwatchesOpen} />
     <ObjectStylesDialog isOpen={objectStylesOpen} onOpenChange={setObjectStylesOpen} />
