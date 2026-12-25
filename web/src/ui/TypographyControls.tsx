@@ -79,6 +79,10 @@ export function TypographyControls() {
   const position = same(styles.map((s) => s.script ?? ""));
   const hscale = same(styles.map((s) => Math.round((s.horizontalScale ?? 1) * 100)));
   const noKerning = same(styles.map((s) => s.noKerning === true));
+  // Any of the less common settings is in force (or mixed) on the selection.
+  const advancedInUse = smallCaps !== false || position !== "" || noKerning !== false || hscale !== 100
+    || textCase !== "" || script !== "" || list !== "" || valign !== "" || direction !== "" || writing !== ""
+    || indent !== 0 || inset !== 0 || textScale !== 100 || features !== "";
   const paragraphValue = paragraphStyleOf(scene, selection);
   const characterValue = characterStyleOf(scene, selection);
   const single = nodes.length === 1 ? nodes[0] : null;
@@ -93,12 +97,12 @@ export function TypographyControls() {
         {!known && <option value={family}>{String(family)}</option>}
         {choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
       </select>
-      <div className="grid grid-cols-[auto_1fr] items-center gap-1.5">
+      {/* What nearly every text needs stays in view: font, emphasis, tracking and line height. */}
+      <div className="flex gap-1.5">
         <Button aria-label="Italic" aria-pressed={italic === true} variant={italic === true ? "primary" : "secondary"}
           onPress={() => run(styleOps(scene, selection, { italic: italic !== true }))}>
           <span className="italic">I</span>
         </Button>
-        <div className="col-span-2 flex gap-1.5">
           <Button aria-label="Underline" aria-pressed={underline === true} variant={underline === true ? "primary" : "secondary"}
             onPress={() => run(styleOps(scene, selection, { underline: underline !== true }))}>
             <span className="underline">U</span>
@@ -107,8 +111,29 @@ export function TypographyControls() {
             onPress={() => run(styleOps(scene, selection, { strikethrough: strike !== true }))}>
             <span className="line-through">S</span>
           </Button>
-        </div>
-        <div className="col-span-2 flex gap-1.5">
+      </div>
+      <div className="grid grid-cols-2 gap-1.5">
+        <NumberField
+          label="Tracking" suffix="px"
+          value={tracking === MIXED ? NaN : tracking}
+          placeholder={tracking === MIXED ? "Mixed" : undefined}
+          onCommit={(v) => run(styleOps(scene, selection, { letterSpacing: v === 0 ? undefined : v }))}
+        />
+        <NumberField
+          label="Line" minValue={0.5} suffix="×"
+          value={lineHeight === MIXED ? NaN : lineHeight}
+          placeholder={lineHeight === MIXED ? "Mixed" : undefined}
+          onCommit={(v) => run(styleOps(scene, selection, { lineHeight: v }))}
+        />
+      </div>
+      {/* Everything else a typesetter reaches for now and then. Open from the start when the text already uses
+          one of these, so a setting in force is never hidden. */}
+      <details className="group" open={advancedInUse || undefined}>
+        <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md py-1 text-[12px] text-fg-muted outline-none hover:text-fg focus-visible:shadow-[var(--ring)] [&::-webkit-details-marker]:hidden">
+          <span className="inline-block transition-transform group-open:rotate-90">›</span> {t("More type options")}
+        </summary>
+        <div className="mt-1.5 flex flex-col gap-2">
+        <div className="flex gap-1.5">
           <Button aria-label="Small caps" aria-pressed={smallCaps === true} variant={smallCaps === true ? "primary" : "secondary"}
             onPress={() => run(styleOps(scene, selection, { smallCaps: smallCaps !== true ? true : undefined }))}>
             <span className="text-[10px] font-semibold">Aa</span>
@@ -132,19 +157,6 @@ export function TypographyControls() {
           placeholder={hscale === MIXED ? "Mixed" : undefined}
           onCommit={(v) => run(styleOps(scene, selection, { horizontalScale: v === 100 ? undefined : v / 100 }))}
         />
-        <NumberField
-          label="Tracking" suffix="px"
-          value={tracking === MIXED ? NaN : tracking}
-          placeholder={tracking === MIXED ? "Mixed" : undefined}
-          onCommit={(v) => run(styleOps(scene, selection, { letterSpacing: v === 0 ? undefined : v }))}
-        />
-        <NumberField
-          label="Line" minValue={0.5} suffix="×"
-          value={lineHeight === MIXED ? NaN : lineHeight}
-          placeholder={lineHeight === MIXED ? "Mixed" : undefined}
-          onCommit={(v) => run(styleOps(scene, selection, { lineHeight: v }))}
-        />
-      </div>
       <div className="grid grid-cols-2 gap-1.5">
         <select aria-label="Text case" className={cls.select} value={textCase}
           onChange={(e) => run(styleOps(scene, selection, { textCase: e.target.value === "" ? undefined : e.target.value as TextStyleLite["textCase"] }))}>
@@ -215,6 +227,8 @@ export function TypographyControls() {
             run(styleOps(scene, selection, { fontFeatures: v === "" ? undefined : v }));
           }} />
       </div>
+        </div>
+      </details>
       <div className="flex flex-col gap-1.5">
         <select aria-label="Text style" className={cls.select}
           value={shared === undefined ? MIXED : (shared ?? "")}

@@ -125,6 +125,24 @@ describe("TypographyControls", () => {
     expect(useScene.getState().scene!.nodes.at("b").textStyleId).toBe(created);
   });
 
+  it("keeps the rarer settings behind 'More type options', closed until one of them is in use", () => {
+    install(text("a"));
+    useScene.getState().setSelection(["a"]);
+    const { unmount } = render(<TypographyControls />);
+    const more = screen.getByText("More type options").closest("details")!;
+    expect(more.open).toBe(false);
+    // The everyday controls are outside it.
+    for (const name of ["Font", "Italic", "Underline"]) expect(more).not.toContainElement(screen.getByLabelText(name));
+    expect(more).toContainElement(screen.getByLabelText("Text case"));
+    unmount();
+
+    const upper = text("b");
+    install({ ...upper, text: { ...upper.text!, style: { ...upper.text!.style, textCase: "upper" } } });
+    useScene.getState().setSelection(["b"]);
+    render(<TypographyControls />);
+    expect(screen.getByText("More type options").closest("details")!.open).toBe(true);
+  });
+
   it("is hidden unless every selected node is text", () => {
     install(text("a"), text("r", { kind: "rect", text: undefined }));
     useScene.setState({ selection: ["a", "r"] });
