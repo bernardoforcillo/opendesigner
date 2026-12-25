@@ -145,19 +145,26 @@ export const useLanguage = create<{
  * rejects: if the catalog cannot be fetched the interface starts in English (the stored choice
  * is kept, so the next visit tries again).
  */
-export async function initLanguage(): Promise<void> {
+export async function initLanguage(timeoutMs = STARTUP_WAIT_MS): Promise<void> {
   const { lang } = useLanguage.getState();
   apply(lang);
-  if (await loadCatalog(lang)) return;
-  if (useLanguage.getState().lang !== lang) return;
-  apply("en");
-  useLanguage.setState({ lang: "en" });
+  const settled = loadCatalog(lang).then((ok) => {
+    if (ok || useLanguage.getState().lang !== lang) return;
+    apply("en");
+    useLanguage.setState({ lang: "en" });
+  });
+  // A request that hangs must not hold the first paint: past the wait the page draws in English
+  // and redraws by itself when the catalog arrives (the store's revision).
+  await Promise.race([settled, new Promise<void>((done) => setTimeout(done, timeoutMs))]);
 }
 
+/** How long the first paint waits for the catalog of the language in force. */
+export const STARTUP_WAIT_MS = 3000;
+
 /**
- * Translates `key` into `lang`: the catalog's text, else the English one, else the key as written,
- * without its context ("Screen|blend mode" reads "Screen", never the raw key). A catalog that is
- * not loaded yet has no text, so it reads English.
+ * Translates `key` into `lang`: the catalog's text, else the English one, else the string exactly as
+ * written (it is not a key: document content keeps every character). A catalog that is not loaded
+ * yet has no text, so it reads English.
  */
 export function translate(lang: LanguageCode, key: string, vars?: Vars, count?: number): string {
   const m = CATALOGS[lang][key] ?? CATALOGS.en[key];

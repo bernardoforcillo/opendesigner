@@ -98,6 +98,24 @@ describe("catalogs on demand", () => {
     expect(screen.getByText("Annulla")).toBeInTheDocument();
   });
 
+  it("a catalog that hangs does not hold the first paint: startup goes on in English and redraws on arrival", async () => {
+    localStorage.setItem("od.language", "it");
+    const { i18n, arrive } = await fresh();
+    function Probe() {
+      const { t } = i18n.useT();
+      return <p>{t("Undo")}</p>;
+    }
+    let ready = false;
+    void i18n.initLanguage(20).then(() => { ready = true; });
+    await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+    expect(ready).toBe(true);
+    render(<Probe />);
+    expect(screen.getByText("Undo")).toBeInTheDocument();
+    arrive();
+    await settle();
+    expect(screen.getByText("Annulla")).toBeInTheDocument();
+  });
+
   it("a failed load keeps the previous language, and a later switch tries again", async () => {
     const { i18n, arrive, fail, fetches } = await fresh();
     i18n.registerCatalog("es", { Undo: "Deshacer" });

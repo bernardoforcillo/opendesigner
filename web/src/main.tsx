@@ -8,7 +8,7 @@ import "@/index.css";
 initTheme();
 // The root chooses between Home and the editor from the URL path (home/Root.tsx).
 // It is drawn once the catalog of the language in force has arrived, so a non-English
-// interface never flashes English; initLanguage() never rejects (it falls back to English).
+// interface never flashes English; initLanguage() never rejects and waits at most three seconds.
 void initLanguage().then(() => {
   createRoot(document.getElementById("root")!).render(<StrictMode><Root /></StrictMode>);
 });
