@@ -312,25 +312,38 @@ describe("exit with commit", () => {
 // --- Step 3: exit ---------------------------------------------------------
 
 describe("exit with Escape", () => {
-  it("cancels: nothing on the wire, nothing in the history, starting content", async () => {
+  it("keeps what was typed, as one op and one undo entry (Ctrl+Z takes it back)", async () => {
     render(<TextEditorOverlay nodeId="t1" />);
-    await userEvent.type(field(), " discarded");
-    expect(content()).toBe("hello discarded");
+    await userEvent.type(field(), " kept");
+    expect(content()).toBe("hello kept");
 
     fireEvent.keyDown(field(), { key: "Escape" });
 
-    expect(sync.sent).toHaveLength(0);
+    expect(sync.sent).toHaveLength(1);
+    expect(content()).toBe("hello kept");
+    expect(useScene.getState().undoStack).toHaveLength(1);
+    act(() => useScene.getState().undo());
     expect(content()).toBe("hello");
-    expect(useScene.getState().undoStack).toHaveLength(0);
     expect(useScene.getState().gesture).toBeNull();
     expect(useScene.getState().editingNodeId).toBeNull();
   });
 
-  it("on a just-created (empty) node cancelling makes it disappear, in an undoable way", async () => {
+  it("on a just-created node the typed text stays: Escape does not throw the new label away", async () => {
     installScene(textNode("t1", ""));
     useScene.setState({ editingNodeId: "t1" });
     render(<TextEditorOverlay nodeId="t1" />);
     await userEvent.type(field(), "abc");
+
+    fireEvent.keyDown(field(), { key: "Escape" });
+
+    expect(useScene.getState().scene!.nodes.at("t1")?.text?.content).toBe("abc");
+    expect(useScene.getState().editingNodeId).toBeNull();
+  });
+
+  it("on a just-created node left EMPTY, leaving makes it disappear, in an undoable way", () => {
+    installScene(textNode("t1", ""));
+    useScene.setState({ editingNodeId: "t1" });
+    render(<TextEditorOverlay nodeId="t1" />);
 
     fireEvent.keyDown(field(), { key: "Escape" });
 
@@ -457,12 +470,11 @@ describe("accents and IME", () => {
 
       fireEvent.keyDown(ta, { key: "Escape" });
 
-      // Now Escape cancels as always: starting content, nothing on the
-      // wire, nothing in the history.
+      // Now Escape leaves as always, keeping the composed text.
       expect(useScene.getState().editingNodeId).toBeNull();
       expect(useScene.getState().gesture).toBeNull();
-      expect(content()).toBe("hello");
-      expect(sync.sent).toHaveLength(0);
+      expect(content()).toBe("hello に");
+      expect(sync.sent).toHaveLength(1);
     });
 
     it("also honors isComposing and keyCode 229, which some browsers send on their own", () => {

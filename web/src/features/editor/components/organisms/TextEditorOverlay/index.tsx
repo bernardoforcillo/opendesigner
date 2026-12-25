@@ -121,8 +121,8 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
   const scene = useScene((s) => s.scene);
   const [, bump] = useState(0);
 
-  // Closes the session. `commit` = write (normal exit), otherwise cancel
-  // (Escape). In both cases the gesture closes and is ONE undo entry: the
+  // Closes the session. `commit` = write (blur, Escape), otherwise cancel
+  // (no key does today; kept for callers that must drop a session). In both cases the gesture closes and is ONE undo entry: the
   // preview ops were never on the wire, the final one is a single one.
   const finish = useCallback(
     (commit: boolean) => {
@@ -322,11 +322,12 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
         // isComposing) and our ref, which covers the order in which the keydown
         // arrives before the browser marks the event.
         if (composing.current || e.nativeEvent.isComposing || e.keyCode === 229) return;
-        // Escape cancels. Enter does not: it makes a newline (it is a multiline editor) and is
-        // therefore the field's business, not ours.
+        // Escape LEAVES the text and keeps what was typed, as Figma and every design tool people come from do:
+        // cancelling here threw away a label the user had just written. Taking it back is one Ctrl+Z, since the
+        // session is a single undo entry. Enter makes a newline (it is a multiline editor): the field's business.
         if (e.key === "Escape") {
           e.preventDefault();
-          finish(false);
+          finish(true);
         }
       }}
       className="absolute m-0 block resize-none overflow-hidden border-0 p-0 bg-white"
