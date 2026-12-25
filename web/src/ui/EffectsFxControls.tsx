@@ -1,5 +1,5 @@
 import { useScene } from "@/store/store";
-import { currentT } from "@/i18n";
+import { useT } from "@/i18n";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { NoiseModeLite } from "@/store/types";
 import { cls } from "@/ui/ds";
@@ -9,9 +9,6 @@ import {
   DEFAULT_NOISE, RAMP_DIRECTIONS, fxOf, glassOps, noiseOps, progressiveOf, progressiveOps, progressiveTargetOps, rampDirectionOf, textureOps,
   type RampDirection,
 } from "@/ui/effectFxOps";
-
-// Names the shared controls cannot translate on their own (options, text nodes). See docs/localization.md.
-const tr = (key: string, vars?: Record<string, string | number>) => currentT().tx(key, vars);
 
 const lookup = (id: string) => useScene.getState().scene?.nodes.at(id);
 
@@ -24,6 +21,8 @@ const pct = (v: number) => Math.round(v * 100);
  * the Effects section; like the rest, every change is ONE undo step through `run`.
  */
 export function EffectsFxControls({ run }: { run: Run }) {
+  // NumberField and ColorField translate their own label; options and text nodes are translated here.
+  const { t } = useT();
   const first = useScene((s) => (s.selection[0] ? s.scene?.nodes.at(s.selection[0]) : undefined));
   const layerRamp = progressiveOf(first, false);
   const backdropRamp = progressiveOf(first, true);
@@ -38,15 +37,15 @@ export function EffectsFxControls({ run }: { run: Run }) {
     <div className="flex flex-col gap-2">
       <div className="flex flex-col gap-1.5 rounded-lg border border-line p-2">
         <select
-          aria-label="Progressive blur"
+          aria-label={t("Progressive blur")}
           className={cls.select}
           value={ramp ? (rampBackground ? "background" : "layer") : ""}
           // Switching the target moves the ramp (same values) in one step.
           onChange={(e) => run((ids) => progressiveTargetOps(ids, lookup, (e.target.value || "none") as "none" | "layer" | "background"))}
         >
-          <option value="">No progressive blur</option>
-          <option value="layer">Progressive layer blur</option>
-          <option value="background">Progressive background blur</option>
+          <option value="">{t("No progressive blur")}</option>
+          <option value="layer">{t("Progressive layer blur")}</option>
+          <option value="background">{t("Progressive background blur")}</option>
         </select>
         {ramp && (
           <div className="grid grid-cols-2 gap-1.5">
@@ -54,16 +53,16 @@ export function EffectsFxControls({ run }: { run: Run }) {
               onCommit={(v) => run((ids) => progressiveOps(ids, lookup, rampBackground, { startRadius: v }))} />
             <NumberField label="End" value={ramp.endRadius} minValue={0}
               onCommit={(v) => run((ids) => progressiveOps(ids, lookup, rampBackground, { endRadius: v }))} />
-            <select aria-label="Blur direction" className={`${cls.select} col-span-2`} value={rampDirectionOf(ramp)}
+            <select aria-label={t("Blur direction")} className={`${cls.select} col-span-2`} value={rampDirectionOf(ramp)}
               onChange={(e) => {
                 const d = RAMP_DIRECTIONS[e.target.value as RampDirection];
                 if (d) run((ids) => progressiveOps(ids, lookup, rampBackground, d));
               }}>
-              {rampDirectionOf(ramp) === "custom" && <option value="custom" disabled>{tr("Custom")}</option>}
-              <option value="down">Top to bottom</option>
-              <option value="up">Bottom to top</option>
-              <option value="right">Left to right</option>
-              <option value="left">Right to left</option>
+              {rampDirectionOf(ramp) === "custom" && <option value="custom" disabled>{t("Custom")}</option>}
+              <option value="down">{t("Top to bottom")}</option>
+              <option value="up">{t("Bottom to top")}</option>
+              <option value="right">{t("Left to right")}</option>
+              <option value="left">{t("Right to left")}</option>
             </select>
           </div>
         )}
@@ -71,17 +70,17 @@ export function EffectsFxControls({ run }: { run: Run }) {
 
       <div className="flex flex-col gap-1.5 rounded-lg border border-line p-2">
         <select
-          aria-label="Noise"
+          aria-label={t("Noise")}
           className={cls.select}
           value={noise?.mode ?? ""}
           onChange={(e) => run((ids) => e.target.value === ""
             ? noiseOps(ids, lookup, { enabled: false })
             : noiseOps(ids, lookup, { mode: e.target.value as NoiseModeLite }))}
         >
-          <option value="">No noise</option>
-          <option value="mono">Mono noise</option>
-          <option value="duo">Duo noise</option>
-          <option value="multi">Multi noise</option>
+          <option value="">{t("No noise")}</option>
+          <option value="mono">{t("Mono noise")}</option>
+          <option value="duo">{t("Duo noise")}</option>
+          <option value="multi">{t("Multi noise")}</option>
         </select>
         {noise && (
           <>
@@ -109,9 +108,9 @@ export function EffectsFxControls({ run }: { run: Run }) {
 
       <div className="flex flex-col gap-1.5 rounded-lg border border-line p-2">
         <label className="flex items-center gap-2 text-[11px] text-fg-subtle">
-          <input type="checkbox" aria-label="Texture" checked={texture !== undefined}
+          <input type="checkbox" aria-label={t("Texture")} checked={texture !== undefined}
             onChange={(e) => run((ids) => textureOps(ids, lookup, { enabled: e.target.checked }))} />
-          Texture
+          {t("Texture")}
         </label>
         {texture && (
           <div className="grid grid-cols-2 gap-1.5">
@@ -125,9 +124,9 @@ export function EffectsFxControls({ run }: { run: Run }) {
 
       <div className="flex flex-col gap-1.5 rounded-lg border border-line p-2">
         <label className="flex items-center gap-2 text-[11px] text-fg-subtle">
-          <input type="checkbox" aria-label="Glass" checked={glass !== undefined}
+          <input type="checkbox" aria-label={t("Glass")} checked={glass !== undefined}
             onChange={(e) => run((ids) => glassOps(ids, lookup, { enabled: e.target.checked }))} />
-          Glass
+          {t("Glass")}
         </label>
         {glass && (
           <div className="grid grid-cols-2 gap-1.5">

@@ -1,16 +1,13 @@
 import { panelShows } from "@/verticals";
 import { verticalOf } from "@/store/docSettings";
 import { useScene } from "@/store/store";
-import { currentT } from "@/i18n";
+import { useT } from "@/i18n";
 import { DEFAULT_WRAP_OFFSET, isWrapper, wrapOffsetOf, wrapOps } from "@/store/wrap";
 import { META_TEXT_PATH, textOnPathOps } from "@/store/textPath";
 import { addColumnOps, addRowOps, cellOf, deleteColumnOps, deleteRowOps, mergeCellsOps, readTable, resizeTableOps, selectionCellRange, spanOf, splitCellOps, tableIdOf } from "@/tools/tableOps";
 import { anchorOps, anchorsOf, releaseAnchorOps } from "@/store/anchored";
 import { Button } from "@/ui/ds";
 import { NumberField } from "@/ui/fields/NumberField";
-
-// Names the shared controls cannot translate on their own (options, text nodes). See docs/localization.md.
-const tr = (key: string, vars?: Record<string, string | number>) => currentT().tx(key, vars);
 
 // CONTROLS of the properties panel for the layout of text around and along things:
 //  - Text wrap: an object that text flows around (store/wrap.ts);
@@ -33,6 +30,7 @@ const Box = ({ title, children }: { title: string; children: React.ReactNode }) 
 );
 
 export function WrapControls() {
+  const { t } = useT();
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   if (!scene || selection.length === 0) return null;
@@ -43,10 +41,10 @@ export function WrapControls() {
   if (!nodes.some((n) => isWrapper(n!)) && !panelShows(verticalOf(scene), "text-wrap")) return null;
   const offset = nodes.length === 1 ? wrapOffsetOf(nodes[0]!) : DEFAULT_WRAP_OFFSET;
   return (
-    <Box title="Text wrap">
+    <Box title={t("Text wrap")}>
       <label className="flex items-center gap-2 text-[13px]">
-        <input type="checkbox" aria-label="Wrap text around this object" checked={on} onChange={(e) => run(wrapOps(scene, selection, e.target.checked ? "box" : "", offset))} />
-        Text flows around it
+        <input type="checkbox" aria-label={t("Wrap text around this object")} checked={on} onChange={(e) => run(wrapOps(scene, selection, e.target.checked ? "box" : "", offset))} />
+        {t("Text flows around it")}
       </label>
       {on && <NumberField label="Gap" minValue={0} value={offset} onCommit={(v) => run(wrapOps(scene, selection, "box", v))} />}
     </Box>
@@ -54,6 +52,7 @@ export function WrapControls() {
 }
 
 export function TextOnPathControls() {
+  const { t } = useT();
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   if (!scene) return null;
@@ -62,14 +61,14 @@ export function TextOnPathControls() {
   const onPath = texts.filter((id) => scene.nodes.get(id)?.meta?.[META_TEXT_PATH]);
   if (texts.length === 1 && vectors.length === 1 && selection.length === 2) {
     return (
-      <Box title="Text on a path">
+      <Box title={t("Text on a path")}>
         <Button onPress={() => run(textOnPathOps(scene, texts[0], vectors[0]))}>Run the text along the path</Button>
       </Box>
     );
   }
   if (texts.length === 1 && selection.length === 1 && onPath.length === 1) {
     return (
-      <Box title="Text on a path">
+      <Box title={t("Text on a path")}>
         <Button onPress={() => run(textOnPathOps(scene, texts[0], ""))}>Release from the path</Button>
       </Box>
     );
@@ -78,6 +77,7 @@ export function TextOnPathControls() {
 }
 
 export function AnchorControls() {
+  const { t } = useT();
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   if (!scene) return null;
@@ -85,9 +85,9 @@ export function AnchorControls() {
   const others = selection.filter((id) => scene.nodes.get(id)?.kind !== "text");
   if (texts.length === 1 && others.length === 1 && selection.length === 2) {
     return (
-      <Box title="Anchored object">
+      <Box title={t("Anchored object")}>
         <Button onPress={() => run(anchorOps(scene, texts[0], others[0]))}>Anchor the object in the text</Button>
-        <p className="text-[12px] text-fg-subtle">It goes at the end of the text; move its [@…] marker in the text to place it.</p>
+        <p className="text-[12px] text-fg-subtle">{t("It goes at the end of the text; move its [@…] marker in the text to place it.")}</p>
       </Box>
     );
   }
@@ -96,7 +96,7 @@ export function AnchorControls() {
     const anchors = anchorsOf(scene, text);
     if (anchors.length === 0) return null;
     return (
-      <Box title="Anchored objects">
+      <Box title={t("Anchored objects")}>
         {anchors.map((a) => (
           <div key={a.at} className="flex items-center justify-between gap-2">
             <span className="min-w-0 truncate text-[13px]">{a.node.name || a.node.kind}</span>
@@ -110,6 +110,7 @@ export function AnchorControls() {
 }
 
 export function TableControls() {
+  const { t, tn } = useT();
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   if (!scene || selection.length === 0) return null;
@@ -119,10 +120,10 @@ export function TableControls() {
     if (!range) return null;
     const ops = mergeCellsOps(scene, range);
     return (
-      <Box title={tr("Table")}>
-        <p className="text-[12px] text-fg-subtle">{(range.r1 - range.r0 + 1) * (range.c1 - range.c0 + 1)} cells selected</p>
+      <Box title={t("Table")}>
+        <p className="text-[12px] text-fg-subtle">{tn("{n} cells selected", (range.r1 - range.r0 + 1) * (range.c1 - range.c0 + 1))}</p>
         <Button isDisabled={ops.length === 0} onPress={() => run(ops)}>Merge cells</Button>
-        {ops.length === 0 && <p className="text-[12px] text-fg-subtle">A merged cell that sticks out of the block is in the way: select the whole of it, or split it first.</p>}
+        {ops.length === 0 && <p className="text-[12px] text-fg-subtle">{t("A merged cell that sticks out of the block is in the way: select the whole of it, or split it first.")}</p>}
       </Box>
     );
   }
@@ -132,9 +133,16 @@ export function TableControls() {
   const cell = cellOf(scene, selection[0]);
   const [r, c] = cell ?? [table.rows.length - 1, table.cols.length - 1];
   const [rs, cs] = cell ? spanOf(table.cells.get(`${r},${c}`)) : [1, 1];
+  // One whole sentence per case: the order of its parts differs between languages.
+  const size = { rows: table.rows.length, cols: table.cols.length };
+  const summary = !cell
+    ? t("{rows} rows × {cols} columns · select a cell for row and column actions", size)
+    : rs > 1 || cs > 1
+      ? t("{rows} rows × {cols} columns · cell {r}, {c} (merged, {rs} × {cs})", { ...size, r: r + 1, c: c + 1, rs, cs })
+      : t("{rows} rows × {cols} columns · cell {r}, {c}", { ...size, r: r + 1, c: c + 1 });
   return (
-    <Box title={tr("Table")}>
-      <p className="text-[12px] text-fg-subtle">{table.rows.length} rows × {table.cols.length} columns{cell ? ` · cell ${r + 1}, ${c + 1}${rs > 1 || cs > 1 ? ` (merged, ${rs} × ${cs})` : ""}` : " · select a cell for row and column actions"}</p>
+    <Box title={t("Table")}>
+      <p className="text-[12px] text-fg-subtle">{summary}</p>
       {(rs > 1 || cs > 1) && <Button onPress={() => run(splitCellOps(scene, tableId, r, c))}>Split cell</Button>}
       <div className="grid grid-cols-2 gap-1.5">
         <Button isDisabled={!cell} onPress={() => run(addRowOps(scene, tableId, r - 1))}>Row above</Button>

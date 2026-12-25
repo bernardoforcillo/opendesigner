@@ -1,11 +1,12 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { act, render, screen, cleanup, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
 import { emptyScene, type NodeLite } from "@/store/types";
 import { AutoLayoutControls } from "@/ui/AutoLayoutControls";
+import { useLanguage } from "@/i18n";
 import { LayoutRelationControls } from "@/ui/LayoutRelationControls";
 
 class FakeSync {
@@ -82,5 +83,35 @@ describe("Grid cell section", () => {
     useScene.setState({ selection: ["a"] });
     render(<LayoutRelationControls />);
     expect(screen.queryByText("Grid cell")).toBeNull();
+  });
+});
+
+describe("Auto layout panel in another language", () => {
+  afterEach(() => { act(() => { useLanguage.getState().set("system"); }); });
+
+  it("Italian: the grid's tracks, gaps, padding and alignments", () => {
+    act(() => { useLanguage.getState().set("it"); });
+    install(true);
+    render(<AutoLayoutControls run={run} />);
+    expect(screen.getByText("Layout automatico")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Aggiungi colonna" })).toBeInTheDocument();
+    const kind = screen.getByRole("combobox", { name: "Tipo della colonna 2" }) as HTMLSelectElement;
+    expect([...kind.options].map((o) => o.textContent)).toEqual(["Fisso", "Adatta", "Frazione"]);
+    expect([...kind.options].map((o) => o.value)).toEqual(["fixed", "hug", "fr"]);
+    expect(screen.getByText("Colonna 1")).toBeInTheDocument();
+    expect(screen.getByText("Riga 1")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Rimuovi la riga 1" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Spazio tra colonne" })).toBeInTheDocument();
+    expect(screen.getByText("Spaziatura interna")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Allineamento orizzontale" })).toBeInTheDocument();
+  });
+
+  it("Italian: a flex layout's direction, wrap and hug", () => {
+    act(() => { useLanguage.getState().set("it"); });
+    install(false);
+    render(<AutoLayoutControls run={run} />);
+    expect(screen.getByRole("group", { name: "Direzione" })).toBeInTheDocument();
+    expect(screen.getByLabelText("A capo")).not.toBeChecked();
+    expect(screen.getByLabelText("Adatta la larghezza")).not.toBeChecked();
   });
 });

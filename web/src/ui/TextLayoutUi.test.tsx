@@ -1,11 +1,12 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { act, render, screen, fireEvent, cleanup } from "@testing-library/react";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { FindReplaceDialog } from "@/ui/FindReplaceDialog";
 import { InsertTableDialog } from "@/ui/InsertTableDialog";
 import { TableControls, TextOnPathControls, WrapControls } from "@/ui/TextLayoutControls";
 import { useScene } from "@/store/store";
+import { useLanguage } from "@/i18n";
 import { createTableOps, readTable } from "@/tools/tableOps";
 import { emptyScene, type NodeLite, type SceneState } from "@/store/types";
 
@@ -150,5 +151,31 @@ describe("layout controls", () => {
     install([node({ id: "a" }), node({ id: "b" })]);
     useScene.setState({ selection: ["a", "b"] });
     expect(render(<TableControls />).container).toBeEmptyDOMElement();
+  });
+});
+
+describe("layout controls in another language", () => {
+  afterEach(() => { act(() => { useLanguage.getState().set("system"); }); });
+
+  it("Italian: the table section says where the cell is and names its actions", () => {
+    act(() => { useLanguage.getState().set("it"); });
+    install([]);
+    const made = createTableOps(scene(), "page1", 0, 0, 2, 3)!;
+    made.ops.forEach((o) => new FakeSync().submit(o));
+    const id = made.selection[0];
+    const cells = readTable(scene(), id)!.cells;
+    useScene.setState({ selection: [cells.get("0,0")!.rect!.id, cells.get("0,1")!.rect!.id] });
+    const first = render(<TableControls />);
+    expect(screen.getByRole("region", { name: "Tabella" })).toHaveTextContent("2 celle selezionate");
+    fireEvent.click(screen.getByRole("button", { name: "Unisci celle" }));
+    first.unmount();
+
+    useScene.setState({ selection: [readTable(scene(), id)!.cells.get("0,0")!.rect!.id] });
+    render(<TableControls />);
+    expect(screen.getByText("2 righe × 3 colonne · cella 1, 1 (unita, 1 × 2)")).toBeInTheDocument();
+    for (const name of ["Dividi cella", "Riga sopra", "Riga sotto", "Colonna a sinistra", "Colonna a destra", "Elimina riga", "Elimina colonna"]) {
+      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    }
+    expect(screen.getByRole("textbox", { name: "Larghezza colonna" })).toBeInTheDocument();
   });
 });

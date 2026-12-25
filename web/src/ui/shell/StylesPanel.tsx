@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useScene } from "@/store/store";
 import { Button } from "@/ui/ds";
+import { useT } from "@/i18n";
 import { StylesDialog } from "@/ui/StylesDialog";
 import { characterStyleOf, formatOps, paragraphStyleOf } from "@/ui/typographyOps";
 import type { TextStyleDefLite } from "@/store/types";
@@ -21,6 +22,7 @@ export function applyStyle(ids: readonly string[], f: { paragraph?: string; char
 }
 
 function Row({ def, active, disabled, onPress }: { def: TextStyleDefLite | null; active: boolean; disabled: boolean; onPress: () => void }) {
+  const { t } = useT();
   const s = def?.style;
   return (
     <li>
@@ -34,7 +36,7 @@ function Row({ def, active, disabled, onPress }: { def: TextStyleDefLite | null;
           (active ? "bg-accent-soft font-medium text-accent" : "text-fg hover:bg-surface-3")
         }
       >
-        <span className="min-w-0 flex-1 truncate">{def ? def.name : "None"}</span>
+        <span className="min-w-0 flex-1 truncate">{def ? def.name : t("None")}</span>
         {s && s.fontSize > 0 && <span className="shrink-0 text-[11px] text-fg-subtle">{s.fontSize} pt</span>}
       </button>
     </li>
@@ -45,6 +47,7 @@ export function StylesPanel() {
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   const [editing, setEditing] = useState(false);
+  const { t, tn } = useT();
 
   const { paragraph, character } = useMemo(() => {
     const all = Object.values(scene?.textStyles ?? {}).sort((a, b) => a.name.localeCompare(b.name));
@@ -59,26 +62,26 @@ export function StylesPanel() {
   const curC = scene && !noText ? characterStyleOf(scene, textIds) : undefined;
 
   return (
-    <div role="region" aria-label="Styles" className="flex h-full flex-col overflow-y-auto">
+    <div role="region" aria-label={t("Styles")} className="flex h-full flex-col overflow-y-auto">
       <div className="flex items-center gap-2 border-b border-line px-3 py-2">
-        <p className="min-w-0 flex-1 text-[12px] text-fg-subtle">{noText ? "Select a text frame to apply a style." : `${textIds.length === 1 ? "1 text frame" : `${textIds.length} text frames`} selected`}</p>
+        <p className="min-w-0 flex-1 text-[12px] text-fg-subtle">{noText ? t("Select a text frame to apply a style.") : tn("{n} text frames selected", textIds.length)}</p>
         <Button onPress={() => setEditing(true)}>Edit styles…</Button>
       </div>
-      <section aria-label="Paragraph styles" className="border-b border-line py-1">
-        <h3 className="px-3 pb-1 pt-2 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">Paragraph styles</h3>
+      <section aria-label={t("Paragraph styles")} className="border-b border-line py-1">
+        <h3 className="px-3 pb-1 pt-2 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">{t("Paragraph styles")}</h3>
         <ul>
           <Row def={null} active={curP === ""} disabled={noText} onPress={() => applyStyle(textIds, { paragraph: "" })} />
           {paragraph.map((d) => <Row key={d.id} def={d} active={curP === d.id} disabled={noText} onPress={() => applyStyle(textIds, { paragraph: d.id })} />)}
         </ul>
-        {paragraph.length === 0 && <p className="px-3 py-1 text-[12px] text-fg-subtle">No paragraph styles yet.</p>}
+        {paragraph.length === 0 && <p className="px-3 py-1 text-[12px] text-fg-subtle">{t("No paragraph styles yet.")}</p>}
       </section>
-      <section aria-label="Character styles" className="py-1">
-        <h3 className="px-3 pb-1 pt-2 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">Character styles</h3>
+      <section aria-label={t("Character styles")} className="py-1">
+        <h3 className="px-3 pb-1 pt-2 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">{t("Character styles")}</h3>
         <ul>
           <Row def={null} active={curC === ""} disabled={noText} onPress={() => applyStyle(textIds, { character: "" })} />
           {character.map((d) => <Row key={d.id} def={d} active={curC === d.id} disabled={noText} onPress={() => applyStyle(textIds, { character: d.id })} />)}
         </ul>
-        {character.length === 0 && <p className="px-3 py-1 text-[12px] text-fg-subtle">No character styles yet.</p>}
+        {character.length === 0 && <p className="px-3 py-1 text-[12px] text-fg-subtle">{t("No character styles yet.")}</p>}
       </section>
       <StylesDialog isOpen={editing} onOpenChange={setEditing} />
     </div>

@@ -1,5 +1,5 @@
 import { useScene } from "@/store/store";
-import { currentT } from "@/i18n";
+import { useT, type MessageKey } from "@/i18n";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { BLEND_MODES, type BlendModeLite } from "@/store/types";
 import { cls, IconButton, Section } from "@/ui/ds";
@@ -11,8 +11,13 @@ import {
   shadowsOf,
 } from "@/ui/effectOps";
 
-// Names the shared controls cannot translate on their own (options, text nodes). See docs/localization.md.
-const tr = (key: string, vars?: Record<string, string | number>) => currentT().tx(key, vars);
+// The blend modes' names as catalog keys (the English text); the view translates them at render.
+// "screen" has no entry: the catalog's "Screen" is an app screen, so the mode keeps its English name.
+export const BLEND_LABELS: Partial<Record<BlendModeLite, MessageKey>> = {
+  multiply: "Multiply", overlay: "Overlay", darken: "Darken", lighten: "Lighten",
+  "color-dodge": "Color dodge", "color-burn": "Color burn", "hard-light": "Hard light", "soft-light": "Soft light",
+  difference: "Difference", exclusion: "Exclusion", hue: "Hue", saturation: "Saturation", color: "Color", luminosity: "Luminosity",
+};
 
 const lookup = (id: string) => useScene.getState().scene?.nodes.at(id);
 
@@ -29,10 +34,11 @@ export function EffectsControls({ run }: { run: (build: (ids: readonly string[])
   const shadows = shadowsOf(first);
   const blur = blurOf(first);
   const backdrop = backgroundBlurOf(first);
+  const { t } = useT();
 
   return (
     <Section
-      title={tr("Effects")}
+      title="Effects"
       defaultOpen={shadows.length > 0 || Boolean(blur) || Boolean(backdrop)}
       actions={
         <>
@@ -41,7 +47,7 @@ export function EffectsControls({ run }: { run: (build: (ids: readonly string[])
             className="rounded px-1.5 py-0.5 text-[11px] text-fg-subtle hover:bg-surface-hover"
             onClick={() => run((ids) => addShadowOps(ids, lookup, "innerShadow"))}
           >
-            + Inner
+            {t("+ Inner")}
           </button>
           <IconButton icon="plus" label="Add shadow" size={24} onPress={() => run((ids) => addShadowOps(ids, lookup, "dropShadow"))} />
         </>
@@ -53,9 +59,9 @@ export function EffectsControls({ run }: { run: (build: (ids: readonly string[])
           // like a list row in a design editor.
           <div key={index} className="flex flex-col gap-1.5 rounded-lg border border-line p-2">
             <div className="flex h-6 items-center justify-between">
-              <span className="text-[12px] font-medium text-fg">{shadow.kind === "innerShadow" ? "Inner shadow" : "Drop shadow"}</span>
+              <span className="text-[12px] font-medium text-fg">{shadow.kind === "innerShadow" ? t("Inner shadow") : t("Drop shadow")}</span>
               <IconButton
-                icon="trash" label={shadows.length > 1 ? tr("Remove shadow {n}", { n: index + 1 }) : tr("Remove shadow")} size={24}
+                icon="trash" label={shadows.length > 1 ? t("Remove shadow {n}", { n: index + 1 }) : t("Remove shadow")} size={24}
                 onPress={() => run((ids) => removeEffectOps(ids, lookup, index))}
               />
             </div>
@@ -92,16 +98,16 @@ export function EffectsControls({ run }: { run: (build: (ids: readonly string[])
           onCommit={(v) => run((ids) => backgroundBlurOps(ids, lookup, v))}
         />
         <label className="flex items-center gap-2 text-[11px] text-fg-subtle">
-          <span className="w-16 shrink-0">Blend</span>
+          <span className="w-16 shrink-0">{t("Blend")}</span>
           <select
-            aria-label={tr("Blend mode")}
+            aria-label={t("Blend mode")}
             className={cls.select}
             value={first?.blendMode ?? ""}
             onChange={(e) => run((ids) => blendModeOps(ids, lookup, (e.target.value || undefined) as BlendModeLite | undefined))}
           >
-            <option value="">{tr("Normal")}</option>
+            <option value="">{t("Normal")}</option>
             {BLEND_MODES.map((m) => (
-              <option key={m} value={m}>{m.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase())}</option>
+              <option key={m} value={m}>{BLEND_LABELS[m] ? t(BLEND_LABELS[m]) : m.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase())}</option>
             ))}
           </select>
         </label>

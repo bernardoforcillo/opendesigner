@@ -5,7 +5,8 @@ import { NumberField } from "@/ui/fields/NumberField";
 import { POSITION_FIELDS, SIZE_FIELDS, numericOps } from "@/ui/PropertiesPanel";
 import { applyStyle } from "@/ui/shell/StylesPanel";
 import { characterStyleOf, effectiveStyle, paragraphStyleOf, styleOps } from "@/ui/typographyOps";
-import type { SceneState, TextAlignLite } from "@/store/types";
+import type { NodeLite, SceneState, TextAlignLite } from "@/store/types";
+import { useT, type MessageKey } from "@/i18n";
 
 // THE CONTROL PANEL (Publishing workspace): one strip under the document bar that always shows the
 // geometry of what is selected -- position, size, rotation -- as a page-layout app does, so the
@@ -17,11 +18,18 @@ const FIELDS = [...POSITION_FIELDS, ...SIZE_FIELDS];
 
 const SELECT_CLS = "h-7 min-w-0 rounded-md border border-line bg-surface px-1.5 text-[12px] text-fg outline-none focus-visible:shadow-[var(--ring)] disabled:opacity-50";
 const ALIGNS: readonly TextAlignLite[] = ["left", "center", "right", "justify"];
+// The option labels and the kind names are catalog keys (the English text): the view translates them at render.
+export const ALIGN_LABELS: Record<TextAlignLite, MessageKey> = { left: "Left", center: "Center", right: "Right", justify: "Justify" };
+export const KIND_LABELS: Record<NodeLite["kind"], MessageKey> = {
+  rect: "Rect", ellipse: "Ellipse", text: "Text", image: "Image", vector: "Vector", unknown: "Unknown",
+  group: "Group", frame: "Frame", instance: "Instance", polygon: "Polygon", star: "Star",
+};
 
 // What a text selection adds to the strip: the paragraph and character style, the size and the alignment
 // of the selected frames (the type controls of a layout app's control panel). Styles go through the same
 // ops as the Styles panel, size and alignment through `styleOps`, so each change is one undo step.
 function TextControls({ scene, ids }: { scene: SceneState; ids: readonly string[] }) {
+  const { t } = useT();
   const defs = Object.values(scene.textStyles).sort((a, b) => a.name.localeCompare(b.name));
   const para = paragraphStyleOf(scene, ids);
   const char = characterStyleOf(scene, ids);
@@ -45,16 +53,16 @@ function TextControls({ scene, ids }: { scene: SceneState; ids: readonly string[
       value={value ?? "__mixed"}
       onChange={(e) => applyStyle(ids, { [kind]: e.target.value })}
     >
-      {value === undefined && <option value="__mixed" disabled>Mixed</option>}
-      <option value="">{kind === "paragraph" ? "No paragraph style" : "No character style"}</option>
+      {value === undefined && <option value="__mixed" disabled>{t("Mixed")}</option>}
+      <option value="">{kind === "paragraph" ? t("No paragraph style") : t("No character style")}</option>
       {defs.filter((d) => (kind === "character") === (d.kind === "character")).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
     </select>
   );
   return (
     <>
       <span className="mx-1 h-5 w-px shrink-0 bg-line" aria-hidden="true" />
-      {styleSelect("Paragraph style", para, "paragraph")}
-      {styleSelect("Character style", char, "character")}
+      {styleSelect(t("Paragraph style"), para, "paragraph")}
+      {styleSelect(t("Character style"), char, "character")}
       <div className="w-[104px] shrink-0">
         <NumberField
           label="Size"
@@ -62,18 +70,18 @@ function TextControls({ scene, ids }: { scene: SceneState; ids: readonly string[
           minValue={1}
           isDisabled={styled !== undefined}
           value={sizes.size === 1 ? (sizes.values().next().value as number) : NaN}
-          placeholder={sizes.size > 1 ? "Mixed" : undefined}
+          placeholder={sizes.size > 1 ? t("Mixed") : undefined}
           onCommit={(n) => patch({ fontSize: n })}
         />
       </div>
       <select
-        aria-label="Alignment"
+        aria-label={t("Alignment")}
         className={`${SELECT_CLS} w-24`}
         value={aligns.size === 1 ? (aligns.values().next().value as string) : "__mixed"}
         onChange={(e) => patch({ align: e.target.value as TextAlignLite })}
       >
-        {aligns.size !== 1 && <option value="__mixed" disabled>Mixed</option>}
-        {ALIGNS.map((a) => <option key={a} value={a}>{a[0].toUpperCase() + a.slice(1)}</option>)}
+        {aligns.size !== 1 && <option value="__mixed" disabled>{t("Mixed")}</option>}
+        {ALIGNS.map((a) => <option key={a} value={a}>{t(ALIGN_LABELS[a])}</option>)}
       </select>
     </>
   );
@@ -83,6 +91,7 @@ export function ControlPanel() {
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   const summary = useMemo(() => (scene ? selectionSummary(scene, selection) : null), [scene, selection]);
+  const { t, tn } = useT();
   // A group has no box of its own (store/groups.ts): W and H would be zeros that move nothing.
   const fields = summary?.kind === "group" ? POSITION_FIELDS : FIELDS;
 
@@ -104,11 +113,11 @@ export function ControlPanel() {
     store.endGesture(numericOps(store.selection, field, value));
   }
 
-  const kind = summary ? (summary.kind === MIXED ? "Mixed" : String(summary.kind).replace(/^./, (c) => c.toUpperCase())) : null;
-  const what = !summary ? "Nothing selected" : summary.count > 1 ? `${summary.count} objects` : kind;
+  const kind = summary ? (summary.kind === MIXED ? t("Mixed") : t(KIND_LABELS[summary.kind as NodeLite["kind"]])) : null;
+  const what = !summary ? t("Nothing selected") : summary.count > 1 ? tn("{n} objects", summary.count) : kind;
 
   return (
-    <div role="group" aria-label="Control" className="flex h-10 shrink-0 items-center gap-2 overflow-x-auto border-b border-line bg-surface px-3">
+    <div role="group" aria-label={t("Control")} className="flex h-10 shrink-0 items-center gap-2 overflow-x-auto border-b border-line bg-surface px-3">
       <span className="w-28 shrink-0 truncate text-[12px] font-medium text-fg-muted">{what}</span>
       {fields.map((field) => {
         const v = summary ? summary[field.key as "x"] : NaN;
@@ -120,7 +129,7 @@ export function ControlPanel() {
               minValue={field.minValue}
               isDisabled={!summary}
               value={summary && v !== MIXED ? (v as number) : NaN}
-              placeholder={summary && v === MIXED ? "Mixed" : undefined}
+              placeholder={summary && v === MIXED ? t("Mixed") : undefined}
               onCommit={(n) => commit(field, n)}
               onScrub={(n) => scrub(field, n)}
               onScrubEnd={(n) => scrubEnd(field, n)}

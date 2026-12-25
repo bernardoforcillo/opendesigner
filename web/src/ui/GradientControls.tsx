@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { currentT } from "@/i18n";
+import { useT, type MessageKey } from "@/i18n";
 import { useRef, useState } from "react";
 import { useScene } from "@/store/store";
 import { uploadAsset } from "@/rpc/assets";
@@ -13,10 +13,8 @@ import {
   gradientStopPositionOps, removeGradientStopOps, type FillKind, meshPointOps, meshSizeOps,
 } from "@/ui/gradientOps";
 
-// Names the shared controls cannot translate on their own (options, text nodes). See docs/localization.md.
-const tr = (key: string, vars?: Record<string, string | number>) => currentT().tx(key, vars);
-
-const KINDS: { value: FillKind; label: string }[] = [
+// The labels are catalog keys (the English text); SegButtons translates them at render.
+export const KINDS: { value: FillKind; label: MessageKey }[] = [
   { value: "solid", label: "Solid" },
   { value: "linear", label: "Linear" },
   { value: "radial", label: "Radial" },
@@ -65,6 +63,7 @@ export function GradientControls({
   /** The SOLID fill's color field: it sits under the segments, and exists only without a gradient. */
   solid?: ReactNode;
 }) {
+  const { t } = useT();
   const kind = fillKindOf(fill);
   const fileInput = useRef<HTMLInputElement>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -77,7 +76,7 @@ export function GradientControls({
       setUploadError(null);
       run((ids) => imagePaintOps(ids, lookup, { assetHash: ref.hash }, target));
     } catch (e) {
-      setUploadError(e instanceof Error ? e.message : "could not upload the image");
+      setUploadError(e instanceof Error ? e.message : t("could not upload the image"));
     }
   };
   const g = fill?.gradient;
@@ -92,20 +91,20 @@ export function GradientControls({
         wrap
         onPick={(k) => (k === "image" ? (fill?.image ? undefined : fileInput.current?.click()) : run((ids) => fillKindOps(ids, lookup, k, target)))}
       />
-      <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" aria-label="Image file" className="hidden"
+      <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" aria-label={t("Image file")} className="hidden"
         onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} />
       {fill?.image && (
         <div className="flex items-center gap-2">
           <select
-            aria-label="Image scale" className="h-7 min-w-0 flex-1 rounded-md border border-line bg-surface px-2 text-[12px]"
+            aria-label={t("Image scale")} className="h-7 min-w-0 flex-1 rounded-md border border-line bg-surface px-2 text-[12px]"
             value={fill.image.mode}
             onChange={(e) => run((ids) => imagePaintOps(ids, lookup, { mode: e.target.value as "fill" | "fit" | "tile" }, target))}
           >
-            <option value="fill">{tr("Fill")}</option>
-            <option value="fit">{tr("Fit")}</option>
-            <option value="tile">{tr("Tile")}</option>
+            <option value="fill">{t("Fill")}</option>
+            <option value="fit">{t("Fit")}</option>
+            <option value="tile">{t("Tile")}</option>
           </select>
-          <button type="button" className="h-7 rounded-md px-2 text-[12px] text-fg-muted hover:bg-surface-3" onClick={() => fileInput.current?.click()}>Replace…</button>
+          <button type="button" className="h-7 rounded-md px-2 text-[12px] text-fg-muted hover:bg-surface-3" onClick={() => fileInput.current?.click()}>{t("Replace…")}</button>
         </div>
       )}
       {fill?.mesh && <MeshEditor fill={fill} run={run} target={target} />}
@@ -138,13 +137,14 @@ export function GradientControls({
           {g.stops.map((st, i) => (
             <StopRow
               key={i}
-              label={i === 0 ? "From" : i === last ? "To" : tr("Stop {n}", { n: i + 1 })}
+              positionLabel={i === 0 ? t("From position") : i === last ? t("To position") : t("Stop {n} position", { n: i + 1 })}
+              removeLabel={i === 0 ? t("Remove From") : i === last ? t("Remove To") : t("Remove Stop {n}", { n: i + 1 })}
               position={st.position}
               onPosition={(v) => run((ids) => gradientStopPositionOps(ids, lookup, i, v / 100, target))}
               onRemove={last > 1 ? () => run((ids) => removeGradientStopOps(ids, lookup, i, target)) : undefined}
             >
               <ColorField
-                label={i === 0 ? "From" : i === last ? "To" : tr("Stop {n}", { n: i + 1 })}
+                label={i === 0 ? "From" : i === last ? "To" : t("Stop {n}", { n: i + 1 })}
                 value={st.color}
                 onCommit={(rgb) => run((ids) => gradientStopOps(ids, lookup, i, rgb, target))}
               />
@@ -155,7 +155,7 @@ export function GradientControls({
             className="self-start rounded px-1.5 py-0.5 text-[11px] text-fg-subtle hover:bg-surface-hover"
             onClick={() => run((ids) => addGradientStopOps(ids, lookup, target))}
           >
-            + Add stop
+            {t("+ Add stop")}
           </button>
           {(g.kind === "linear" || g.kind === "angular") && (
             <NumberField
@@ -172,20 +172,21 @@ export function GradientControls({
 }
 
 // A stop row: the position (in %, editable) on the left, the color and a
-// remove button. `label` names the stop for the accessible names.
+// remove button. The two labels are the accessible names, already translated: each is a whole
+// message ("From position", "Remove Stop 2"), because the stop's name moves within it by language.
 function StopRow({
-  label, position, onPosition, onRemove, children,
+  positionLabel, removeLabel, position, onPosition, onRemove, children,
 }: {
-  label: string; position: number; onPosition: (percent: number) => void; onRemove?: () => void; children: ReactNode;
+  positionLabel: string; removeLabel: string; position: number; onPosition: (percent: number) => void; onRemove?: () => void; children: ReactNode;
 }) {
   return (
     <div className="flex items-center gap-2">
       <div className="w-14 shrink-0">
-        <NumberField label={`${label} position`} suffix="%" minValue={0} value={Math.round(position * 100)} onCommit={onPosition} />
+        <NumberField label={positionLabel} suffix="%" minValue={0} value={Math.round(position * 100)} onCommit={onPosition} />
       </div>
       <div className="min-w-0 flex-1">{children}</div>
       {onRemove && (
-        <button type="button" aria-label={`Remove ${label}`} className="shrink-0 rounded px-1 text-fg-subtle hover:bg-surface-hover" onClick={onRemove}>
+        <button type="button" aria-label={removeLabel} className="shrink-0 rounded px-1 text-fg-subtle hover:bg-surface-hover" onClick={onRemove}>
           ×
         </button>
       )}
@@ -200,11 +201,12 @@ const fromHex = (h: string) => ({ r: parseInt(h.slice(1, 3), 16) / 255, g: parse
 /** A mesh's grid: its size and one color picker per point, laid out as the grid is on the shape. */
 function MeshEditor({ fill, run, target }: { fill: FillLite; run: (build: (ids: readonly string[]) => Op[]) => void; target: PaintTarget }) {
   const m = fill.mesh!;
+  const { t } = useT();
   const sizes = [2, 3, 4, 5, 6];
-  const pick = (label: string, value: number, set: (v: number) => void) => (
+  const pick = (label: MessageKey, value: number, set: (v: number) => void) => (
     <label className="flex items-center gap-1 text-[12px] text-fg-muted">
-      {tr(label)}
-      <select aria-label={tr(label)} className="h-7 rounded-md border border-line bg-surface px-1 text-[12px]" value={value} onChange={(e) => set(Number(e.target.value))}>
+      {t(label)}
+      <select aria-label={t(label)} className="h-7 rounded-md border border-line bg-surface px-1 text-[12px]" value={value} onChange={(e) => set(Number(e.target.value))}>
         {sizes.map((s) => <option key={s} value={s}>{s}</option>)}
       </select>
     </label>
@@ -215,10 +217,10 @@ function MeshEditor({ fill, run, target }: { fill: FillLite; run: (build: (ids: 
         {pick("Mesh rows", m.rows, (v) => run((ids) => meshSizeOps(ids, lookup, v, m.cols, target)))}
         {pick("Mesh columns", m.cols, (v) => run((ids) => meshSizeOps(ids, lookup, m.rows, v, target)))}
       </div>
-      <div role="group" aria-label="Mesh points" className="grid gap-1" style={{ gridTemplateColumns: `repeat(${m.cols}, minmax(0, 1fr))` }}>
+      <div role="group" aria-label={t("Mesh points")} className="grid gap-1" style={{ gridTemplateColumns: `repeat(${m.cols}, minmax(0, 1fr))` }}>
         {m.colors.map((c, i) => (
           <input
-            key={i} type="color" aria-label={tr("Mesh point {r},{c}", { r: Math.floor(i / m.cols) + 1, c: (i % m.cols) + 1 })}
+            key={i} type="color" aria-label={t("Mesh point {r},{c}", { r: Math.floor(i / m.cols) + 1, c: (i % m.cols) + 1 })}
             value={hex(c)}
             onChange={(e) => run((ids) => meshPointOps(ids, lookup, i, fromHex(e.target.value), target))}
             className="h-7 w-full cursor-pointer rounded border border-line bg-transparent p-0"

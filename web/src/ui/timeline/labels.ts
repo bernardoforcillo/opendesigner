@@ -1,6 +1,9 @@
-// The English labels of the animation model's closed sets.
+import type { MessageKey } from "@/i18n";
 
-export const TRIGGER_LABELS: Record<string, string> = {
+// The English labels of the animation model's closed sets. The trigger tables hold catalog keys
+// (the English text): the view translates them at render.
+
+export const TRIGGER_LABELS: Record<string, MessageKey> = {
   enter: "Enter",
   hover: "Hover",
   tap: "Tap",
@@ -8,7 +11,7 @@ export const TRIGGER_LABELS: Record<string, string> = {
   manual: "Manual",
 };
 
-export const TRIGGER_HINTS: Record<string, string> = {
+export const TRIGGER_HINTS: Record<string, MessageKey> = {
   enter: "Starts when the screen appears",
   hover: "Starts when the pointer enters the target",
   tap: "Starts on press of the target",

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useScene } from "@/store/store";
+import { useT } from "@/i18n";
 import { editable, joinNodesOps, offsetOps, pathToolOps, type PathTool } from "@/vector/editOps";
 
 const BTN = "h-7 flex-1 rounded-md px-2 text-[12px] text-fg-muted outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]";
@@ -50,27 +51,28 @@ export function PathControls() {
     return s.selection.every((id) => editable(s.scene!.nodes.at(id)));
   });
   const [distance, setDistance] = useState(4);
+  const { t } = useT();
   if (pair) {
     return (
-      <div role="group" aria-label="Join paths" className="flex shrink-0 items-center gap-0.5 border-b border-line px-2 py-1.5">
-        <button type="button" className={BTN} onClick={runJoin}>Join paths</button>
+      <div role="group" aria-label={t("Join paths")} className="flex shrink-0 items-center gap-0.5 border-b border-line px-2 py-1.5">
+        <button type="button" className={BTN} onClick={runJoin}>{t("Join paths")}</button>
       </div>
     );
   }
   if (!single) return null;
   return (
-    <div role="group" aria-label="Path tools" className="flex shrink-0 flex-wrap items-center gap-0.5 border-b border-line px-2 py-1.5">
-      <button type="button" className={BTN} onClick={() => runPathTool("smooth")}>Smooth</button>
-      <button type="button" className={BTN} onClick={() => runPathTool("corner")}>Corners</button>
-      <button type="button" className={BTN} onClick={() => runPathTool("simplify", 1)}>Simplify</button>
+    <div role="group" aria-label={t("Path tools")} className="flex shrink-0 flex-wrap items-center gap-0.5 border-b border-line px-2 py-1.5">
+      <button type="button" className={BTN} onClick={() => runPathTool("smooth")}>{t("Smooth")}</button>
+      <button type="button" className={BTN} onClick={() => runPathTool("corner")}>{t("Corners")}</button>
+      <button type="button" className={BTN} onClick={() => runPathTool("simplify", 1)}>{t("Simplify")}</button>
       <span className="flex w-full items-center gap-0.5">
-        <button type="button" className={BTN} onClick={() => runOffset(distance)}>Grow</button>
+        <button type="button" className={BTN} onClick={() => runOffset(distance)}>{t("Grow")}</button>
         <input
-          aria-label="Offset distance" type="number" min={0.1} step={1} value={distance}
+          aria-label={t("Offset distance")} type="number" min={0.1} step={1} value={distance}
           onChange={(e) => setDistance(Math.max(0.1, Number(e.target.value) || 0.1))}
           className="h-7 w-14 rounded-md bg-surface-3 px-1 text-center text-[12px] outline-none focus-visible:shadow-[var(--ring)]"
         />
-        <button type="button" className={BTN} onClick={() => runOffset(-distance)}>Shrink</button>
+        <button type="button" className={BTN} onClick={() => runOffset(-distance)}>{t("Shrink")}</button>
       </span>
     </div>
   );

@@ -1,10 +1,13 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { act, render, screen, cleanup, fireEvent, within } from "@testing-library/react";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
 import { emptyScene, type EffectLite, type NodeLite } from "@/store/types";
 import { EffectsFxControls } from "@/ui/EffectsFxControls";
+import { BLEND_LABELS, EffectsControls } from "@/ui/EffectsControls";
+import { useLanguage } from "@/i18n";
+import { BLEND_MODES } from "@/store/types";
 import { RAMP_DIRECTIONS, glassOps, noiseOps, progressiveOps, progressiveTargetOps, rampDirectionOf, textureOps } from "@/ui/effectFxOps";
 
 class FakeSync {
@@ -106,5 +109,55 @@ describe("EffectsFxControls", () => {
     expect(fx().map((e) => e.kind)).toEqual(["texture", "glass"]);
     fireEvent.click(screen.getByRole("checkbox", { name: "Glass" }));
     expect(fx().map((e) => e.kind)).toEqual(["texture"]);
+  });
+});
+
+describe("Effects in another language", () => {
+  afterEach(() => { act(() => { useLanguage.getState().set("system"); }); });
+
+  it("every blend mode but Screen has a catalog name", () => {
+    // "Screen" is already the catalog's word for an app screen, so that one mode keeps its English name.
+    expect(BLEND_MODES.filter((m) => !BLEND_LABELS[m])).toEqual(["screen"]);
+  });
+
+  it("Italian: shadows, blend modes, progressive blur, noise, texture and glass", () => {
+    install([
+      { kind: "dropShadow", color: { r: 0, g: 0, b: 0, a: 0.25 }, offsetX: 0, offsetY: 4, blur: 8 },
+      { kind: "innerShadow", color: { r: 0, g: 0, b: 0, a: 0.25 }, offsetX: 0, offsetY: 1, blur: 2 },
+    ]);
+    run((ids) => progressiveOps(ids, lookup, false, { enabled: true }));
+    run((ids) => noiseOps(ids, lookup, { mode: "duo" }));
+    run((ids) => glassOps(ids, lookup, { enabled: true }));
+    act(() => { useLanguage.getState().set("it"); });
+    render(<EffectsControls run={run} />);
+    expect(screen.getByText("Effetti")).toBeInTheDocument();
+    expect(screen.getByText("Ombra esterna")).toBeInTheDocument();
+    expect(screen.getByText("Ombra interna")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "+ Interna" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Aggiungi ombra" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Rimuovi l’ombra 2" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Sfocatura del livello" })).toBeInTheDocument();
+
+    const blend = screen.getByRole("combobox", { name: "Metodo di fusione" }) as HTMLSelectElement;
+    expect([...blend.options].slice(0, 4).map((o) => o.textContent)).toEqual(["Normale", "Moltiplica", "Screen", "Sovrapponi"]);
+    // The values on the wire do not change with the language.
+    expect([...blend.options].slice(0, 4).map((o) => o.value)).toEqual(["", "multiply", "screen", "overlay"]);
+
+    const ramp = screen.getByRole("combobox", { name: "Sfocatura progressiva" });
+    expect(within(ramp).getByRole("option", { name: "Sfocatura progressiva del livello" })).toBeInTheDocument();
+    expect(within(screen.getByRole("combobox", { name: "Direzione della sfocatura" })).getByRole("option", { name: "Dall’alto in basso" })).toBeInTheDocument();
+    expect(within(screen.getByRole("combobox", { name: "Rumore" })).getByRole("option", { name: "Rumore duo" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Opacità del rumore" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Colore del rumore 2" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Texture" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Vetro" })).toBeChecked();
+    expect(screen.getByRole("textbox", { name: "Angolo della luce" })).toBeInTheDocument();
+  });
+
+  it("follows a language switch while it is open", () => {
+    render(<EffectsFxControls run={run} />);
+    expect(screen.getByRole("combobox", { name: "Noise" })).toBeInTheDocument();
+    act(() => { useLanguage.getState().set("it"); });
+    expect(screen.getByRole("combobox", { name: "Rumore" })).toBeInTheDocument();
   });
 });

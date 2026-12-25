@@ -1,16 +1,14 @@
 import { useScene } from "@/store/store";
-import { currentT } from "@/i18n";
+import { useT, type MessageKey } from "@/i18n";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { LayoutGridLite } from "@/store/types";
 import { cls, IconButton, Section } from "@/ui/ds";
 import { NumberField } from "@/ui/fields/NumberField";
 import { addGridOps, editGridOps, removeGridOps } from "@/ui/layoutGridOps";
 
-// Names the shared controls cannot translate on their own (options, text nodes). See docs/localization.md.
-const tr = (key: string, vars?: Record<string, string | number>) => currentT().tx(key, vars);
-
 const lookup = (id: string) => useScene.getState().scene?.nodes.at(id);
-const KINDS: { value: LayoutGridLite["kind"]; label: string }[] = [
+// The option labels are catalog keys (the English text): the view translates them at render.
+export const KINDS: { value: LayoutGridLite["kind"]; label: MessageKey }[] = [
   { value: "grid", label: "Grid" }, { value: "columns", label: "Columns" }, { value: "rows", label: "Rows" },
 ];
 
@@ -20,11 +18,12 @@ export function LayoutGridControls({ run }: { run: (build: (ids: readonly string
     const n = s.selection.length === 1 ? s.scene?.nodes.at(s.selection[0]) : undefined;
     return n && n.kind === "frame" ? n : undefined;
   });
+  const { t } = useT();
   if (!frame) return null;
   const grids = frame.layoutGrids ?? [];
   return (
     <Section
-      title={tr("Layout grid")}
+      title="Layout grid"
       actions={<IconButton icon="plus" label="Add layout grid" size={24} onPress={() => run((ids) => addGridOps(ids, lookup, "columns"))} />}
     >
       <div className="flex flex-col gap-2">
@@ -32,14 +31,14 @@ export function LayoutGridControls({ run }: { run: (build: (ids: readonly string
           <div key={i} className="flex flex-col gap-1.5 rounded-lg border border-line p-2">
             <div className="flex h-6 items-center justify-between gap-2">
               <select
-                aria-label={tr("Grid {n} type", { n: i + 1 })}
+                aria-label={t("Grid {n} type", { n: i + 1 })}
                 className={cls.select}
                 value={g.kind}
                 onChange={(e) => run((ids) => editGridOps(ids, lookup, i, { kind: e.target.value as LayoutGridLite["kind"] }))}
               >
-                {KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+                {KINDS.map((k) => <option key={k.value} value={k.value}>{t(k.label)}</option>)}
               </select>
-              <IconButton icon="trash" label={tr("Remove grid {n}", { n: i + 1 })} size={24} onPress={() => run((ids) => removeGridOps(ids, lookup, i))} />
+              <IconButton icon="trash" label={t("Remove grid {n}", { n: i + 1 })} size={24} onPress={() => run((ids) => removeGridOps(ids, lookup, i))} />
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               {g.kind === "grid" ? (

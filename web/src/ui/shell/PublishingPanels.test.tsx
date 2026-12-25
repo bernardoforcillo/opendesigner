@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { act, render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { ControlPanel } from "@/ui/shell/ControlPanel";
 import { StatusBar } from "@/ui/shell/StatusBar";
@@ -8,6 +8,7 @@ import { StylesPanel } from "@/ui/shell/StylesPanel";
 import { PreflightPanel } from "@/ui/shell/PreflightPanel";
 import { useScene } from "@/store/store";
 import { useDock } from "@/store/dock";
+import { useLanguage } from "@/i18n";
 import { NodeMap } from "@/store/nodeMap";
 import { emptyScene, type NodeLite, type SceneState } from "@/store/types";
 
@@ -129,5 +130,46 @@ describe("StatusBar preflight", () => {
     render(<StatusBar />);
     fireEvent.click(screen.getByRole("button", { name: "Preflight" }));
     expect(useDock.getState().tab).toBe("preflight");
+  });
+});
+
+describe("Styles panel and control strip in another language", () => {
+  afterEach(() => { act(() => { useLanguage.getState().set("system"); }); });
+
+  it("Italian: the Styles panel, its empty states and its count", () => {
+    act(() => { useLanguage.getState().set("it"); });
+    const empty = { ...doc(), textStyles: {} };
+    install(empty);
+    const first = render(<StylesPanel />);
+    const panel = screen.getByRole("region", { name: "Stili" });
+    expect(panel).toHaveTextContent("Seleziona una cornice di testo per applicare uno stile.");
+    expect(screen.getByRole("button", { name: "Modifica stili…" })).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Stili di paragrafo" })).getByText("Ancora nessuno stile di paragrafo.")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Stili di carattere" })).getByText("Ancora nessuno stile di carattere.")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Nessuno" })).toHaveLength(2);
+    first.unmount();
+
+    install(doc(), ["t"]);
+    render(<StylesPanel />);
+    expect(screen.getByText("1 cornice di testo selezionata")).toBeInTheDocument();
+    // A style's name is the document's: it is never translated.
+    expect(screen.getByRole("button", { name: /Heading/ })).toHaveTextContent("30 pt");
+  });
+
+  it("Italian: the control strip names the selection and its type controls", () => {
+    act(() => { useLanguage.getState().set("it"); });
+    const first = render(<ControlPanel />);
+    expect(screen.getByRole("group", { name: "Controllo" })).toHaveTextContent("Nessuna selezione");
+    first.unmount();
+
+    install(doc(), ["t"]);
+    render(<ControlPanel />);
+    expect(screen.getByRole("group", { name: "Controllo" })).toHaveTextContent("Testo");
+    expect(within(screen.getByRole("combobox", { name: "Stile di paragrafo" })).getByRole("option", { name: "Nessuno stile di paragrafo" })).toBeInTheDocument();
+    expect(within(screen.getByRole("combobox", { name: "Stile di carattere" })).getByRole("option", { name: "Emphasis" })).toBeInTheDocument();
+    const align = screen.getByRole("combobox", { name: "Allineamento" }) as HTMLSelectElement;
+    expect([...align.options].map((o) => o.value)).toEqual(["left", "center", "right", "justify"]);
+    expect([...align.options].map((o) => o.textContent)).not.toContain("Left");
+    expect(screen.getByRole("textbox", { name: "Dimensione" })).toHaveValue("12");
   });
 });

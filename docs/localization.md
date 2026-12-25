@@ -69,8 +69,24 @@ The Flow panel (trigger, animation and problem labels included), the screen meta
 the canvas onboarding (its checklist and the names and taglines of the templates it offers), the status bar, the presence bar
 and the text editor's style bar are translated too; the problem messages of the flow analysis come from the server and stay
 English, as do guard and effect expressions and the `if` / `else` keywords.
-Everything else is still English: typography/text-layout/brush/path controls, notices, MCP and server messages. A string with no
-catalog entry shows as written, so the interface is never half-blank.
+The rest of the properties panel is translated as well: effects (shadows, blend modes, progressive blur, noise, texture,
+glass), auto layout and its grid tracks, fill and gradient controls, shape, arrowhead and per-side stroke controls, paint and
+effect styles, layout grids, text wrap, text on a path, anchored objects, table cells, threaded text frames and columns,
+object style, layer and image link, brush, variable width, path tools and the instance commands. So are the Publishing
+Styles panel and control strip, the animation clip's settings and paint pad, and the names and taglines of every template
+on the Home, the blank ones included. There the option tables hold catalog keys typed `MessageKey` and the component
+translates them at render.
+Still English: the typography controls (`ui/TypographyControls.tsx`), the stroke dash and cap controls, the size limits and
+grid placement of `ui/LayoutRelationControls.tsx`, the rest of the animation timeline (clip list, transport, keyframe
+inspector, track area, property and sound menus, easing), the prototype player's device and path menus, the zoom menu, the
+actions palette and the context menu, the boolean and vector tool strips, the Libraries dialog, the Versions dialog's
+merge-back section, on the Home the vertical names, headline, journey, the delete dialog and the "document not found" page,
+plus notices, MCP and server messages. Default names written into the document ("Style 1", "Fill 1", "Text frame") stay
+English because they are content, and so do units (px, pt, ppi, %, ms, °) and a layer's kind shown in place of a missing name.
+Three labels share an English key with another meaning and so read wrong in some languages until keys can carry a context:
+"Light" (the glass effect's highlight, translated as the light theme), "Weight" (a grid track's `fr` weight, translated as a
+font weight) and the blend mode "Screen", which is left in English for that reason.
+A string with no catalog entry shows as written, so the interface is never half-blank.
 
 ## Shared controls translate themselves
 
@@ -79,7 +95,7 @@ catalog entry shows as written, so the interface is never half-blank.
 panel built from them is translated by adding its labels to the catalogs, with no change in the panel; the per-section
 controls of the properties panel (auto layout, effects, styles, shapes, gradients, constraints, grids, export, variables)
 work this way. What the primitives cannot reach (the text of `<option>`s, plain text nodes, labels built from a name) uses
-`tr(key, vars)` from `currentT()` in the file. Because the lookup is by English text, a **user-written string must not be
+`t` / `tn` from `useT()` in the component (a few older files still go through a `tr(key, vars)` helper over `currentT()`). Because the lookup is by English text, a **user-written string must not be
 passed as a label**: a layer called "Fill" would read "Relleno". Names that come from the document go in as children of a
 raw element, not as a label.
 

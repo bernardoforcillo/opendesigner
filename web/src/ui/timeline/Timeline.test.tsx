@@ -1,8 +1,10 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
+import { act, render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TimelinePanel } from "@/ui/timeline/TimelinePanel";
+import { ClipSettings } from "@/ui/timeline/ClipSettings";
+import { useLanguage } from "@/i18n";
 import { LABEL_W } from "@/ui/timeline/TrackArea";
 import { useScene } from "@/store/store";
 import { useTimeline } from "@/animation/timelineStore";
@@ -392,5 +394,25 @@ describe("resize and collapse", () => {
     expect(screen.getByRole("button", { name: "Expand the timeline" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Close the timeline" }));
     expect(tl().open).toBe(false);
+  });
+});
+
+describe("clip settings in another language", () => {
+  afterEach(() => { act(() => { useLanguage.getState().set("system"); }); });
+
+  it("Italian: the fields, the trigger names and the hint under them", () => {
+    act(() => { useLanguage.getState().set("it"); });
+    render(<ClipSettings clip={clip({ trigger: "loop", yoyo: true })} />);
+    const group = screen.getByRole("group", { name: "Impostazioni della clip" });
+    expect(screen.getByRole("textbox", { name: "Nome della clip" })).toHaveValue("Entrance");
+    const trigger = screen.getByRole("combobox", { name: "Attivazione" }) as HTMLSelectElement;
+    expect([...trigger.options].map((o) => o.textContent)).toEqual(["Ingresso", "Passaggio del mouse", "Tocco", "Ciclo", "Manuale"]);
+    // The values on the wire do not change with the language.
+    expect([...trigger.options].map((o) => o.value)).toEqual(["enter", "hover", "tap", "loop", "manual"]);
+    expect(group).toHaveTextContent("Come Ingresso, ma non finisce mai");
+    expect(screen.getByRole("textbox", { name: "Durata" })).toHaveValue("1000");
+    expect(screen.getByRole("button", { name: "Ripeti all’infinito" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Yo-yo" })).toHaveTextContent("Sì: le ripetizioni dispari vanno al contrario");
+    expect(screen.getByRole("combobox", { name: "Destinazione" })).toBeInTheDocument();
   });
 });

@@ -2,6 +2,7 @@ import { panelShows } from "@/verticals";
 import { verticalOf } from "@/store/docSettings";
 import { useState } from "react";
 import { useScene } from "@/store/store";
+import { useT } from "@/i18n";
 import { StoryDialog } from "@/ui/StoryDialog";
 import { nextOrderKey } from "@/store/orderKey";
 import { META_NEXT, chainsOf, headOf, isThreaded, nextOf, threadOps, unlinkOps } from "@/store/threads";
@@ -35,6 +36,7 @@ export function ThreadControls() {
   const [storyOpen, setStoryOpen] = useState(false);
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
+  const { t } = useT();
   if (!scene || selection.length === 0) return null;
   const nodes = selection.map((id) => scene.nodes.at(id)).filter((n): n is NodeLite => n !== undefined);
   if (nodes.length !== selection.length || nodes.some((n) => n.kind !== "text" || !n.text)) return null;
@@ -44,8 +46,11 @@ export function ThreadControls() {
     // The overset flag only exists on the derived scene.
     const chain = chainsOf(resolveScene(scene!)).find((c) => c.some((f) => f.id === n.id));
     const at = chain ? chain.findIndex((f) => f.id === n.id) + 1 : 0;
-    const overset = chain?.[chain.length - 1]?.overset ? " · text left over" : "";
-    return chain ? `Frame ${at} of ${chain.length}${overset}` : "";
+    if (!chain) return "";
+    // Independent remarks, joined by a dot: each is a whole message of its own.
+    const parts = [t("Frame {n} of {total}", { n: at, total: chain.length })];
+    if (chain[chain.length - 1]?.overset) parts.push(t("text left over"));
+    return parts.join(" · ");
   };
 
   function addNext(n: NodeLite) {
@@ -68,9 +73,9 @@ export function ThreadControls() {
   if (nodes.length >= 2) {
     const ops = threadOps(scene, selection);
     return (
-      <div className="flex flex-col gap-1.5" role="group" aria-label="Text thread">
+      <div className="flex flex-col gap-1.5" role="group" aria-label={t("Text thread")}>
         <Button isDisabled={ops === null} onPress={() => run(ops)} className="h-7 w-full">Thread frames</Button>
-        <p className="text-[11px] text-fg-subtle">The text flows from the first selected frame into the next, in selection order.</p>
+        <p className="text-[11px] text-fg-subtle">{t("The text flows from the first selected frame into the next, in selection order.")}</p>
       </div>
     );
   }
@@ -83,15 +88,15 @@ export function ThreadControls() {
   // that is already threaded or set in columns shows them.
   if (!isThreaded(scene, n.id) && cols <= 1 && !panelShows(verticalOf(scene), "text-thread")) return null;
   const columnRow = headOf(scene, n.id) === n.id && (
-    <div className="flex items-center gap-1.5" role="group" aria-label="Columns">
-      <label className="text-[11px] text-fg-subtle" htmlFor="text-columns">Columns</label>
+    <div className="flex items-center gap-1.5" role="group" aria-label={t("Columns")}>
+      <label className="text-[11px] text-fg-subtle" htmlFor="text-columns">{t("Columns")}</label>
       <select id="text-columns" className="h-6 rounded border border-border bg-bg px-1 text-[11px]" value={cols}
         onChange={(e) => run(setColumnsOps(n, Number(e.target.value)))}>
         {Array.from({ length: MAX_COLUMNS }, (_, i) => i + 1).map((c) => <option key={c} value={c}>{c}</option>)}
       </select>
       {cols > 1 && (
         <>
-          <label className="text-[11px] text-fg-subtle" htmlFor="text-gutter">Gutter</label>
+          <label className="text-[11px] text-fg-subtle" htmlFor="text-gutter">{t("Gutter")}</label>
           <input id="text-gutter" type="number" min={0} className="h-6 w-14 rounded border border-border bg-bg px-1 text-[11px]" value={gutterOf(n)}
             onChange={(e) => run(setColumnsOps(n, cols, Number(e.target.value) || 0))} />
         </>
@@ -99,11 +104,11 @@ export function ThreadControls() {
     </div>
   );
   return (
-    <div className="flex flex-col gap-1.5" role="group" aria-label="Text thread">
+    <div className="flex flex-col gap-1.5" role="group" aria-label={t("Text thread")}>
       {columnRow}
       <Button onPress={() => setStoryOpen(true)} className="h-7 w-full">Edit story…</Button>
       <StoryDialog id={n.id} isOpen={storyOpen} onOpenChange={setStoryOpen} />
-      {info && <p className="text-[11px] text-fg-subtle">{info}{headOf(scene, n.id) !== n.id ? " · edit the text in the first frame" : ""}</p>}
+      {info && <p className="text-[11px] text-fg-subtle">{info}{headOf(scene, n.id) !== n.id ? ` · ${t("edit the text in the first frame")}` : ""}</p>}
       {!hasNext && <Button onPress={() => addNext(n)} className="h-7 w-full">Add next frame</Button>}
       {hasNext && <Button onPress={() => run(unlinkOps(scene, n.id))} className="h-7 w-full">Unlink after this frame</Button>}
     </div>

@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Home, type HomeClient } from "@/home/Home";
-import { TEMPLATES } from "@/templates/catalog";
+import { DESIGN_TEMPLATES, PUBLISHING_TEMPLATES, TEMPLATES } from "@/templates/catalog";
+import { useLanguage } from "@/i18n";
+import { en } from "@/i18n/locales/en";
 
 const tpl = (id: string) => TEMPLATES.find((t) => t.id === id)!;
 
@@ -273,5 +275,32 @@ describe("Home", () => {
       await screen.findAllByRole("article");
       expect(screen.queryByRole("article", { name: "Novel" })).toBeNull();
     });
+  });
+});
+
+describe("Home templates in another language", () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    cleanup();
+    act(() => { useLanguage.getState().set("system"); });
+  });
+
+  it("the name and tagline of every template, the blank ones included, are catalog keys", () => {
+    for (const t of [...TEMPLATES, ...PUBLISHING_TEMPLATES, ...DESIGN_TEMPLATES]) {
+      expect(en, t.name).toHaveProperty([t.name]);
+      expect(en, t.tagline).toHaveProperty([t.tagline]);
+    }
+  });
+
+  it("Italian: the template cards show translated names and taglines", async () => {
+    act(() => { useLanguage.getState().set("it"); });
+    render(<Home client={makeClient()} navigate={() => {}} now={() => NOW} />);
+    await screen.findByText("Ancora nessun documento");
+    const blank = screen.getByRole("button", { name: "Create from template: Blank" });
+    expect(within(blank).getByRole("heading", { level: 3 })).toHaveTextContent("Vuoto");
+    expect(blank).toHaveTextContent("Una lavagna vuota: disegni tu.");
+    expect(screen.getByRole("button", { name: "Create from template: Login and sign-up" })).toHaveTextContent("Accesso e registrazione");
+    await userEvent.click(screen.getByRole("radio", { name: "Publishing" }));
+    expect(screen.getByRole("button", { name: "Create from template: Blank publication" })).toHaveTextContent("Un foglio A4 con margini: lo impagini tu.");
   });
 });

@@ -262,6 +262,8 @@ export function Home({
 function TemplateCard({
   template, busy, disabled, onPick,
 }: { template: Template; busy: { done: number; total: number } | null; disabled: boolean; onPick: () => void }) {
+  // The catalog of templates holds English text, which is the key (templates/catalog.ts).
+  const { tx } = useT();
   return (
     <RacButton
       onPress={onPick}
@@ -279,9 +281,9 @@ function TemplateCard({
       </div>
       <div className="px-3 pb-3 pt-2.5">
         <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-fg">
-          <Icon name={template.icon} size={13} className="text-fg-subtle" /> {template.name}
+          <Icon name={template.icon} size={13} className="text-fg-subtle" /> {tx(template.name)}
         </h3>
-        <p className="mt-0.5 text-[12px] leading-snug text-fg-muted">{template.tagline}</p>
+        <p className="mt-0.5 text-[12px] leading-snug text-fg-muted">{tx(template.tagline)}</p>
       </div>
     </RacButton>
   );

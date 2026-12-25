@@ -1,18 +1,16 @@
 import { useScene } from "@/store/store";
-import { currentT } from "@/i18n";
+import { useT, type MessageKey } from "@/i18n";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { WidthPointLite } from "@/store/types";
 import { WIDTH_PRESETS, presetNameOf } from "@/vector/widthProfile";
 import { addWidthPointInGap, profileOf, removeWidthPoint, setWidthPoint, setWidthProfileOps, widthStrokeOf } from "@/vector/widthEdit";
 import { NumberField } from "@/ui/fields/NumberField";
 
-// Names the shared controls cannot translate on their own (options, text nodes). See docs/localization.md.
-const tr = (key: string, vars?: Record<string, string | number>) => currentT().tx(key, vars);
-
 const lookup = (id: string) => useScene.getState().scene?.nodes.at(id);
 type Run = (build: (ids: readonly string[]) => Op[]) => void;
 
-const PRESETS: { value: string; label: string }[] = [
+// The option labels are catalog keys (the English text): the view translates them at render.
+export const PRESETS: { value: string; label: MessageKey }[] = [
   { value: "uniform", label: "Uniform" },
   { value: "taper", label: "Taper (thick to thin)" },
   { value: "taper-start", label: "Taper (thin to thick)" },
@@ -33,21 +31,22 @@ const BTN = "h-7 rounded-md border border-line bg-surface px-2 text-[12px] text-
  */
 export function WidthControls({ run }: { run: Run }) {
   const n = useScene((s) => (s.selection.length === 1 && s.selection[0] ? s.scene?.nodes.at(s.selection[0]) : undefined));
+  const { t } = useT();
   if (!n || n.kind !== "vector" || !widthStrokeOf(n)) return null;
   const profile = profileOf(n);
   const name = presetNameOf(profile);
   const write = (next: readonly WidthPointLite[]) => run((ids) => ids.flatMap((id) => {
-    const t = lookup(id);
-    return t ? setWidthProfileOps(t, next) : [];
+    const node = lookup(id);
+    return node ? setWidthProfileOps(node, next) : [];
   }));
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[11px] font-medium text-fg-muted">Variable width</span>
+      <span className="text-[11px] font-medium text-fg-muted">{t("Variable width")}</span>
         <label className="flex items-center gap-2 text-[11px] text-fg-subtle">
-        <span className="w-16 shrink-0">Profile</span>
-        <select aria-label="Width profile" className={SELECT} value={name} onChange={(e) => write(WIDTH_PRESETS[e.target.value] ?? [])}>
-          {name === "custom" && <option value="custom">{tr("Custom")}</option>}
-          {PRESETS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        <span className="w-16 shrink-0">{t("Profile")}</span>
+        <select aria-label={t("Width profile")} className={SELECT} value={name} onChange={(e) => write(WIDTH_PRESETS[e.target.value] ?? [])}>
+          {name === "custom" && <option value="custom">{t("Custom")}</option>}
+          {PRESETS.map((o) => <option key={o.value} value={o.value}>{t(o.label)}</option>)}
         </select>
       </label>
       {profile.map((p, i) => (
@@ -64,7 +63,7 @@ export function WidthControls({ run }: { run: Run }) {
             label="Right" suffix="%" minValue={0} value={Math.round(p.right * 100)}
             onCommit={(v) => write(setWidthPoint(profile, i, { right: v / 100 }))}
           />
-          <button type="button" className={BTN} aria-label={`Remove width point ${i + 1}`} onClick={() => write(removeWidthPoint(profile, i))}>×</button>
+          <button type="button" className={BTN} aria-label={t("Remove width point {n}", { n: i + 1 })} onClick={() => write(removeWidthPoint(profile, i))}>×</button>
         </div>
       ))}
       <button
@@ -74,7 +73,7 @@ export function WidthControls({ run }: { run: Run }) {
           if (added) write(added.profile);
         }}
       >
-        Add width point
+        {t("Add width point")}
       </button>
   </div>
   );
