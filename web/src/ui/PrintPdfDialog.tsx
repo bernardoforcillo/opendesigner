@@ -41,7 +41,7 @@ export function PrintPdfDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
   const facing = scene.settings?.facingPages === true;
   return (
     <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Modal className="max-h-[85vh] w-full max-w-[560px] overflow-auto rounded-xl bg-raised p-4 text-[13px] text-fg shadow-pop">
+      <Modal className="max-h-[85vh] w-full max-w-[560px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Dialog aria-label={tr.t("Export PDF")} className="flex flex-col gap-3 outline-none">
           <h2 className="text-[14px] font-semibold">{tr.t("Export PDF")}</h2>
           <label className="flex items-center gap-2">

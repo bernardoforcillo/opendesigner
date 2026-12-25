@@ -47,7 +47,7 @@ export function FindReplaceDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
 
   return (
     <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-start justify-center bg-black/30 p-4 pt-[10vh]">
-      <Modal className="max-h-[80vh] w-full max-w-[520px] overflow-auto rounded-xl bg-raised p-4 text-[13px] text-fg shadow-pop">
+      <Modal className="max-h-[80vh] w-full max-w-[520px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Dialog aria-label={t("Find and change")} className="flex flex-col gap-3 outline-none">
           <h2 className="text-[14px] font-semibold">{t("Find and change")}</h2>
           <input aria-label={t("Find")} autoFocus className={cls.input} value={query} placeholder={t("Find")} onChange={(e) => { setQuery(e.target.value); setAt(0); }}

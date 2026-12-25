@@ -196,3 +196,14 @@ body {
     backdrop-filter: blur(22px) saturate(180%);
   }
 }
+
+/* The thicker material for dialogs: they hold dense forms, so less of the page shows through. */
+@utility glass-thick {
+  background: color-mix(in srgb, var(--raised) 96%, transparent);
+  box-shadow: var(--glass-edge);
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background: color-mix(in srgb, var(--raised) 86%, transparent);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    backdrop-filter: blur(28px) saturate(180%);
+  }
+}

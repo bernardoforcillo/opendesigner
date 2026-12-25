@@ -117,7 +117,7 @@ export function EffectTextDialog() {
   if (!target || !fxDef(target.effectId)?.strings) return null;
   return (
     <ModalOverlay isDismissable isOpen onOpenChange={(o) => { if (!o) close(); }} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Modal className="w-full max-w-[420px] rounded-xl bg-raised p-4 text-[13px] text-fg shadow-pop">
+      <Modal className="w-full max-w-[420px] rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Form key={`${target.effectId}:${target.nodeId ?? ""}:${target.mode}`} target={target} />
       </Modal>
     </ModalOverlay>

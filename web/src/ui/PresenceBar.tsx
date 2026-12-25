@@ -123,7 +123,7 @@ export function PresenceBar({
           </div>
           <span className="text-[12px] font-medium tabular-nums">{others.length + 1}</span>
         </RacButton>
-        <Popover placement="top" offset={10} className="w-[248px] rounded-xl bg-raised p-3 text-fg shadow-pop">
+        <Popover placement="top" offset={10} className="w-[248px] rounded-xl glass p-3 text-fg">
           <Dialog aria-label="People" className="flex flex-col gap-3 outline-none">
             <div className="flex flex-col gap-1.5">
               <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">You</span>

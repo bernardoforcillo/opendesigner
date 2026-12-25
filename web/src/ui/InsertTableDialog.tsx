@@ -36,7 +36,7 @@ export function InsertTableDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
 
   return (
     <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Modal className="w-full max-w-[380px] rounded-xl bg-raised p-4 text-[13px] text-fg shadow-pop">
+      <Modal className="w-full max-w-[380px] rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Dialog aria-label={t("Insert table")} className="flex flex-col gap-3 outline-none">
           <h2 className="text-[14px] font-semibold">{t("Insert table")}</h2>
           <div className="grid grid-cols-3 gap-2">

@@ -234,7 +234,7 @@ export function PageBar({ compact = false }: { compact?: boolean } = {}) {
           <Popover
             placement="bottom start"
             offset={4}
-            className="z-50 w-60 rounded-lg border border-line bg-raised text-fg shadow-pop outline-none"
+            className="z-50 w-60 rounded-xl glass text-fg outline-none"
           >
             <Dialog aria-label={t("Page list")} className="flex flex-col outline-none">
               <ul className="flex max-h-64 flex-col gap-px overflow-auto p-1">

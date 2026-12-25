@@ -25,7 +25,7 @@ export function ClipSettingsButton({ clip }: { clip: ClipLite }) {
   return (
     <DialogTrigger>
       <AnimIconButton icon="sliders" label="Clip settings" />
-      <Popover placement="bottom end" offset={6} className="z-50 w-[300px] rounded-xl bg-raised p-3 text-[13px] text-fg shadow-pop">
+      <Popover placement="bottom end" offset={6} className="z-50 w-[300px] rounded-xl glass p-3 text-[13px] text-fg">
         <Dialog aria-label="Clip settings" className="flex flex-col gap-1.5 outline-none">
           <ClipSettings clip={clip} />
         </Dialog>

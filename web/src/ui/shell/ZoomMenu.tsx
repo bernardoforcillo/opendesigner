@@ -25,7 +25,7 @@ export function ZoomMenu() {
         {Math.round(zoom * 100)}%
         <Icon name="chevronDown" size={10} />
       </RacButton>
-      <Popover placement="bottom end" offset={4} className="z-50 min-w-[200px] rounded-lg bg-raised p-1 text-[12px] text-fg shadow-pop">
+      <Popover placement="bottom end" offset={4} className="z-50 min-w-[200px] rounded-lg glass p-1 text-[12px] text-fg">
         <Menu className="outline-none" onAction={(k) => runZoom(String(k) as ZoomCommand)}>
           {ITEMS.map((it, i) => it.id === "sep"
             ? <Separator key={i} className="my-1 h-px bg-line" />

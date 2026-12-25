@@ -166,7 +166,7 @@ export function BooksSection({ client, docs }: { client: BooksClient; docs: DocR
       </div>
 
       <ModalOverlay isOpen={!!draft} onOpenChange={(o) => { if (!o) setDraft(null); }} isDismissable className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-        <Modal className="w-full max-w-[460px] rounded-xl bg-raised p-4 text-fg shadow-pop outline-none">
+        <Modal className="w-full max-w-[460px] rounded-xl glass-thick p-4 text-fg outline-none">
           <Dialog className="outline-none" aria-label={draft?.id ? t("Edit book") : t("New book")}>
             {({ close }) => draft && (
               <>
@@ -222,7 +222,7 @@ export function BooksSection({ client, docs }: { client: BooksClient; docs: DocR
       </ModalOverlay>
 
       <ModalOverlay isOpen={!!toDelete} onOpenChange={(o) => { if (!o) setToDelete(null); }} isDismissable className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-        <Modal className="w-full max-w-[380px] rounded-xl bg-raised p-4 text-fg shadow-pop outline-none">
+        <Modal className="w-full max-w-[380px] rounded-xl glass-thick p-4 text-fg outline-none">
           <Dialog role="alertdialog" className="outline-none">
             {({ close }) => (
               <>

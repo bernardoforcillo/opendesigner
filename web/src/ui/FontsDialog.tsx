@@ -71,7 +71,7 @@ export function FontsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
 
   return (
     <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Modal className="max-h-[85vh] w-full max-w-[560px] overflow-auto rounded-xl bg-raised p-4 text-[13px] text-fg shadow-pop">
+      <Modal className="max-h-[85vh] w-full max-w-[560px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Dialog aria-label={t("Fonts")} className="flex flex-col gap-3 outline-none">
           <h2 className="text-[14px] font-semibold">{t("Fonts")}</h2>
           <p className="text-fg-subtle">

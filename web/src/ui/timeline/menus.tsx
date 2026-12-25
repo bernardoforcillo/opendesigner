@@ -18,7 +18,7 @@ const TRIGGER =
   "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-surface-2 px-2 text-[12px] font-medium text-fg outline-none " +
   "border border-line transition-colors hover:bg-surface-3 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 " +
   "data-[focus-visible]:shadow-[var(--ring)]";
-const POPOVER = "z-50 min-w-[190px] rounded-xl bg-raised p-1 text-[13px] text-fg shadow-pop";
+const POPOVER = "z-50 min-w-[190px] rounded-xl glass p-1 text-[13px] text-fg";
 const ITEM =
   "flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 outline-none data-[focused]:bg-surface-3 data-[hovered]:bg-surface-3 " +
   "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40";

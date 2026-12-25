@@ -139,7 +139,7 @@ export function DocCard({
         >
           <Icon name="more" size={16} />
         </RacButton>
-        <Popover placement="bottom end" offset={4} className="z-50 min-w-[160px] rounded-xl bg-raised p-1 text-[13px] text-fg shadow-pop">
+        <Popover placement="bottom end" offset={4} className="z-50 min-w-[160px] rounded-xl glass p-1 text-[13px] text-fg">
           <Menu className="outline-none" onAction={(k) => {
             if (k === "rename") { setDraft(doc.name); setRenaming(true); }
             else if (k === "delete") onDelete(doc);

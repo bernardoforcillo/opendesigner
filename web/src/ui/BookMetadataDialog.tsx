@@ -182,7 +182,7 @@ export function BookMetadataDialog({ isOpen, onOpenChange }: { isOpen: boolean; 
   if (!scene || !isOpen) return null;
   return (
     <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Modal className="max-h-[90vh] w-full max-w-[680px] overflow-auto rounded-xl bg-raised p-4 text-[13px] text-fg shadow-pop">
+      <Modal className="max-h-[90vh] w-full max-w-[680px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Form onClose={() => onOpenChange(false)} />
       </Modal>
     </ModalOverlay>

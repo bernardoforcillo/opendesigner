@@ -17,7 +17,7 @@ export function LinksDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
   const pageName = (id: string) => scene.pages.find((p) => p.id === id)?.name || t("Page");
   return (
     <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Modal className="max-h-[85vh] w-full max-w-[640px] overflow-auto rounded-xl bg-raised p-4 text-[13px] text-fg shadow-pop">
+      <Modal className="max-h-[85vh] w-full max-w-[640px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Dialog aria-label={t("Links")} className="flex flex-col gap-3 outline-none">
           <h2 className="text-[14px] font-semibold">{t("Links")}</h2>
           {links.length === 0 && <p className="text-fg-subtle">{t("No images in this document.")}</p>}

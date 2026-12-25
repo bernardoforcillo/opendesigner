@@ -86,7 +86,7 @@ export function InkManagerDialog({ isOpen, onOpenChange }: { isOpen: boolean; on
   if (!scene || !isOpen) return null;
   return (
     <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Modal className="max-h-[90vh] w-full max-w-[560px] overflow-auto rounded-xl bg-raised p-4 text-[13px] text-fg shadow-pop">
+      <Modal className="max-h-[90vh] w-full max-w-[560px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
         <div className="flex flex-col gap-3">
           <Form />
           <div className="flex justify-end"><Button onPress={() => onOpenChange(false)}>Done</Button></div>

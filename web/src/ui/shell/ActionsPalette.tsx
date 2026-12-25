@@ -106,7 +106,7 @@ export function ActionsPalette({ actions: given }: { actions: readonly PaletteAc
 
   return (
     <ModalOverlay isDismissable isOpen={open} onOpenChange={setOpen} className="fixed inset-0 z-50 flex items-start justify-center bg-black/30 p-4 pt-[15vh]">
-      <Modal className="w-full max-w-[520px] overflow-hidden rounded-xl bg-raised text-[13px] text-fg shadow-pop">
+      <Modal className="w-full max-w-[520px] overflow-hidden rounded-xl glass-thick text-[13px] text-fg">
         <Dialog aria-label="Actions" className="flex flex-col outline-none">
           <input
             autoFocus

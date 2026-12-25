@@ -89,7 +89,7 @@ export function ShareDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
   const owner = access?.enabled === true && access.role === "owner";
   return (
     <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Modal className="max-h-[85vh] w-full max-w-[540px] overflow-auto rounded-xl bg-raised p-4 text-[13px] text-fg shadow-pop">
+      <Modal className="max-h-[85vh] w-full max-w-[540px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Dialog aria-label={t("Share")} className="flex flex-col gap-3 outline-none">
           <h2 className="text-[14px] font-semibold">{t("Share")}</h2>
           {access === null ? (

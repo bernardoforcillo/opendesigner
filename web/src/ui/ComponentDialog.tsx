@@ -35,7 +35,7 @@ export function ComponentDialog({ componentId, onClose }: { componentId: string 
   return (
     <ModalOverlay isDismissable isOpen={!!componentId && !!comp} onOpenChange={(o) => { if (!o) onClose(); }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Modal className="max-h-[85vh] w-full max-w-[640px] overflow-auto rounded-xl bg-raised p-4 text-[13px] text-fg shadow-pop">
+      <Modal className="max-h-[85vh] w-full max-w-[640px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Dialog aria-label={t("Component")} className="flex flex-col gap-4 outline-none">
           {scene && comp && componentId && <Body scene={scene} componentId={componentId} selection={selection} onClose={onClose} />}
         </Dialog>

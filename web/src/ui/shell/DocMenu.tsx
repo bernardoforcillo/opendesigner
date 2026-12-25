@@ -101,7 +101,7 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
       <RacButton aria-label={t("Document menu")} className="flex h-9 w-9 items-center justify-center rounded-lg outline-none hover:bg-surface-3 focus-visible:shadow-[var(--ring)]">
         <Logo />
       </RacButton>
-      <Popover placement="bottom start" offset={10} className="z-50 min-w-[220px] rounded-xl bg-raised p-1 text-[13px] text-fg shadow-pop">
+      <Popover placement="bottom start" offset={10} className="z-50 min-w-[220px] rounded-xl glass p-1 text-[13px] text-fg">
         <Menu className="outline-none" onAction={(k) => {
           if (k === "home") navigate("/");
           else if (k === "new") onNewDocument();

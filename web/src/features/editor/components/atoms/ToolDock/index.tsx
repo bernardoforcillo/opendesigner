@@ -138,7 +138,7 @@ export function ToolDock({
               >
                 <Icon name="chevronUp" size={10} />
               </RacButton>
-              <Popover placement={rail ? "right top" : "top"} offset={10} className="z-50 min-w-[170px] rounded-lg bg-raised p-1 text-[12px] text-fg shadow-pop">
+              <Popover placement={rail ? "right top" : "top"} offset={10} className="z-50 min-w-[170px] rounded-lg glass p-1 text-[12px] text-fg">
                 <Menu className="outline-none" onAction={(k) => choose(k as ToolId)}>
                   {shapes.map((s) => (
                     <MenuItem key={s.id} id={s.id} className="flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 outline-none data-[focused]:bg-surface-3 data-[hovered]:bg-surface-3">

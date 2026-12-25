@@ -29,7 +29,7 @@ export function StoryDialog({ id, isOpen, onOpenChange }: { id: string; isOpen: 
 
   return (
     <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={(o) => { if (!o) setDraft(null); onOpenChange(o); }} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Modal className="w-full max-w-[640px] rounded-xl bg-raised p-4 text-[13px] text-fg shadow-pop">
+      <Modal className="w-full max-w-[640px] rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Dialog aria-label={t("Story editor")} className="flex flex-col gap-3 outline-none">
           <h2 className="text-[14px] font-semibold">{t("Story")}{frames > 1 ? ` · ${tn("{n} frames", frames)}` : ""}</h2>
           <textarea aria-label={t("Story text")} spellCheck className="h-[320px] w-full resize-y rounded border border-border bg-bg p-2 font-mono text-[12px] leading-5"
