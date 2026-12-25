@@ -19,6 +19,7 @@ export type MetaKey = (typeof META_KEYS)[keyof typeof META_KEYS];
 export const FLOW_KINDS = ["screen", "decision", "action", "start", "end", "note"] as const;
 export type FlowKind = (typeof FLOW_KINDS)[number];
 
+/** English, and the keys of the interface catalogs (as STATUS_LABELS below): the view translates them. */
 export const FLOW_KIND_LABELS: Record<FlowKind, string> = {
   screen: "Screen",
   decision: "Decision",

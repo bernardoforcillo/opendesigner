@@ -6,6 +6,7 @@ import { layerDisplayName } from "@/ui/LayersPanel";
 import { CommitField } from "@/ui/fields/CommitField";
 import { Section, cls } from "@/ui/ds";
 import { Field, FlowIcon, type FlowIconName } from "@/ui/ds/flow-parts";
+import { useT, type MessageKey } from "@/i18n";
 
 // THE SCREEN METADATA EDITOR (Flows mode, right column). It writes
 // Node.meta: type in the flow, code route and component, test id and text,
@@ -36,19 +37,20 @@ const STATUS_STYLE: Record<Status, { dot: string; on: string }> = {
 
 // A "code" field: monospace, with its icon.
 // Short labels: the three chips fit in one row (the full name is the aria-label).
-const STATUS_SHORT: Record<Status, string> = { planned: "Plan", implemented: "Done", tested: "Tested" };
+const STATUS_SHORT: Record<Status, MessageKey> = { planned: "Plan", implemented: "Done", tested: "Tested" };
 const CODE = "font-mono text-[12px]";
 
 export function ScreenMetaEditor() {
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   const node = scene && selection.length === 1 ? scene.nodes.at(selection[0]) : undefined;
+  const { t, tx } = useT();
 
   if (!scene || !node) {
     return (
       <div className="flex items-center gap-2 border-b border-line px-3 py-3 text-[12px] text-fg-subtle">
         <FlowIcon name="device" size={14} className="shrink-0" />
-        <span>Select a screen to edit its metadata.</span>
+        <span>{t("Select a screen to edit its metadata.")}</span>
       </div>
     );
   }
@@ -61,7 +63,7 @@ export function ScreenMetaEditor() {
   const status = statusOf(node);
 
   return (
-    <div aria-label="Screen metadata" role="region" className="border-b border-line bg-surface text-[13px] text-fg">
+    <div aria-label={t("Screen metadata")} role="region" className="border-b border-line bg-surface text-[13px] text-fg">
       <Section
         title="Screen"
         actions={
@@ -72,36 +74,36 @@ export function ScreenMetaEditor() {
         }
       >
         <div className="flex flex-col gap-2">
-        <Field label="Type" wide>
+        <Field label={t("Type")} wide>
           <span className="relative block min-w-0 flex-1">
             <FlowIcon name={KIND_ICONS[kind]} size={14} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-fg-muted" />
             <select
-              aria-label="Type"
+              aria-label={t("Type")}
               value={kind}
               onChange={(e) => write(META_KEYS.kind, e.target.value)}
               className={cls.select + " pl-7"}
             >
               {FLOW_KINDS.map((k) => (
-                <option key={k} value={k}>{FLOW_KIND_LABELS[k]}</option>
+                <option key={k} value={k}>{tx(FLOW_KIND_LABELS[k])}</option>
               ))}
             </select>
           </span>
         </Field>
 
         <RadioGroup
-          aria-label="Status"
+          aria-label={t("Status")}
           value={status}
           onChange={(v) => write(META_KEYS.status, v)}
           orientation="horizontal"
           className="flex flex-col gap-1"
         >
-          <Label className="text-[11px] font-medium text-fg-subtle">Status</Label>
+          <Label className="text-[11px] font-medium text-fg-subtle">{t("Status")}</Label>
           <div className="grid grid-cols-3 gap-1">
             {STATUSES.map((s) => (
               <Radio
                 key={s}
                 value={s}
-                aria-label={STATUS_LABELS[s]}
+                aria-label={tx(STATUS_LABELS[s])}
                 className={
                   "inline-flex h-6 cursor-pointer select-none items-center justify-center gap-1.5 rounded-full border border-line px-2 " +
                   "text-[11px] font-medium text-fg-muted outline-none transition-colors hover:bg-surface-3 " +
@@ -109,7 +111,7 @@ export function ScreenMetaEditor() {
                 }
               >
                 <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_STYLE[s].dot}`} />
-                <span className="truncate">{STATUS_SHORT[s]}</span>
+                <span className="truncate">{t(STATUS_SHORT[s])}</span>
               </Radio>
             ))}
           </div>
@@ -118,10 +120,10 @@ export function ScreenMetaEditor() {
         {/* The link to the code: four fields in a 2x2 grid -- the name is in the
             placeholder and in the tooltip, not in a column of labels. */}
         <div className="mt-1 grid grid-cols-2 gap-1.5 border-t border-line pt-2.5">
-          <CommitField label="Route" title="The app route that implements the screen (e.g. /login)" value={metaValue(node, META_KEYS.route)} onCommit={(v) => write(META_KEYS.route, v)} placeholder="Route" className={CODE} />
-          <CommitField label="Component" title="Code component (e.g. LoginPage)" value={metaValue(node, META_KEYS.component)} onCommit={(v) => write(META_KEYS.component, v)} placeholder="Component" className={CODE} />
-          <CommitField label="Test id" title="data-testid with which a test finds the element (e.g. login-submit)" value={metaValue(node, META_KEYS.testId)} onCommit={(v) => write(META_KEYS.testId, v)} placeholder="Test id" className={CODE} />
-          <CommitField label="Test text" title="Accessible text with which a test finds the element (e.g. Log in)" value={metaValue(node, META_KEYS.testText)} onCommit={(v) => write(META_KEYS.testText, v)} placeholder="Test text" className={CODE} />
+          <CommitField label={t("Route")} title={t("The app route that implements the screen (e.g. /login)")} value={metaValue(node, META_KEYS.route)} onCommit={(v) => write(META_KEYS.route, v)} placeholder={t("Route")} className={CODE} />
+          <CommitField label={t("Component")} title={t("Code component (e.g. LoginPage)")} value={metaValue(node, META_KEYS.component)} onCommit={(v) => write(META_KEYS.component, v)} placeholder={t("Component")} className={CODE} />
+          <CommitField label={t("Test id")} title={t("data-testid with which a test finds the element (e.g. login-submit)")} value={metaValue(node, META_KEYS.testId)} onCommit={(v) => write(META_KEYS.testId, v)} placeholder={t("Test id")} className={CODE} />
+          <CommitField label={t("Test text")} title={t("Accessible text with which a test finds the element (e.g. Log in)")} value={metaValue(node, META_KEYS.testText)} onCommit={(v) => write(META_KEYS.testText, v)} placeholder={t("Test text")} className={CODE} />
         </div>
         </div>
       </Section>

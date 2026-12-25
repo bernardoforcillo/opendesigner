@@ -12,6 +12,7 @@ import type { Template } from "@/templates/catalog";
 import { checklistSteps, onboardingMode, screenNodes, type ChecklistStep } from "@/home/checklist";
 import { loadDocPrefs, saveDocPrefs, SHIPPED_EVENT, type DocPrefs } from "@/home/docPrefs";
 import { applyTemplate, type StartClient } from "@/home/startDocument";
+import { useT, type MessageKey } from "@/i18n";
 
 // ONBOARDING INSIDE THE EDITOR, over the canvas but NEVER against it:
 //
@@ -199,7 +200,7 @@ function CloseButton({ onClose, label }: { onClose: () => void; label: string })
   );
 }
 
-const START_COPY: Record<Vertical, string> = {
+const START_COPY: Record<Vertical, MessageKey> = {
   product: "A template gives you screens that are already connected, ready to try; or draw your own.",
   publishing: "A template gives you sheets with margins, a master and styles, with text that already flows; or start from the blank page.",
   design: "A template gives you a sheet to work on; or start drawing on the canvas.",
@@ -213,32 +214,33 @@ function EmptyCard({
   onPick: (t: Template) => void; onDraw: () => void; onClose: () => void;
 }) {
   // The first template of each vertical is its blank one: "start from nothing" is the canvas itself.
+  const { t, tx } = useT();
   const choices = templatesFor(vertical).filter((t) => !t.id.startsWith("blank"));
   const product = vertical === "product";
   return (
     <div className="absolute inset-0 flex items-center justify-center p-4">
       <section
-        aria-label="Where do you want to start?"
+        aria-label={t("Where do you want to start?")}
         className="pointer-events-auto relative w-full max-w-[460px] rounded-2xl glass p-5 text-fg"
       >
-        <CloseButton onClose={onClose} label="Close and don't show again for this document" />
-        <h2 className="pr-6 text-[16px] font-semibold tracking-[-0.01em]">Where do you want to start?</h2>
-        <p className="mt-0.5 text-[13px] text-fg-muted">{START_COPY[vertical]}</p>
+        <CloseButton onClose={onClose} label={t("Close and don't show again for this document")} />
+        <h2 className="pr-6 text-[16px] font-semibold tracking-[-0.01em]">{t("Where do you want to start?")}</h2>
+        <p className="mt-0.5 text-[13px] text-fg-muted">{t(START_COPY[vertical])}</p>
 
         <div className="mt-3.5 grid grid-cols-2 gap-2">
-          {choices.map((t) => (
+          {choices.map((tpl) => (
             <RacButton
-              key={t.id}
-              onPress={() => onPick(t)}
+              key={tpl.id}
+              onPress={() => onPick(tpl)}
               isDisabled={!!busy}
-              aria-label={`Apply the ${t.name} template`}
+              aria-label={t("Apply the {name} template", { name: tx(tpl.name) })}
               className="flex items-start gap-2 rounded-lg border border-line bg-surface p-2.5 text-left outline-none hover:border-line-strong hover:bg-surface-2 focus-visible:shadow-[var(--ring)] disabled:opacity-50"
             >
-              <span className="mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent"><Icon name={t.icon} size={13} /></span>
+              <span className="mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent"><Icon name={tpl.icon} size={13} /></span>
               <span className="min-w-0">
-                <span className="block truncate text-[13px] font-semibold">{t.name}</span>
+                <span className="block truncate text-[13px] font-semibold">{tx(tpl.name)}</span>
                 <span className="block text-[11px] leading-snug text-fg-subtle">
-                  {busy?.id === t.id ? `Applying… ${busy.total > 1 ? Math.round((busy.done / busy.total) * 100) : 0}%` : t.tagline}
+                  {busy?.id === tpl.id ? t("Applying… {n}%", { n: busy.total > 1 ? Math.round((busy.done / busy.total) * 100) : 0 }) : tx(tpl.tagline)}
                 </span>
               </span>
             </RacButton>
@@ -252,15 +254,15 @@ function EmptyCard({
           isDisabled={!!busy}
           className="mt-2.5 flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-accent text-[13px] font-medium text-accent-fg outline-none hover:bg-accent-hover focus-visible:shadow-[var(--ring)] disabled:opacity-50"
         >
-          <Icon name="frame" size={14} /> Draw a screen <Kbd>A</Kbd>
+          <Icon name="frame" size={14} /> {t("Draw a screen")} <Kbd>A</Kbd>
         </RacButton>
         )}
 
-        {product && <ol aria-label="Steps" className="mt-4 flex items-center justify-between gap-1 border-t border-line pt-3.5">
+        {product && <ol aria-label={t("Steps")} className="mt-4 flex items-center justify-between gap-1 border-t border-line pt-3.5">
           {steps.map((s, i) => (
             <li key={s.id} data-done={s.done} className="flex items-center gap-1.5 text-[12px] text-fg-muted">
               <Check done={s.done} n={i + 1} />
-              <span className={s.done ? "text-fg-subtle line-through" : ""}>{s.label}</span>
+              <span className={s.done ? "text-fg-subtle line-through" : ""}>{tx(s.label)}</span>
               {i < steps.length - 1 && <Icon name="chevronRight" size={10} className="ml-0.5 text-fg-subtle" />}
             </li>
           ))}
@@ -271,26 +273,27 @@ function EmptyCard({
 }
 
 function ProgressCard({ steps, onClose }: { steps: ChecklistStep[]; onClose: () => void }) {
+  const { t, tx } = useT();
   const done = steps.filter((s) => s.done).length;
   const next = steps.find((s) => !s.done);
   return (
     <section
-      aria-label="Getting started"
+      aria-label={t("Getting started")}
       className="pointer-events-auto absolute right-3 top-3 w-[232px] rounded-2xl glass p-3 text-fg"
     >
-      <CloseButton onClose={onClose} label="Close getting started" />
+      <CloseButton onClose={onClose} label={t("Close getting started")} />
       <h2 className="flex items-baseline gap-1.5 pr-6 text-[13px] font-semibold">
-        Getting started <span className="text-[11px] font-medium tabular-nums text-fg-subtle">{done}/{steps.length}</span>
+        {t("Getting started")} <span className="text-[11px] font-medium tabular-nums text-fg-subtle">{done}/{steps.length}</span>
       </h2>
-      <ol aria-label="Steps" className="mt-2 flex flex-col gap-1.5">
+      <ol aria-label={t("Steps")} className="mt-2 flex flex-col gap-1.5">
         {steps.map((s, i) => (
           <li key={s.id} data-done={s.done} className="flex items-center gap-2 text-[12px]">
             <Check done={s.done} n={i + 1} />
-            <span className={s.done ? "text-fg-subtle line-through" : s === next ? "font-medium text-fg" : "text-fg-muted"}>{s.label}</span>
+            <span className={s.done ? "text-fg-subtle line-through" : s === next ? "font-medium text-fg" : "text-fg-muted"}>{tx(s.label)}</span>
           </li>
         ))}
       </ol>
-      {next && <p className="mt-2.5 border-t border-line pt-2 text-[12px] leading-snug text-fg-muted">{next.hint}</p>}
+      {next && <p className="mt-2.5 border-t border-line pt-2 text-[12px] leading-snug text-fg-muted">{tx(next.hint)}</p>}
     </section>
   );
 }

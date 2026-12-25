@@ -18,6 +18,7 @@ import { worldBoundsOfNode } from "@/canvas/transform";
 import { CommitField } from "@/ui/fields/CommitField";
 import { Badge, Button, EmptyState, Icon, IconButton, Section, cls } from "@/ui/ds";
 import { Field, FlowIcon, SwitchRow } from "@/ui/ds/flow-parts";
+import { useT, type MessageKey } from "@/i18n";
 
 // THE FLOWS PANEL (replaces the layers on the left in Flows mode).
 // From the top: the document's flows, the current flow's transitions with
@@ -32,7 +33,8 @@ import { Field, FlowIcon, SwitchRow } from "@/ui/ds/flow-parts";
 // accent blue, like the arrow on the canvas.
 
 const TRIGGERS = ["click", "hover", "press", "drag", "scroll", "submit", "auto", "key", "back"] as const;
-const TRIGGER_LABELS: Record<string, string> = {
+// The label tables hold catalog keys (the English text): the view translates them at render.
+const TRIGGER_LABELS: Record<string, MessageKey> = {
   click: "Click", hover: "Hover", press: "Press", drag: "Drag", scroll: "Scroll",
   submit: "Form submit",
   auto: "Automatic",
@@ -40,7 +42,7 @@ const TRIGGER_LABELS: Record<string, string> = {
   back: "Back",
 };
 
-const ISSUE_LABELS: Record<string, string> = {
+const ISSUE_LABELS: Record<string, MessageKey> = {
   no_start: "no entry",
   unreachable: "unreachable",
   dead_end: "dead ends",
@@ -93,7 +95,7 @@ function focusTransition(scene: SceneState, id: string): void {
 
 // --- TRANSIZIONI -------------------------------------------------------------
 
-const ANIMATION_LABELS: Record<string, string> = {
+const ANIMATION_LABELS: Record<string, MessageKey> = {
   dissolve: "Dissolve", "slide-left": "Slide in from the right", "slide-right": "Slide in from the left",
   "slide-up": "Slide in from the bottom", "slide-down": "Slide in from the top",
   "push-left": "Push left", "push-right": "Push right", "push-up": "Push up", "push-down": "Push down",
@@ -103,27 +105,29 @@ const ANIMATION_LABELS: Record<string, string> = {
 // The if / else if / else chain of a hotspot (Transition.order): the branches the player tries in
 // sequence, the first whose guard holds applying. Outside a chain a transition is independent.
 function ChainRow({ scene, t }: { scene: SceneState; t: TransitionLite }) {
+  const { t: tt } = useT();
   const chain = chainOf(scene, t);
   const at = chain.findIndex((o) => o.id === t.id);
   if (at < 0) {
     return (
-      <Field label="Chain" wide>
-        <Button aria-label="Add to if / else chain" onPress={() => submit(joinChainOps(scene, t))}>Add to if / else chain</Button>
+      <Field label={tt("Chain")} wide>
+        <Button aria-label={tt("Add to if / else chain")} onPress={() => submit(joinChainOps(scene, t))}>Add to if / else chain</Button>
       </Field>
     );
   }
-  const role = /^(else|otherwise)$/i.test(t.guard.trim()) ? "else" : at === 0 ? "if" : t.guard.trim() === "" ? "else (no condition)" : "else if";
+  const role = /^(else|otherwise)$/i.test(t.guard.trim()) ? "else" : at === 0 ? "if" : t.guard.trim() === "" ? tt("else (no condition)") : "else if";
   return (
-    <Field label="Chain" wide className="flex-wrap">
-      <span className="text-[12px] text-fg-muted" aria-label="Chain position">{`${role}, ${at + 1} of ${chain.length}`}</span>
-      <Button aria-label="Earlier in the chain" isDisabled={at === 0} onPress={() => submit(moveInChainOps(scene, t, -1))}>Earlier</Button>
-      <Button aria-label="Later in the chain" isDisabled={at === chain.length - 1} onPress={() => submit(moveInChainOps(scene, t, 1))}>Later</Button>
-      <Button aria-label="Leave the chain" onPress={() => submit(leaveChainOps(scene, t))}>Leave</Button>
+    <Field label={tt("Chain")} wide className="flex-wrap">
+      <span className="text-[12px] text-fg-muted" aria-label={tt("Chain position")}>{tt("{role}, {n} of {total}", { role, n: at + 1, total: chain.length })}</span>
+      <Button aria-label={tt("Earlier in the chain")} isDisabled={at === 0} onPress={() => submit(moveInChainOps(scene, t, -1))}>Earlier</Button>
+      <Button aria-label={tt("Later in the chain")} isDisabled={at === chain.length - 1} onPress={() => submit(moveInChainOps(scene, t, 1))}>Later</Button>
+      <Button aria-label={tt("Leave the chain")} onPress={() => submit(leaveChainOps(scene, t))}>Leave</Button>
     </Field>
   );
 }
 
 function TransitionEditor({ scene, t }: { scene: SceneState; t: TransitionLite }) {
+  const { t: tt, tx } = useT();
   const commit = (field: "label" | "trigger" | "guard" | "effect" | "elementId", v: string) => {
     const op = editTransitionOp(t, field, v);
     if (op) submit([op]);
@@ -139,73 +143,73 @@ function TransitionEditor({ scene, t }: { scene: SceneState; t: TransitionLite }
   const triggers: string[] = (TRIGGERS as readonly string[]).includes(t.trigger) ? [...TRIGGERS] : [...TRIGGERS, t.trigger];
   return (
     <div className="flex flex-col gap-1.5 border-t border-line px-2.5 py-2.5">
-      <Field label="Label" wide>
-        <CommitField label="Label" value={t.label} onCommit={(v) => commit("label", v)} placeholder="e.g. Log in" />
+      <Field label={tt("Label")} wide>
+        <CommitField label={tt("Label")} value={t.label} onCommit={(v) => commit("label", v)} placeholder={tt("e.g. Log in")} />
       </Field>
-      <Field label="Trigger" wide>
+      <Field label={tt("Trigger")} wide>
         <select
-          aria-label="Trigger"
+          aria-label={tt("Trigger")}
           value={t.trigger}
           onChange={(e) => commit("trigger", e.target.value)}
           className={cls.select}
         >
           {triggers.map((v) => (
-            <option key={v} value={v}>{TRIGGER_LABELS[v] ?? v}</option>
+            <option key={v} value={v}>{tx(TRIGGER_LABELS[v] ?? v)}</option>
           ))}
         </select>
       </Field>
-      <Field label="Guard" wide>
-        <CommitField label="Guard" value={t.guard} onCommit={(v) => commit("guard", v)} placeholder="e.g. count >= 3, or else" className="font-mono text-[12px]" />
+      <Field label={tt("Guard")} wide>
+        <CommitField label={tt("Guard")} value={t.guard} onCommit={(v) => commit("guard", v)} placeholder={tt("e.g. {example}, or else", { example: "count >= 3" })} className="font-mono text-[12px]" />
       </Field>
       <ChainRow scene={scene} t={t} />
-      <Field label="Effect" wide>
-        <CommitField label="Effect" value={t.effect} onCommit={(v) => commit("effect", v)} placeholder="e.g. count = count + 1" className="font-mono text-[12px]" />
+      <Field label={tt("Effect")} wide>
+        <CommitField label={tt("Effect")} value={t.effect} onCommit={(v) => commit("effect", v)} placeholder={tt("e.g. {example}", { example: "count = count + 1" })} className="font-mono text-[12px]" />
       </Field>
-      <Field label="Animation" wide>
+      <Field label={tt("Animation")} wide>
         <select
-          aria-label="Animation"
+          aria-label={tt("Animation")}
           value={t.animation ?? ""}
           onChange={(e) => commitAnim({ animation: e.target.value })}
           className={cls.select}
         >
-          <option value="">None (cut)</option>
+          <option value="">{tt("None (cut)")}</option>
           {TRANSITION_ANIMATIONS.map((a) => (
-            <option key={a} value={a}>{ANIMATION_LABELS[a] ?? a}</option>
+            <option key={a} value={a}>{tx(ANIMATION_LABELS[a] ?? a)}</option>
           ))}
         </select>
       </Field>
       {(t.animation ?? "") !== "" && (
         <>
-          <Field label="Duration" wide>
+          <Field label={tt("Duration")} wide>
             <CommitField
-              label="Duration" value={t.durationMs ? String(t.durationMs) : ""} placeholder="300 ms"
+              label={tt("Duration")} value={t.durationMs ? String(t.durationMs) : ""} placeholder="300 ms"
               onCommit={(v) => commitAnim({ durationMs: Number(v) || 0 })}
             />
           </Field>
-          <Field label="Easing" wide>
-            <select aria-label="Easing" value={t.easing ?? ""} onChange={(e) => commitAnim({ easing: e.target.value })} className={cls.select}>
-              <option value="">Ease in-out</option>
+          <Field label={tt("Easing")} wide>
+            <select aria-label={tt("Easing")} value={t.easing ?? ""} onChange={(e) => commitAnim({ easing: e.target.value })} className={cls.select}>
+              <option value="">{tt("Ease in-out")}</option>
               {["linear", "easeIn", "easeOut", "easeInOut", "spring"].map((v) => <option key={v} value={v}>{v}</option>)}
             </select>
           </Field>
         </>
       )}
       {t.trigger === "auto" && (
-        <Field label="Delay" wide>
+        <Field label={tt("Delay")} wide>
           <CommitField
-            label="Delay" value={t.delayMs ? String(t.delayMs) : ""} placeholder="0 ms"
+            label={tt("Delay")} value={t.delayMs ? String(t.delayMs) : ""} placeholder="0 ms"
             onCommit={(v) => commitAnim({ delayMs: Number(v) || 0 })}
           />
         </Field>
       )}
-      <Field label="Element" wide>
+      <Field label={tt("Element")} wide>
         <select
-          aria-label="Element"
+          aria-label={tt("Element")}
           value={t.elementId}
           onChange={(e) => commit("elementId", e.target.value)}
           className={cls.select}
         >
-          <option value="">None (the whole screen)</option>
+          <option value="">{tt("None (the whole screen)")}</option>
           {elements.map((n) => (
             <option key={n.id} value={n.id}>{n.name.trim() !== "" ? n.name : n.kind}</option>
           ))}
@@ -215,7 +219,7 @@ function TransitionEditor({ scene, t }: { scene: SceneState; t: TransitionLite }
         <Button
           variant="danger"
           icon="trash"
-          aria-label="Delete transition"
+          aria-label={tt("Delete transition")}
           onPress={() => {
             useFlowUi.getState().selectTransition(null);
             submit([deleteTransitionOp(t.id)]);
@@ -229,6 +233,7 @@ function TransitionEditor({ scene, t }: { scene: SceneState; t: TransitionLite }
 }
 
 function Transitions({ scene, flow }: { scene: SceneState; flow: FlowLite }) {
+  const { t: tt, tx } = useT();
   const selected = useFlowUi((s) => s.selectedTransitionId);
   const list = useMemo(
     () => Object.values(scene.transitions).filter((t) => t.flowId === flow.id).sort((a, b) => (a.id < b.id ? -1 : 1)),
@@ -239,11 +244,11 @@ function Transitions({ scene, flow }: { scene: SceneState; flow: FlowLite }) {
       {list.length === 0 ? (
         <EmptyState
           icon="connect"
-          title="No transitions"
-          hint="Connect two screens with the Connect tool (K)."
+          title={tt("No transitions")}
+          hint={tt("Connect two screens with the Connect tool (K).")}
         />
       ) : (
-        <ul aria-label="Transitions" className="flex flex-col gap-1.5 px-3 pb-3">
+        <ul aria-label={tt("Transitions")} className="flex flex-col gap-1.5 px-3 pb-3">
           {list.map((t) => {
             const open = t.id === selected;
             const label = t.label.trim();
@@ -256,7 +261,7 @@ function Transitions({ scene, flow }: { scene: SceneState; flow: FlowLite }) {
                 }
               >
                 <RacButton
-                  aria-label={`Transition ${screenName(scene, t.fromId)} to ${screenName(scene, t.toId)}`}
+                  aria-label={tt("Transition {from} to {to}", { from: screenName(scene, t.fromId), to: screenName(scene, t.toId) })}
                   aria-expanded={open}
                   onPress={() => (open ? useFlowUi.getState().selectTransition(null) : focusTransition(scene, t.id))}
                   className={`flex w-full flex-col items-stretch gap-1 px-2.5 py-2 text-left ${ROW_FOCUS} ` + (open ? "bg-accent-soft" : "hover:bg-surface-2")}
@@ -268,9 +273,9 @@ function Transitions({ scene, flow }: { scene: SceneState; flow: FlowLite }) {
                   </span>
                   <span className="flex min-w-0 items-center gap-1.5">
                     <span className={"min-w-0 flex-1 truncate text-[12px] " + (label !== "" ? "text-fg-muted" : "italic text-fg-subtle")}>
-                      {label !== "" ? t.label : "No label"}
+                      {label !== "" ? t.label : tt("No label")}
                     </span>
-                    {t.trigger !== "" && <Badge tone={open ? "accent" : "neutral"} className="shrink-0">{TRIGGER_LABELS[t.trigger] ?? t.trigger}</Badge>}
+                    {t.trigger !== "" && <Badge tone={open ? "accent" : "neutral"} className="shrink-0">{tx(TRIGGER_LABELS[t.trigger] ?? t.trigger)}</Badge>}
                   </span>
                   {(t.guard !== "" || t.effect !== "") && (
                     <span className="flex min-w-0 flex-wrap gap-1">
@@ -296,6 +301,7 @@ function Transitions({ scene, flow }: { scene: SceneState; flow: FlowLite }) {
 // --- PROBLEMI E PERCORSI -----------------------------------------------------
 
 function Issues({ scene, report }: { scene: SceneState; report: FlowReport | undefined }) {
+  const { t: tt, tx } = useT();
   const status = useAnalysis((s) => s.status);
   const error = useAnalysis((s) => s.error);
   const issues = report?.issues ?? [];
@@ -309,31 +315,31 @@ function Issues({ scene, report }: { scene: SceneState; report: FlowReport | und
     <Section
       title="Problems"
       count={loading ? undefined : issues.length}
-      actions={loading ? <span className="pr-1 text-[11px] text-fg-subtle">analyzing…</span> : undefined}
+      actions={loading ? <span className="pr-1 text-[11px] text-fg-subtle">{tt("analyzing…")}</span> : undefined}
       bare
     >
       {error && (
         <div role="alert" className="mx-3 mb-2 flex items-start gap-1.5 rounded-md bg-danger-soft px-2 py-1.5 text-[12px] text-danger">
           <Icon name="warning" size={14} className="mt-px shrink-0" />
-          <span>Analisi non disponibile: {error}</span>
+          <span>{tt("Analysis unavailable: {error}", { error })}</span>
         </div>
       )}
       {issues.length > 0 && (
-        <div className="flex flex-wrap gap-1 px-3 pb-2" aria-label="Problem summary">
+        <div className="flex flex-wrap gap-1 px-3 pb-2" aria-label={tt("Problem summary")}>
           {Object.entries(counts).map(([k, n]) => (
-            <Badge key={k} tone={toneOf(k)}>{`${ISSUE_LABELS[k] ?? k}: ${n}`}</Badge>
+            <Badge key={k} tone={toneOf(k)}>{tt("{label}: {n}", { label: tx(ISSUE_LABELS[k] ?? k), n })}</Badge>
           ))}
         </div>
       )}
       {!report ? (
-        <p className="px-3 pb-3 text-[12px] text-fg-subtle">{status === "loading" ? "Analysis in progress…" : "No analysis available."}</p>
+        <p className="px-3 pb-3 text-[12px] text-fg-subtle">{status === "loading" ? tt("Analysis in progress…") : tt("No analysis available.")}</p>
       ) : issues.length === 0 ? (
         <p className="mx-3 mb-3 flex items-center gap-1.5 rounded-md bg-ok-soft px-2 py-1.5 text-[12px] font-medium text-ok">
           <Icon name="check" size={14} className="shrink-0" />
-          <span>No problems found.</span>
+          <span>{tt("No problems found.")}</span>
         </p>
       ) : (
-        <ul aria-label="Flow problems" className="flex flex-col gap-1 px-3 pb-3">
+        <ul aria-label={tt("Flow problems")} className="flex flex-col gap-1 px-3 pb-3">
           {issues.map((i, idx) => {
             const tone = toneOf(i.kind);
             return (
@@ -365,13 +371,14 @@ function pathLabel(scene: SceneState, p: FlowPath): string {
 }
 
 function Paths({ scene, report }: { scene: SceneState; report: FlowReport | undefined }) {
+  const { t: tt } = useT();
   if (!report) return null;
   return (
     <Section title="Paths" count={report.paths.length} actions={report.pathsTruncated ? <span className="pr-1 text-[11px] text-fg-subtle">+</span> : undefined} bare>
       {report.paths.length === 0 ? (
-        <p className="px-3 pb-3 text-[12px] text-fg-subtle">No paths (an entry screen with exits is needed).</p>
+        <p className="px-3 pb-3 text-[12px] text-fg-subtle">{tt("No paths (an entry screen with exits is needed).")}</p>
       ) : (
-        <ul aria-label="Flow paths" className="flex flex-col gap-1 px-3 pb-3">
+        <ul aria-label={tt("Flow paths")} className="flex flex-col gap-1 px-3 pb-3">
           {report.paths.map((p, idx) => (
             <li key={idx}>
               <RacButton
@@ -394,14 +401,14 @@ function Paths({ scene, report }: { scene: SceneState; report: FlowReport | unde
                   </span>
                 ))}
                 {p.loops && (
-                  <span aria-hidden="true" title="The path returns to an already visited screen" className="inline-flex items-center gap-0.5 rounded bg-flow-soft px-1 text-flow">
+                  <span aria-hidden="true" title={tt("The path returns to an already visited screen")} className="inline-flex items-center gap-0.5 rounded bg-flow-soft px-1 text-flow">
                     <FlowIcon name="loop" size={11} />
                   </span>
                 )}
               </RacButton>
             </li>
           ))}
-          {report.pathsTruncated && <li className="px-1 text-[11px] text-fg-subtle">List truncated: there are more paths.</li>}
+          {report.pathsTruncated && <li className="px-1 text-[11px] text-fg-subtle">{tt("List truncated: there are more paths.")}</li>}
         </ul>
       )}
     </Section>
@@ -416,6 +423,7 @@ export function FlowPanel() {
   const currentFlowId = useFlowUi((s) => s.currentFlowId);
   const showAll = useFlowUi((s) => s.showAllFlows);
   const reports = useAnalysis((s) => s.reports);
+  const { t: tt } = useT();
   useFlowAnalysis(true);
 
   if (!scene) return null;
@@ -444,11 +452,11 @@ export function FlowPanel() {
           {flows.length === 0 ? (
             <EmptyState
               icon="flow"
-              title="No flows"
-              hint="Connect two screens with the Connect tool (K): the first flow is created on its own."
+              title={tt("No flows")}
+              hint={tt("Connect two screens with the Connect tool (K): the first flow is created on its own.")}
             />
           ) : (
-            <ul aria-label="Flows" className="flex flex-col gap-0.5 px-2 pb-2">
+            <ul aria-label={tt("Flows")} className="flex flex-col gap-0.5 px-2 pb-2">
               {flows.map((f) => {
                 const current = flow?.id === f.id;
                 const n = Object.values(scene.transitions).filter((t) => t.flowId === f.id).length;
@@ -478,7 +486,7 @@ export function FlowPanel() {
             <Section title="Current flow">
               <div className="flex flex-col gap-2">
                 <CommitField
-                  label="Flow name"
+                  label={tt("Flow name")}
                   value={flow.name}
                   onCommit={(v) => {
                     const op = renameFlowOp(flow, v);
@@ -490,14 +498,14 @@ export function FlowPanel() {
                 <div className="flex min-h-7 items-center gap-1.5">
                   <span
                     data-testid="flow-start"
-                    title="The flow's entry screen"
+                    title={tt("The flow's entry screen")}
                     className={
                       "flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded-full px-2 text-[12px] font-medium " +
                       (flow.startId !== "" ? "bg-ok-soft text-ok" : "bg-surface-3 text-fg-subtle")
                     }
                   >
                     <Icon name="flag" size={12} className="shrink-0" />
-                    <span className="truncate">{flow.startId !== "" ? screenName(scene, flow.startId) : "start not set"}</span>
+                    <span className="truncate">{flow.startId !== "" ? screenName(scene, flow.startId) : tt("start not set")}</span>
                   </span>
                   <IconButton
                     icon="flag"
@@ -519,7 +527,7 @@ export function FlowPanel() {
                 </div>
                 <SwitchRow
                   tone="flow"
-                  label="Also show the other flows"
+                  label={tt("Also show the other flows")}
                   checked={showAll}
                   onChange={(v) => useFlowUi.getState().setShowAllFlows(v)}
                 />

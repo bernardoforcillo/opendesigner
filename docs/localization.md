@@ -65,7 +65,11 @@ sections (the `Section` component translates its title), the Versions dialog (al
 Component dialogs are translated too (chrome, status lines and the labels they build; the Plugins API reference, the ONIX
 completeness messages and the text-check messages come from libraries and stay English).
 The Components panel and the Board's facilitation strip are translated as well.
-Everything else is still English: the Flow panel, presence bar, typography/text-layout/brush/path controls, dev mode, notices, MCP and server messages. A string with no
+The Flow panel (trigger, animation and problem labels included), the screen metadata editor, the connector controls,
+the canvas onboarding (its checklist and the names and taglines of the templates it offers), the status bar, the presence bar
+and the text editor's style bar are translated too; the problem messages of the flow analysis come from the server and stay
+English, as do guard and effect expressions and the `if` / `else` keywords.
+Everything else is still English: typography/text-layout/brush/path controls, notices, MCP and server messages. A string with no
 catalog entry shows as written, so the interface is never half-blank.
 
 ## Shared controls translate themselves

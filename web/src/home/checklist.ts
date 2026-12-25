@@ -10,6 +10,7 @@ export type StepId = "draw" | "connect" | "present" | "ship";
 
 export interface ChecklistStep {
   id: StepId;
+  /** `label` and `hint` are English and double as keys of the interface catalogs: the view translates them. */
   label: string;
   /** A line saying what to do and with which key. */
   hint: string;

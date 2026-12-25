@@ -10,6 +10,7 @@ import { useFlowUi } from "@/store/flowUi";
 import { setAnalysisFetcher, useAnalysis } from "@/flow/analysis";
 import { baseScene, flowOf, transition, withFlows } from "@/flow/testSupport";
 import type { SceneState } from "@/store/types";
+import { useLanguage } from "@/i18n";
 
 // SyncClient double: records the ops on the wire and ECHOES them (like a server that
 // accepts), to count "one op per action".
@@ -420,5 +421,44 @@ describe("FlowPanel: problems and paths (AnalyzeFlows)", () => {
     expect(screen.queryByText("Return without entry.")).not.toBeInTheDocument();
     fireEvent.click(within(screen.getByRole("list", { name: "Flows" })).getByRole("button", { name: /Return/ }));
     expect(await screen.findByText("Return without entry.")).toBeInTheDocument();
+  });
+});
+
+describe("FlowPanel: in another language", () => {
+  afterEach(() => { act(() => { useLanguage.getState().set("system"); }); });
+
+  it("Italian: the sections, the editor of a transition, its option labels and the problem summary", async () => {
+    act(() => { useLanguage.getState().set("it"); });
+    install(populated());
+    setAnalysisFetcher(async () => [report("f1", {
+      issues: [{ kind: "dead_end", flowId: "f1", nodeId: "C", transitionId: "", message: "«C» is a dead end." }],
+      paths: [{ transitionIds: ["t1"], nodeIds: ["A", "B"], loops: false }],
+    })]);
+    render(<FlowPanel />);
+    expect(screen.getByRole("button", { name: "Nuovo flusso" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Nome del flusso")).toHaveValue("Purchase");
+    expect(screen.getByLabelText("Mostra anche gli altri flussi")).toBeInTheDocument();
+    // The server's message stays as the server wrote it; the summary around it is translated.
+    expect(await screen.findByText("«C» is a dead end.")).toBeInTheDocument();
+    for (const title of ["Flussi", "Flusso corrente", "Transizioni", "Problemi", "Percorsi"]) expect(screen.getByText(title)).toBeInTheDocument();
+    expect(screen.getByLabelText("Riepilogo dei problemi")).toHaveTextContent("vicoli ciechi: 1");
+    expect(screen.getByRole("list", { name: "Percorsi dei flussi" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Transizione da A a B" }));
+    const trigger = screen.getByLabelText("Attivazione") as HTMLSelectElement;
+    expect([...trigger.options].map((o) => o.textContent)).toEqual(["Clic", "Passaggio del mouse", "Pressione", "Trascinamento", "Scorrimento", "Invio del modulo", "Automatico", "Tasto", "Indietro"]);
+    // The values on the wire do not change with the language.
+    expect([...trigger.options].map((o) => o.value)).toEqual(["click", "hover", "press", "drag", "scroll", "submit", "auto", "key", "back"]);
+    expect(within(screen.getByLabelText("Animazione")).getByRole("option", { name: "Dissolvenza" })).toBeInTheDocument();
+    // The example stays code; only the words around it are translated.
+    expect(screen.getByLabelText("Condizione")).toHaveAttribute("placeholder", "ad es. count >= 3, oppure else");
+    expect(screen.getByRole("button", { name: "Elimina transizione" })).toHaveTextContent("Elimina");
+  });
+
+  it("Italian: the empty states", () => {
+    act(() => { useLanguage.getState().set("it"); });
+    render(<FlowPanel />);
+    expect(screen.getByText("Nessun flusso")).toBeInTheDocument();
+    expect(screen.getByText("Collega due schermate con lo strumento Collega (K): il primo flusso si crea da solo.")).toBeInTheDocument();
   });
 });

@@ -4,6 +4,7 @@ import type { SceneState } from "@/store/types";
 import { baseScene, withFlows, flowOf, transition } from "@/flow/testSupport";
 import { checklistSteps, isChecklistComplete, onboardingMode, screenNodes } from "@/home/checklist";
 import { loadDocPrefs, saveDocPrefs } from "@/home/docPrefs";
+import { en } from "@/i18n/locales/en";
 
 const NO_FLAGS = { presented: false, shipped: false };
 const done = (steps: ReturnType<typeof checklistSteps>) => steps.filter((s) => s.done).map((s) => s.id);
@@ -83,5 +84,14 @@ describe("per-document preferences", () => {
   it("an unreadable value in storage counts as 'off', not an error", () => {
     localStorage.setItem("opendesigner.onboarding.a", "{not json");
     expect(loadDocPrefs("a").dismissed).toBe(false);
+  });
+});
+
+describe("the texts handed to the interface", () => {
+  it("step labels and hints are catalog keys", () => {
+    for (const s of checklistSteps(null, NO_FLAGS)) {
+      expect(en, s.label).toHaveProperty([s.label]);
+      expect(en, s.hint).toHaveProperty([s.hint]);
+    }
   });
 });

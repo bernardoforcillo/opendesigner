@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { kindOf, metaValue, META_KEYS, statusOf, withMeta, STATUS_COLORS } from "@/flow/meta";
+import { kindOf, metaValue, META_KEYS, statusOf, withMeta, STATUS_COLORS, FLOW_KIND_LABELS, STATUS_LABELS } from "@/flow/meta";
+import { en } from "@/i18n/locales/en";
 import { frame } from "@/flow/testSupport";
 
 describe("kindOf / statusOf", () => {
@@ -49,5 +50,11 @@ describe("withMeta (the meta mask REPLACES the map)", () => {
 
   it("on a node without meta it starts from empty", () => {
     expect(withMeta(frame("A", 0), "test.id", "x")).toEqual({ "test.id": "x" });
+  });
+});
+
+describe("the texts handed to the interface", () => {
+  it("the type and status labels are catalog keys", () => {
+    for (const key of [...Object.values(FLOW_KIND_LABELS), ...Object.values(STATUS_LABELS)]) expect(en, key).toHaveProperty([key]);
   });
 });

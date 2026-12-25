@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button as RacButton, Dialog, DialogTrigger, Popover } from "react-aria-components";
 import { usePresence, peerColor, saveNickname } from "@/store/presence";
 import { Button, Icon } from "@/ui/ds";
+import { useT } from "@/i18n";
 
 // How many avatars are shown before the "+N": in the top bar space is tight.
 const MAX_AVATARS = 4;
@@ -28,6 +29,7 @@ export function PresenceBar({
   const [draft, setDraft] = useState(nickname);
   const [copied, setCopied] = useState(false);
   const others = Object.values(peers);
+  const { t, tn } = useT();
 
   const commit = () => {
     const n = draft.trim();
@@ -43,7 +45,7 @@ export function PresenceBar({
     } catch {
       // No clipboard (http outside localhost): the link is in the
       // address bar anyway, which is exactly what would be copied.
-      window.prompt("Copy this link and send it to whoever you want to invite:", location.href);
+      window.prompt(t("Copy this link and send it to whoever you want to invite:"), location.href);
     }
   };
 
@@ -51,7 +53,7 @@ export function PresenceBar({
   const extra = others.length - shown.length;
 
   const avatars = (
-    <div role="list" aria-label="People in the document" className="flex items-center -space-x-1.5">
+    <div role="list" aria-label={t("People in the document")} className="flex items-center -space-x-1.5">
       {shown.map((p) => (
         <div
           key={p.clientId}
@@ -67,7 +69,7 @@ export function PresenceBar({
       {extra > 0 && (
         <div
           role="listitem"
-          aria-label={`${extra} more people`}
+          aria-label={tn("{n} more people", extra)}
           className="flex h-6 min-w-6 select-none items-center justify-center rounded-full bg-surface-3 px-1 text-[10px] font-semibold text-fg-muted ring-2 ring-surface"
         >
           {`+${extra}`}
@@ -79,7 +81,7 @@ export function PresenceBar({
     <span className="relative block">
       <Icon name="user" size={13} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-fg-subtle" />
       <input
-        aria-label="Your nickname"
+        aria-label={t("Your nickname")}
         value={draft}
         maxLength={32}
         spellCheck={false}
@@ -95,11 +97,11 @@ export function PresenceBar({
       variant="secondary"
       icon={copied ? "check" : "link"}
       onPress={share}
-      aria-label={copied ? "Link copied" : "Share"}
+      aria-label={copied ? t("Link copied") : t("Share")}
       className={copied ? "text-ok" : ""}
     >
       {/* Below 1600px of window width only the icon remains: the dock must fit. */}
-      <span className={compact ? "" : "max-[1600px]:hidden"}>{copied ? "Link copied" : "Share"}</span>
+      <span className={compact ? "" : "max-[1600px]:hidden"}>{copied ? t("Link copied") : t("Share")}</span>
     </Button>
   );
 
@@ -107,7 +109,7 @@ export function PresenceBar({
     return (
       <DialogTrigger>
         <RacButton
-          aria-label="People"
+          aria-label={t("People")}
           className="flex h-9 items-center gap-1.5 rounded-lg px-2 text-fg-muted outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]"
         >
           <div className="flex items-center -space-x-1.5">
@@ -124,14 +126,14 @@ export function PresenceBar({
           <span className="text-[12px] font-medium tabular-nums">{others.length + 1}</span>
         </RacButton>
         <Popover placement="top" offset={10} className="w-[248px] rounded-xl glass p-3 text-fg">
-          <Dialog aria-label="People" className="flex flex-col gap-3 outline-none">
+          <Dialog aria-label={t("People")} className="flex flex-col gap-3 outline-none">
             <div className="flex flex-col gap-1.5">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">You</span>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">{t("You")}</span>
               {nameField}
             </div>
             {others.length > 0 && (
               <div className="flex flex-col gap-1.5">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">In the document · {others.length}</span>
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">{t("In the document · {n}", { n: others.length })}</span>
                 <ul className="flex flex-col gap-1">
                   {others.map((p) => (
                     <li key={p.clientId} className="flex items-center gap-2 text-[13px]">

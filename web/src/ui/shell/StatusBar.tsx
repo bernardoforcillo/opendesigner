@@ -9,6 +9,7 @@ import { facingPartner, useSpreadView } from "@/store/spread";
 import { hasErrors } from "@/export/preflight";
 import { showDockTab } from "@/store/dock";
 import { usePreflight } from "@/ui/shell/preflightIssues";
+import { useT } from "@/i18n";
 
 // THE STATUS BAR (Publishing workspace): zoom, the page navigator and the preflight verdict, along the
 // bottom of the window where a page-layout app keeps them.
@@ -27,6 +28,7 @@ export function StatusBar() {
   const scene = useScene((s) => s.scene);
   const zoom = useScene((s) => s.camera.zoom);
   const currentPageId = useScene((s) => s.currentPageId);
+  const { t, tn } = useT();
 
   const pages = useMemo(() => (scene?.pages ?? []).filter((p) => !p.isMaster), [scene?.pages]);
   const numbers = useMemo(() => pageNumbers(scene?.pages ?? []), [scene?.pages]);
@@ -71,15 +73,15 @@ export function StatusBar() {
   const partnerLabel = partner ? numbers.get(partner.pageId)?.label : undefined;
   const ownLabel = current ? String(numbers.get(current.id)?.label ?? at + 1) : "";
   const pageLabel = partnerLabel ? (partner?.partnerIsLeft ? `${partnerLabel}–${ownLabel}` : `${ownLabel}–${partnerLabel}`) : ownLabel;
-  const verdict = errors > 0 ? `${errors} error${errors === 1 ? "" : "s"}` : warnings > 0 ? `${warnings} warning${warnings === 1 ? "" : "s"}` : "No errors";
+  const verdict = errors > 0 ? tn("{n} errors", errors) : warnings > 0 ? tn("{n} warnings", warnings) : t("No errors");
   const dot = errors > 0 ? "bg-danger" : warnings > 0 ? "bg-warn" : "bg-ok";
 
   return (
-    <div role="status" aria-label="Status" className="flex h-7 shrink-0 items-center gap-4 border-t border-line bg-surface px-2 text-[12px] text-fg-muted">
+    <div role="status" aria-label={t("Status")} className="flex h-7 shrink-0 items-center gap-4 border-t border-line bg-surface px-2 text-[12px] text-fg-muted">
       <div className="flex items-center gap-0.5">
         <IconButton icon="minus" label="Zoom out" size={20} onPress={() => zoomBy(1 / STEP)} />
         <input
-          aria-label="Zoom"
+          aria-label={t("Zoom")}
           inputMode="decimal"
           value={draft ?? `${Math.round(zoom * 100)}%`}
           onFocus={(e) => e.currentTarget.select()}
@@ -92,19 +94,19 @@ export function StatusBar() {
           className="h-5 w-14 rounded bg-transparent text-center tabular-nums text-fg outline-none hover:bg-surface-3 focus:bg-surface-3 focus-visible:shadow-[var(--ring)]"
         />
         <IconButton icon="plus" label="Zoom in" size={20} onPress={() => zoomBy(STEP)} />
-        <button type="button" aria-label="Fit" title="Fit the page (Ctrl+0)" onClick={fit} className="ml-1 h-5 rounded px-1.5 outline-none hover:bg-surface-3 focus-visible:shadow-[var(--ring)]">Fit</button>
+        <button type="button" aria-label={t("Fit")} title={t("Fit the page (Ctrl+0)")} onClick={fit} className="ml-1 h-5 rounded px-1.5 outline-none hover:bg-surface-3 focus-visible:shadow-[var(--ring)]">{t("Fit")}</button>
       </div>
       {pages.length > 0 && (
         <div className="flex items-center gap-0.5">
           <IconButton icon="chevronLeft" label="Previous page" size={20} isDisabled={at <= 0} onPress={() => go(at - 1)} />
-          <span className="min-w-16 text-center text-fg" aria-label="Page">
+          <span className="min-w-16 text-center text-fg" aria-label={t("Page")}>
             {pageLabel} <span className="text-fg-subtle">/ {pages.length}</span>
           </span>
           <IconButton icon="chevronRight" label="Next page" size={20} isDisabled={at >= pages.length - 1} onPress={() => go(at + 1)} />
         </div>
       )}
       <ToggleButton
-        aria-label="Spread"
+        aria-label={t("Spread")}
         isSelected={facing && spreadOn}
         isDisabled={!facing}
         onChange={(on) => { useSpreadView.getState().setOn(on); fit(); }}
@@ -113,13 +115,13 @@ export function StatusBar() {
           (isDisabled ? "text-fg-subtle opacity-60" : isSelected ? "bg-accent-soft font-medium text-accent" : "hover:bg-surface-3")
         }
       >
-        <span title={facing ? "Show facing pages side by side" : "Turn on Facing pages in Page setup to see spreads"}>Spread</span>
+        <span title={facing ? t("Show facing pages side by side") : t("Turn on Facing pages in Page setup to see spreads")}>{t("Spread")}</span>
       </ToggleButton>
       <button
         type="button"
-        aria-label="Preflight"
+        aria-label={t("Preflight")}
         onClick={() => showDockTab("preflight")}
-        title="Open Preflight"
+        title={t("Open Preflight")}
         className="ml-auto flex items-center gap-1.5 rounded px-1.5 outline-none hover:bg-surface-3 focus-visible:shadow-[var(--ring)]"
       >
         <span className={`h-2 w-2 rounded-full ${dot}`} aria-hidden="true" />

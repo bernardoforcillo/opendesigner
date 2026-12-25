@@ -9,6 +9,8 @@ import { emptyScene } from "@/store/types";
 import { baseScene, flowOf, transition, withFlows } from "@/flow/testSupport";
 import { loadDocPrefs, SHIPPED_EVENT } from "@/home/docPrefs";
 import { TEMPLATES } from "@/templates/catalog";
+import { useLanguage } from "@/i18n";
+import { en } from "@/i18n/locales/en";
 
 const client = () => ({ submitOp: vi.fn(async () => ({})) });
 
@@ -208,5 +210,46 @@ describe("fitCameraToScreens", () => {
   it("without screens or without space there is no camera", () => {
     expect(fitCameraToScreens(emptyScene("d", "n"), 800, 600)).toBeNull();
     expect(fitCameraToScreens(baseScene(), 0, 0)).toBeNull();
+  });
+});
+
+describe("CanvasOnboarding in another language", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useScene.getState().setScene(null);
+    useFlowUi.getState().setPresenting(false);
+  });
+  afterEach(() => {
+    cleanup();
+    act(() => { useLanguage.getState().set("system"); });
+  });
+
+  it("the names and taglines of the templates the card offers are catalog keys", () => {
+    for (const t of TEMPLATES.filter((x) => !x.id.startsWith("blank"))) {
+      expect(en, t.name).toHaveProperty([t.name]);
+      expect(en, t.tagline).toHaveProperty([t.tagline]);
+    }
+  });
+
+  it("Italian: the big card, its templates and the steps", () => {
+    act(() => { useLanguage.getState().set("it"); });
+    install();
+    render(<CanvasOnboarding onDrawScreen={() => {}} client={client()} />);
+    const card = screen.getByRole("region", { name: "Da dove vuoi iniziare?" });
+    expect(card).toHaveTextContent("Un modello ti dà schermate già collegate, pronte da provare; oppure disegna le tue.");
+    expect(screen.getByRole("button", { name: "Applica il modello Accesso e registrazione" })).toHaveTextContent("Accesso, registrazione, recupero, dashboard: con condizioni.");
+    expect(screen.getByRole("button", { name: /Disegna una schermata/ })).toHaveTextContent("A");
+    expect(screen.getByRole("button", { name: "Chiudi e non mostrare più per questo documento" })).toBeInTheDocument();
+    const steps = screen.getByRole("list", { name: "Passaggi" }).querySelectorAll("li");
+    expect([...steps].map((li) => li.textContent?.replace(/^\d/, ""))).toEqual(["Disegna", "Collega", "Presenta", "Consegna"]);
+  });
+
+  it("Italian: the compact card names the next step and its hint", () => {
+    act(() => { useLanguage.getState().set("it"); });
+    install(baseScene());
+    render(<CanvasOnboarding onDrawScreen={() => {}} client={client()} />);
+    const card = screen.getByRole("region", { name: "Per iniziare" });
+    expect(card).toHaveTextContent("Unisci due schermate con una freccia: tasto K.");
+    expect(screen.getByRole("button", { name: "Chiudi Per iniziare" })).toBeInTheDocument();
   });
 });

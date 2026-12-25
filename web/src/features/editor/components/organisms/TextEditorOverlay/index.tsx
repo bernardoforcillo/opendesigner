@@ -16,6 +16,7 @@ import type { NodeLite, TextRunLite } from "@/store/types";
 import { applyParagraphRange, applyRun, paragraphsTouched, reconcileRich } from "@/store/richText";
 import { isThreaded } from "@/store/threads";
 import { cls } from "@/ui/ds";
+import { useT } from "@/i18n";
 
 // TEXT EDITING — a DOM <textarea> overlaid on the node.
 //
@@ -65,6 +66,7 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
   // Node and camera from the store, with selectors: the overlay redraws when the
   // camera moves (pan/zoom during editing must not detach the field
   // from the node) and when the node changes, not on every document op.
+  const { t } = useT();
   const node = useScene((s) => s.scene?.nodes.at(nodeId));
   const camera = useScene((s) => s.camera);
   // The node's WORLD origin, NOT rotated. Its x/y are relative to the PARENT
@@ -273,25 +275,25 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
       <div
         ref={bar}
         role="group"
-        aria-label="Text styles"
+        aria-label={t("Text styles")}
         onBlur={leaves}
         className="absolute z-10 flex items-center gap-1.5 rounded-md border border-line bg-raised p-1 shadow-pop"
         style={{ left: `${origin.x}px`, top: `${Math.max(0, origin.y - 38)}px` }}
       >
-        <select aria-label="Paragraph style" className={cls.select} value={paraValue} onChange={(e) => pickParagraph(e.target.value)}>
-          <option value="">No paragraph style</option>
+        <select aria-label={t("Paragraph style")} className={cls.select} value={paraValue} onChange={(e) => pickParagraph(e.target.value)}>
+          <option value="">{t("No paragraph style")}</option>
           {paragraphDefs.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
-        <select aria-label="Character style" className={cls.select} value={charValue} disabled={selection.end <= selection.start}
+        <select aria-label={t("Character style")} className={cls.select} value={charValue} disabled={selection.end <= selection.start}
           onChange={(e) => pickCharacter(e.target.value)}>
-          <option value="">No character style</option>
+          <option value="">{t("No character style")}</option>
           {characterDefs.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
       </div>
     )}
     <textarea
       ref={ref}
-      aria-label="Text content"
+      aria-label={t("Text content")}
       value={value}
       // The browser's own spell checker underlines misspellings as you type (it uses the language of the page).
       spellCheck
