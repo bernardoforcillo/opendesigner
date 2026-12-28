@@ -1,3 +1,4 @@
+import { currentT } from "@/i18n";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { templateOps } from "@/templates/catalog";
 import type { Template } from "@/templates/catalog";
@@ -24,6 +25,9 @@ export interface StartOptions {
   /** Names of the documents already there: the new one takes the first free "Name", "Name 2", "Name 3"... */
   takenNames?: readonly string[];
 }
+
+// A new document is named in the language of the interface ("Senza titolo", "Libro senza titolo"): its
+// name is the first thing the user reads on its card, and it is theirs to change.
 
 /** `base` if no document has it, else the first free "base 2", "base 3"...: so Home never shows two cards alike. */
 export function uniqueName(base: string, taken: readonly string[] = []): string {
@@ -60,7 +64,7 @@ export async function startDocument(client: StartClient, t: Template, opts: Star
   let docId: string | null = null;
   try {
     // The document is born with its vertical (the default, product, is not sent).
-    docId = (await client.createDocument({ name: uniqueName(t.docName, opts.takenNames), ...(t.vertical && t.vertical !== "product" ? { vertical: t.vertical } : {}) })).id;
+    docId = (await client.createDocument({ name: uniqueName(currentT().tx(t.docName), opts.takenNames), ...(t.vertical && t.vertical !== "product" ? { vertical: t.vertical } : {}) })).id;
     if (t.id === "blank") return docId;
     const snap = (await client.openDocument({ docId })).snapshot;
     const pageId = snap?.pages[0]?.id ?? "page1";

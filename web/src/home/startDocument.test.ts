@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { registerCatalog, useLanguage } from "@/i18n";
 import { applyOp } from "@/store/applyOp";
 import { emptyScene } from "@/store/types";
 import { topLevelScreens } from "@/flow/screens";
@@ -30,6 +31,18 @@ describe("startDocument", () => {
     const base = templateById("blank")!.docName;
     await startDocument(client, templateById("blank")!, { takenNames: [base] });
     expect(client.createDocument).toHaveBeenCalledWith({ name: `${base} 2` });
+  });
+
+  it("names the new document in the language of the interface", async () => {
+    registerCatalog("it", { Untitled: "Senza titolo" });
+    useLanguage.setState({ lang: "it" });
+    try {
+      const { client } = fakeClient();
+      await startDocument(client, templateById("blank")!, { takenNames: ["Senza titolo"] });
+      expect(client.createDocument).toHaveBeenCalledWith({ name: "Senza titolo 2" });
+    } finally {
+      useLanguage.setState({ lang: "en" });
+    }
   });
 
   it("Blank creates the document and sends no op", async () => {

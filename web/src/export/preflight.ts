@@ -1,5 +1,6 @@
 import { BUILTIN_FAMILY } from "@/export/printPdf";
 import type { NodeLite, SceneState } from "@/store/types";
+import { CATALOGS } from "@/i18n";
 import { interpolate } from "@/i18n/core";
 import { fontFamilyOf, placeTextLines, type MeasureText } from "@/renderer/text";
 import type { PdfReport, PdfXMode } from "@/pdf/write/pdfDocument";
@@ -18,6 +19,15 @@ export interface PreflightIssue {
   key?: string; args?: Record<string, string | number>;
   /** `key` has plural forms counted by `args.n`. */
   plural?: boolean;
+}
+
+// The names a new publication is given, which nobody means as a title. A document is named in the language
+// of the interface, so the name is looked up in every catalog that is loaded.
+const PUBLICATION_NAMES = ["Untitled publication", "Untitled book", "Untitled magazine", "Untitled report"];
+function isTemplateName(name: string): boolean {
+  const base = name.trim().replace(/\s+\d+$/, "");
+  if (/^untitled\b/i.test(base)) return true;
+  return Object.values(CATALOGS).some((c) => PUBLICATION_NAMES.some((k) => c[k] === base));
 }
 
 /** The message fields of an issue: English text for exports and tests, the template and values for the panel. */
@@ -69,7 +79,7 @@ export function preflightScene(scene: SceneState, opts: PreflightOptions = {}, m
 
   // A book still called "Untitled...": the name becomes the title readers see in their library. Only for a
   // publication, and only while the name is the one the template gave it.
-  if (scene.settings?.vertical === "publishing" && !scene.settings.book?.title?.trim() && /^untitled\b/i.test(scene.name.trim())) {
+  if (scene.settings?.vertical === "publishing" && !scene.settings.book?.title?.trim() && isTemplateName(scene.name)) {
     out.push({ severity: "warning", code: "book-untitled", ...msg('The book has no title of its own: an EPUB or a PDF made from it is titled "{name}". Rename the document, or give the book a title in Book metadata.', { name: scene.name }) });
   }
 

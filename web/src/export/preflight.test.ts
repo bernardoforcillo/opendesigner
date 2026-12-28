@@ -1,3 +1,4 @@
+import { registerCatalog } from "@/i18n";
 import { describe, it, expect } from "vitest";
 import { hasErrors, preflightReport, preflightScene } from "@/export/preflight";
 import { emptyScene } from "@/store/types";
@@ -29,6 +30,9 @@ describe("preflightScene", () => {
     expect(codes(preflightScene(book("Untitled book 2")))).toContain("book-untitled");
     expect(codes(preflightScene(book("My Own Book")))).not.toContain("book-untitled");
     expect(codes(preflightScene(book("Untitled book", "My Own Book")))).not.toContain("book-untitled");
+    // The name a book is given in another language of the interface is no more of a title.
+    registerCatalog("it", { "Untitled book": "Libro senza titolo" });
+    expect(codes(preflightScene(book("Libro senza titolo 3")))).toContain("book-untitled");
     // A screen design is not a book: its name is nobody's title.
     expect(codes(preflightScene(emptyScene("d", "Untitled")))).not.toContain("book-untitled");
   });
