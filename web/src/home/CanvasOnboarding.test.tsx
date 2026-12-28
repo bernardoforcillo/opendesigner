@@ -109,6 +109,24 @@ describe("CanvasOnboarding", () => {
     expect(card).toHaveTextContent("2/4");
   });
 
+  it("the next step has a button that takes you there, for who does not know the key", async () => {
+    const user = userEvent.setup();
+    const onConnect = vi.fn();
+    install(baseScene());
+    render(<CanvasOnboarding onDrawScreen={() => {}} onConnect={onConnect} client={client()} />);
+    // Screens drawn, nothing connected: the button puts the Connect tool in hand.
+    await user.click(screen.getByRole("button", { name: "Connect screens" }));
+    expect(onConnect).toHaveBeenCalledTimes(1);
+    // Connected: the button opens the prototype, which ticks "Present"...
+    act(() => useScene.getState().setScene(withFlows(baseScene(), [flowOf("f", "A")], [transition("t", "f", "A", "B")])));
+    await user.click(screen.getByRole("button", { name: "Try the prototype" }));
+    expect(useFlowUi.getState()).toMatchObject({ mode: "flows", presenting: true });
+    // ...and the last one leads to Develop mode, where the code is.
+    await user.click(screen.getByRole("button", { name: "Get the code" }));
+    expect(useFlowUi.getState().mode).toBe("dev");
+    act(() => useFlowUi.getState().setMode("design"));
+  });
+
   it("opening the prototype ticks 'Present' and remembers it", () => {
     install(withFlows(baseScene(), [flowOf("f", "A")], [transition("t", "f", "A", "B")]));
     render(<CanvasOnboarding onDrawScreen={() => {}} client={client()} />);

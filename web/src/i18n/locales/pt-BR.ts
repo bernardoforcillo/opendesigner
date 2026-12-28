@@ -1325,6 +1325,9 @@ export const ptBR: Record<MessageKey, Message> = {
   "Join two screens with an arrow: key K.": "Una duas telas com uma seta: tecla K.",
   "Try the prototype: Present, in Flows mode.": "Teste o protótipo: Apresentar, no modo Fluxos.",
   "Take the code home: Develop mode.": "Leve o código: modo Desenvolver.",
+  "Connect screens": "Conectar telas",
+  "Try the prototype": "Testar o protótipo",
+  "Get the code": "Obter o código",
   // Templates offered by the canvas onboarding (templates/catalog.ts)
   "Onboarding": "Onboarding",
   "Welcome, choice, done: 3 connected screens.": "Boas-vindas, escolha, pronto: 3 telas conectadas.",

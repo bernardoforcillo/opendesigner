@@ -1326,6 +1326,9 @@ export const fr: Record<MessageKey, Message> = {
   "Join two screens with an arrow: key K.": "Reliez deux écrans par une flèche : touche K.",
   "Try the prototype: Present, in Flows mode.": "Essayez le prototype : Présenter, en mode Parcours.",
   "Take the code home: Develop mode.": "Emportez le code : mode Développement.",
+  "Connect screens": "Relier les écrans",
+  "Try the prototype": "Essayer le prototype",
+  "Get the code": "Obtenir le code",
   // Templates offered by the canvas onboarding (templates/catalog.ts)
   "Onboarding": "Onboarding",
   "Welcome, choice, done: 3 connected screens.": "Accueil, choix, terminé : 3 écrans reliés.",

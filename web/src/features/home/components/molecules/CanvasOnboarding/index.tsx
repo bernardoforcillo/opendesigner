@@ -9,7 +9,8 @@ import { templatesFor } from "@/templates/catalog";
 import { verticalOf } from "@/store/docSettings";
 import type { Vertical } from "@/store/types";
 import type { Template } from "@/templates/catalog";
-import { checklistSteps, onboardingMode, screenNodes, type ChecklistStep } from "@/home/checklist";
+import { checklistSteps, onboardingMode, screenNodes, type ChecklistStep, type StepId } from "@/home/checklist";
+import { goToStep } from "@/ui/dev/PipelineStepper";
 import { loadDocPrefs, saveDocPrefs, SHIPPED_EVENT, type DocPrefs } from "@/home/docPrefs";
 import { applyTemplate, type StartClient } from "@/home/startDocument";
 import { useT, type MessageKey } from "@/i18n";
@@ -43,9 +44,11 @@ export function fitCameraToScreens(scene: SceneState, w: number, h: number) {
 }
 
 export function CanvasOnboarding({
-  onDrawScreen, drawing = false, client = docClient as unknown as StartClient,
+  onDrawScreen, onConnect, drawing = false, client = docClient as unknown as StartClient,
 }: {
   onDrawScreen: () => void;
+  /** Flows mode with the Connect tool in hand: what the "Connect screens" button of the checklist does. */
+  onConnect?: () => void;
   // The user has picked a creation tool: they have answered "where do you want to start?" with "I draw", so the
   // big card in the middle of the canvas steps aside instead of sitting where the first shape would go.
   drawing?: boolean;
@@ -109,7 +112,7 @@ export function CanvasOnboarding({
   if (!docId || prefs.dismissed) return <div ref={box} className="pointer-events-none absolute inset-0" />;
   return (
     <div ref={box} className="pointer-events-none absolute inset-0">
-      <Live docId={docId} prefs={prefs} update={update} onDrawScreen={onDrawScreen} drawing={drawing} client={client} refit={fit} />
+      <Live docId={docId} prefs={prefs} update={update} onDrawScreen={onDrawScreen} onConnect={onConnect} drawing={drawing} client={client} refit={fit} />
     </div>
   );
 }
@@ -117,10 +120,10 @@ export function CanvasOnboarding({
 // The part that reads the scene on every change: mounted ONLY while the card is
 // alive, so a completed (or closed) document pays nothing.
 function Live({
-  docId, prefs, update, onDrawScreen, drawing, client, refit,
+  docId, prefs, update, onDrawScreen, onConnect, drawing, client, refit,
 }: {
   docId: string; prefs: DocPrefs; update: (p: Partial<DocPrefs>) => void;
-  onDrawScreen: () => void; drawing: boolean; client: Pick<StartClient, "submitOp">; refit: () => boolean;
+  onDrawScreen: () => void; onConnect?: () => void; drawing: boolean; client: Pick<StartClient, "submitOp">; refit: () => boolean;
 }) {
   const scene = useScene((s) => s.scene);
   const steps = useMemo(() => checklistSteps(scene, prefs), [scene, prefs]);
@@ -166,13 +169,20 @@ function Live({
     }
   }
 
+  // Where the button of the next step leads: the same places as the stepper of Develop mode.
+  const goTo = (id: StepId) => {
+    if (id === "draw") { useFlowUi.getState().setMode("design"); onDrawScreen(); return; }
+    if (id === "connect" && onConnect) { onConnect(); return; }
+    goToStep(id === "present" ? "try" : id, Object.keys(scene?.transitions ?? {}).length > 0);
+  };
+
   if (mode === "none") return null;
   // Drawing on an empty document: the big card would cover the canvas, so the product journey shrinks to its
   // corner checklist and the other verticals show nothing. A template being applied keeps the big card.
   if (mode === "empty" && drawing && !busy) {
-    return vertical === "product" ? <ProgressCard steps={steps} onClose={() => update({ dismissed: true })} /> : null;
+    return vertical === "product" ? <ProgressCard steps={steps} onClose={() => update({ dismissed: true })} onStep={goTo} /> : null;
   }
-  if (mode === "progress") return <ProgressCard steps={steps} onClose={() => update({ dismissed: true })} />;
+  if (mode === "progress") return <ProgressCard steps={steps} onClose={() => update({ dismissed: true })} onStep={goTo} />;
   return <EmptyCard vertical={vertical} steps={steps} busy={busy} error={error} onPick={(t) => void pick(t)} onDraw={onDrawScreen} onClose={() => update({ dismissed: true })} />;
 }
 
@@ -272,7 +282,7 @@ function EmptyCard({
   );
 }
 
-function ProgressCard({ steps, onClose }: { steps: ChecklistStep[]; onClose: () => void }) {
+function ProgressCard({ steps, onClose, onStep }: { steps: ChecklistStep[]; onClose: () => void; onStep: (id: StepId) => void }) {
   const { t, tx } = useT();
   const done = steps.filter((s) => s.done).length;
   const next = steps.find((s) => !s.done);
@@ -293,7 +303,18 @@ function ProgressCard({ steps, onClose }: { steps: ChecklistStep[]; onClose: () 
           </li>
         ))}
       </ol>
-      {next && <p className="mt-2.5 border-t border-line pt-2 text-[12px] leading-snug text-fg-muted">{tx(next.hint)}</p>}
+      {next && (
+        <div className="mt-2.5 border-t border-line pt-2">
+          <p className="text-[12px] leading-snug text-fg-muted">{tx(next.hint)}</p>
+          {/* The hint names a key; the button does the same thing for who is looking for something to click. */}
+          <RacButton
+            onPress={() => onStep(next.id)}
+            className="mt-2 flex h-7 w-full items-center justify-center gap-1.5 rounded-md bg-accent text-[12px] font-medium text-accent-fg outline-none hover:bg-accent-hover focus-visible:shadow-[var(--ring)]"
+          >
+            {tx(next.action)} <Icon name="chevronRight" size={11} />
+          </RacButton>
+        </div>
+      )}
     </section>
   );
 }

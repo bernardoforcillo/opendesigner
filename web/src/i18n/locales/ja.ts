@@ -1325,6 +1325,9 @@ export const ja: Record<MessageKey, Message> = {
   "Join two screens with an arrow: key K.": "2 つの画面を矢印でつなぐ：K キー。",
   "Try the prototype: Present, in Flows mode.": "プロトタイプを試す：フローモードの「プレゼン」。",
   "Take the code home: Develop mode.": "コードを持ち帰る：開発モード。",
+  "Connect screens": "画面をつなぐ",
+  "Try the prototype": "プロトタイプを試す",
+  "Get the code": "コードを取得",
   // Templates offered by the canvas onboarding (templates/catalog.ts)
   "Onboarding": "オンボーディング",
   "Welcome, choice, done: 3 connected screens.": "ようこそ、選択、完了：接続済みの 3 画面。",

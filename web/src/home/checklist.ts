@@ -14,6 +14,8 @@ export interface ChecklistStep {
   label: string;
   /** A line saying what to do and with which key. */
   hint: string;
+  /** The words on the button that takes you to this step, for who does not know the key. */
+  action: string;
   done: boolean;
 }
 
@@ -40,10 +42,10 @@ export function checklistSteps(scene: SceneState | null, flags: ChecklistFlags):
   // work was delivered even if someone else did the export.
   const allImplemented = screens.length > 0 && screens.every((n) => (n.meta?.[META_KEYS.status] ?? "planned") !== "planned");
   return [
-    { id: "draw", label: "Draw", hint: "A screen: key A, then drag on the board.", done: screens.length > 0 },
-    { id: "connect", label: "Connect", hint: "Join two screens with an arrow: key K.", done: transitions > 0 },
-    { id: "present", label: "Present", hint: "Try the prototype: Present, in Flows mode.", done: flags.presented },
-    { id: "ship", label: "Ship", hint: "Take the code home: Develop mode.", done: flags.shipped || allImplemented },
+    { id: "draw", label: "Draw", hint: "A screen: key A, then drag on the board.", action: "Draw a screen", done: screens.length > 0 },
+    { id: "connect", label: "Connect", hint: "Join two screens with an arrow: key K.", action: "Connect screens", done: transitions > 0 },
+    { id: "present", label: "Present", hint: "Try the prototype: Present, in Flows mode.", action: "Try the prototype", done: flags.presented },
+    { id: "ship", label: "Ship", hint: "Take the code home: Develop mode.", action: "Get the code", done: flags.shipped || allImplemented },
   ];
 }
 

@@ -1325,6 +1325,9 @@ export const zhHans: Record<MessageKey, Message> = {
   "Join two screens with an arrow: key K.": "用箭头连接两个界面：按 K 键。",
   "Try the prototype: Present, in Flows mode.": "试用原型：在流程模式下点击演示。",
   "Take the code home: Develop mode.": "带走代码：开发模式。",
+  "Connect screens": "连接屏幕",
+  "Try the prototype": "试用原型",
+  "Get the code": "获取代码",
   // Templates offered by the canvas onboarding (templates/catalog.ts)
   "Onboarding": "新手引导",
   "Welcome, choice, done: 3 connected screens.": "欢迎、选择、完成：3 个已连接的界面。",
