@@ -26,6 +26,18 @@ describe("nudgeOps", () => {
     const ops = nudgeOps(useScene.getState().scene!, ["frame", "child", "locked", "free"], 3, 0);
     expect(ops.map((o) => o.kind.case === "setProps" && o.kind.value.id)).toEqual(["frame", "free"]);
   });
+
+  it("writes only the coordinate that moves, so two people nudging one layer in different directions both count", () => {
+    install([node("free", { x: 10, y: 20 })]);
+    const paths = (dx: number, dy: number) => {
+      const o = nudgeOps(useScene.getState().scene!, ["free"], dx, dy)[0];
+      return o.kind.case === "setProps" ? o.kind.value.mask?.paths : null;
+    };
+    expect(paths(1, 0)).toEqual(["x"]);
+    expect(paths(0, -10)).toEqual(["y"]);
+    expect(paths(1, 1)).toEqual(["x", "y"]);
+    expect(nudgeOps(useScene.getState().scene!, ["free"], 0, 0)).toEqual([]);
+  });
 });
 
 describe("selectAllIds", () => {

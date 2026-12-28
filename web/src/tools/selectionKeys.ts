@@ -32,7 +32,14 @@ export function nudgeOps(scene: SceneState, selection: readonly string[], dx: nu
       if (chosen.has(up)) { inside = true; break; }
       up = scene.nodes.at(up)!.parentId;
     }
-    if (!inside) ops.push(makeSetPropsOp(id, { x: n.x + dx, y: n.y + dy }, ["x", "y"]));
+    if (inside) continue;
+    // Only the coordinate that moves is written. A nudge to the right that also restated y would take back
+    // what someone else, nudging the same layer down at that moment, had just done.
+    const props: { x?: number; y?: number } = {};
+    const mask: ("x" | "y")[] = [];
+    if (dx !== 0) { props.x = n.x + dx; mask.push("x"); }
+    if (dy !== 0) { props.y = n.y + dy; mask.push("y"); }
+    if (mask.length > 0) ops.push(makeSetPropsOp(id, props, mask));
   }
   return ops;
 }
