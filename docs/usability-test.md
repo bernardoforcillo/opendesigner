@@ -169,6 +169,13 @@ someone who has never seen it. It only removes the obstacles that would have was
   page.
 - Books, task 4: the EPUB takes its title from the document's name. Preflight warns while a book is still
   called "Untitled..."; note whether participants see it before exporting.
+- Share links, opened from an address that is not this machine (on the machine itself every visitor counts
+  as the owner, so the roles do not show): a "can view" link shows "View only", keeps Select and Hand, and
+  offers nothing that changes the document -- no getting-started card, properties that can be read and not
+  typed into, no rename, no hide or reorder of layers, no "Add a page", a menu without imports and inserts.
+  A change that still gets through (a shortcut) is not made and a banner says the link does not allow
+  editing. A "can comment" link shows "Comment only" and adds the Comment tool: a comment made through it
+  appears for the owner at once. The "can edit" link was not checked this way.
 
 ## After the round
 
