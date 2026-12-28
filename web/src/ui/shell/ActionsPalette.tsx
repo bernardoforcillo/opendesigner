@@ -174,7 +174,7 @@ export function ActionsPalette({ actions: given }: { actions: readonly PaletteAc
           )}
           {sent && (
             <p role={sent === "failed" ? "alert" : "status"} className={"border-t border-line px-4 py-2 text-[12px] " + (sent === "failed" ? "text-danger" : "text-fg-subtle")}>
-              {sent === "posted" ? t("Sent. The agent connected to this document will pick it up.") : sent === "copied" ? t("Copied. Paste it to the agent that is connected to this document.") : t("Could not copy to the clipboard.")}
+              {sent === "posted" ? (agents === "" ? t("Sent. No agent is connected yet: the request waits here until one joins.") : t("Sent. The agent connected to this document will pick it up.")) : sent === "copied" ? t("Copied. Paste it to the agent that is connected to this document.") : t("Could not copy to the clipboard.")}
             </p>
           )}
         </Dialog>

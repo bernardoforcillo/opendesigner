@@ -78,6 +78,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Copy it now: it is not shown again.": "请立即复制：之后不会再显示。",
   "New link": "新链接",
   "Copy": "复制",
+  "Sent. No agent is connected yet: the request waits here until one joins.": "已发送。尚无代理连接：请求会在此等待，直到有代理加入。",
   "No headings yet: give a paragraph style a heading level (Styles… → Heading level) and use it.": "尚无标题：请为段落样式设置标题级别（样式… → 标题级别）并使用它。",
   "No endnotes yet: write [*the note] in the text where the reference goes.": "尚无尾注：请在正文中引用位置写入 [*注释内容]。",
   "No index terms yet: mark a word in the text with [#term].": "尚无索引词：请在正文中用 [#词条] 标记词语。",

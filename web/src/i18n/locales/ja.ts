@@ -78,6 +78,7 @@ export const ja: Record<MessageKey, Message> = {
   "Copy it now: it is not shown again.": "今すぐコピーしてください。再表示されません。",
   "New link": "新しいリンク",
   "Copy": "コピー",
+  "Sent. No agent is connected yet: the request waits here until one joins.": "送信しました。まだエージェントが接続されていません。接続されるまでリクエストはここで待機します。",
   "No headings yet: give a paragraph style a heading level (Styles… → Heading level) and use it.": "見出しがまだありません。段落スタイルに見出しレベルを設定し（スタイル… → 見出しレベル）、使用してください。",
   "No endnotes yet: write [*the note] in the text where the reference goes.": "文末脚注がまだありません。参照を入れる位置に [*注の内容] と書いてください。",
   "No index terms yet: mark a word in the text with [#term].": "索引語がまだありません。本文中の語を [#語] でマークしてください。",

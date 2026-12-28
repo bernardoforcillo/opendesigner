@@ -73,6 +73,7 @@ const PLAIN = [
   "Copy it now: it is not shown again.",
   "New link",
   "Copy",
+  "Sent. No agent is connected yet: the request waits here until one joins.",
   "No headings yet: give a paragraph style a heading level (Styles… → Heading level) and use it.",
   "No endnotes yet: write [*the note] in the text where the reference goes.",
   "No index terms yet: mark a word in the text with [#term].",

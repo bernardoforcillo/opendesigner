@@ -57,8 +57,18 @@ describe("ActionsPalette: the agent's inbox", () => {
     expect(text).toBe("round the buttons");
     expect(prompt).toContain("Request: round the buttons");
     expect(written).toEqual([]);
-    expect(screen.getByRole("status")).toHaveTextContent("Sent");
+    // Nobody is listening yet, and the confirmation says so instead of promising an agent that is not there.
+    expect(screen.getByRole("status")).toHaveTextContent("No agent is connected yet");
     expect(box()).toHaveValue("");
+  });
+
+  it("with an agent connected, the confirmation says that agent will pick the request up", async () => {
+    usePresence.setState({ peers: { "mcp-1": newPeer("mcp-1", "Claude") } });
+    render(<ActionsPalette actions={[]} />);
+    open();
+    type("round the buttons");
+    await act(async () => { fireEvent.keyDown(box(), { key: "Enter" }); });
+    expect(screen.getByRole("status")).toHaveTextContent("will pick it up");
   });
 
   it("copies the prompt when the server cannot take the request", async () => {

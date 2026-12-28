@@ -78,6 +78,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Copy it now: it is not shown again.": "Copie agora: ele não será mostrado novamente.",
   "New link": "Novo link",
   "Copy": "Copiar",
+  "Sent. No agent is connected yet: the request waits here until one joins.": "Enviado. Nenhum agente está conectado ainda: o pedido aguarda aqui até que um entre.",
   "No headings yet: give a paragraph style a heading level (Styles… → Heading level) and use it.": "Ainda não há títulos: dê um nível de título a um estilo de parágrafo (Estilos… → Nível de título) e use-o.",
   "No endnotes yet: write [*the note] in the text where the reference goes.": "Ainda não há notas de fim: escreva [*a nota] no texto onde vai a chamada.",
   "No index terms yet: mark a word in the text with [#term].": "Ainda não há termos de índice: marque uma palavra no texto com [#termo].",

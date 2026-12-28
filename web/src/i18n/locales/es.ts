@@ -78,6 +78,7 @@ export const es: Record<MessageKey, Message> = {
   "Copy it now: it is not shown again.": "Cópialo ahora: no se vuelve a mostrar.",
   "New link": "Enlace nuevo",
   "Copy": "Copiar",
+  "Sent. No agent is connected yet: the request waits here until one joins.": "Enviado. Aún no hay ningún agente conectado: la solicitud espera aquí hasta que se una uno.",
   "No headings yet: give a paragraph style a heading level (Styles… → Heading level) and use it.": "Aún no hay títulos: asigna un nivel de título a un estilo de párrafo (Estilos… → Nivel de título) y úsalo.",
   "No endnotes yet: write [*the note] in the text where the reference goes.": "Aún no hay notas finales: escribe [*la nota] en el texto donde va la llamada.",
   "No index terms yet: mark a word in the text with [#term].": "Aún no hay términos de índice: marca una palabra en el texto con [#término].",
