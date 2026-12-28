@@ -148,8 +148,10 @@ someone who has never seen it. It only removes the obstacles that would have was
   product is usable on a phone for looking, presenting and downloading; do not test drawing tasks on one.
 - Two people in one document, by script (two separate browsers): a text retyped by one reads the same in the
   other within two seconds, a layer deleted by the second disappears for the first, and the first one's undo
-  takes back only their own edit, for both. No errors in either console. Not checked: what happens when both
-  edit the same text at the same moment.
+  takes back only their own edit, for both. No errors in either console. When both move the SAME layer at the
+  same moment (one nudging right, one down, twelve presses each) the two screens end identical, but one
+  person's moves mostly lose: a move carries both coordinates, and the last one wins. Not checked: both
+  typing in the same text at the same moment. In a paired session, give each person their own screen.
 - A dropped connection, by stopping the server under an open document: within two seconds the indicator at
   the top reads "reconnecting…" and a banner says a change made now may be lost; about eight seconds after
   the server returns it reads "connected" again and the banner goes, with no reload. A change made with no
