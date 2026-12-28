@@ -4,6 +4,7 @@ import { Icon } from "@/ui/ds";
 import { useRenderer } from "@/store/rendererChoice";
 import { useViewPrefs } from "@/store/viewPrefs";
 import { useScene } from "@/store/store";
+import { canWrite, useAccess } from "@/rpc/access";
 import { useTheme } from "@/ui/shell/theme";
 import { LANGUAGES, useLanguage, useT, type LanguageChoice, currentT } from "@/i18n";
 import { useDocNameEditing } from "@/ui/shell/DocName";
@@ -54,6 +55,7 @@ export { renameOpenDocument } from "@/ui/shell/DocName";
 export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
   const navigate = useAppNavigate();
   const { t, tx } = useT();
+  const writable = canWrite(useAccess((st) => st.role));
   const langChoice = useLanguage((s) => s.choice);
   const theme = useTheme((s) => s.choice);
   const setTheme = useTheme((s) => s.set);
@@ -188,9 +190,11 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
               <MenuItem id="new" className={ITEM}>
                 <Icon name="plus" size={14} /> {t("New document")}
               </MenuItem>
-              <MenuItem id="rename" className={ITEM}>
-                <Icon name="pen" size={14} /> {t("Rename document")}
-              </MenuItem>
+              {writable && (
+                <MenuItem id="rename" className={ITEM}>
+                  <Icon name="pen" size={14} /> {t("Rename document")}
+                </MenuItem>
+              )}
               <MenuItem id="import-svg" className={ITEM}>
                 <Icon name="image" size={14} /> {t("Import SVG…")}
               </MenuItem>

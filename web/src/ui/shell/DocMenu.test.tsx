@@ -1,3 +1,4 @@
+import { useAccess } from "@/rpc/access";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
@@ -64,6 +65,19 @@ describe("DocMenu", () => {
     await userEvent.click(screen.getByRole("button", { name: "Document menu" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Rename document" }));
     expect(await screen.findByRole("textbox", { name: "Document name" })).toBeInTheDocument();
+  });
+
+  it("someone who cannot edit reads the name and is not offered a rename, in the bar or in the menu", async () => {
+    useAccess.setState({ role: "view" });
+    try {
+      render(<><DocMenu onNewDocument={() => {}} /><DocName /></>);
+      expect(screen.queryByRole("button", { name: "Rename document" })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Document menu" }));
+      expect(await screen.findByRole("menuitem", { name: "Home" })).toBeInTheDocument();
+      expect(screen.queryByRole("menuitem", { name: "Rename document" })).not.toBeInTheDocument();
+    } finally {
+      useAccess.setState({ role: null });
+    }
   });
 
   it("renames in place from the name in the TopBar: Enter confirms, the server and the store have the new name", async () => {

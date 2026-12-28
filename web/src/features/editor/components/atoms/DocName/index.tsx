@@ -1,3 +1,4 @@
+import { canWrite, useAccess } from "@/rpc/access";
 import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import { Icon } from "@/ui/ds";
@@ -40,6 +41,7 @@ export function DocName() {
   const done = useRef(false);
   // Under another name: the effect below has a local `t` (its timer).
   const i18n = useT();
+  const writable = canWrite(useAccess((st) => st.role));
 
   useEffect(() => {
     if (!editing) return;
@@ -70,6 +72,10 @@ export function DocName() {
     }
   }
 
+  // Someone who cannot edit reads the name: a button that opens a field the server then refuses is a false offer.
+  if (!writable) {
+    return <span className="flex h-8 max-w-[320px] items-center px-2 text-[13px] font-semibold"><span className="min-w-0 truncate">{docName === "" ? i18n.t("Untitled") : docName}</span></span>;
+  }
   if (!editing) {
     return (
       <button
