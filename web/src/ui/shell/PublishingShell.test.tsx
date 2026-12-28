@@ -6,6 +6,7 @@ import { ControlPanel } from "@/ui/shell/ControlPanel";
 import { StatusBar } from "@/ui/shell/StatusBar";
 import { ToolDock } from "@/ui/shell/ToolDock";
 import { useScene } from "@/store/store";
+import { useAccess } from "@/rpc/access";
 import { useSpreadView } from "@/store/spread";
 import { NodeMap } from "@/store/nodeMap";
 import { emptyScene, type NodeLite, type SceneState } from "@/store/types";
@@ -132,6 +133,24 @@ describe("ToolDock rail", () => {
     expect(bar).toHaveAttribute("aria-orientation", "vertical");
     expect(screen.queryByRole("button", { name: "Animation" })).toBeNull();
     expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
+  });
+
+  it("a view-only visitor has no undo and redo: they make no change to take back", () => {
+    useAccess.setState({ role: "view" });
+    try {
+      for (const variant of ["rail", "dock"] as const) {
+        const { unmount } = render(<ToolDock variant={variant} mode="design" toolId="select" onChoose={() => {}} tools={[{ id: "select", label: "Select" }, { id: "hand", label: "Hand" }]} />);
+        expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Redo" })).toBeNull();
+        unmount();
+      }
+      // Someone who can comment can take a comment back.
+      useAccess.setState({ role: "comment" });
+      render(<ToolDock variant="dock" mode="design" toolId="select" onChoose={() => {}} tools={[{ id: "select", label: "Select" }]} />);
+      expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
+    } finally {
+      useAccess.setState({ role: null });
+    }
   });
 });
 

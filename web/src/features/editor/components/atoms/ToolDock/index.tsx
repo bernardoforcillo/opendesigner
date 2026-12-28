@@ -3,6 +3,7 @@ import { Button as RacButton, Menu, MenuItem, MenuTrigger, Popover, ToggleButton
 import type { ReactNode } from "react";
 import { Button, Icon, IconButton, Kbd, type IconName } from "@/ui/ds";
 import { useScene } from "@/store/store";
+import { canComment, useAccess } from "@/rpc/access";
 import { usePanels } from "@/ui/shell/panels";
 import { useFlowUi, type EditorMode } from "@/store/flowUi";
 import { useTimeline } from "@/animation/timelineStore";
@@ -70,6 +71,7 @@ export function ToolDock({
   const rail = variant === "rail";
   const sep = rail ? SEP_RAIL : SEP;
   const i18n = useT();
+  const role = useAccess((s) => s.role);
   const canUndo = useScene((s) => s.undoStack.length > 0);
   const canRedo = useScene((s) => s.redoStack.length > 0);
   const timelineOpen = useTimeline((s) => s.open);
@@ -159,6 +161,8 @@ export function ToolDock({
   }
   void slots;
 
+  const history = canComment(role);
+
   return (
     <div
       role="toolbar"
@@ -171,13 +175,13 @@ export function ToolDock({
       {!rail && mode === "design" && (
         <AnimIconButton icon="timeline" label={i18n.t("Animation")} shortcut="M" size={32} selected={timelineOpen} onPress={() => useTimeline.getState().toggleOpen()} />
       )}
-      {!rail && SEP}
-      {/* In the rail the history sits at the bottom, under the tools. */}
-      <span className={rail ? "order-last mt-auto flex flex-col items-center gap-0.5" : "contents"}>
+      {!rail && history && SEP}
+      {/* In the rail the history sits at the bottom, under the tools. A view-only visitor makes no change to undo. */}
+      {history && <span className={rail ? "order-last mt-auto flex flex-col items-center gap-0.5" : "contents"}>
         {rail && SEP_RAIL}
         <IconButton icon="undo" label={i18n.t("Undo")} shortcut={modKey("Z")} size={32} isDisabled={!canUndo} onPress={() => useScene.getState().undo()} />
         <IconButton icon="redo" label={i18n.t("Redo")} shortcut={modKey("Z", true)} size={32} isDisabled={!canRedo} onPress={() => useScene.getState().redo()} />
-      </span>
+      </span>}
       {!rail && SEP}
       <ToggleButtonGroup
         selectionMode="single"
