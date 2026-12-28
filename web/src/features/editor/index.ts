@@ -5,7 +5,6 @@ export * from "@features/editor/pages/EditorPage";
 // Organisms
 export * from "@features/editor/components/organisms/PropertiesPanel";
 export * from "@features/editor/components/organisms/LayersPanel";
-export * from "@features/editor/components/organisms/PageBar";
 export * from "@features/editor/components/organisms/TopBar";
 export * from "@features/editor/components/organisms/DocMenu";
 export * from "@features/editor/components/organisms/LibrariesDialog";
