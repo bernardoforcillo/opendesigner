@@ -3,6 +3,7 @@ import { render, screen, fireEvent, act, cleanup } from "@testing-library/react"
 import { BookMetadataDialog } from "@/ui/BookMetadataDialog";
 import { useScene } from "@/store/store";
 import { emptyScene } from "@/store/types";
+import { useLanguage } from "@/i18n";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 
 const downloads: { blob: Blob; name: string }[] = [];
@@ -42,6 +43,18 @@ describe("BookMetadataDialog", () => {
       isbn13: "9788804668237", title: "Il nome della rosa",
       contributors: [{ role: "A01", personName: "Umberto Eco" }], prices: [{ priceType: "02", amount: "9.99", currency: "EUR" }],
     });
+  });
+
+  it("says what ONIX still lacks in the person's language", () => {
+    act(() => { useLanguage.getState().set("it"); });
+    try {
+      render(<BookMetadataDialog isOpen onOpenChange={() => {}} />);
+      const list = screen.getByLabelText("Completezza ONIX").textContent ?? "";
+      expect(list).toContain("Manca l'editore.");
+      expect(list).not.toContain("No publisher.");
+    } finally {
+      act(() => { useLanguage.getState().set("system"); });
+    }
   });
 
   it("downloads the ONIX message named after the ISBN", async () => {

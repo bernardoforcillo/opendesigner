@@ -98,7 +98,7 @@ export function PluginsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
               <code>read</code>: <code>od.selection()</code>, <code>od.getNode(id)</code>, <code>od.listNodes(parentId?)</code>, <code>od.page()</code>.{" "}
               <code>write</code>: <code>od.createRect / createEllipse / createFrame({"{x, y, width, height, fill, name, parentId}"})</code>,{" "}
               <code>od.createText({"{text, fontSize, x, y}"})</code>, <code>od.setProps(id, {"{x, y, width, height, rotation, opacity, name, visible, fill}"})</code>,{" "}
-              <code>od.deleteNode(id)</code>, <code>od.select(ids)</code>. Always: <code>od.notify(message)</code>. Colors are {"{r, g, b, a}"} from 0 to 1.
+              <code>od.deleteNode(id)</code>, <code>od.select(ids)</code>. {t("Always:")} <code>od.notify(message)</code>. {t("Colors are {shape} from 0 to 1.", { shape: "{r, g, b, a}" })}
             </p>
           </details>
 

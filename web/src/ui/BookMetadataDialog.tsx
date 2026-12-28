@@ -161,7 +161,7 @@ function Form({ onClose }: { onClose: () => void }) {
       {!valid && <p role="alert" className="text-danger">{t("Some values are not valid (codes, amounts, dates or lengths); fix them before saving.")}</p>}
       {problems.length > 0 && (
         <ul aria-label={t("ONIX completeness")} className="flex flex-col gap-0.5 text-[12px]">
-          {problems.map((p, i) => <li key={i} className={p.severity === "error" ? "text-danger" : "text-fg-subtle"}>{p.severity === "error" ? t("Required:") : t("Missing:")}{" "}{p.message}</li>)}
+          {problems.map((p, i) => <li key={i} className={p.severity === "error" ? "text-danger" : "text-fg-subtle"}>{p.severity === "error" ? t("Required:") : t("Missing:")}{" "}{tx(p.message)}</li>)}
         </ul>
       )}
       <div className="flex flex-wrap justify-end gap-2">
