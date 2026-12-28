@@ -103,6 +103,8 @@ export const ja: Record<MessageKey, Message> = {
   "Imported as {n} layers": { one: "{n} レイヤーとして読み込みました", other: "{n} レイヤーとして読み込みました" },
   "{n} variables": { one: "{n} 個の変数", other: "{n} 個の変数" },
   "{n} collections": { one: "{n} 個のコレクション", other: "{n} 個のコレクション" },
+  "Page not found": "ページが見つかりません",
+  "This address does not lead anywhere here. The link may be mistyped or out of date.": "このアドレスの先には何もありません。リンクの入力ミスか、古いリンクの可能性があります。",
   "Export page as PNG": "ページを PNG として書き出す",
   "Export page as SVG": "ページを SVG として書き出す",
   "Sent. No agent is connected yet: the request waits here until one joins.": "送信しました。まだエージェントが接続されていません。接続されるまでリクエストはここで待機します。",

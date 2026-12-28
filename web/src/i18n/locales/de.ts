@@ -103,6 +103,8 @@ export const de: Record<MessageKey, Message> = {
   "Imported as {n} layers": { one: "Als {n} Ebene importiert", other: "Als {n} Ebenen importiert" },
   "{n} variables": { one: "{n} Variable", other: "{n} Variablen" },
   "{n} collections": { one: "{n} Sammlung", other: "{n} Sammlungen" },
+  "Page not found": "Seite nicht gefunden",
+  "This address does not lead anywhere here. The link may be mistyped or out of date.": "Diese Adresse führt hier nirgendwohin. Der Link ist vielleicht falsch geschrieben oder veraltet.",
   "Export page as PNG": "Seite als PNG exportieren",
   "Export page as SVG": "Seite als SVG exportieren",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Gesendet. Noch ist kein Agent verbunden: Die Anfrage wartet hier, bis einer beitritt.",

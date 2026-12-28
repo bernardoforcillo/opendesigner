@@ -103,6 +103,8 @@ export const zhHans: Record<MessageKey, Message> = {
   "Imported as {n} layers": { one: "已导入为 {n} 个图层", other: "已导入为 {n} 个图层" },
   "{n} variables": { one: "{n} 个变量", other: "{n} 个变量" },
   "{n} collections": { one: "{n} 个集合", other: "{n} 个集合" },
+  "Page not found": "找不到页面",
+  "This address does not lead anywhere here. The link may be mistyped or out of date.": "此地址在这里没有对应的内容。链接可能输入有误或已过期。",
   "Export page as PNG": "将页面导出为 PNG",
   "Export page as SVG": "将页面导出为 SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "已发送。尚无代理连接：请求会在此等待，直到有代理加入。",

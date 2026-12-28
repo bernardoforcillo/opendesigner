@@ -38,6 +38,14 @@ describe("Root", () => {
     expect(await screen.findByText("HOME")).toBeInTheDocument();
   });
 
+  it("an address that is not part of the app gets a card with the way back to the Home", async () => {
+    const history = mount("/nowhere");
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+    act(() => { screen.getByRole("button", { name: "Back to Home" }).click(); });
+    expect(await screen.findByText("HOME")).toBeInTheDocument();
+    expect(history.location.pathname).toBe("/");
+  });
+
   it("a /doc/<id> link on load goes straight to the editor (deep link and invite)", async () => {
     mount(`/doc/${ID}`);
     expect(await screen.findByText("EDITOR")).toBeInTheDocument();

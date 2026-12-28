@@ -21,6 +21,7 @@ import { legacyRedirect, normalizeDocId } from "@/home/route";
 import { documentTitleFor } from "@/home/title";
 import { useT } from "@/i18n";
 import { Logo } from "@/shared/components/atoms/Logo";
+import { PageNotFound } from "@features/home/components/atoms/PageNotFound";
 
 // The editor is most of the bundle and Home needs none of it: it loads when a document opens.
 const App = lazy(() => import("@/ui/App").then((m) => ({ default: m.App })));
@@ -95,6 +96,8 @@ export function createAppRouter({ editor, home, history }: RouterSlots & { histo
     history: history ?? createBrowserHistory(),
     // The only dynamic content is the editor itself; no data loading.
     defaultPreload: false,
+    // An address outside the two routes: a card with a way back, not the router's bare "Not Found".
+    defaultNotFoundComponent: PageNotFound,
   });
 }
 

@@ -74,6 +74,8 @@ const PLAIN = [
   "New link",
   "Copy",
   "Export page as PNG",
+  "Page not found",
+  "This address does not lead anywhere here. The link may be mistyped or out of date.",
   "SVG import failed: {message}",
   "Relink failed: {message}",
   "{head} · {count}: {details}",

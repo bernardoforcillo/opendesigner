@@ -103,6 +103,8 @@ export const ptBR: Record<MessageKey, Message> = {
   "Imported as {n} layers": { one: "Importado como {n} camada", other: "Importado como {n} camadas" },
   "{n} variables": { one: "{n} variável", other: "{n} variáveis" },
   "{n} collections": { one: "{n} coleção", other: "{n} coleções" },
+  "Page not found": "Página não encontrada",
+  "This address does not lead anywhere here. The link may be mistyped or out of date.": "Este endereço não leva a lugar nenhum aqui. O link pode estar digitado errado ou desatualizado.",
   "Export page as PNG": "Exportar a página como PNG",
   "Export page as SVG": "Exportar a página como SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Enviado. Nenhum agente está conectado ainda: o pedido aguarda aqui até que um entre.",
