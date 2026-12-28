@@ -151,7 +151,9 @@ someone who has never seen it. It only removes the obstacles that would have was
   takes back only their own edit, for both. No errors in either console. When both nudge the SAME layer with
   the arrow keys at the same moment (one right, one down, twelve presses each) both count: the layer ends
   twelve right and twelve down on both screens. Dragging it with the pointer still carries both coordinates,
-  so there the last one wins. Not checked: both typing in the same text at the same moment. In a paired
+  so there the last one wins. When both type in the same text at the same moment, each sees only
+  their own words while typing, and the text of whoever closes the field last is kept, on both screens and
+  after a reload; the other person's words are gone without a notice. In a paired
   session, give each person their own screen.
 - A dropped connection, by stopping the server under an open document: within two seconds the indicator at
   the top reads "reconnecting…" and a banner says a change made now may be lost; about eight seconds after
