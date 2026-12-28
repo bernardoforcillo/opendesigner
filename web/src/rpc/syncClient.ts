@@ -3,6 +3,7 @@ import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { docClient } from "@/rpc/client";
 import { mayChange, useAccess } from "@/rpc/access";
 import { useScene } from "@/store/store";
+import { currentT } from "@/i18n";
 import { fromDocument } from "@/store/types";
 
 // DEADLINE of a single SubmitOp. createConnectTransport has none by
@@ -157,7 +158,12 @@ export class SyncClient {
     // A view-only or comment-only link: the server refuses the edit, so it is not made at all. Tools and
     // menus already hide what the role cannot do; this is the one gate every remaining path (a keyboard
     // shortcut, a paste) goes through, instead of an optimistic change that rolls back under an error.
-    if (!mayChange(useAccess.getState().role, op.kind.case)) return;
+    if (!mayChange(useAccess.getState().role, op.kind.case)) {
+      // And it says so: a rename field that opens, a Hide button that clicks and a page that is not added all
+      // ended here without a word, which reads as the product being broken.
+      useScene.setState({ notice: currentT().t("Your link does not allow editing: nothing was changed.") });
+      return;
+    }
     // Stamp for the server's per-property LWW registers (internal/server/propversions.go):
     // the highest seq this client had applied when the user made the edit. Of two
     // concurrent writes to one property, the writer who had seen more wins whatever

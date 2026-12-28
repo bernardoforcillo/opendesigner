@@ -16,6 +16,7 @@ vi.mock("@/rpc/client", () => ({ docClient: rpc }));
 
 import { MAX_OUTBOX, SyncClient } from "@/rpc/syncClient";
 import { useScene } from "@/store/store";
+import { useAccess } from "@/rpc/access";
 
 const CLIENT = "client-A";
 const OTHER = "client-B";
@@ -200,6 +201,22 @@ describe("SyncClient: confirmed/pending model", () => {
     live?.stop();
     live = null;
     logged.mockRestore();
+  });
+
+  it("a view-only link: the edit is not made, not sent, and the person is told why", async () => {
+    const { sync, stream } = await boot({ n1: rectNode("n1", 0, 0) });
+    useAccess.setState({ role: "view" });
+    try {
+      sync.submit(moveOp("op-view", "n1", 999, 999));
+      await flush();
+      expect(rpc.submitOp).not.toHaveBeenCalled();
+      expect(useScene.getState().scene?.nodes.get("n1")?.x).toBe(0);
+      expect(useScene.getState().notice).toBe("Your link does not allow editing: nothing was changed.");
+    } finally {
+      useAccess.setState({ role: null });
+      useScene.setState({ notice: null });
+      stream.close();
+    }
   });
 
   it("an op REJECTED by the server disappears from the view and reports the error", async () => {
