@@ -93,7 +93,19 @@ someone who has never seen it. It only removes the obstacles that would have was
   "Payment successful?") exports that step as a comment to be wired, while its generated tests expect the
   page to move by itself. Two of that template's four tests fail until a developer wires the step. If a
   participant runs the tests, say so rather than let them think they broke something.
+- Screens, task 4: the Login and Checkout templates could not be walked. Their conditions were prose
+  ("valid address"), which the prototype never treats as true, so the walk stopped at the first or second
+  screen. They are now expressions that hold by default. A participant who writes a condition in plain
+  words on their own flow will still meet a disabled button: note it if it happens.
+- Screens, tasks 1 and 4: two template titles wrapped over their subtitle (Onboarding, Login). Shortened.
+- Home: with many documents the templates were far below the list. The Home now shows the eight most
+  recent, a "Show all" button and a field to find one by name. Start the round from an empty workspace all
+  the same, so that every participant sees the same Home.
+- Home: a new document is named in the language of the interface ("Senza titolo"). Run every session in
+  the same language, or the names in the notes will not match.
 - Screens, task 6: a PDF now embeds Inter, the default font, from the copy that ships with the product.
+- Books, task 1: a book opened at 100% with the bottom of its page off screen. It now opens on the whole
+  page.
 - Books, task 4: the EPUB takes its title from the document's name. Preflight warns while a book is still
   called "Untitled..."; note whether participants see it before exporting.
 
