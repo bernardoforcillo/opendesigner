@@ -1,3 +1,4 @@
+import { DOCK_CLEARANCE } from "@/store/spread";
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { render, fireEvent, cleanup, screen } from "@testing-library/react";
@@ -37,8 +38,13 @@ describe("camera maths", () => {
   it("fits the content of an unsized page, and the sheet of a sized one", () => {
     const content = fitView(scene(), "page1", 1200, 800)!;
     expect(content.zoom).toBeLessThan(1);
-    const sheet = fitView(scene({ pages: [{ id: "page1", name: "P", width: 400, height: 600 }] }), "page1", 1200, 800)!;
+    const sized = { pages: [{ id: "page1", name: "P", width: 400, height: 600 }] };
+    // A publication has its tools in a side rail: the sheet takes the height, less a thin margin.
+    const sheet = fitView(scene({ ...sized, settings: { vertical: "publishing" } }), "page1", 1200, 800)!;
     expect(sheet.zoom).toBeCloseTo((800 - 64) / 600);
+    // Elsewhere the dock floats over the bottom of the canvas, and the sheet keeps clear of it.
+    const underDock = fitView(scene(sized), "page1", 1200, 800)!;
+    expect(underDock.y + 600 * underDock.zoom).toBeLessThanOrEqual(800 - DOCK_CLEARANCE);
   });
 
   it("frames the selection, or nothing when it is empty", () => {

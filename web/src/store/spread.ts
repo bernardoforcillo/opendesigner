@@ -79,6 +79,9 @@ export function partnerSheet(scene: SceneState, spread: Spread) {
   return { page, dx: spread.dx, left: spread.partnerIsLeft, guides: effectiveGuides(scene, page) };
 }
 
+/** Room left around a fitted sheet where the floating tool dock is shown (its height plus the gap under it). */
+export const DOCK_CLEARANCE = 84;
+
 /** The camera that frames the page on screen -- and, with a spread, the facing page too -- in a `viewW` x `viewH` canvas, with a margin around it. */
 export function fitSpreadCamera(
   scene: Pick<SceneState, "pages" | "settings">,
@@ -86,7 +89,8 @@ export function fitSpreadCamera(
   spread: Spread | null,
   viewW: number,
   viewH: number,
-  margin = 32,
+  // Outside the publishing layout the tool dock floats over the bottom of the canvas: the sheet keeps clear of it.
+  margin = scene.settings?.vertical === "publishing" ? 32 : DOCK_CLEARANCE,
 ): { x: number; y: number; zoom: number } | null {
   const cur = scene.pages.find((p) => p.id === (currentPageId ?? scene.pages[0]?.id));
   const other = spread ? scene.pages.find((p) => p.id === spread.pageId) : undefined;
