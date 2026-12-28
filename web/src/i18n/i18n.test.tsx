@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CONTEXT_SEPARATOR, interpolate, matchLanguage, pick, placeholders, plainText, type Message } from "@/i18n/core";
-import { CATALOGS, LANGUAGES, detectLanguage, translate, useLanguage, useT } from ".";
+import { CATALOGS, LANGUAGES, detectLanguage, translate, useLanguage, useT } from "@/i18n";
 import { en } from "@/i18n/locales/en";
 import { LanguageSelect } from "@/i18n/LanguageSelect";
 

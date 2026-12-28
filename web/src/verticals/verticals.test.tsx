@@ -7,7 +7,7 @@ import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 vi.mock("@/home/nav", () => ({ useAppNavigate: () => vi.fn() }));
 vi.mock("@/rpc/client", () => ({ docClient: {} }));
 
-import { menuShows, modeFor, VERTICAL_DEFS, VERTICAL_LIST, verticalDef } from ".";
+import { menuShows, modeFor, VERTICAL_DEFS, VERTICAL_LIST, verticalDef } from "@/verticals";
 import { DocMenu } from "@/ui/shell/DocMenu";
 import { ModeTabs } from "@/ui/shell/ModeTabs";
 import { TopBar } from "@/ui/shell/TopBar";
