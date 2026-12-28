@@ -38,6 +38,9 @@ describe("columns in one frame", () => {
     expect(undividedOf(derived.nodes.at("a")!).width).toBe(224);
     expect(undividedOf(raw.nodes.at("a")!)).toBe(raw.nodes.at("a")); // the document's own node is left as is
     expect(selectionFrame(derived, ["a"])!.bounds).toEqual(selectionFrame(raw, ["a"])!.bounds);
+    // With another node selected too, the union still counts the frame whole.
+    const two = scene(frame("a", cols(2), "aaaa bbbb cccc dddd eeee"), frame("b", { x: 0, y: 100, width: 20 }));
+    expect(selectionFrame(deriveColumns(two), ["a", "b"])!.bounds).toEqual(selectionFrame(two, ["a", "b"])!.bounds);
   });
 
   it("leaves a scene without columns alone", () => {

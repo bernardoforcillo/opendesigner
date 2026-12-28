@@ -236,7 +236,8 @@ export function selectionWorldBounds(state: SceneState, selection: string[]): Bo
   for (const id of selection) {
     const n = state.nodes.at(id);
     if (!n) continue;
-    const b = contentWorldBounds(state, n);
+    // undividedOf: a frame set in columns counts whole, as in selectionFrame below.
+    const b = contentWorldBounds(state, undividedOf(n));
     if (b) boxes.push(b);
   }
   return unionBounds(boxes);
