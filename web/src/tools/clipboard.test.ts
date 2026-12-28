@@ -17,6 +17,7 @@ import {
   pasteClipboard,
   duplicateSelection,
   attachClipboardShortcuts,
+  cutSelection,
   clipboardMemory,
 } from "@/tools/clipboard";
 
@@ -780,5 +781,25 @@ describe("pasteClipboard: a picture on the system clipboard", () => {
     setClipboard({ ...clipboardStub(null), read: vi.fn(async () => [{ types: ["text/html"], getType: async () => new Blob([]) }]) } as unknown as ClipboardStub);
     await expect(pasteClipboard()).resolves.toEqual([]);
     expect(dropped.dropImages).not.toHaveBeenCalled();
+  });
+});
+
+describe("cutSelection", () => {
+  it("copies, then removes the selection in one undoable step; a paste brings it back", async () => {
+    setClipboard(clipboardStub());
+    installScene([rect("n1"), rect("n2", { orderKey: "a000002" })]);
+    useScene.getState().setSelection(["n1"]);
+    expect(await cutSelection()).toBe(true);
+    expect([...useScene.getState().scene!.nodes.ids()]).toEqual(["n2"]);
+    expect(useScene.getState().undoStack).toHaveLength(1);
+    await pasteClipboard();
+    expect([...useScene.getState().scene!.nodes.ids()]).toHaveLength(2);
+  });
+
+  it("with nothing selected it removes nothing", async () => {
+    setClipboard(clipboardStub());
+    installScene([rect("n1")]);
+    expect(await cutSelection()).toBe(false);
+    expect([...useScene.getState().scene!.nodes.ids()]).toEqual(["n1"]);
   });
 });

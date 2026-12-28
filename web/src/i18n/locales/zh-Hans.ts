@@ -78,6 +78,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Copy it now: it is not shown again.": "请立即复制：之后不会再显示。",
   "New link": "新链接",
   "Copy": "复制",
+  "Cut": "剪切",
   "Paste": "粘贴",
   "Remove protection (open to everyone again)": "移除保护（重新对所有人开放）",
   "{role} · made {when}": "{role} · 创建于 {when}",

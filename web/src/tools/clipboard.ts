@@ -16,11 +16,12 @@ import {
   type TextStyleLite,
 } from "@/store/types";
 import { isValidFontFeatures } from "@/store/typography";
-import { makeCreateNodeOp, uuid } from "@/tools/ops";
+import { makeCreateNodeOp, makeDeleteOp, uuid } from "@/tools/ops";
 import { isTextField } from "@/tools/toolManager";
 import { dropImages } from "@/tools/imageDrop";
 import { pasteTextAt } from "@/tools/textTool";
 import { importSvgAt, looksLikeSvg, viewportCenter } from "@/tools/svgImport";
+import { topmostOf } from "@/store/tree";
 
 // COPY / PASTE / DUPLICATE (track 3, task 1).
 //
@@ -698,7 +699,22 @@ interface ShortcutTarget {
 }
 
 /**
- * Hooks up Ctrl/Cmd+C, +V, +D. On the WINDOW like the undo/redo shortcuts
+ * Ctrl/Cmd+X. Copies the selection, then deletes it in one undoable step. Nothing is deleted when the copy
+ * did not happen (nothing selected, a gesture open): a cut that loses the objects would be a delete.
+ */
+export async function cutSelection(): Promise<boolean> {
+  if (!(await copySelection())) return false;
+  const store = useScene.getState();
+  if (!store.scene || store.gesture) return false;
+  const ids = topmostOf(store.scene, store.selection);
+  if (ids.length === 0) return false;
+  store.beginGesture();
+  store.endGesture(ids.map((id) => makeDeleteOp(id)));
+  return true;
+}
+
+/**
+ * Hooks up Ctrl/Cmd+C, +X, +V, +D. On the WINDOW like the undo/redo shortcuts
  * (ui/App.tsx) and for the same reason: the canvas is not focusable, so the keys
  * would never reach it.
  *
@@ -718,6 +734,13 @@ export function attachClipboardShortcuts(target: ShortcutTarget = window): () =>
         if (sel && !sel.isCollapsed) return;
         e.preventDefault();
         void copySelection();
+        return;
+      }
+      case "x": {
+        const sel = globalThis.getSelection?.();
+        if (sel && !sel.isCollapsed) return;
+        e.preventDefault();
+        void cutSelection();
         return;
       }
       case "v":

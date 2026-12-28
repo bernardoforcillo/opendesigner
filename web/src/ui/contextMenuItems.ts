@@ -3,7 +3,7 @@ import { useScene } from "@/store/store";
 import { topmostOf } from "@/store/tree";
 import type { SceneState } from "@/store/types";
 import { arrangeOps, arrangeSelection } from "@/tools/arrange";
-import { copySelection, duplicateSelection, pasteClipboard } from "@/tools/clipboard";
+import { copySelection, cutSelection, duplicateSelection, pasteClipboard } from "@/tools/clipboard";
 import { selectAllIds } from "@/tools/selectionKeys";
 import { groupOps, ungroupOps } from "@/tools/grouping";
 import { detachSelectedInstances, goToMainComponent, mainComponentOf, resetSelectedInstances, swapSelectedInstances } from "@/tools/instanceActions";
@@ -79,6 +79,7 @@ export function contextMenuEntries(scene: SceneState, selection: readonly string
     { id: "backward", label: "Send backward", disabled: !can("backward"), onSelect: () => arrangeSelection("backward") },
     { id: "back", label: "Send to back", disabled: !can("back"), onSelect: () => arrangeSelection("back") },
     { type: "separator" },
+    { id: "cut", label: "Cut", shortcut: `${mod}X`, onSelect: () => { void cutSelection(); } },
     { id: "copy", label: "Copy", shortcut: `${mod}C`, onSelect: () => { void copySelection(); } },
     { id: "paste", label: "Paste", shortcut: `${mod}V`, onSelect: () => { void pasteClipboard(); } },
     { id: "duplicate", label: "Duplicate", shortcut: `${mod}D`, onSelect: () => { duplicateSelection(); } },

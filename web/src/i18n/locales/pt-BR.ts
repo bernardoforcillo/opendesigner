@@ -78,6 +78,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Copy it now: it is not shown again.": "Copie agora: ele não será mostrado novamente.",
   "New link": "Novo link",
   "Copy": "Copiar",
+  "Cut": "Recortar",
   "Paste": "Colar",
   "Remove protection (open to everyone again)": "Remover a proteção (aberto a todos novamente)",
   "{role} · made {when}": "{role} · criado {when}",
