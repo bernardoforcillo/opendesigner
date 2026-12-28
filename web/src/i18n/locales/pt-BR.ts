@@ -406,6 +406,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Master": "Mestra",
   "Setup…": "Configurar…",
   "Duplicate": "Duplicar",
+  "Select all": "Selecionar tudo",
   "Move page earlier": "Mover a página para antes",
   "Move page later": "Mover a página para depois",
   "Earlier": "Antes",

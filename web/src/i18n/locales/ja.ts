@@ -406,6 +406,7 @@ export const ja: Record<MessageKey, Message> = {
   "Master": "マスター",
   "Setup…": "設定…",
   "Duplicate": "複製",
+  "Select all": "すべて選択",
   "Move page earlier": "ページを前へ移動",
   "Move page later": "ページを後ろへ移動",
   "Earlier": "前へ",

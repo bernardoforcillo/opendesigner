@@ -406,6 +406,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Master": "母版",
   "Setup…": "设置…",
   "Duplicate": "复制",
+  "Select all": "全选",
   "Move page earlier": "将页面前移",
   "Move page later": "将页面后移",
   "Earlier": "前移",

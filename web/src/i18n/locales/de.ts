@@ -406,6 +406,7 @@ export const de: Record<MessageKey, Message> = {
   "Master": "Musterseite",
   "Setup…": "Einrichten …",
   "Duplicate": "Duplizieren",
+  "Select all": "Alles auswählen",
   "Move page earlier": "Seite nach vorn verschieben",
   "Move page later": "Seite nach hinten verschieben",
   "Earlier": "Früher",

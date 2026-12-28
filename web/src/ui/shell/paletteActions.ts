@@ -9,6 +9,8 @@ import { TOOL_KEYS } from "@/ui/shell/ToolDock";
 import type { ToolId } from "@/tools/types";
 import { translator, type MessageKey, type Translator } from "@/i18n";
 import { modKey } from "@/ui/modKey";
+import { selectAllIds } from "@/tools/selectionKeys";
+import { duplicateSelection } from "@/tools/clipboard";
 
 // WHAT THE PALETTE CAN DO, built from what the editor has right now: the tools of the mode on screen, the
 // modes this kind of document offers, the zoom commands, the panels, the history. Each is one line that calls
@@ -50,5 +52,11 @@ export function buildPaletteActions(o: {
   }
   add("edit:undo", plain("Undo", "Edit"), () => useScene.getState().undo(), modKey("Z"));
   add("edit:redo", plain("Redo", "Edit"), () => useScene.getState().redo(), modKey("Z", true));
+  // The selection commands, so that someone who does not know the key finds it here, written beside the name.
+  add("edit:selectAll", plain("Select all", "Edit"), () => {
+    const st = useScene.getState();
+    if (st.scene && !st.gesture) st.setSelection(selectAllIds(st.scene, st.currentPageId));
+  }, modKey("A"));
+  add("edit:duplicate", plain("Duplicate", "Edit"), () => { duplicateSelection(); }, modKey("D"));
   return out;
 }

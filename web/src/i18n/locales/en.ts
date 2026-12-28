@@ -392,6 +392,7 @@ const PLAIN = [
   "Master",
   "Setup…",
   "Duplicate",
+  "Select all",
   "Move page earlier",
   "Move page later",
   "Earlier",

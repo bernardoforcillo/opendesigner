@@ -406,6 +406,7 @@ export const es: Record<MessageKey, Message> = {
   "Master": "Maestra",
   "Setup…": "Configurar…",
   "Duplicate": "Duplicar",
+  "Select all": "Seleccionar todo",
   "Move page earlier": "Mover la página antes",
   "Move page later": "Mover la página después",
   "Earlier": "Antes",
