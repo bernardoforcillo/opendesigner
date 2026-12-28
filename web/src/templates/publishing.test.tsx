@@ -120,6 +120,16 @@ describe("the publishing templates", () => {
     expect(rep.settings?.baselineIncrement).toBe(18);
   });
 
+  // Six paragraphs filled one frame and left the rest of each chain empty: a template that promises a story
+  // flowing over its pages has to hold enough text to reach them.
+  it("each story is long enough to run past its first frame", () => {
+    const paragraphs = (id: Parameters<typeof applyTemplate>[0], name: string) =>
+      [...applyTemplate(id).scene.nodes.values()].find((n) => n.name === name)!.text!.content.split("\n").length;
+    expect(paragraphs("book", "Story")).toBeGreaterThanOrEqual(18);
+    expect(paragraphs("magazine", "Column 1")).toBeGreaterThanOrEqual(26);
+    expect(paragraphs("report", "Findings text")).toBeGreaterThanOrEqual(16);
+  });
+
   it("the blank publication is an A4 sheet with margins", () => {
     const { scene } = applyTemplate("blank-publishing");
     expect(scene.pages).toEqual([{ id: "page1", name: "Page 1", width: 595, height: 842, marginTop: 54, marginBottom: 54, marginLeft: 54, marginRight: 54 }]);

@@ -131,7 +131,7 @@ export function buildBook(pageId: string, newId: IdGen): PublishingBuilt {
   p.text(ch1, "Chapter One\nWhere the story starts", 54, 54, 324, 120, {
     size: 30, weight: "700", name: "Chapter title", paragraphStyles: [st.heading.id],
   });
-  const text = story(st, 6);
+  const text = story(st, 18);
   const f1 = p.text(ch1, text.content, 54, 180, 324, 392, { size: 11, name: "Story", paragraphStyles: text.paragraphStyles, runs: text.runs });
   const f2 = p.text(pg2, "", 54, 54, 324, 522, { size: 11, name: "Story (continued)" });
   const f3 = p.text(pg3, "", 54, 54, 324, 522, { size: 11, name: "Story (continued)" });
@@ -168,7 +168,7 @@ export function buildMagazine(pageId: string, newId: IdGen): PublishingBuilt {
   p.text(master, "MAGAZINE · AUTUMN", 42, 24, 300, 12, { family: SANS, size: 7, color: MUTED, name: "Running head", letterSpacing: 2 });
 
   p.text(a1, "Pages that\nflow", 42, 48, 511, 120, { size: 40, weight: "700", name: "Headline", paragraphStyles: [st.heading.id, st.heading.id], lineHeight: 1.1 });
-  const text = story(st, 6);
+  const text = story(st, 26);
   const frames = [
     p.text(a1, text.content, 42, 220, colW, 560, { size: 9.5, name: "Column 1", paragraphStyles: text.paragraphStyles, runs: text.runs }),
     p.text(a1, "", 42 + colW + 16, 220, colW, 560, { size: 9.5, name: "Column 2" }),
@@ -215,7 +215,7 @@ export function buildReport(pageId: string, newId: IdGen): PublishingBuilt {
   p.text(summary, sum.content, 72, 130, 468, 500, { size: 11, name: "Summary text", paragraphStyles: sum.paragraphStyles, runs: sum.runs });
 
   p.text(body, "Findings", 72, 72, 468, 60, { size: 26, weight: "700", name: "Heading", paragraphStyles: [st.heading.id] });
-  const text = story(st, 6);
+  const text = story(st, 16);
   const f1 = p.text(body, text.content, 72, 130, 468, 560, { size: 11, name: "Findings text", paragraphStyles: text.paragraphStyles, runs: text.runs });
   const f2 = p.text(more, "", 72, 72, 468, 620, { size: 11, name: "Findings (continued)" });
   p.thread([f1, f2]);
