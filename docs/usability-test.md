@@ -67,6 +67,21 @@ Behaviour that earlier walkthroughs changed, so a regression or a wrong guess sh
 - The command palette (Ctrl/Cmd+K) holds exports, versions, fonts and styles. Note whether anyone finds it
   without being told, and what they type into it.
 
+## Dry run before the first round
+
+The script was walked once by the author of the changes, in a browser, using only what is visible on screen
+(no shortcuts, no command palette). It is not a result: someone who built the product cannot stand in for
+someone who has never seen it. It only removes the obstacles that would have wasted the participants' time.
+
+- All ten tasks can be finished by clicking alone.
+- Screens, task 3 had no visible way forward: the "Getting started" card named a key and nothing in it could
+  be clicked. The card now has a button for the next step ("Connect screens", "Try the prototype",
+  "Get the code"). Watch whether participants use it or look elsewhere.
+- Screens, task 6: PDF export lives in the document menu, behind the logo at the top left. The Export section
+  of the Design panel exports the selection, not the document. Expect wrong turns here.
+- Books, task 3: the Columns control is the last row of the Text section and sits at the bottom edge of a
+  900 px tall window. Note whether participants scroll to it.
+
 ## After the round
 
 List the problems by how many participants hit them. Fix the ones that stopped a task first, then the ones
