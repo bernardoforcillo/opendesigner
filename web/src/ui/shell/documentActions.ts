@@ -31,6 +31,15 @@ const ALSO: Record<string, MessageKey> = {
   "menu:place-document": "docx, xlsx, import",
 };
 
+// What a language is called in the interface's language and in English ("giapponese, japanese" for ja): the
+// words someone who cannot read its own name types. From the browser's own tables, so nothing to translate.
+function languageWords(code: string, lang: string): string {
+  const names = [lang, "en"].map((l) => {
+    try { return new Intl.DisplayNames([l], { type: "language" }).of(code) ?? ""; } catch { return ""; }
+  });
+  return [...new Set(names.filter(Boolean))].join(", ");
+}
+
 // Entries of the document menu the palette offers by name. The menu runs them (useMenuCommand): one place knows
 // what each does. Each is offered where the menu shows it for this kind of document.
 const MENU_ENTRIES: readonly (readonly [id: string, label: MessageKey, group: MessageKey])[] = [
@@ -105,7 +114,7 @@ export function useDocumentActions(): PaletteAction[] {
       // The interface's language. Each is listed under its own name, as the menu lists it: the name a reader of
       // that language looks for, whatever language the interface is in now.
       act("lang:system", "System language", "Language", () => useLanguage.getState().set("system")),
-      ...LANGUAGES.map((l): PaletteAction => ({ ...act(`lang:${l.code}`, "Language", "Language", () => useLanguage.getState().set(l.code)), label: l.name, alt: { label: l.name, group: en.t("Language") } })),
+      ...LANGUAGES.map((l): PaletteAction => ({ ...act(`lang:${l.code}`, "Language", "Language", () => useLanguage.getState().set(l.code)), label: l.name, alt: { label: l.name, group: en.t("Language") }, also: languageWords(l.code, lang) })),
     ];
   }, [lang, navigate, setTheme, vertical]);
 }

@@ -123,6 +123,9 @@ describe("useDocumentActions", () => {
     expect(a["lang:it"].label).toBe("Italiano");
     expect(rankActions(Object.values(a), "language").map((x) => x.id)).toEqual(expect.arrayContaining(["lang:system", "lang:it", "lang:ja"]));
     expect(rankActions(Object.values(a), "ital")[0].id).toBe("lang:it");
+    // Its name in English finds a language whose own name the user cannot type.
+    expect(rankActions(Object.values(a), "japanese").map((x) => x.id)).toEqual(["lang:ja"]);
+    expect(rankActions(Object.values(a), "chinese").map((x) => x.id)).toEqual(["lang:zh-Hans"]);
     const before = useLanguage.getState().choice;
     a["lang:fr"].run();
     expect(useLanguage.getState().choice).toBe("fr");

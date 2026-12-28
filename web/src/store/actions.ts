@@ -37,7 +37,7 @@ function tierOf(labelText: string, group: string, q: string): number {
  * then one that contains it, then one whose group does; shorter labels first within a tier. An empty query
  * lists everything in the order given. At most 60. The label and group on screen (the user's language) are
  * tried first; an action that carries its English text in `alt` is found by that too, in the same tiers.
- * Last of all, an action whose `also` has a word that starts with the query.
+ * Last of all, an action whose `also` has a term, or a word of one, that starts with the query.
  */
 export function rankActions(actions: readonly PaletteAction[], query: string, limit = MAX_RESULTS): PaletteAction[] {
   const q = query.trim().toLowerCase();
@@ -47,7 +47,7 @@ export function rankActions(actions: readonly PaletteAction[], query: string, li
     const shown = tierOf(a.label, a.group, q);
     const named = shown >= 0 || !a.alt ? shown : tierOf(a.alt.label, a.alt.group, q);
     // Below every match by name: a search word says what the command is about, not what it is called.
-    const tier = named >= 0 ? named : a.also && a.also.toLowerCase().split(/,\s*/).some((w) => w.startsWith(q)) ? 4 : -1;
+    const tier = named >= 0 ? named : a.also && a.also.toLowerCase().split(/,\s*/).some((w) => w.startsWith(q) || w.includes(` ${q}`)) ? 4 : -1;
     if (tier >= 0) scored.push({ a, tier, i });
   });
   scored.sort((x, y) => x.tier - y.tier || x.a.label.length - y.a.label.length || x.i - y.i);
