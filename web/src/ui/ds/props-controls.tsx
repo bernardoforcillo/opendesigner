@@ -49,8 +49,11 @@ export function SegIcon({ name, rotate }: { name: keyof typeof SEG_ICONS; rotate
 // An inset pill with the active segment "raised" -- the design editors'
 // language for every enum with few values.
 const SEG_WRAP = "flex h-7 w-full gap-0.5 rounded-md bg-surface-2 p-0.5";
+// `flex-auto`, not `flex-1`: a segment starts from the width of its own word and the spare
+// room is shared, so in "Abgeflacht | Rund | Quadratisch" the short word gives way to the long
+// ones instead of all three being a third and two of them cut.
 const SEG_ITEM =
-  "flex h-6 min-w-0 flex-1 cursor-pointer items-center justify-center rounded px-1.5 text-[12px] font-medium " +
+  "flex h-6 min-w-0 flex-auto cursor-pointer items-center justify-center rounded px-1.5 text-[12px] font-medium " +
   "text-fg-muted outline-none transition-colors hover:text-fg " +
   "focus-visible:shadow-[var(--ring)]";
 const SEG_ON = "bg-raised text-fg shadow-[0_0_0_1px_var(--line),0_1px_2px_rgb(0_0_0/0.08)]";

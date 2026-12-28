@@ -515,7 +515,7 @@ export const de: Record<MessageKey, Message> = {
   "Solid": "Einfarbig",
   "Linear": "Linear",
   "Radial": "Radial",
-  "Angular": "Kegelförmig",
+  "Angular": "Konisch",
   "Mesh": "Gitter",
   "Fill type": "Füllungsart",
   "Stroke type": "Konturart",
