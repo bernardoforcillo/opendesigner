@@ -131,7 +131,7 @@ export function ShipPanel() {
               type="button"
               disabled={busy !== null || (r?.screens.length ?? 0) === 0}
               onClick={() => void download(f.target)}
-              className="self-start rounded text-[12px] text-accent outline-none hover:underline focus-visible:shadow-[var(--ring)] disabled:opacity-40"
+              className="self-start rounded text-left text-[12px] text-accent outline-none hover:underline focus-visible:shadow-[var(--ring)] disabled:opacity-40"
             >
               {busy === f.target ? t("Preparing the zip…") : t("or {file} ({format})", { file: zipName(docName, f.target), format: tx(f.label) })}
             </button>
