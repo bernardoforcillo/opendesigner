@@ -7,6 +7,7 @@ import { ClipSettings } from "@/ui/timeline/ClipSettings";
 import { useLanguage } from "@/i18n";
 import { LABEL_W } from "@/ui/timeline/TrackArea";
 import { useScene } from "@/store/store";
+import { useAccess } from "@/rpc/access";
 import { useTimeline } from "@/animation/timelineStore";
 import { baseScene } from "@/flow/testSupport";
 import { fxLayerProp } from "@/animation/fx/props";
@@ -73,6 +74,20 @@ describe("TimelinePanel: opening", () => {
     expect(c.targetId).toBe("A");
     expect(tl().clipId).toBe(c.id);
     expect(useScene.getState().undoStack).toHaveLength(1);
+  });
+
+  it("someone who cannot edit opens and plays a clip, without the controls that make or change one", async () => {
+    useAccess.setState({ role: "view" });
+    try {
+      render(<TimelinePanel />);
+      await userEvent.click(screen.getByRole("button", { name: /Entrance/ }));
+      expect(screen.getByRole("button", { name: /^Play/ })).toBeInTheDocument();
+      for (const name of ["Record", "New clip"]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Property/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Preset/ })).not.toBeInTheDocument();
+    } finally {
+      useAccess.setState({ role: null });
+    }
   });
 
   it("choosing a clip from the list opens it (and shows tracks and settings)", async () => {

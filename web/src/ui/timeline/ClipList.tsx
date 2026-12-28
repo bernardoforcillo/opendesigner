@@ -3,6 +3,7 @@ import { Button as RacButton } from "react-aria-components";
 import { Badge, Icon } from "@/ui/ds";
 import { AnimIconButton } from "@/ui/ds/anim-parts";
 import { useScene } from "@/store/store";
+import { canWrite, useAccess } from "@/rpc/access";
 import { useTimeline, createClip, duplicateClipOp, removeClip } from "@/animation/timelineStore";
 import { clipsForSelection, formatTime } from "@/animation/timelineLogic";
 import { TRIGGER_LABELS } from "@/ui/timeline/labels";
@@ -14,6 +15,7 @@ import { useT } from "@/i18n";
 // concern the screen or group being worked on.
 export function ClipList() {
   const { t, tn, tx } = useT();
+  const writable = canWrite(useAccess((s) => s.role));
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   const clipId = useTimeline((s) => s.clipId);
@@ -38,12 +40,12 @@ export function ClipList() {
             selected={filter}
             onPress={() => useTimeline.getState().setFilterToSelection(!filter)}
           />
-          <AnimIconButton
+          {writable && <AnimIconButton
             icon="plus"
             label={t("New clip")}
             size={24}
             onPress={() => scene && createClip(scene, useScene.getState().selection)}
-          />
+          />}
         </div>
       </header>
       <ul className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-1.5" aria-label={t("Clip list")}>

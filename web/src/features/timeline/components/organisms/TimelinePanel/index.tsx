@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { Button, EmptyState } from "@/ui/ds";
 import { AnimIcon, AnimIconButton } from "@/ui/ds/anim-parts";
 import { useScene } from "@/store/store";
+import { canWrite, useAccess } from "@/rpc/access";
 import type { ClipLite } from "@/store/types";
 import {
   MAX_HEIGHT, MIN_HEIGHT, commitClip, createClip, useTimeline,
@@ -23,6 +24,8 @@ export function TimelinePanel() {
 
 function TimelineBody() {
   const { t } = useT();
+  // Someone who cannot edit plays and scrubs; a keyframe's values can be read, not typed over.
+  const writable = canWrite(useAccess((s) => s.role));
   const scene = useScene((s) => s.scene);
   const height = useTimeline((s) => s.height);
   const collapsed = useTimeline((s) => s.collapsed);
@@ -151,7 +154,7 @@ function TimelineBody() {
               <>
                 <div className="flex min-h-0 flex-1">
                   <TrackArea clip={clip} />
-                  {selection.length > 0 && <KeyframeInspector clip={clip} selection={selection} />}
+                  {selection.length > 0 && (writable ? <KeyframeInspector clip={clip} selection={selection} /> : <div className="opacity-70" {...{ inert: "" }}><KeyframeInspector clip={clip} selection={selection} /></div>)}
                 </div>
               </>
             ) : (

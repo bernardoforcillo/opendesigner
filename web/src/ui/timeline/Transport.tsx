@@ -6,6 +6,7 @@ import { formatClock } from "@/animation/timelineLogic";
 import type { ClipLite } from "@/store/types";
 import { ClipSettingsButton } from "@/ui/timeline/ClipSettings";
 import { SoundMenu } from "@/ui/timeline/SoundMenu";
+import { canWrite, useAccess } from "@/rpc/access";
 import { EffectTextDialog } from "@/ui/timeline/EffectTextDialog";
 import { AddEffectMenu, AddPropertyMenu, PresetMenu } from "@/ui/timeline/menus";
 import { useT } from "@/i18n";
@@ -16,6 +17,7 @@ import { useT } from "@/i18n";
 // timeline (see TimelinePanel): globally it stays the pan with the space bar.
 export function Transport({ clip }: { clip: ClipLite | null }) {
   const { t } = useT();
+  const writable = canWrite(useAccess((s) => s.role));
   const playing = useTimeline((s) => s.playing);
   const loop = useTimeline((s) => s.loop);
   const speed = useTimeline((s) => s.speed);
@@ -48,6 +50,8 @@ export function Transport({ clip }: { clip: ClipLite | null }) {
         {formatClock(playhead)}
       </output>
 
+      {/* Someone who cannot edit plays the clip: recording, adding and the clip's settings are not offered. */}
+      {writable && <>
       {/* RECORD: with the clip open, changes to x, y, rotation and opacity
           write keyframes at the playhead instead of changing the layer. */}
       <RacButton
@@ -71,9 +75,10 @@ export function Transport({ clip }: { clip: ClipLite | null }) {
       <SoundMenu />
       <EffectTextDialog />
       <PresetMenu />
+      </>}
 
       <div className="ml-auto flex items-center gap-0.5">
-        {clip && <ClipSettingsButton clip={clip} />}
+        {clip && writable && <ClipSettingsButton clip={clip} />}
         <AnimIconButton icon="x" label={t("Close the timeline")} shortcut="M" onPress={() => tl().setOpen(false)} />
       </div>
     </div>
