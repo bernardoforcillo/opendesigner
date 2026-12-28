@@ -1328,6 +1328,7 @@ export const de: Record<MessageKey, Message> = {
   "Connect screens": "Bildschirme verbinden",
   "Try the prototype": "Prototyp ausprobieren",
   "Get the code": "Code holen",
+  "Export the document": "Dokument exportieren",
   // Templates offered by the canvas onboarding (templates/catalog.ts)
   "Onboarding": "Onboarding",
   "Welcome, choice, done: 3 connected screens.": "Willkommen, Auswahl, fertig: 3 verbundene Bildschirme.",

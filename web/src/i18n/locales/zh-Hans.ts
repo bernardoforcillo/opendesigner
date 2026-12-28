@@ -1328,6 +1328,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Connect screens": "连接屏幕",
   "Try the prototype": "试用原型",
   "Get the code": "获取代码",
+  "Export the document": "导出文档",
   // Templates offered by the canvas onboarding (templates/catalog.ts)
   "Onboarding": "新手引导",
   "Welcome, choice, done: 3 connected screens.": "欢迎、选择、完成：3 个已连接的界面。",

@@ -39,6 +39,7 @@ import { PathControls } from "@/ui/PathControls";
 import { CmykField } from "@/ui/fields/CmykField";
 import { panelShows } from "@/verticals";
 import { verticalOf } from "@/store/docSettings";
+import { runDocumentExport } from "@/export/exportScene";
 import { EffectsControls } from "@/ui/EffectsControls";
 import { LayoutGridControls } from "@/ui/LayoutGridControls";
 import { StrokeStyleControls } from "@/ui/StrokeStyleControls";
@@ -532,6 +533,23 @@ function OverrideTextField({
   );
 }
 
+// With nothing selected the panel has room, and "save this as a PDF" is asked of the document, not of a
+// layer: the exports of the whole document sit here too, not only in the menu behind the logo.
+function DocumentExport() {
+  const { t } = useT();
+  const book = useScene((st) => verticalOf(st.scene) === "publishing");
+  const btn = "flex h-7 flex-1 items-center justify-center gap-1.5 rounded-md border border-line bg-surface text-[12px] font-medium text-fg outline-none hover:border-line-strong hover:bg-surface-2 focus-visible:shadow-[var(--ring)]";
+  return (
+    <section aria-label={t("Export the document")} className="mx-3 border-t border-line pt-3">
+      <h3 className="text-[11px] font-medium text-fg-subtle">{t("Export the document")}</h3>
+      <div className="mt-2 flex gap-1.5">
+        <button type="button" className={btn} onClick={() => void runDocumentExport("pdf")}><Icon name="download" size={12} /> PDF</button>
+        {book && <button type="button" className={btn} onClick={() => void runDocumentExport("epub")}><Icon name="download" size={12} /> EPUB</button>}
+      </div>
+    </section>
+  );
+}
+
 export function PropertiesPanel() {
   const { t, tn, tx } = useT();
   // The values the panel shows are the ones that are seen: with the timeline
@@ -717,6 +735,7 @@ export function PropertiesPanel() {
           title={t("No selection")}
           hint={t("Select an element on the canvas or in the layers to read and edit its properties.")}
         />
+        <DocumentExport />
       </div>
     );
   }

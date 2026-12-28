@@ -1249,6 +1249,7 @@ const PLAIN = [
   "Try the prototype: Present, in Flows mode.",
   "Take the code home: Develop mode.",
   "Connect screens", "Try the prototype", "Get the code",
+  "Export the document",
   // Templates offered by the canvas onboarding (templates/catalog.ts)
   "Onboarding",
   "Welcome, choice, done: 3 connected screens.",

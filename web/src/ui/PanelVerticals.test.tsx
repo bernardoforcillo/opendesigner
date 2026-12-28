@@ -8,6 +8,7 @@ import { useScene } from "@/store/store";
 import { emptyScene } from "@/store/types";
 import type { NodeLite, Vertical } from "@/store/types";
 import { panelShows } from "@/verticals";
+import { PropertiesPanel } from "@features/editor/components/organisms/PropertiesPanel";
 
 const rect: NodeLite = {
   id: "r", parentId: "page1", orderKey: "a0", name: "r", visible: true, opacity: 1, x: 0, y: 0, width: 50, height: 50, rotation: 0,
@@ -30,6 +31,20 @@ function install(vertical: Vertical | undefined, node: NodeLite) {
 // verticals leave them out -- unless the selection already uses one, which must never be hidden.
 describe("properties panel sections per vertical", () => {
   afterEach(cleanup);
+
+  it("with nothing selected the panel offers the exports of the whole document", () => {
+    install(undefined, rect);
+    useScene.setState({ selection: [] });
+    const { unmount } = render(<PropertiesPanel />);
+    const box = screen.getByRole("region", { name: "Export the document" });
+    expect(box).toHaveTextContent("PDF");
+    expect(box).not.toHaveTextContent("EPUB"); // a book format: not on a screen design
+    unmount();
+    install("publishing", rect);
+    useScene.setState({ selection: [] });
+    render(<PropertiesPanel />);
+    expect(screen.getByRole("region", { name: "Export the document" })).toHaveTextContent("EPUB");
+  });
 
   it("publishing offers the page-layout sections, product and design do not", () => {
     for (const id of ["text-wrap", "object-style", "text-thread", "cmyk"]) {

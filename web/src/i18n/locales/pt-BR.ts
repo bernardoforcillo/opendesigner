@@ -1328,6 +1328,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Connect screens": "Conectar telas",
   "Try the prototype": "Testar o protótipo",
   "Get the code": "Obter o código",
+  "Export the document": "Exportar o documento",
   // Templates offered by the canvas onboarding (templates/catalog.ts)
   "Onboarding": "Onboarding",
   "Welcome, choice, done: 3 connected screens.": "Boas-vindas, escolha, pronto: 3 telas conectadas.",

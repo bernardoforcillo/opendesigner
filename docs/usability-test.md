@@ -77,8 +77,10 @@ someone who has never seen it. It only removes the obstacles that would have was
 - Screens, task 3 had no visible way forward: the "Getting started" card named a key and nothing in it could
   be clicked. The card now has a button for the next step ("Connect screens", "Try the prototype",
   "Get the code"). Watch whether participants use it or look elsewhere.
-- Screens, task 6: PDF export lives in the document menu, behind the logo at the top left. The Export section
-  of the Design panel exports the selection, not the document. Expect wrong turns here.
+- Screens, task 6: PDF export lived only in the document menu, behind the logo at the top left, while the
+  Export section of the Design panel exports the selection. With nothing selected the panel now offers
+  "Export the document" (PDF, and EPUB for a book). Someone with a layer still selected sees only the
+  selection's Export section: watch for that wrong turn.
 - Books, task 3: the Columns control is the last row of the Text section and sits at the bottom edge of a
   900 px tall window. Note whether participants scroll to it.
 
