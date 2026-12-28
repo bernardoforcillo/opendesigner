@@ -74,6 +74,7 @@ const PLAIN = [
   "New link",
   "Copy",
   "Export page as PNG",
+  "You can read these values, not change them.",
   "This document has no reusable components yet.",
   "Nobody has commented on this document yet.",
   "You can edit this document now. Try again.",

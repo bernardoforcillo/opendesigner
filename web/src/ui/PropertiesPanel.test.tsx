@@ -1722,6 +1722,15 @@ describe("someone who cannot edit", () => {
     expect(screen.getByLabelText("X").closest("[inert]")).not.toBeNull();
   });
 
+  it("a comment link's note does not call it 'view only', which its top bar label is not", () => {
+    installScene(rectNode("a", "a0", { x: 10, y: 20, width: 30, height: 40 }));
+    useScene.getState().setSelection(["a"]);
+    useAccess.setState({ role: "comment" });
+    render(<PropertiesPanel />);
+    expect(screen.getByRole("note")).toHaveTextContent(/^You can read these values, not change them\.$/);
+    expect(screen.getByLabelText("X").closest("[inert]")).not.toBeNull();
+  });
+
   it("with nothing selected the panel stays live: it only offers the export, which a viewer may use", () => {
     installScene(rectNode("a", "a0", { x: 10, y: 20, width: 30, height: 40 }));
     useAccess.setState({ role: "view" });

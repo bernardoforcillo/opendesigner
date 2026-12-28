@@ -141,6 +141,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "You can edit this document now. Try again.": "Agora você pode editar este documento. Tente de novo.",
   "This document has no reusable components yet.": "Este documento ainda não tem componentes reutilizáveis.",
   "Nobody has commented on this document yet.": "Ninguém comentou este documento ainda.",
+  "You can read these values, not change them.": "Você pode ler estes valores, não alterá-los.",
   "Export page as PNG": "Exportar a página como PNG",
   "Export page as SVG": "Exportar a página como SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Enviado. Nenhum agente está conectado ainda: o pedido aguarda aqui até que um entre.",

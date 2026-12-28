@@ -141,6 +141,7 @@ export const de: Record<MessageKey, Message> = {
   "You can edit this document now. Try again.": "Du kannst dieses Dokument jetzt bearbeiten. Versuch es noch einmal.",
   "This document has no reusable components yet.": "Dieses Dokument hat noch keine wiederverwendbaren Komponenten.",
   "Nobody has commented on this document yet.": "Dieses Dokument hat noch niemand kommentiert.",
+  "You can read these values, not change them.": "Sie können diese Werte lesen, aber nicht ändern.",
   "Export page as PNG": "Seite als PNG exportieren",
   "Export page as SVG": "Seite als SVG exportieren",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Gesendet. Noch ist kein Agent verbunden: Die Anfrage wartet hier, bis einer beitritt.",
