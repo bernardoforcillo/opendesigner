@@ -885,7 +885,8 @@ export function App() {
               const p = eventToCanvasPoint(e.currentTarget, e);
               const world = screenToWorld(st.camera, p.x, p.y);
               const pick = pickTarget(st.scene, world, false, st.selection, st.camera.zoom, st.currentPageId);
-              if (pick.mode === "marquee") return;
+              // An empty spot: the selection is let go, and the menu offers Paste and Select all.
+              if (pick.mode === "marquee") st.setSelection([]);
               openContextMenu(e.clientX, e.clientY, pick.mode === "single" ? pick.id : undefined);
             }}
           />

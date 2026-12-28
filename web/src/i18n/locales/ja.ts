@@ -78,6 +78,7 @@ export const ja: Record<MessageKey, Message> = {
   "Copy it now: it is not shown again.": "今すぐコピーしてください。再表示されません。",
   "New link": "新しいリンク",
   "Copy": "コピー",
+  "Paste": "貼り付け",
   "Remove protection (open to everyone again)": "保護を解除（再び全員に公開）",
   "{role} · made {when}": "{role} · 作成日 {when}",
   "can view": "閲覧できます",

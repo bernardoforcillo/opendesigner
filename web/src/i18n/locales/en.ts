@@ -73,6 +73,7 @@ const PLAIN = [
   "Copy it now: it is not shown again.",
   "New link",
   "Copy",
+  "Paste",
   "Remove protection (open to everyone again)",
   "{role} · made {when}",
   "can view",

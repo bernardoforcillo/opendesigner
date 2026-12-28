@@ -78,6 +78,7 @@ export const es: Record<MessageKey, Message> = {
   "Copy it now: it is not shown again.": "Cópialo ahora: no se vuelve a mostrar.",
   "New link": "Enlace nuevo",
   "Copy": "Copiar",
+  "Paste": "Pegar",
   "Remove protection (open to everyone again)": "Quitar la protección (abierto a todos de nuevo)",
   "{role} · made {when}": "{role} · creado {when}",
   "can view": "puede ver",

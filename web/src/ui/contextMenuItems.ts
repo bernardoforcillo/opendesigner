@@ -3,7 +3,8 @@ import { useScene } from "@/store/store";
 import { topmostOf } from "@/store/tree";
 import type { SceneState } from "@/store/types";
 import { arrangeOps, arrangeSelection } from "@/tools/arrange";
-import { duplicateSelection } from "@/tools/clipboard";
+import { copySelection, duplicateSelection, pasteClipboard } from "@/tools/clipboard";
+import { selectAllIds } from "@/tools/selectionKeys";
 import { groupOps, ungroupOps } from "@/tools/grouping";
 import { detachSelectedInstances, goToMainComponent, mainComponentOf, resetSelectedInstances, swapSelectedInstances } from "@/tools/instanceActions";
 import { makeDeleteOp } from "@/tools/ops";
@@ -58,9 +59,15 @@ function instanceEntries(scene: SceneState, selection: readonly string[]): MenuE
   ];
 }
 
-/** The entries for `selection`, instance actions first, then the common commands. Empty for no selection. */
+/** The entries for `selection`, instance actions first, then the common commands. With no selection: paste and select all. */
 export function contextMenuEntries(scene: SceneState, selection: readonly string[]): MenuEntry[] {
-  if (selection.length === 0) return [];
+  // Nothing under the pointer: what one does on an empty spot is paste there or take everything.
+  if (selection.length === 0) {
+    return [
+      { id: "paste", label: "Paste", shortcut: `${mod}V`, onSelect: () => { void pasteClipboard(); } },
+      { id: "select-all", label: "Select all", shortcut: `${mod}A`, disabled: selectAllIds(scene, useScene.getState().currentPageId).length === 0, onSelect: () => useScene.getState().setSelection(selectAllIds(scene, useScene.getState().currentPageId)) },
+    ];
+  }
   const can = (mode: Parameters<typeof arrangeOps>[2]) => arrangeOps(scene, selection, mode).length > 0;
   return [
     ...instanceEntries(scene, selection),
@@ -72,6 +79,8 @@ export function contextMenuEntries(scene: SceneState, selection: readonly string
     { id: "backward", label: "Send backward", disabled: !can("backward"), onSelect: () => arrangeSelection("backward") },
     { id: "back", label: "Send to back", disabled: !can("back"), onSelect: () => arrangeSelection("back") },
     { type: "separator" },
+    { id: "copy", label: "Copy", shortcut: `${mod}C`, onSelect: () => { void copySelection(); } },
+    { id: "paste", label: "Paste", shortcut: `${mod}V`, onSelect: () => { void pasteClipboard(); } },
     { id: "duplicate", label: "Duplicate", shortcut: `${mod}D`, onSelect: () => { duplicateSelection(); } },
     { id: "delete", label: "Delete", shortcut: "⌫", danger: true, onSelect: () => deleteSelection() },
   ];

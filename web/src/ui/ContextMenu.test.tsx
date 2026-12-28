@@ -50,8 +50,16 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("contextMenuEntries", () => {
-  it("is empty without a selection", () => {
-    expect(contextMenuEntries(useScene.getState().scene!, [])).toEqual([]);
+  it("without a selection offers what one does on an empty spot: paste and select all", () => {
+    const ids = contextMenuEntries(useScene.getState().scene!, []).map((e) => ("id" in e ? e.id : "-"));
+    expect(ids).toEqual(["paste", "select-all"]);
+  });
+
+  it("a selection can be copied and pasted from the menu, with the keys beside the names", () => {
+    const entries = contextMenuEntries(useScene.getState().scene!, ["r1"]);
+    const by = (id: string) => entries.find((e) => "id" in e && e.id === id) as { shortcut?: string } | undefined;
+    expect(by("copy")?.shortcut).toMatch(/C$/);
+    expect(by("paste")?.shortcut).toMatch(/V$/);
   });
 
   it("offers the instance actions for instances and only the common ones otherwise", () => {
@@ -103,8 +111,10 @@ describe("the menu", () => {
     expect(useScene.getState().selection).toEqual(["r3"]);
     useContextMenu.getState().hide();
     useScene.setState({ selection: [] });
-    expect(openContextMenu(0, 0)).toBe(false);
-    expect(useContextMenu.getState().open).toBeNull();
+    // On an empty spot the menu still opens, with the two entries for no selection.
+    expect(openContextMenu(0, 0)).toBe(true);
+    expect(useContextMenu.getState().open).toMatchObject({ x: 0, y: 0 });
+    useContextMenu.getState().hide();
   });
 
   it("renders, runs an entry and closes; Escape and a click elsewhere close it too", async () => {
