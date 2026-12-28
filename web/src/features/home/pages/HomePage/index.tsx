@@ -59,6 +59,9 @@ export function Home({
   const routerNavigate = useAppNavigate();
   const navigate = navigateProp ?? routerNavigate;
   const [docs, setDocs] = useState<DocSummary[] | null>(null);
+  // Read when a document is created, to name it apart from the others; a ref, so `start` keeps its identity.
+  const docsRef = useRef(docs);
+  docsRef.current = docs;
   const [loadError, setLoadError] = useState<string | null>(null);
   const [starting, setStarting] = useState<{ id: string; done: number; total: number } | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
@@ -99,6 +102,7 @@ export function Home({
       const id = await startDocument(client, template, {
         clientId: "home",
         onProgress: (done, total) => setStarting({ id: template.id, done, total }),
+        takenNames: docsRef.current?.map((d) => d.name),
       });
       navigate(pathForDoc(id));
     } catch (e) {

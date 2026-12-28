@@ -21,6 +21,15 @@ export interface StartOptions {
   onProgress?: (done: number, total: number) => void;
   /** Id for the nodes (tests make it deterministic). */
   newId?: () => string;
+  /** Names of the documents already there: the new one takes the first free "Name", "Name 2", "Name 3"... */
+  takenNames?: readonly string[];
+}
+
+/** `base` if no document has it, else the first free "base 2", "base 3"...: so Home never shows two cards alike. */
+export function uniqueName(base: string, taken: readonly string[] = []): string {
+  const used = new Set(taken);
+  if (!used.has(base)) return base;
+  for (let n = 2; ; n++) if (!used.has(`${base} ${n}`)) return `${base} ${n}`;
 }
 
 export class StartError extends Error {
@@ -51,7 +60,7 @@ export async function startDocument(client: StartClient, t: Template, opts: Star
   let docId: string | null = null;
   try {
     // The document is born with its vertical (the default, product, is not sent).
-    docId = (await client.createDocument({ name: t.docName, ...(t.vertical && t.vertical !== "product" ? { vertical: t.vertical } : {}) })).id;
+    docId = (await client.createDocument({ name: uniqueName(t.docName, opts.takenNames), ...(t.vertical && t.vertical !== "product" ? { vertical: t.vertical } : {}) })).id;
     if (t.id === "blank") return docId;
     const snap = (await client.openDocument({ docId })).snapshot;
     const pageId = snap?.pages[0]?.id ?? "page1";

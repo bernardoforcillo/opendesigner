@@ -3,7 +3,7 @@ import { applyOp } from "@/store/applyOp";
 import { emptyScene } from "@/store/types";
 import { topLevelScreens } from "@/flow/screens";
 import { templateById } from "@/templates/catalog";
-import { applyTemplate, startDocument, StartError, type StartClient } from "@/home/startDocument";
+import { applyTemplate, startDocument, StartError, uniqueName, type StartClient } from "@/home/startDocument";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 
 function fakeClient(over: Partial<StartClient> = {}) {
@@ -21,6 +21,17 @@ let n = 0;
 const newId = () => `n${++n}`;
 
 describe("startDocument", () => {
+  it("names the new document apart from the ones already there", async () => {
+    expect(uniqueName("Untitled")).toBe("Untitled");
+    expect(uniqueName("Untitled", ["Other"])).toBe("Untitled");
+    expect(uniqueName("Untitled", ["Untitled"])).toBe("Untitled 2");
+    expect(uniqueName("Untitled", ["Untitled", "Untitled 2", "Untitled 4"])).toBe("Untitled 3");
+    const { client } = fakeClient();
+    const base = templateById("blank")!.docName;
+    await startDocument(client, templateById("blank")!, { takenNames: [base] });
+    expect(client.createDocument).toHaveBeenCalledWith({ name: `${base} 2` });
+  });
+
   it("Blank creates the document and sends no op", async () => {
     const { client, ops } = fakeClient();
     const id = await startDocument(client, templateById("blank")!);
