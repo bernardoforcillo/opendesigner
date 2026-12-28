@@ -91,7 +91,8 @@ export function useDocumentActions(): PaletteAction[] {
       act("doc:new", "New document", "Document", () => navigate(HOME_TEMPLATES_PATH)),
       act("doc:rename", "Rename document", "Document", () => useDocNameEditing.getState().setEditing(true)),
       act("doc:share", "Share…", "Document", () => useShareDialog.getState().setOpen(true)),
-      act("doc:variables", "Variables…", "Document", () => useVariablesDialog.getState().setOpen(true)),
+      // Shown where the document menu shows it: the palette must not offer what the vertical leaves out.
+      ...(menuShows(vertical, "variables") ? [act("doc:variables", "Variables…", "Document", () => useVariablesDialog.getState().setOpen(true))] : []),
       act("doc:versions", "Versions…", "Document", () => useVersionsDialog.getState().setOpen(true)),
       act("doc:fonts", "Fonts…", "Document", () => useFontsDialog.getState().setOpen(true)),
       act("doc:styles", "Styles (paragraph, character)…", "Document", () => useStylesDialog.getState().setOpen(true)),

@@ -139,4 +139,11 @@ describe("useDocumentActions", () => {
     a["theme:dark"].run();
     expect(useTheme.getState().choice).toBe("dark");
   });
+
+  it("leaves Variables out where the vertical's menu leaves it out", () => {
+    useScene.getState().setScene({ ...emptyScene("d", "d"), settings: { vertical: "design" } });
+    expect(Object.keys(get())).toContain("doc:variables");
+    useScene.getState().setScene({ ...emptyScene("d", "d"), settings: { vertical: "publishing" } });
+    expect(Object.keys(get())).not.toContain("doc:variables");
+  });
 });
