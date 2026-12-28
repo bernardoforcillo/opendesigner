@@ -4,6 +4,7 @@ import { emptyScene } from "@/store/types";
 import type { NodeLite, SceneState } from "@/store/types";
 import { baseScene, child, flowOf, frame, transition, withFlows } from "@/flow/testSupport";
 import {
+  labelLinksOps,
   assignRoutesOps, computeReadiness, exportedScreens, normalizeRoute, plannedRoutes, progressOf, setStartsOps,
   slugOf, suggestStart, type ReportLike,
 } from "@/dev/readiness";
@@ -150,6 +151,12 @@ describe("computeReadiness", () => {
     const bare = item(mk(transition("t", "f", "A", "B")), "hotspots")!;
     expect(bare).toMatchObject({ state: "warn", count: 1 });
     expect(bare.rows[0].nodeId).toBe("A");
+    // ...and its fix writes down a label for every such link, leaving the labelled ones alone.
+    expect(bare.fix).toEqual({ kind: "label-links", label: "Label the links", transitionIds: ["t"] });
+    const both = withFlows(base, [flowOf("f", "A")], [transition("t", "f", "A", "B"), transition("u", "f", "B", "A", { label: "Back" })]);
+    const ops = labelLinksOps(both, ["t", "u"], (name) => `Go to ${name}`);
+    expect(ops).toHaveLength(1);
+    expect(ops[0].kind.case === "setTransition" && ops[0].kind.value.transition).toMatchObject({ id: "t", label: `Go to ${both.nodes.at("B")!.name}` });
   });
 
   it("a fully fine document: 0 blockers", () => {

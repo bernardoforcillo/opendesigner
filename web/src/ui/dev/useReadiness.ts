@@ -1,10 +1,11 @@
+import { currentT } from "@/i18n";
 import { useMemo } from "react";
 import { useScene } from "@/store/store";
 import { useAnalysis } from "@/flow/analysis";
 import { useFlowUi } from "@/store/flowUi";
 import { submit } from "@/flow/commands";
 import { screenOf } from "@/flow/screens";
-import { assignRoutesOps, markEndsOps, computeReadiness, setStartsOps, type Readiness, type ReadinessFix } from "@/dev/readiness";
+import { assignRoutesOps, labelLinksOps, markEndsOps, computeReadiness, setStartsOps, type Readiness, type ReadinessFix } from "@/dev/readiness";
 import type { SceneState } from "@/store/types";
 
 // The bridge between the app state and the pure checklist (dev/readiness.ts). The three
@@ -56,6 +57,9 @@ export function applyFix(scene: SceneState, fix: ReadinessFix): void {
       break;
     case "select":
       selectScreen(scene, fix.nodeId);
+      break;
+    case "label-links":
+      submit(labelLinksOps(scene, fix.transitionIds, (name) => currentT().t("Go to {name}", { name })));
       break;
     case "mark-ends":
       submit(markEndsOps(scene, fix.nodeIds));

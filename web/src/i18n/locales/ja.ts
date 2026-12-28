@@ -1141,6 +1141,7 @@ export const ja: Record<MessageKey, Message> = {
   "Set the start": "開始画面を設定",
   "Assign routes": "ルートを割り当て",
   "Mark as end screens": "終了画面としてマーク",
+  "Label the links": "リンクにラベルを付ける",
   "Select the screen": "画面を選択",
   "Flow paths": "フローの経路",
   "analysis in progress…": "解析中…",

@@ -1141,6 +1141,7 @@ export const de: Record<MessageKey, Message> = {
   "Set the start": "Start setzen",
   "Assign routes": "Routen zuweisen",
   "Mark as end screens": "Als Endbildschirme markieren",
+  "Label the links": "Links beschriften",
   "Select the screen": "Bildschirm auswählen",
   "Flow paths": "Pfade der Abläufe",
   "analysis in progress…": "Analyse läuft…",

@@ -1141,6 +1141,7 @@ export const es: Record<MessageKey, Message> = {
   "Set the start": "Definir el inicio",
   "Assign routes": "Asignar rutas",
   "Mark as end screens": "Marcar como pantallas finales",
+  "Label the links": "Etiquetar los enlaces",
   "Select the screen": "Seleccionar la pantalla",
   "Flow paths": "Recorridos de los flujos",
   "analysis in progress…": "análisis en curso…",

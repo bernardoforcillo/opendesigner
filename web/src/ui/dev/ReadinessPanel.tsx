@@ -43,7 +43,7 @@ function ItemRow({ item }: { item: ReadinessItem }) {
       {item.fix && scene && failing && (
         <div className="mt-1.5 pl-[23px]">
           <Button
-            variant={item.fix.kind === "assign-routes" || item.fix.kind === "set-starts" || item.fix.kind === "mark-ends" ? "primary" : "secondary"}
+            variant={item.fix.kind === "assign-routes" || item.fix.kind === "set-starts" || item.fix.kind === "mark-ends" || item.fix.kind === "label-links" ? "primary" : "secondary"}
             className="h-6 px-2 text-[12px]"
             onPress={() => applyFix(scene, item.fix!)}
           >

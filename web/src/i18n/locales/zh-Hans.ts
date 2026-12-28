@@ -1141,6 +1141,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Set the start": "设置起点",
   "Assign routes": "分配路由",
   "Mark as end screens": "标记为结束屏幕",
+  "Label the links": "为链接添加标签",
   "Select the screen": "选择界面",
   "Flow paths": "流程路径",
   "analysis in progress…": "正在分析…",

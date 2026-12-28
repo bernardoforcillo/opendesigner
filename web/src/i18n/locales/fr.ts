@@ -1142,6 +1142,7 @@ export const fr: Record<MessageKey, Message> = {
   "Set the start": "Définir le départ",
   "Assign routes": "Attribuer les routes",
   "Mark as end screens": "Marquer comme écrans de fin",
+  "Label the links": "Nommer les liens",
   "Select the screen": "Sélectionner l’écran",
   "Flow paths": "Chemins des parcours",
   "analysis in progress…": "analyse en cours…",

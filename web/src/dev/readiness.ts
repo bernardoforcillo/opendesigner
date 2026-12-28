@@ -5,7 +5,7 @@ import { sceneIndexOf } from "@/renderer/sceneIndex";
 import { META_KEYS, kindOf, statusOf, withMeta, type Status } from "@/flow/meta";
 import { screenName } from "@/flow/screens";
 import { setStartOp } from "@/flow/commands";
-import { makeSetPropsOp } from "@/tools/ops";
+import { makeSetPropsOp, makeSetTransitionOp } from "@/tools/ops";
 import type { MessageRef } from "@/i18n/core";
 
 // DELIVERY "READINESS": a pass/fail list that says whether the document is
@@ -34,7 +34,9 @@ export type ReadinessFix =
   | { kind: "goto-flows"; label: string }
   | { kind: "select"; label: string; nodeId: string }
   // The screens a flow stops at, declared as its ends: what a dead end most often is in a flow just drawn.
-  | { kind: "mark-ends"; label: string; nodeIds: string[] };
+  | { kind: "mark-ends"; label: string; nodeIds: string[] }
+  // Unlabelled links get the words the prototype already shows for them ("Go to <screen>"), written down.
+  | { kind: "label-links"; label: string; transitionIds: string[] };
 
 /** A detail row of a failed check (a screen, a flow, a link). */
 export interface ReadinessRow {
@@ -170,6 +172,20 @@ export function suggestStart(scene: SceneState, flow: FlowLite, screens: readonl
   const targets = new Set(trs.map((t) => t.toId));
   const root = sources.find((id) => !targets.has(id));
   return root ?? sources[0] ?? screens[0]?.id ?? "";
+}
+
+/**
+ * Gives each of these links a label. `labelFor` receives the name of the screen the link leads to: the view
+ * passes the words the prototype shows for an unlabelled link, in the language of the interface.
+ */
+export function labelLinksOps(scene: SceneState, transitionIds: readonly string[], labelFor: (screen: string) => string): Op[] {
+  const ops: Op[] = [];
+  for (const id of transitionIds) {
+    const t = scene.transitions[id];
+    const to = t ? scene.nodes.at(t.toId) : undefined;
+    if (t && to && t.label.trim() === "") ops.push(makeSetTransitionOp({ ...t, label: labelFor(to.name) }));
+  }
+  return ops;
 }
 
 /** Declares each of these screens the end of its flow (`flow.kind` = "end"). */
@@ -338,12 +354,14 @@ export function computeReadiness(scene: SceneState, reports: Readonly<Record<str
   // 5. Hotspots can be found again in tests: a transition without a label
   // whose element has no test.id / test.text has no reliable locator.
   const hot: ReadinessRow[] = [];
+  const unlabelled: string[] = [];
   for (const t of Object.values(scene.transitions)) {
     if (t.label.trim() !== "") continue;
     const el = t.elementId ? scene.nodes.at(t.elementId) : undefined;
     const named = el && ((el.meta?.[META_KEYS.testId] ?? "").trim() !== "" || (el.meta?.[META_KEYS.testText] ?? "").trim() !== "");
     if (named) continue;
     const from = scene.nodes.has(t.fromId) ? t.fromId : undefined;
+    if (scene.nodes.has(t.toId)) unlabelled.push(t.id);
     hot.push({
       label: `${screenName(scene, t.fromId)} → ${screenName(scene, t.toId)}`,
       nodeId: el ? el.id : from,
@@ -357,7 +375,9 @@ export function computeReadiness(scene: SceneState, reports: Readonly<Record<str
           detail: `${plural(hot.length, "link without", "links without")} a label or test.id / test.text`,
           detailMsg: counted("{n} links without a label or test.id / test.text", hot.length),
           rows: hot,
-          fix: hot[0].nodeId ? { kind: "select", label: "Select the screen", nodeId: hot[0].nodeId } : undefined,
+          fix: unlabelled.length > 0
+            ? { kind: "label-links", label: "Label the links", transitionIds: unlabelled }
+            : hot[0].nodeId ? { kind: "select", label: "Select the screen", nodeId: hot[0].nodeId } : undefined,
         },
   );
 

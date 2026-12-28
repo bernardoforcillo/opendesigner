@@ -1141,6 +1141,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Set the start": "Definir o início",
   "Assign routes": "Atribuir rotas",
   "Mark as end screens": "Marcar como telas finais",
+  "Label the links": "Rotular os links",
   "Select the screen": "Selecionar a tela",
   "Flow paths": "Caminhos dos fluxos",
   "analysis in progress…": "análise em andamento…",
