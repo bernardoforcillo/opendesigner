@@ -133,7 +133,7 @@ someone who has never seen it. It only removes the obstacles that would have was
   document menu, and the dark scheme) found two contrast failures, both fixed: the shortcut on a highlighted
   menu row, and the selected annotation category in Develop. An automated check finds only what a rule can see: it does not replace the screen-reader
   session, and it cannot judge the canvas, which is drawn, not marked up.
-- The command palette (Ctrl/Cmd+K) reaches the whole document menu except the imports, and finds seven
+- The command palette (Ctrl/Cmd+K) reaches the whole document menu, imports included, and finds eight
   commands by the words people use for them ("isbn", "margins", "history", "search", "colours", "qr code",
   "csv"). During sessions, write down every word a participant types there that falls through to "Ask the
   agent": each one is a search word to add (the `ALSO` table in `web/src/ui/shell/documentActions.ts`).
