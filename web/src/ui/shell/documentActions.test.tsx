@@ -140,7 +140,9 @@ describe("useDocumentActions", () => {
     expect(useTheme.getState().choice).toBe("dark");
   });
 
-  it("leaves Variables out where the vertical's menu leaves it out", () => {
+  it("leaves Variables out where the vertical's menu leaves it out", async () => {
+    const { useScene } = await import("@/store/store");
+    const { emptyScene } = await import("@/store/types");
     useScene.getState().setScene({ ...emptyScene("d", "d"), settings: { vertical: "design" } });
     expect(Object.keys(get())).toContain("doc:variables");
     useScene.getState().setScene({ ...emptyScene("d", "d"), settings: { vertical: "publishing" } });
