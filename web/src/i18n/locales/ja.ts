@@ -136,6 +136,8 @@ export const ja: Record<MessageKey, Message> = {
   "Your link does not allow editing: nothing was changed.": "このリンクでは編集できません。何も変更されていません。",
   "Select an element on the canvas or in the layers to read its properties.": "キャンバスまたはレイヤーで要素を選択すると、そのプロパティを確認できます。",
   "The styles this document uses.": "このドキュメントで使われているスタイル。",
+  "You no longer have access to this document": "このドキュメントにアクセスできなくなりました",
+  "Its owner changed who can open it. Ask them for a new link.": "オーナーが、開ける人の設定を変更しました。新しいリンクを依頼してください。",
   "Export page as PNG": "ページを PNG として書き出す",
   "Export page as SVG": "ページを SVG として書き出す",
   "Sent. No agent is connected yet: the request waits here until one joins.": "送信しました。まだエージェントが接続されていません。接続されるまでリクエストはここで待機します。",

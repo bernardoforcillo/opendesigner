@@ -136,6 +136,8 @@ export const de: Record<MessageKey, Message> = {
   "Your link does not allow editing: nothing was changed.": "Dein Link erlaubt keine Bearbeitung: Es wurde nichts geändert.",
   "Select an element on the canvas or in the layers to read its properties.": "Wähle ein Element auf der Arbeitsfläche oder in den Ebenen, um seine Eigenschaften zu sehen.",
   "The styles this document uses.": "Die Stile, die dieses Dokument verwendet.",
+  "You no longer have access to this document": "Du hast keinen Zugriff mehr auf dieses Dokument",
+  "Its owner changed who can open it. Ask them for a new link.": "Der Eigentümer hat geändert, wer es öffnen darf. Bitte ihn um einen neuen Link.",
   "Export page as PNG": "Seite als PNG exportieren",
   "Export page as SVG": "Seite als SVG exportieren",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Gesendet. Noch ist kein Agent verbunden: Die Anfrage wartet hier, bis einer beitritt.",

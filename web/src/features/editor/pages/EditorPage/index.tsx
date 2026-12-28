@@ -228,7 +228,7 @@ export function App() {
   const presenceRef = useRef<PresenceClient | null>(null);
   const [toolId, setToolId] = useState<ToolId>("select");
   // The document does not open (it does not exist): in place of the editor, a card with "Back to Home".
-  const [docError, setDocError] = useState<{ notFound: boolean; denied?: boolean; message: string } | null>(null);
+  const [docError, setDocError] = useState<{ notFound: boolean; denied?: boolean; revoked?: boolean; message: string } | null>(null);
   // The mode (Design | Flows) and the prototype: view state in useFlowUi.
   const mode = useFlowUi((st) => st.mode);
   const presenting = useFlowUi((st) => st.presenting);
@@ -293,7 +293,7 @@ export function App() {
         sync = new SyncClient(docId, CLIENT_ID);
         // Access taken away while the document is open (a revoked link): the same card as opening it without
         // a link, instead of a stale document that silently stops updating.
-        sync.onAccessLost = (message) => { if (!cancelled) setDocError({ notFound: false, denied: true, message }); };
+        sync.onAccessLost = (message) => { if (!cancelled) setDocError({ notFound: false, denied: true, revoked: true, message }); };
         // What this link may do here (the interface hides what the server would refuse). Best effort: no answer means no restriction shown.
         try {
           void docClient.getAccess({ docId }).then((r) => useAccess.getState().setRole(r.role as Role), () => useAccess.getState().setRole(null));
@@ -758,7 +758,7 @@ export function App() {
   const leftOpen = usePanels((s) => s.left);
   const rightOpen = usePanels((s) => s.right);
 
-  if (docError) return <DocUnavailable notFound={docError.notFound} denied={docError.denied} message={docError.message} />;
+  if (docError) return <DocUnavailable notFound={docError.notFound} denied={docError.denied} revoked={docError.revoked} message={docError.message} />;
 
   return (
     <div className="flex h-screen flex-col gap-px bg-line text-fg">

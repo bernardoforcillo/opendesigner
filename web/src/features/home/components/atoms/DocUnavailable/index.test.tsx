@@ -22,4 +22,12 @@ describe("DocUnavailable", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Unable to open the document");
     expect(screen.getByRole("alert")).toHaveTextContent("boom");
   });
+
+  it("access taken away while the document was open says so, and what to do", () => {
+    render(<DocUnavailable notFound={false} denied revoked message="permission_denied" />);
+    const card = screen.getByRole("alert");
+    expect(card).toHaveTextContent("You no longer have access to this document");
+    expect(card).toHaveTextContent("Its owner changed who can open it. Ask them for a new link.");
+    expect(card).not.toHaveTextContent("permission_denied");
+  });
 });

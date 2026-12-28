@@ -74,6 +74,8 @@ const PLAIN = [
   "New link",
   "Copy",
   "Export page as PNG",
+  "You no longer have access to this document",
+  "Its owner changed who can open it. Ask them for a new link.",
   "The styles this document uses.",
   "Select an element on the canvas or in the layers to read its properties.",
   "Your link does not allow editing: nothing was changed.",

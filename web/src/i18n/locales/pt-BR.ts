@@ -136,6 +136,8 @@ export const ptBR: Record<MessageKey, Message> = {
   "Your link does not allow editing: nothing was changed.": "Seu link não permite editar: nada foi alterado.",
   "Select an element on the canvas or in the layers to read its properties.": "Selecione um elemento na tela ou nas camadas para ver suas propriedades.",
   "The styles this document uses.": "Os estilos que este documento usa.",
+  "You no longer have access to this document": "Você não tem mais acesso a este documento",
+  "Its owner changed who can open it. Ask them for a new link.": "O proprietário mudou quem pode abri-lo. Peça um novo link.",
   "Export page as PNG": "Exportar a página como PNG",
   "Export page as SVG": "Exportar a página como SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Enviado. Nenhum agente está conectado ainda: o pedido aguarda aqui até que um entre.",

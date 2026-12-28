@@ -180,6 +180,8 @@ someone who has never seen it. It only removes the obstacles that would have was
   tab lists and opens pages and the Styles tab lists the styles, both without the controls that change them.
   In Flows a viewer reads the flows, transitions, problems and paths and can Present; Develop gives the
   preview, the code and the downloads. Neither offers a change.
+  Revoking a link while its holder has the document open closes it for them within a few seconds, with a
+  card that says they no longer have access; opening a protected document with no link gives its own card.
 
 ## After the round
 
