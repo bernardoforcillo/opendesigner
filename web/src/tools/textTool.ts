@@ -51,6 +51,7 @@ const DEFAULT_TEXT_FILL = {
 
 /** How wide pasted text is set before it wraps. */
 export const PASTED_TEXT_WIDTH = 320;
+const PASTE_STEP = 16;
 
 /**
  * Puts plain text on the page as a text layer centred on `point`: what Ctrl+V does with text copied in
@@ -72,6 +73,9 @@ export function pasteTextAt(text: string, point: { x: number; y: number }): stri
   const height = lines * DEFAULT_TEXT_HEIGHT;
   const box = { x: point.x - width / 2, y: point.y - height / 2, width, height };
   const target = drawTarget(scene, store.currentPageId ?? scene.pages[0]?.id ?? "page1", point, box);
+  // A second paste in the same view would land exactly on the first and hide it: step aside until the spot is free.
+  const taken = (x: number, y: number) => [...scene.nodes.values()].some((n) => n.parentId === target.parentId && n.x === x && n.y === y);
+  while (taken(target.x, target.y)) { target.x += PASTE_STEP; target.y += PASTE_STEP; }
   const id = uuid();
   const node = create(NodeSchema, {
     id, parentId: target.parentId, orderKey: nextOrderKey(scene), name: content.split("\n")[0].slice(0, 40),

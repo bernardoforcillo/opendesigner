@@ -541,6 +541,10 @@ describe("pasteClipboard", () => {
     expect(useScene.getState().selection).toEqual(pasted);
     // One gesture: a single undo takes it away.
     expect(useScene.getState().undoStack).toHaveLength(1);
+    // Pasted again, it does not land on top of the first.
+    const again = await pasteClipboard();
+    const [one, two] = [scene.nodes.at(pasted[0])!, useScene.getState().scene!.nodes.at(again[0])!];
+    expect([two.x - one.x, two.y - one.y]).toEqual([16, 16]);
   });
 
   // ...but if our copy never reached the system clipboard
