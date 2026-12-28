@@ -129,7 +129,9 @@ someone who has never seen it. It only removes the obstacles that would have was
 - Automated accessibility check (axe-core, WCAG 2.0 to 2.2 A and AA rules): no violations on ten states --
   the Home in two verticals, the editor with nothing and with a text selected, the command palette, the
   Publishing editor with a story selected and its Preflight tab, the prototype player, and the "Page not
-  found" card. An automated check finds only what a rule can see: it does not replace the screen-reader
+  found" card. A second pass over eight more (Share, the context menu, Flows, Develop, comments, the
+  document menu, and the dark scheme) found two contrast failures, both fixed: the shortcut on a highlighted
+  menu row, and the selected annotation category in Develop. An automated check finds only what a rule can see: it does not replace the screen-reader
   session, and it cannot judge the canvas, which is drawn, not marked up.
 - Touch: controls that appear on hover (a document card's menu, a layer row's eye and handle) are always
   shown on a device with no hover. Checked on an emulated phone and tablet only.

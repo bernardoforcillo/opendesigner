@@ -3,7 +3,7 @@ import { refText, useT } from "@/i18n";
 import { formatDate } from "@/i18n/format";
 import { useScene } from "@/store/store";
 import { loadNickname } from "@/store/presence";
-import { ANNOTATION_CATEGORIES, annotationsOf, categoryColor, categoryLabel, MAX_ANNOTATION_RUNES, MAX_READY_NOTE_RUNES, readyOfScene } from "@/store/devMode";
+import { ANNOTATION_CATEGORIES, annotationsOf, categoryColor, categoryLabel, MAX_ANNOTATION_RUNES, MAX_READY_NOTE_RUNES, readyOfScene, CATEGORY_INK } from "@/store/devMode";
 import { submit } from "@/flow/commands";
 import {
   annotateOps, deleteAnnotationOps, devFrameOf, groupChanges, markReadyOps, propertyMessage, unmarkOps, useReadyComparison,
@@ -119,10 +119,10 @@ function Annotations({ nodeId }: { nodeId: string }) {
             role="radio"
             aria-checked={category === c.id}
             onClick={() => setCategory(c.id)}
-            className={`flex h-6 items-center gap-1 rounded-full border px-2 text-[11px] outline-none focus-visible:shadow-[var(--ring)] ${category === c.id ? "border-transparent text-white" : "border-line text-fg-muted hover:bg-surface-3"}`}
-            style={category === c.id ? { background: c.color } : undefined}
+            className={`flex h-6 items-center gap-1 rounded-full border px-2 text-[11px] outline-none focus-visible:shadow-[var(--ring)] ${category === c.id ? "border-transparent font-medium" : "border-line text-fg-muted hover:bg-surface-3"}`}
+            style={category === c.id ? { background: c.color, color: CATEGORY_INK } : undefined}
           >
-            <span aria-hidden="true" className="size-1.5 rounded-full" style={{ background: category === c.id ? "#fff" : c.color }} />
+            <span aria-hidden="true" className="size-1.5 rounded-full" style={{ background: category === c.id ? CATEGORY_INK : c.color }} />
             {tx(c.label)}
           </button>
         ))}

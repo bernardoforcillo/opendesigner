@@ -19,6 +19,10 @@ export const ANNOTATION_CATEGORIES = [
   { id: "layout", label: "Layout", color: "#ef4444" },
 ] as const;
 
+/** The ink for a label written ON a category's colour (the selected chip). White fails the 4.5:1 contrast on every
+ *  one of them at label size; this near-black passes on all six, which devMode.test.ts checks. */
+export const CATEGORY_INK = "#14171a";
+
 export type AnnotationCategory = (typeof ANNOTATION_CATEGORIES)[number]["id"];
 
 /** The category's English label, which is also its key in the interface catalogs; an unknown id reads as written. */
