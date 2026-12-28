@@ -143,7 +143,9 @@ someone who has never seen it. It only removes the obstacles that would have was
   does not say the order is the one a person expects.
 - Phone width, by emulation (390 px, English and Italian): the Home, both editors, the prototype player and
   Develop open without errors and without sideways page scroll. The tool dock and the Publishing status bar
-  scroll sideways to show what does not fit; the getting-started card shows only the next step. Known and
+  scroll sideways to show what does not fit; the getting-started card shows only the next step. The document menu scrolls,
+  dialogs fit the width, and opening one side panel closes the other. Held sideways (750x342) the editors, the
+  palette, a dialog and the prototype player also work; the tool rail and the dialogs scroll. Known and
   left as it is: an open side panel takes two thirds of the width, so the canvas behind it is a strip. The
   product is usable on a phone for looking, presenting and downloading; do not test drawing tasks on one.
 - Two people in one document, by script (two separate browsers): a text retyped by one reads the same in the
