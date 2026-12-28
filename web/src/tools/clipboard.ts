@@ -18,6 +18,7 @@ import {
 import { isValidFontFeatures } from "@/store/typography";
 import { makeCreateNodeOp, uuid } from "@/tools/ops";
 import { isTextField } from "@/tools/toolManager";
+import { dropImages } from "@/tools/imageDrop";
 import { importSvgAt, looksLikeSvg, viewportCenter } from "@/tools/svgImport";
 
 // COPY / PASTE / DUPLICATE (track 3, task 1).
@@ -528,6 +529,26 @@ async function readSystem(): Promise<string | null> {
   }
 }
 
+/**
+ * The pictures on the system clipboard: a screenshot, an image copied from a page. Empty when there are
+ * none, when the clipboard cannot be read, or when the browser has no `read()`.
+ */
+async function readSystemImages(): Promise<File[]> {
+  const cb = systemClipboard() as (Clipboard & { read?: () => Promise<ClipboardItem[]> }) | undefined;
+  if (typeof cb?.read !== "function") return [];
+  try {
+    const files: File[] = [];
+    for (const item of await cb.read()) {
+      const type = item.types.find((t) => t.startsWith("image/"));
+      if (!type) continue;
+      files.push(new File([await item.getType(type)], `pasted.${type.slice(6).replace("svg+xml", "svg")}`, { type }));
+    }
+    return files;
+  } catch {
+    return [];
+  }
+}
+
 // --- the commands -----------------------------------------------------------
 
 function selectedNodes(): NodeLite[] {
@@ -591,6 +612,16 @@ export async function pasteClipboard(): Promise<string[]> {
   try {
     const fromSystem = await readSystem();
     let parsed: ClipboardParse | null = fromSystem === null ? null : parseClipboard(fromSystem);
+    // A clipboard with no text may hold a PICTURE (a screenshot is the commonest thing a person pastes
+    // into a design tool): it goes on the canvas like a dropped file, in the middle of the view. Only
+    // when there is no text, so layers copied here, which are text, always win.
+    if (fromSystem === null || fromSystem.trim() === "") {
+      const images = await readSystemImages();
+      if (images.length > 0) {
+        await dropImages(images, viewportCenter());
+        return [...useScene.getState().selection];
+      }
+    }
     // Text that is an SVG document (copied from a site, from another editor, from
     // a file opened as text): it is not a payload of ours ("foreign") but has a
     // precise meaning -- it is imported as nodes, at the center of the view. The

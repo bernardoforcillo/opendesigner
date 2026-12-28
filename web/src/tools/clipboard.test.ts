@@ -1,4 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+
+// The upload is the server's: here only "which files reach the canvas, and when" is under test.
+const dropped = vi.hoisted(() => ({ dropImages: vi.fn(async (_files: File[], _at: { x: number; y: number }) => {}) }));
+vi.mock("@/tools/imageDrop", async (orig) => ({ ...(await orig<typeof import("@/tools/imageDrop")>()), dropImages: dropped.dropImages }));
+
 import { useScene } from "@/store/store";
 import { emptyScene, type NodeLite } from "@/store/types";
 import {
@@ -725,5 +730,39 @@ describe("clipboard: images", () => {
     expect(node?.id).not.toBe("n1");
     expect(node?.shape.case).toBe("image");
     expect(node?.shape.case === "image" ? node.shape.value.assetHash : "").toBe("abc123");
+  });
+});
+
+describe("pasteClipboard: a picture on the system clipboard", () => {
+  const picture = () => [{ types: ["image/png"], getType: async () => new Blob(["x"], { type: "image/png" }) }];
+  beforeEach(() => dropped.dropImages.mockClear());
+
+  it("a clipboard with no text and a picture puts the picture on the canvas", async () => {
+    setClipboard({ ...clipboardStub(null), read: vi.fn(async () => picture()) } as unknown as ClipboardStub);
+    installScene([]);
+    await pasteClipboard();
+    expect(dropped.dropImages).toHaveBeenCalledTimes(1);
+    const [files] = dropped.dropImages.mock.calls[0];
+    expect(files).toHaveLength(1);
+    expect(files[0]).toMatchObject({ name: "pasted.png", type: "image/png" });
+  });
+
+  it("layers copied here win over a picture: the text payload is pasted, the picture is not read", async () => {
+    const read = vi.fn(async () => picture());
+    setClipboard({ ...clipboardStub(serializeNodes([rect("n1")])), read } as unknown as ClipboardStub);
+    installScene([]);
+    await pasteClipboard();
+    expect(read).not.toHaveBeenCalled();
+    expect(dropped.dropImages).not.toHaveBeenCalled();
+    expect([...useScene.getState().scene!.nodes.ids()]).toHaveLength(1);
+  });
+
+  it("a clipboard that cannot be read, or holds no picture, pastes nothing and does not fail", async () => {
+    setClipboard({ ...clipboardStub(null), read: vi.fn(async () => { throw new Error("denied"); }) } as unknown as ClipboardStub);
+    installScene([]);
+    await expect(pasteClipboard()).resolves.toEqual([]);
+    setClipboard({ ...clipboardStub(null), read: vi.fn(async () => [{ types: ["text/html"], getType: async () => new Blob([]) }]) } as unknown as ClipboardStub);
+    await expect(pasteClipboard()).resolves.toEqual([]);
+    expect(dropped.dropImages).not.toHaveBeenCalled();
   });
 });
