@@ -1,3 +1,4 @@
+import { BUILTIN_FAMILY } from "@/export/printPdf";
 import type { NodeLite, SceneState } from "@/store/types";
 import { interpolate } from "@/i18n/core";
 import { fontFamilyOf, placeTextLines, type MeasureText } from "@/renderer/text";
@@ -54,7 +55,8 @@ export function preflightScene(scene: SceneState, opts: PreflightOptions = {}, m
   const seen = new Set<string>();
   for (const n of scene.nodes.values()) {
     for (const fam of familyList(n)) {
-      if (GENERIC.test(fam) || uploaded.has(fam.toLowerCase()) || seen.has(fam)) continue;
+      // The app's own font is embedded from the copy that ships with it (export/printPdf.ts).
+      if (GENERIC.test(fam) || fam.toLowerCase() === BUILTIN_FAMILY.toLowerCase() || uploaded.has(fam.toLowerCase()) || seen.has(fam)) continue;
       seen.add(fam);
       out.push({
         severity: x ? "error" : "warning", code: "font-not-embedded", nodeId: n.id, pageId: pageIdOf(n),

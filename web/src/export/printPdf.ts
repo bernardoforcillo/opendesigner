@@ -1,3 +1,4 @@
+import { fontFamilyOf } from "@/renderer/text";
 import { flattenStyle } from "@/store/richText";
 import type { FontLite, NodeLite, PageLite, SceneState } from "@/store/types";
 import type { Bounds } from "@/canvas/geometry";
@@ -40,7 +41,15 @@ export interface PrintPdfDeps {
   loadAssetDataUrl: (docId: string, hash: string) => Promise<string | null>;
   rasterize?: Rasterize;
   now?: () => Date;
+  /** Reads a font file that ships with the app (the bytes behind a `/fonts/...` URL), or null. */
+  loadBuiltinFont?: (url: string) => Promise<Uint8Array | null>;
 }
+
+// THE APP'S OWN FONT. Inter is the default of every new text and ships with the app, so a document that uses
+// it without having uploaded it can still embed it: the PDF then shows the face the canvas shows, instead of
+// falling back to a standard one. An uploaded Inter always wins.
+export const BUILTIN_FAMILY = "Inter";
+const BUILTIN_WEIGHTS = ["400", "500", "600", "700"] as const;
 
 export interface PrintPdfResult { bytes: Uint8Array; report: PdfReport; missingImages: number; missingFonts: number }
 
@@ -96,7 +105,12 @@ async function loadOutputProfile(scene: SceneState, deps: PrintPdfDeps): Promise
   } catch { return null; }
 }
 
-async function loadFaces(fonts: Record<string, FontLite>, docId: string, deps: PrintPdfDeps) {
+/** Does any of these texts ask for the app's own font? */
+function usesBuiltinFont(nodes: readonly NodeLite[]): boolean {
+  return nodes.some((n) => n.text !== undefined && fontFamilyOf(n.text.style).split(",")[0]!.trim().replace(/^["']|["']$/g, "").toLowerCase() === BUILTIN_FAMILY.toLowerCase());
+}
+
+async function loadFaces(fonts: Record<string, FontLite>, docId: string, deps: PrintPdfDeps, usesBuiltin = false) {
   const faces: { face: FontLite; data: Uint8Array }[] = [];
   let missing = 0;
   await Promise.all(Object.values(fonts).map(async (face) => {
@@ -106,6 +120,14 @@ async function loadFaces(fonts: Record<string, FontLite>, docId: string, deps: P
       if (data) faces.push({ face, data: data.bytes }); else missing++;
     } catch { missing++; }
   }));
+  const load = deps.loadBuiltinFont;
+  if (load && usesBuiltin && !Object.values(fonts).some((f) => f.family.toLowerCase() === BUILTIN_FAMILY.toLowerCase())) {
+    await Promise.all(BUILTIN_WEIGHTS.map(async (weight) => {
+      // Not counted as missing when it fails: the document never promised this face.
+      const data = await load(`/fonts/${BUILTIN_FAMILY}-${weight}.ttf`).catch(() => null);
+      if (data) faces.push({ face: { id: `builtin:${BUILTIN_FAMILY}-${weight}`, family: BUILTIN_FAMILY, weight, style: "normal", assetHash: "" }, data });
+    }));
+  }
   // Stable order, whatever order the downloads finished in.
   faces.sort((a, b) => (a.face.id < b.face.id ? -1 : 1));
   return { faces, missing };
@@ -217,7 +239,7 @@ export async function buildDocumentPdf(
   if (specs.length === 0) return null;
 
   const allNodes = specs.flatMap((s) => s.nodes);
-  const [{ images, missing }, { faces, missing: missingFonts }, profile] = await Promise.all([loadImages(allNodes, scene.id, deps), loadFaces(scene.fonts, scene.id, deps), loadOutputProfile(scene, deps)]);
+  const [{ images, missing }, { faces, missing: missingFonts }, profile] = await Promise.all([loadImages(allNodes, scene.id, deps), loadFaces(scene.fonts, scene.id, deps, usesBuiltinFont(allNodes)), loadOutputProfile(scene, deps)]);
 
   if (opts.interactive !== false) addInteractivity(scene, specs, pageIndex, offsetOf);
   const outline: PdfOutlineItem[] = opts.interactive === false ? [] : headingsOf(scene).flatMap((h) => {
@@ -269,7 +291,7 @@ function addInteractivity(scene: SceneState, specs: PdfPageSpec[], pageIndex: Ma
 /** A single region (a selection, or the page on screen) as a one-page PDF. */
 export async function buildRegionPdf(scene: SceneState, region: ExportRegion, deps: PrintPdfDeps): Promise<PrintPdfResult> {
   const noPrint = new Set(scene.layers.filter((l) => l.noPrint).map((l) => l.id));
-  const [{ images, missing }, { faces, missing: missingFonts }, profile] = await Promise.all([loadImages(region.nodes, scene.id, deps), loadFaces(scene.fonts, scene.id, deps), loadOutputProfile(scene, deps)]);
+  const [{ images, missing }, { faces, missing: missingFonts }, profile] = await Promise.all([loadImages(region.nodes, scene.id, deps), loadFaces(scene.fonts, scene.id, deps, usesBuiltinFont(region.nodes)), loadOutputProfile(scene, deps)]);
   const { bytes, report } = await buildPdf({
     pages: [{ name: scene.name, media: region.bounds, trim: region.bounds, bleed: 0, nodes: region.nodes }],
     images, faces, scene, measure: deps.measure, title: scene.settings?.book?.title || scene.name || "opendesigner", created: deps.now?.() ?? new Date(),

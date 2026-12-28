@@ -20,6 +20,10 @@ describe("preflightScene", () => {
     expect(plain[0]!.severity).toBe("warning");
     expect(preflightScene(s, { pdfx: "x4" }).find((i) => i.code === "font-not-embedded")!.severity).toBe("error");
   });
+  it("accepts the app's own font, which is embedded from the copy that ships with it", () => {
+    expect(codes(preflightScene(sceneWith(text("a", "Inter"))))).not.toContain("font-not-embedded");
+    expect(codes(preflightScene(sceneWith(text("a", "Inter")), { pdfx: "x4" }))).not.toContain("font-not-embedded");
+  });
   it("accepts an uploaded family", () => {
     const s = sceneWith(text("a", "Garamond, serif"));
     s.fonts = { f: { id: "f", family: "garamond", weight: "400", style: "normal", assetHash: "h" } };

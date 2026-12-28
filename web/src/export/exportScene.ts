@@ -65,6 +65,8 @@ export interface ExportDeps {
   // PDF only: how to rasterize an image the writer cannot place as it is (alpha PNG, WebP...).
   rasterize?: Rasterize;
   measure?: MeasureText;
+  // PDF only: the bytes of a font file that ships with the app (export/printPdf.ts::BUILTIN_FAMILY).
+  loadBuiltinFont?: (url: string) => Promise<Uint8Array | null>;
   // The bytes of an asset as a data URI. Injectable like the others: it needs `fetch`
   // and `FileReader`, which are not there in a test. BOTH formats use it --
   // the SVG to embed them, the PNG to decode and draw them.
@@ -400,8 +402,17 @@ const EPS_MIME = "application/postscript";
 const IDML_MIME = "application/vnd.adobe.indesign-idml-package";
 const PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
 
+/** The bytes of a font file that ships with the app, or null when it cannot be read. */
+async function fetchBuiltinFont(url: string): Promise<Uint8Array | null> {
+  if (typeof fetch !== "function") return null;
+  try {
+    const res = await fetch(url);
+    return res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
+  } catch { return null; }
+}
+
 function printDeps(deps: ExportDeps, measure: MeasureText) {
-  return { measure, loadAssetDataUrl: deps.loadAssetDataUrl ?? fetchAssetDataUrl, rasterize: deps.rasterize ?? canvasRasterize };
+  return { measure, loadAssetDataUrl: deps.loadAssetDataUrl ?? fetchAssetDataUrl, rasterize: deps.rasterize ?? canvasRasterize, loadBuiltinFont: deps.loadBuiltinFont ?? fetchBuiltinFont };
 }
 
 /**

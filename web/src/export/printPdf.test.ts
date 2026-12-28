@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { emptyScene, type PageLite, type SceneState } from "@/store/types";
-import { BLANK_PAGE, bookletGroups, creepShift } from "@/export/printPdf";
+import { readFileSync } from "node:fs";
+import { BLANK_PAGE, bookletGroups, buildRegionPdf, creepShift } from "@/export/printPdf";
+import type { NodeLite } from "@/store/types";
 
 const sceneOf = (n: number): SceneState => {
   const s = emptyScene("d", "d");
@@ -36,5 +38,39 @@ describe("bookletGroups", () => {
     expect(bookletGroups({ ...emptyScene("d", "d"), pages: [] })).toEqual([]);
     const s = sceneOf(4);
     expect(names({ ...s, pages: [...s.pages, { id: "m", name: "A-Master", isMaster: true }] })).toEqual(["P4|P1", "P2|P3"]);
+  });
+});
+
+// Inter ships with the app: a text that uses it can be embedded without the user uploading anything.
+describe("the app's own font", () => {
+  const text = (family: string): NodeLite => ({
+    id: "t", parentId: "p1", orderKey: "a", name: "t", visible: true, opacity: 1, x: 10, y: 10, width: 80, height: 20, rotation: 0,
+    fills: [{ r: 0, g: 0, b: 0, a: 1 }], strokes: [], kind: "text", cornerRadius: 0, clipsContent: false,
+    text: { content: "Welcome", style: { fontFamily: family, fontSize: 16, fontWeight: "400", lineHeight: 1.2, align: "left" } },
+  });
+  const inter = () => new Uint8Array(readFileSync("public/fonts/Inter-400.ttf"));
+  const build = (family: string, asked: string[], fonts: SceneState["fonts"] = {}) => {
+    const n = text(family);
+    const s = { ...sceneOf(1), fonts };
+    return buildRegionPdf(s, { bounds: { x: 0, y: 0, width: 100, height: 150 }, nodes: [n] } as never, {
+      measure: (t) => t.length * 8,
+      loadAssetDataUrl: async () => null,
+      loadBuiltinFont: async (url) => { asked.push(url); return url.endsWith("Inter-400.ttf") ? inter() : null; },
+    });
+  };
+
+  it("is embedded when a text uses it and the document did not upload it", async () => {
+    const asked: string[] = [];
+    const out = await build("Inter", asked);
+    expect(asked).toContain("/fonts/Inter-400.ttf");
+    expect(out.report.embeddedFonts).toBe(1);
+    expect(out.missingFonts).toBe(0);
+  });
+
+  it("is not read for a document that does not use it, nor when the document has its own Inter", async () => {
+    const asked: string[] = [];
+    expect((await build("Georgia", asked)).report.embeddedFonts).toBe(0);
+    await build("Inter", asked, { f: { id: "f", family: "Inter", weight: "400", style: "normal", assetHash: "h" } });
+    expect(asked).toEqual([]);
   });
 });
