@@ -51,8 +51,16 @@ function loadPersonalDevice(): DeviceId | null {
   } catch { return null; }
 }
 
+/** The margin around the screen: PAD where there is room, a tenth of the short side where there is not. */
+export function padFor(w: number, h: number): number {
+  return Math.max(12, Math.min(PAD, Math.round(Math.min(w, h) * 0.1)));
+}
+
 function fitCamera(b: Bounds, w: number, h: number) {
-  const zoom = Math.min(MAX_ZOOM, Math.max(0.05, Math.min((w - PAD * 2) / Math.max(1, b.width), (h - PAD * 2) / Math.max(1, b.height))));
+  // On a phone held sideways the stage is about 220 px tall: a fixed 48 px above and below left the screen
+  // little more than half of it.
+  const pad = padFor(w, h);
+  const zoom = Math.min(MAX_ZOOM, Math.max(0.05, Math.min((w - pad * 2) / Math.max(1, b.width), (h - pad * 2) / Math.max(1, b.height))));
   return { zoom, x: w / 2 - (b.x + b.width / 2) * zoom, y: h / 2 - (b.y + b.height / 2) * zoom };
 }
 

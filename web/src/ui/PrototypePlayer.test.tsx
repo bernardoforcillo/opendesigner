@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { act, render, screen, fireEvent, cleanup, within } from "@testing-library/react";
-import { PrototypePlayer } from "@/ui/PrototypePlayer";
+import { PrototypePlayer, padFor } from "@/ui/PrototypePlayer";
 import { useScene } from "@/store/store";
 import { useFlowUi } from "@/store/flowUi";
 import { useLanguage } from "@/i18n";
@@ -468,5 +468,13 @@ describe("PrototypePlayer: a locked option in another language", () => {
     expect(screen.getByRole("button", { name: "Pay" })).toHaveAttribute("title", "Richiede cart=full");
     expect(screen.getByText(/Pay: Richiede cart=full/)).toBeInTheDocument();
     expect(screen.getByText("Richiede user=admin e paid")).toBeInTheDocument();
+  });
+});
+
+describe("padFor", () => {
+  it("keeps the full margin where there is room and shrinks it on a short stage, so a phone held sideways shows a bigger screen", () => {
+    expect(padFor(1440, 776)).toBe(48);
+    expect(padFor(750, 218)).toBe(22);
+    expect(padFor(100, 60)).toBe(12);
   });
 });
