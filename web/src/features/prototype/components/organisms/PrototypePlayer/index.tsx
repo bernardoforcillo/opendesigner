@@ -359,8 +359,9 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
       aria-label={t("Prototype")}
       className="od-island-dark outline-none focus-visible:shadow-none! fixed inset-0 z-50 overflow-hidden bg-[radial-gradient(ellipse_at_50%_38%,var(--surface-2),var(--canvas)_72%)] text-[13px] text-fg"
     >
-      {/* The stage: the screen at the center of the area above the dock. */}
-      <div ref={stage} className="absolute inset-x-0 top-0" style={{ bottom: DOCK_RESERVE }} {...anim.handlers}>
+      {/* The stage: the screen at the center of the area above the dock. On a phone the screen takes the
+          whole width, so the stage starts under the title and the close button instead of behind them. */}
+      <div ref={stage} className="absolute inset-x-0 top-0 max-sm:top-14" style={{ bottom: DOCK_RESERVE }} {...anim.handlers}>
         {state && derived ? (
           <>
             {frame && (
