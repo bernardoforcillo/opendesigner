@@ -75,6 +75,9 @@ describe("DocMenu", () => {
       await userEvent.click(screen.getByRole("button", { name: "Document menu" }));
       expect(await screen.findByRole("menuitem", { name: "Home" })).toBeInTheDocument();
       expect(screen.queryByRole("menuitem", { name: "Rename document" })).not.toBeInTheDocument();
+      // Nor anything else that changes the document; what a viewer can use stays.
+      for (const name of [/Import SVG/, /Diagram/, /Variables/, /Insert table/, /Object tools/]) expect(screen.getByRole("menuitem", { name })).toHaveAttribute("aria-disabled", "true");
+      for (const name of [/Export all pages as PDF/, /Versions/, /Share/, /Find and change/]) expect(screen.getByRole("menuitem", { name })).not.toHaveAttribute("aria-disabled");
     } finally {
       useAccess.setState({ role: null });
     }

@@ -183,7 +183,7 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
         <Logo />
       </RacButton>
       <Popover placement="bottom start" offset={10} className="z-50 min-w-[220px] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl glass p-1 text-[13px] text-fg">
-        <Menu className="outline-none" onAction={runEntry}>
+        <Menu className="outline-none" onAction={runEntry} disabledKeys={writable ? undefined : EDIT_ONLY}>
               <MenuItem id="home" className={ITEM}>
                 <Icon name="page" size={14} /> {t("Home")}
               </MenuItem>
@@ -440,6 +440,15 @@ function generateContents(kind: "toc" | "index" | "endnotes"): void {
   useScene.setState({ notice: kind === "toc" ? i18n.tn("Contents written: {n} lines.", made.lines) : kind === "endnotes" ? i18n.tn("Endnotes written: {n} lines.", made.lines) : i18n.tn("Index written: {n} lines.", made.lines) });
 }
 
+// What only someone who can edit has a use for: each of these changes the document, and through a view or comment
+// link the server refuses the change. The menu of a viewer is what is left: go home, export, versions, share, the
+// view settings. (Disabled, and `ITEM` hides a disabled entry: a third of the menu greyed out is noise.)
+const EDIT_ONLY = [
+  "import-svg", "import-fig", "import-pdf", "import-pdf-image", "import-idml", "place-document", "page-setup", "diagram",
+  "board", "variables", "fonts", "styles", "swatches", "object-styles", "layers", "ink-manager", "object-tools",
+  "long-document", "book-metadata", "data-merge", "table", "contents", "index", "endnotes", "plugins",
+];
+
 const ITEM =
-  "flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 outline-none " +
+  "flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 outline-none data-[disabled]:hidden " +
   "data-[focused]:bg-surface-3 data-[hovered]:bg-surface-3";
