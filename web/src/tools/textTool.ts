@@ -49,6 +49,43 @@ const DEFAULT_TEXT_FILL = {
   kind: { case: "solid" as const, value: { color: { r: 0, g: 0, b: 0, a: 1 } } },
 };
 
+/** How wide pasted text is set before it wraps. */
+export const PASTED_TEXT_WIDTH = 320;
+
+/**
+ * Puts plain text on the page as a text layer centred on `point`: what Ctrl+V does with text copied in
+ * another application. One gesture, so one Ctrl+Z removes it; the layer is selected, not opened for editing
+ * (the person pasted finished words, and can double-click to change them).
+ *
+ * The height is an estimate from the number of lines the text will take at the default size: the renderer
+ * lays the text out by its width, and the box only has to be near enough for the handles to make sense.
+ */
+export function pasteTextAt(text: string, point: { x: number; y: number }): string | null {
+  const store = useScene.getState();
+  const scene = store.scene;
+  const content = text.replace(/\r\n?/g, "\n").trim();
+  if (!scene || store.gesture || content === "") return null;
+  const perLine = Math.max(1, Math.floor(PASTED_TEXT_WIDTH / (DEFAULT_FONT_SIZE * 0.55)));
+  const longest = Math.max(...content.split("\n").map((l) => l.length));
+  const width = Math.min(PASTED_TEXT_WIDTH, Math.max(MIN_TEXT_WIDTH, Math.ceil(longest * DEFAULT_FONT_SIZE * 0.6)));
+  const lines = content.split("\n").reduce((n, l) => n + Math.max(1, Math.ceil(l.length / perLine)), 0);
+  const height = lines * DEFAULT_TEXT_HEIGHT;
+  const box = { x: point.x - width / 2, y: point.y - height / 2, width, height };
+  const target = drawTarget(scene, store.currentPageId ?? scene.pages[0]?.id ?? "page1", point, box);
+  const id = uuid();
+  const node = create(NodeSchema, {
+    id, parentId: target.parentId, orderKey: nextOrderKey(scene), name: content.split("\n")[0].slice(0, 40),
+    visible: true, opacity: 1, x: target.x, y: target.y, width, height,
+    fills: [DEFAULT_TEXT_FILL],
+    shape: { case: "text", value: { content, style: toPbTextStyle(DEFAULT_TEXT_STYLE) } },
+  });
+  store.endTextEditing();
+  store.beginGesture();
+  store.setSelection([id]);
+  store.endGesture([makeCreateNodeOp(node)]);
+  return id;
+}
+
 // The text tool ONLY creates (like rectTool/ellipseTool), but does not reuse
 // makeShapeTool: a text node is not "a shape with a different shape" -- it is born
 // with empty content, an explicit style, and above all it enters editing RIGHT

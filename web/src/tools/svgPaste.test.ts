@@ -77,10 +77,10 @@ describe("pasting SVG text from the clipboard", () => {
     expect(kinds()).toEqual(["rect"]);
   });
 
-  it("other text (non-SVG) still pastes NOTHING", async () => {
+  it("other text (non-SVG) is not read as a drawing: it is pasted as the text it is", async () => {
     setClipboard("<html><body>hello</body></html>");
-    expect(await pasteClipboard()).toEqual([]);
-    expect(kinds()).toEqual([]);
+    expect(await pasteClipboard()).toHaveLength(1);
+    expect(kinds()).toEqual(["text"]);
     expect(useScene.getState().notice).toBeNull();
   });
 

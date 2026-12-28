@@ -19,6 +19,7 @@ import { isValidFontFeatures } from "@/store/typography";
 import { makeCreateNodeOp, uuid } from "@/tools/ops";
 import { isTextField } from "@/tools/toolManager";
 import { dropImages } from "@/tools/imageDrop";
+import { pasteTextAt } from "@/tools/textTool";
 import { importSvgAt, looksLikeSvg, viewportCenter } from "@/tools/svgImport";
 
 // COPY / PASTE / DUPLICATE (track 3, task 1).
@@ -643,9 +644,17 @@ export async function pasteClipboard(): Promise<string[]> {
     //    contexts, or read denied/failed);
     //  - our copy never got that far (write denied or unfocused),
     //    so out there nothing represents it.
+    // Read before the fallback below may replace `parsed` with the in-memory copy.
+    const foreignText = fromSystem !== null && fromSystem.trim() !== "" && parsed !== null && !parsed.ok && parsed.reason === "foreign";
     const mayFallBack = fromSystem === null || !clipboardMemory.onSystem;
     if (mayFallBack && (parsed === null || (!parsed.ok && parsed.reason === "foreign"))) {
       parsed = clipboardMemory.text === null ? null : parseClipboard(clipboardMemory.text);
+    }
+    // Text copied in another application, with nothing of ours to fall back on: it becomes a text layer in
+    // the middle of the view. A paste that did nothing, with no word about it, read as a broken shortcut.
+    if (foreignText && (parsed === null || (!parsed.ok && parsed.reason === "foreign"))) {
+      const id = pasteTextAt(fromSystem!, viewportCenter());
+      return id ? [id] : [];
     }
     if (parsed === null) return [];
     if (!parsed.ok) {

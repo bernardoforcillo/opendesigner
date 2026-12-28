@@ -449,8 +449,8 @@ describe("pasteClipboard", () => {
     expect([...useScene.getState().scene!.nodes.ids()]).toHaveLength(2);
   });
 
-  it("pastes nothing when there has never been a copy", async () => {
-    setClipboard(clipboardStub("any text at all"));
+  it("pastes nothing when there has never been a copy and the clipboard is empty", async () => {
+    setClipboard(clipboardStub(null));
     installScene([rect("n1")]);
     await pasteClipboard();
     expect([...useScene.getState().scene!.nodes.ids()]).toEqual(["n1"]);
@@ -523,7 +523,7 @@ describe("pasteClipboard", () => {
   // selected in the page and Ctrl+C, or a copy in another application).
   // Pasting a previously copied rectangle in its place would be pasting one
   // thing for another, without saying so.
-  it("does NOT fall back on the previous copy when the clipboard reads fine and contains something else", async () => {
+  it("text copied elsewhere is pasted as a text layer, and the previous copy is NOT pasted in its place", async () => {
     const cb = clipboardStub();
     setClipboard(cb);
     installScene([rect("n1")]);
@@ -532,9 +532,15 @@ describe("pasteClipboard", () => {
     // Someone else (the browser, another application) overwrites the clipboard.
     cb.readText.mockResolvedValue("some text copied elsewhere");
 
-    expect(await pasteClipboard()).toEqual([]);
-    expect([...useScene.getState().scene!.nodes.ids()]).toEqual(["n1"]);
-    expect(useScene.getState().undoStack).toHaveLength(0);
+    // What is pasted is what the clipboard holds now: that text, as a text layer. Never the rectangle.
+    const pasted = await pasteClipboard();
+    expect(pasted).toHaveLength(1);
+    const scene = useScene.getState().scene!;
+    expect([...scene.nodes.ids()]).toHaveLength(2);
+    expect(scene.nodes.at(pasted[0])).toMatchObject({ kind: "text", name: "some text copied elsewhere" });
+    expect(useScene.getState().selection).toEqual(pasted);
+    // One gesture: a single undo takes it away.
+    expect(useScene.getState().undoStack).toHaveLength(1);
   });
 
   // ...but if our copy never reached the system clipboard
