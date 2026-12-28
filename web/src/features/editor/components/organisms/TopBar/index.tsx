@@ -84,7 +84,8 @@ export function TopBar({
               }
             >
               <Icon name={icon} size={14} />
-              {label}
+              {/* On a phone the bar has no room for the word: the icon stays, the name is still the button's. */}
+              <span className="max-sm:sr-only">{label}</span>
             </ToggleButton>
             <Tooltip offset={10} className={TOOLTIP_CLS}>
               {t(hint)}

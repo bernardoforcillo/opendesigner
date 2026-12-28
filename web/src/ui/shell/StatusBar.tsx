@@ -77,7 +77,7 @@ export function StatusBar() {
   const dot = errors > 0 ? "bg-danger" : warnings > 0 ? "bg-warn" : "bg-ok";
 
   return (
-    <div role="status" aria-label={t("Status")} className="flex h-7 shrink-0 items-center gap-4 border-t border-line bg-surface px-2 text-[12px] text-fg-muted">
+    <div role="status" aria-label={t("Status")} className="flex h-7 shrink-0 items-center gap-4 overflow-x-auto border-t border-line bg-surface px-2 text-[12px] text-fg-muted max-sm:gap-1">
       <div className="flex items-center gap-0.5">
         <IconButton icon="minus" label="Zoom out" size={20} onPress={() => zoomBy(1 / STEP)} />
         <input
@@ -91,7 +91,7 @@ export function StatusBar() {
             if (e.key === "Enter") { commitZoom(); e.currentTarget.blur(); }
             else if (e.key === "Escape") { setDraft(null); e.currentTarget.blur(); }
           }}
-          className="h-5 w-14 rounded bg-transparent text-center tabular-nums text-fg outline-none hover:bg-surface-3 focus:bg-surface-3 focus-visible:shadow-[var(--ring)]"
+          className="h-5 w-14 rounded bg-transparent text-center tabular-nums max-sm:w-10 text-fg outline-none hover:bg-surface-3 focus:bg-surface-3 focus-visible:shadow-[var(--ring)]"
         />
         <IconButton icon="plus" label="Zoom in" size={20} onPress={() => zoomBy(STEP)} />
         <button type="button" aria-label={t("Fit")} title={t("Fit the page (Ctrl+0)")} onClick={fit} className="ml-1 h-5 rounded px-1.5 outline-none hover:bg-surface-3 focus-visible:shadow-[var(--ring)]">{t("Fit")}</button>
@@ -99,7 +99,7 @@ export function StatusBar() {
       {pages.length > 0 && (
         <div className="flex items-center gap-0.5">
           <IconButton icon="chevronLeft" label="Previous page" size={20} isDisabled={at <= 0} onPress={() => go(at - 1)} />
-          <span className="min-w-16 text-center text-fg" aria-label={t("Page")}>
+          <span className="min-w-16 text-center text-fg max-sm:min-w-0 max-sm:px-1" aria-label={t("Page")}>
             {pageLabel} <span className="text-fg-subtle">/ {pages.length}</span>
           </span>
           <IconButton icon="chevronRight" label="Next page" size={20} isDisabled={at >= pages.length - 1} onPress={() => go(at + 1)} />
@@ -122,7 +122,7 @@ export function StatusBar() {
         aria-label={t("Preflight")}
         onClick={() => showDockTab("preflight")}
         title={t("Open Preflight")}
-        className="ml-auto flex items-center gap-1.5 rounded px-1.5 outline-none hover:bg-surface-3 focus-visible:shadow-[var(--ring)]"
+        className="ml-auto flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded px-1.5 outline-none hover:bg-surface-3 focus-visible:shadow-[var(--ring)]"
       >
         <span className={`h-2 w-2 rounded-full ${dot}`} aria-hidden="true" />
         <span className={hasErrors(issues) ? "text-danger" : "text-fg-muted"}>{verdict}</span>
