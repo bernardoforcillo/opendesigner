@@ -124,6 +124,36 @@ describe("Home", () => {
     expect(await screen.findByText("New name")).toBeInTheDocument();
   });
 
+  it("duplicates a card: the copy is asked of the server under the name with (copy), and shows in the list without leaving the Home", async () => {
+    const client = makeClient(DOCS);
+    const navigate = vi.fn();
+    client.branchDocument = vi.fn(async (r: { docId: string; versionId: string; name: string }) => {
+      (client.listDocuments as ReturnType<typeof vi.fn>).mockResolvedValue({ docs: [...DOCS, { id: "copy-1", name: r.name, updatedAt: sec(1), screens: 0, flows: 0 }] });
+      return {};
+    });
+    render(<Home client={client} navigate={navigate} now={() => NOW} />);
+    const card = (await screen.findAllByRole("article"))[0];
+    await userEvent.click(within(card).getByRole("button", { name: "Actions for Recent" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Duplicate" }));
+    await waitFor(() => expect(client.branchDocument).toHaveBeenCalledWith({ docId: ID_B, versionId: "", name: "Recent (copy)" }));
+    expect(await screen.findByText("Recent (copy)")).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("says so when the copy fails, and offers no Duplicate where the client cannot make one", async () => {
+    const client = makeClient(DOCS);
+    client.branchDocument = vi.fn(async () => { throw new Error("disk full"); });
+    const { unmount } = render(<Home client={client} navigate={() => {}} now={() => NOW} />);
+    await userEvent.click(within((await screen.findAllByRole("article"))[0]).getByRole("button", { name: "Actions for Recent" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Duplicate" }));
+    expect(await screen.findByText(/Could not duplicate “Recent” \(.*disk full.*\)\./)).toBeInTheDocument();
+    unmount();
+    render(<Home client={makeClient(DOCS)} navigate={() => {}} now={() => NOW} />);
+    await userEvent.click(within((await screen.findAllByRole("article"))[0]).getByRole("button", { name: "Actions for Recent" }));
+    expect(await screen.findByRole("menuitem", { name: "Rename" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Duplicate" })).not.toBeInTheDocument();
+  });
+
   it("Esc cancels the rename without calling the server", async () => {
     const client = makeClient(DOCS);
     render(<Home client={client} navigate={() => {}} now={() => NOW} />);

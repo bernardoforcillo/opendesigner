@@ -120,6 +120,8 @@ export const it: Record<MessageKey, Message> = {
   "System language": "Lingua di sistema",
   "Now drag from one screen to the one it leads to.": "Ora trascina da una schermata a quella a cui porta.",
   "No connection: the change was not saved and has been undone. Try again once you are back online.": "Nessuna connessione: la modifica non è stata salvata ed è stata annullata. Riprova quando sei di nuovo online.",
+  "{name} (copy)": "{name} (copia)",
+  "Could not duplicate “{name}” ({error}).": "Impossibile duplicare «{name}» ({error}).",
   "Export page as PNG": "Esporta la pagina come PNG",
   "Export page as SVG": "Esporta la pagina come SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Inviato. Nessun agente è ancora collegato: la richiesta resta qui in attesa finché non se ne collega uno.",

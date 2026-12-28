@@ -27,6 +27,8 @@ export interface HomeClient extends StartClient, Partial<BooksClient> {
   listDocuments(req: Record<string, never>): Promise<{ docs: { id: string; name: string; updatedAt: bigint | number; screens: number; flows: number; vertical?: string }[] }>;
   renameDocument(req: { docId: string; name: string }): Promise<unknown>;
   deleteDocument(req: { docId: string }): Promise<unknown>;
+  /** A copy of a document as a new one (an empty version id means its current state). */
+  branchDocument?(req: { docId: string; versionId: string; name: string }): Promise<unknown>;
 }
 
 
@@ -74,6 +76,7 @@ export function Home({
   const [query, setQuery] = useState("");
   const [toDelete, setToDelete] = useState<DocSummary | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const templatesRef = useRef<HTMLElement>(null);
   // Ctrl/Cmd+K is the editor's "find anything" key, and "/" the web's "search this page": on the Home both go
   // to the one thing there is to find, a document. Nothing happens while the field is not shown (few documents).
@@ -141,6 +144,17 @@ export function Home({
   async function rename(id: string, name: string) {
     await client.renameDocument({ docId: id, name });
     setDocs((cur) => cur && cur.map((d) => (d.id === id ? { ...d, name } : d)));
+  }
+
+  // A copy to try something on without touching the original. It appears in the list, first; the Home stays
+  // where it is, because the person asked for a copy, not to open one.
+  async function duplicate(doc: DocSummary) {
+    try {
+      await client.branchDocument?.({ docId: doc.id, versionId: "", name: t("{name} (copy)", { name: doc.name }) });
+      await load();
+    } catch (e) {
+      setActionError(t("Could not duplicate “{name}” ({error}).", { name: doc.name, error: errText(e) }));
+    }
   }
 
   async function confirmDelete() {
@@ -214,7 +228,7 @@ export function Home({
               )}
               <div className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(220px,1fr))]">
                 {(found ?? (allDocs ? docs : docs.slice(0, RECENT_DOCS))).map((d) => (
-                  <DocCard key={d.id} doc={d} now={now()} onRename={rename} onDelete={(x) => { setDeleteError(null); setToDelete(x); }} />
+                  <DocCard key={d.id} doc={d} now={now()} onRename={rename} onDelete={(x) => { setDeleteError(null); setToDelete(x); }} onDuplicate={client.branchDocument ? duplicate : undefined} />
                 ))}
               </div>
               {found === null && !allDocs && docs.length > RECENT_DOCS && (
@@ -246,6 +260,7 @@ export function Home({
       </header>
 
       {startError && <Banner tone="danger" onClose={() => setStartError(null)}>{startError}</Banner>}
+      {actionError && <Banner tone="danger" onClose={() => setActionError(null)}>{actionError}</Banner>}
       {loadError && <Banner tone="warn" onClose={() => setLoadError(null)}>{t("Could not read the documents ({error}).", { error: loadError })}</Banner>}
 
       <main className="min-h-0 flex-1 overflow-y-auto">

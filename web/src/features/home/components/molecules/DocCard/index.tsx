@@ -74,12 +74,14 @@ export function DocThumb({ screens, flows, vertical }: { screens: number; flows:
 
 
 export function DocCard({
-  doc, now, onRename, onDelete,
+  doc, now, onRename, onDelete, onDuplicate,
 }: {
   doc: DocSummary; now: number;
   /** Returns a promise: the card stays in edit mode until the server responds. */
   onRename: (id: string, name: string) => Promise<void>;
   onDelete: (doc: DocSummary) => void;
+  /** Makes a copy of the document; the entry is left out where the client cannot (older servers, tests). */
+  onDuplicate?: (doc: DocSummary) => void;
 }) {
   const { t, tn } = useT();
   const navigate = useAppNavigate();
@@ -163,9 +165,11 @@ export function DocCard({
         <Popover placement="bottom end" offset={4} className="z-50 min-w-[160px] rounded-xl glass p-1 text-[13px] text-fg">
           <Menu className="outline-none" onAction={(k) => {
             if (k === "rename") { setDraft(doc.name); setRenaming(true); }
+            else if (k === "duplicate") onDuplicate?.(doc);
             else if (k === "delete") onDelete(doc);
           }}>
             <MenuItem id="rename" className={ITEM}><Icon name="pen" size={14} /> {t("Rename")}</MenuItem>
+            {onDuplicate && <MenuItem id="duplicate" className={ITEM}><Icon name="copy" size={14} /> {t("Duplicate")}</MenuItem>}
             <MenuItem id="delete" className={`${ITEM} text-danger`}><Icon name="trash" size={14} /> {t("Delete")}</MenuItem>
           </Menu>
         </Popover>
