@@ -47,6 +47,10 @@ By default a document is open to anyone who can reach the server (local-first, t
 
 There are **no accounts**: a link *is* the permission. It is shown **once**, when it is made (`/doc/<id>?k=<token>`); the server keeps only its SHA-256. Revoking a link cuts it off at once. A protected document is not listed to strangers, and its images are served only with a link (`?k=` on the image URL, `Authorization: Bearer` elsewhere). The server enforces every role on every RPC, streams and the asset route included; the editor also hides the tools a link cannot use ("View only" / "Comment only" in the top bar).
 
+A change of access reaches people who already have the document open. The live streams (document, presence, intents, jobs) check the link again every few seconds and on each record, so a **revoked** link stops receiving within seconds and its holder sees "You no longer have access to this document". In the other direction, when protection is removed or a role widens, the editor asks for its role again on returning to the tab and after a refused change, so "View only" does not outlast the truth.
+
+Through a link that cannot edit the editor is read-only in fact, not only by refusal: the properties, the control bar of a book, a screen's metadata in Flows and a keyframe's values show their values and take no input; a drag, the arrow keys and a double click on a text change nothing; the command palette, the document menu and the timeline list only what that role can do. A viewer reads a comment thread; replying, resolving and deleting it need the comment role.
+
 Who may protect a document, since there are no accounts: **the machine running the server** (a request straight from loopback), or the holder of the server's **admin token** (`opendesigner serve -admin-token …` or `$OPENDESIGNER_ADMIN_TOKEN`). Behind a reverse proxy every request looks like it comes from the proxy, so the server treats a request with `X-Forwarded-For`, `Forwarded` or `X-Real-Ip` as **not** local: there, the admin token is what manages access.
 
 ## Beyond the local network
