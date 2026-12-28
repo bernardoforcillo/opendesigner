@@ -248,10 +248,12 @@ export function Home({
           <ol aria-label={t("The journey")} className="mt-4 flex flex-wrap items-center gap-1.5 text-[12px] text-fg-muted">
             {def.journey.map((s, i) => (
               <li key={s.label} className="flex items-center gap-1.5">
+                {/* The arrow leads its step: when the row wraps on a narrow screen it opens the next line
+                    as "and then", instead of trailing off the end of the previous one. */}
+                {i > 0 && <Icon name="chevronRight" size={10} className="text-fg-subtle" />}
                 <span className="flex h-6 items-center gap-1.5 rounded-sm bg-surface px-2.5 shadow-[0_0_0_1px_var(--line)]">
                   <Icon name={s.icon} size={12} className="text-fg-subtle" /> {tx(s.label)}
                 </span>
-                {i < def.journey.length - 1 && <Icon name="chevronRight" size={10} className="text-fg-subtle" />}
               </li>
             ))}
           </ol>
