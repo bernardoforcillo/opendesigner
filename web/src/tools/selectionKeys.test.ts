@@ -66,6 +66,19 @@ describe("handleSelectionKey", () => {
     expect(handleSelectionKey(key("Escape"), true)).toBe(false);
   });
 
+  it("Ctrl+] and Ctrl+[ restack the selection, with Shift all the way", () => {
+    install([node("a", { orderKey: "a1" }), node("b", { orderKey: "a2" }), node("c", { orderKey: "a3" })], ["a"]);
+    const order = () => [...useScene.getState().scene!.nodes.values()].sort((x, y) => (x.orderKey < y.orderKey ? -1 : 1)).map((n) => n.id).join("");
+    const e = key("]", { ctrlKey: true, code: "BracketRight" });
+    expect(handleSelectionKey(e, true)).toBe(true);
+    expect(e.defaultPrevented).toBe(true);
+    expect(order()).toBe("bac");
+    handleSelectionKey(key("}", { ctrlKey: true, shiftKey: true, code: "BracketRight" }), true);
+    expect(order()).toBe("bca");
+    handleSelectionKey(key("{", { ctrlKey: true, shiftKey: true, code: "BracketLeft" }), true);
+    expect(order()).toBe("abc");
+  });
+
   it("a key pressed on a control that uses arrows itself is not taken", () => {
     install([node("a")], ["a"]);
     const tab = document.createElement("button");

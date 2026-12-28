@@ -1,6 +1,7 @@
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
 import type { SceneState } from "@/store/types";
+import { arrangeSelection } from "@/tools/arrange";
 import { makeSetPropsOp } from "@/tools/ops";
 
 // THE KEYS EVERY DESIGN EDITOR ANSWERS on a selection: the arrows nudge it, Ctrl/Cmd+A selects what is on the
@@ -70,6 +71,14 @@ export function handleSelectionKey(e: KeyboardEvent, idle: boolean): boolean {
   if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "a") {
     e.preventDefault(); // the browser would select the text of the whole interface
     if (idle && !store.gesture) store.setSelection(selectAllIds(scene, store.currentPageId));
+    return true;
+  }
+  // Ctrl/Cmd+] and +[ move the selection one step up or down the stack; with Shift, all the way. By `code`:
+  // on many keyboards the brackets sit behind AltGr and `key` is something else.
+  if (mod && !e.altKey && (e.code === "BracketRight" || e.code === "BracketLeft")) {
+    e.preventDefault();
+    const up = e.code === "BracketRight";
+    if (idle && !store.gesture) arrangeSelection(e.shiftKey ? (up ? "front" : "back") : (up ? "forward" : "backward"));
     return true;
   }
   if (e.key === "Escape" && idle && !store.gesture && store.selection.length > 0) {
