@@ -19,7 +19,14 @@ describe("drawTarget", () => {
 
   it("something drawn on a screen is born inside it, in its coordinates", () => {
     expect(drawTarget(s, "page1", { x: 150, y: 160 }, { x: 150, y: 160, width: 100, height: 20 }))
-      .toEqual({ parentId: "a", x: 50, y: 60 });
+      .toEqual({ parentId: "a", x: 50, y: 60, room: 150 });
+  });
+
+  it("a click near the edge of a screen still lands in it, and says how much room is left", () => {
+    // The default box of a click sticks out: its middle is outside, the click was inside.
+    const box = { x: 280, y: 160, width: 200, height: 20 };
+    expect(drawTarget(s, "page1", { x: 280, y: 160 }, box).parentId).toBe("page1");
+    expect(drawTarget(s, "page1", { x: 280, y: 160 }, box, true)).toEqual({ parentId: "a", x: 180, y: 60, room: 20 });
   });
 
   it("on the empty board it stays on the page", () => {
@@ -42,7 +49,7 @@ describe("drawTarget", () => {
   it("of two overlapping screens the one on top takes it", () => {
     const two = scene(frame("a", 100, 100), frame("b", 120, 120));
     expect(drawTarget(two, "page1", { x: 150, y: 160 }, { x: 150, y: 160, width: 10, height: 10 }))
-      .toEqual({ parentId: "b", x: 30, y: 40 });
+      .toEqual({ parentId: "b", x: 30, y: 40, room: 170 });
   });
 });
 

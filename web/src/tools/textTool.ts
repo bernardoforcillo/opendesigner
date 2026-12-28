@@ -19,6 +19,8 @@ import type { Tool, ToolContext } from "@/tools/types";
 // a drag is a click.
 const CLICK_SLOP_PX = 3;
 
+/** The narrowest a clicked text is made to fit its screen: below this it is allowed to stick out. */
+const MIN_TEXT_WIDTH = 40;
 export const DEFAULT_TEXT_WIDTH = 200;
 // A single line at the default size, derived from the same defaults of the
 // renderer (renderer/text.ts) instead of a magic number duplicated here: if
@@ -99,7 +101,7 @@ export function createTextTool(): Tool {
 
       const id = uuid();
       // Drawn on a screen, it belongs to that screen (tools/drawParent.ts); elsewhere, to the current page.
-      const target = drawTarget(ctx.getScene(), useScene.getState().currentPageId ?? "page1", pressed, { x: box.x, y: box.y, width, height });
+      const target = drawTarget(ctx.getScene(), useScene.getState().currentPageId ?? "page1", pressed, { x: box.x, y: box.y, width, height }, box.width < slop && box.height < slop);
       const node = create(NodeSchema, {
         id,
         parentId: target.parentId,
@@ -109,7 +111,8 @@ export function createTextTool(): Tool {
         opacity: 1,
         x: target.x,
         y: target.y,
-        width,
+        // A clicked text on a screen stops at the screen's edge instead of sticking out of it.
+        width: box.width < slop && target.room !== undefined ? Math.min(width, Math.max(MIN_TEXT_WIDTH, target.room)) : width,
         height,
         fills: [DEFAULT_TEXT_FILL],
         shape: { case: "text", value: { content: "", style: toPbTextStyle(DEFAULT_TEXT_STYLE) } },

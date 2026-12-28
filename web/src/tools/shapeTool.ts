@@ -87,7 +87,7 @@ export function makeShapeTool(config: ShapeToolConfig): Tool {
       // On a page the two coincide; inside a screen `drawTarget` brings them into its space.
       // The page is the CURRENT one (store view state), not a fixed "page1".
       // Drawn on a screen, it belongs to that screen (tools/drawParent.ts); elsewhere, to the current page.
-      const target = drawTarget(ctx.getScene(), useScene.getState().currentPageId ?? "page1", pressed, { x: box.x, y: box.y, width, height });
+      const target = drawTarget(ctx.getScene(), useScene.getState().currentPageId ?? "page1", pressed, { x: box.x, y: box.y, width, height }, box.width < slop && box.height < slop);
       const node = create(NodeSchema, {
         id: uuid(),
         parentId: target.parentId,

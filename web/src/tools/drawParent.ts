@@ -18,6 +18,8 @@ export interface DrawTarget {
   /** The top-left corner in the coordinates of that parent. */
   x: number;
   y: number;
+  /** When the parent is a screen: how far its right edge is from `x`, for what should not stick out of it. */
+  room?: number;
 }
 
 function inside(n: NodeLite, x: number, y: number): boolean {
@@ -32,6 +34,9 @@ function isLanding(scene: SceneState, n: NodeLite | undefined): n is NodeLite {
 export function drawTarget(
   scene: SceneState | null, pageId: string,
   anchor: { x: number; y: number }, box: { x: number; y: number; width: number; height: number },
+  // A click, not a drag: the object gets a default size the user did not choose, so only where the click
+  // fell counts. (A text clicked near the right edge of a screen has its middle outside of it.)
+  clicked = false,
 ): DrawTarget {
   const onPage: DrawTarget = { parentId: pageId, x: box.x, y: box.y };
   if (!scene) return onPage;
@@ -39,13 +44,13 @@ export function drawTarget(
   let best: NodeLite | null = null;
   for (const n of scene.nodes.values()) {
     if (n.kind !== "frame" || n.parentId !== pageId || !n.visible || n.locked || (n.rotation ?? 0) !== 0) continue;
-    if (!inside(n, anchor.x, anchor.y) || !inside(n, cx, cy)) continue;
+    if (!inside(n, anchor.x, anchor.y) || (!clicked && !inside(n, cx, cy))) continue;
     // Two overlapping screens: the one drawn on top.
     if (!best || n.orderKey > best.orderKey) best = n;
   }
   if (!best) return onPage;
   const p = worldToLocal(scene, best.id, box.x, box.y);
-  return { parentId: best.id, x: p.x, y: p.y };
+  return { parentId: best.id, x: p.x, y: p.y, room: best.width - p.x };
 }
 
 /**
