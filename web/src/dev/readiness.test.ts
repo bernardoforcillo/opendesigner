@@ -127,6 +127,8 @@ describe("computeReadiness", () => {
     });
     expect(item(r, "issue:unreachable")).toMatchObject({ state: "fail", blocking: true, count: 1, fix: { kind: "select", nodeId: "C" } });
     expect(item(r, "issue:dead_end")).toMatchObject({ state: "fail", count: 2 });
+    // The dead end that names a screen can be settled in one click: that screen is where the flow ends.
+    expect(item(r, "issue:dead_end")!.fix).toEqual({ kind: "mark-ends", label: "Mark as end screens", nodeIds: ["B"] });
     // the edge without a node falls back on the transition's starting screen
     expect(item(r, "issue:dead_end")!.rows.map((x) => x.nodeId)).toEqual(["B", "A"]);
     expect(item(r, "issue:ambiguous")).toMatchObject({ state: "pass" });

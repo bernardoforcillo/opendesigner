@@ -4,7 +4,7 @@ import { useAnalysis } from "@/flow/analysis";
 import { useFlowUi } from "@/store/flowUi";
 import { submit } from "@/flow/commands";
 import { screenOf } from "@/flow/screens";
-import { assignRoutesOps, computeReadiness, setStartsOps, type Readiness, type ReadinessFix } from "@/dev/readiness";
+import { assignRoutesOps, markEndsOps, computeReadiness, setStartsOps, type Readiness, type ReadinessFix } from "@/dev/readiness";
 import type { SceneState } from "@/store/types";
 
 // The bridge between the app state and the pure checklist (dev/readiness.ts). The three
@@ -56,6 +56,9 @@ export function applyFix(scene: SceneState, fix: ReadinessFix): void {
       break;
     case "select":
       selectScreen(scene, fix.nodeId);
+      break;
+    case "mark-ends":
+      submit(markEndsOps(scene, fix.nodeIds));
       break;
   }
 }

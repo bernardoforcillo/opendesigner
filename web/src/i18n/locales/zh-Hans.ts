@@ -1140,6 +1140,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Start set in every flow": "每个流程都设置了起点",
   "Set the start": "设置起点",
   "Assign routes": "分配路由",
+  "Mark as end screens": "标记为结束屏幕",
   "Select the screen": "选择界面",
   "Flow paths": "流程路径",
   "analysis in progress…": "正在分析…",

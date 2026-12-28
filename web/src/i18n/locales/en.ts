@@ -1068,7 +1068,7 @@ const PLAIN = [
   "Go to Flows",
   "Start set in every flow",
   "Set the start",
-  "Assign routes",
+  "Assign routes", "Mark as end screens",
   "Select the screen",
   "Flow paths",
   "analysis in progress…",

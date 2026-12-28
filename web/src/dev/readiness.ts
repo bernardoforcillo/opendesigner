@@ -32,7 +32,9 @@ export type ReadinessFix =
   | { kind: "assign-routes"; label: string }
   | { kind: "set-starts"; label: string }
   | { kind: "goto-flows"; label: string }
-  | { kind: "select"; label: string; nodeId: string };
+  | { kind: "select"; label: string; nodeId: string }
+  // The screens a flow stops at, declared as its ends: what a dead end most often is in a flow just drawn.
+  | { kind: "mark-ends"; label: string; nodeIds: string[] };
 
 /** A detail row of a failed check (a screen, a flow, a link). */
 export interface ReadinessRow {
@@ -168,6 +170,16 @@ export function suggestStart(scene: SceneState, flow: FlowLite, screens: readonl
   const targets = new Set(trs.map((t) => t.toId));
   const root = sources.find((id) => !targets.has(id));
   return root ?? sources[0] ?? screens[0]?.id ?? "";
+}
+
+/** Declares each of these screens the end of its flow (`flow.kind` = "end"). */
+export function markEndsOps(scene: SceneState, nodeIds: readonly string[]): Op[] {
+  const ops: Op[] = [];
+  for (const id of nodeIds) {
+    const n = scene.nodes.at(id);
+    if (n) ops.push(makeSetPropsOp(id, { meta: withMeta(n, META_KEYS.kind, "end") }, ["meta"]));
+  }
+  return ops;
 }
 
 export function setStartsOps(scene: SceneState): Op[] {
@@ -310,10 +322,14 @@ export function computeReadiness(scene: SceneState, reports: Readonly<Record<str
           const nodeId = issueNode(scene, i);
           return { label: nodeId ? `${screenName(scene, nodeId)} — ${i.message}` : i.message, nodeId };
         });
+        // A dead end on a screen is, in a flow just drawn, simply where the flow finishes: one click says so.
+        const ends = kind === "dead_end" ? [...new Set(found.filter((i) => i.nodeId && scene.nodes.has(i.nodeId)).map((i) => i.nodeId))] : [];
         items.push({
           id: `issue:${kind}`, title, state: blocking ? "fail" : "warn", blocking, count: found.length,
           detail: plural(found.length, "case", "cases"), detailMsg: counted("{n} cases", found.length), rows,
-          fix: rows[0].nodeId ? { kind: "select", label: "Select the screen", nodeId: rows[0].nodeId } : undefined,
+          fix: ends.length > 0
+            ? { kind: "mark-ends", label: "Mark as end screens", nodeIds: ends }
+            : rows[0].nodeId ? { kind: "select", label: "Select the screen", nodeId: rows[0].nodeId } : undefined,
         });
       }
     }

@@ -1140,6 +1140,7 @@ export const it: Record<MessageKey, Message> = {
   "Start set in every flow": "Inizio impostato in ogni flusso",
   "Set the start": "Imposta l’inizio",
   "Assign routes": "Assegna le route",
+  "Mark as end screens": "Segna come schermate finali",
   "Select the screen": "Seleziona la schermata",
   "Flow paths": "Percorsi dei flussi",
   "analysis in progress…": "analisi in corso…",

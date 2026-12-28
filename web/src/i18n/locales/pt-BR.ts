@@ -1140,6 +1140,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Start set in every flow": "Início definido em cada fluxo",
   "Set the start": "Definir o início",
   "Assign routes": "Atribuir rotas",
+  "Mark as end screens": "Marcar como telas finais",
   "Select the screen": "Selecionar a tela",
   "Flow paths": "Caminhos dos fluxos",
   "analysis in progress…": "análise em andamento…",
