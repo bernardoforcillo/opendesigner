@@ -79,6 +79,16 @@ describe("ControlPanel text controls", () => {
     expect(screen.queryByRole("combobox", { name: "Paragraph style" })).toBeNull();
   });
 
+  it("takes the focus itself while nothing in it can: a keyboard can still scroll the bar on a narrow window", () => {
+    install(doc(), []);
+    const { unmount } = render(<ControlPanel />);
+    expect(screen.getByRole("group", { name: "Control" })).toHaveAttribute("tabindex", "0");
+    unmount();
+    install(doc(), ["t"]);
+    render(<ControlPanel />);
+    expect(screen.getByRole("group", { name: "Control" })).not.toHaveAttribute("tabindex");
+  });
+
   it("picks a paragraph style, and the size follows the style", () => {
     install(doc(), ["t"]);
     render(<ControlPanel />);
