@@ -100,6 +100,22 @@ describe("useDocumentActions", () => {
     useScene.getState().setScene(null);
   });
 
+  it("is found by the words people type for it, below anything found by name", async () => {
+    const { useScene } = await import("@/store/store");
+    const { emptyScene } = await import("@/store/types");
+    const { rankActions } = await import("@/store/actions");
+    useScene.getState().setScene({ ...emptyScene("d", "d"), settings: { vertical: "publishing" } });
+    const all = Object.values(get());
+    expect(rankActions(all, "isbn").map((a) => a.id)).toEqual(["doc:book-metadata"]);
+    expect(rankActions(all, "history").map((a) => a.id)).toEqual(["doc:versions"]);
+    expect(rankActions(all, "margins")[0].id).toBe("doc:page-setup");
+    // "csv" is in Data merge's own name: the name wins, and the search word adds nothing twice.
+    expect(rankActions(all, "csv").map((a) => a.id)).toEqual(["menu:data-merge"]);
+    // A term matches from its start only: "sbn" is not "isbn".
+    expect(rankActions(all, "sbn")).toEqual([]);
+    useScene.getState().setScene(null);
+  });
+
   it("exports in the format it names and switches the theme", () => {
     const a = get();
     a["export:html"].run();

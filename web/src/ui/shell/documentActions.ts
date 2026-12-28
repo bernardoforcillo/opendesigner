@@ -19,6 +19,17 @@ import { useDocNameEditing } from "@/features/editor/components/atoms/DocName";
 //
 // Labels and groups are in the user's language; in another language than English each action also carries its
 // English text in `alt`, so the palette still finds it by its English name (store/actions.ts).
+// The words people type for a command that its name does not contain, by action id.
+const ALSO: Record<string, MessageKey> = {
+  "doc:find": "search, replace",
+  "doc:page-setup": "page size, margins, bleed",
+  "doc:book-metadata": "isbn, publisher, author",
+  "doc:versions": "history, restore",
+  "menu:swatches": "colours, colors, cmyk, palette",
+  "menu:object-tools": "qr code, repeat, clipping",
+  "menu:data-merge": "csv, mail merge",
+};
+
 // Entries of the document menu the palette offers by name. The menu runs them (useMenuCommand): one place knows
 // what each does. Each is offered where the menu shows it for this kind of document.
 const MENU_ENTRIES: readonly (readonly [id: string, label: MessageKey, group: MessageKey])[] = [
@@ -51,6 +62,7 @@ export function useDocumentActions(): PaletteAction[] {
     const act = (id: string, label: MessageKey, group: MessageKey, run: () => void): PaletteAction => ({
       id, label: tr.t(label), group: tr.t(group), run,
       ...(lang === "en" ? {} : { alt: { label: en.t(label), group: en.t(group) } }),
+      ...(ALSO[id] ? { also: lang === "en" ? en.t(ALSO[id]) : `${tr.t(ALSO[id])}, ${en.t(ALSO[id])}` } : {}),
     });
     // An export is offered exactly where the document menu offers it (`menuId` is the menu entry's id): a
     // screen design is not asked whether it wants an EPUB.
