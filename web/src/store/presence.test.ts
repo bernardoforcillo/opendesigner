@@ -64,3 +64,22 @@ describe("usePresence.clear", () => {
     unsub();
   });
 });
+
+describe("the guest name of someone who has not chosen one", () => {
+  it("is the same every time it is asked, and after a reload", async () => {
+    localStorage.removeItem("opendesigner.nickname");
+    const { loadNickname } = await import("@/store/presence");
+    const first = loadNickname();
+    expect(first).toMatch(/^Guest \d{3}$/);
+    expect(loadNickname()).toBe(first);
+    // What a reload finds: the stored name.
+    expect(localStorage.getItem("opendesigner.nickname")).toBe(first);
+  });
+
+  it("a chosen name wins", async () => {
+    const { loadNickname, saveNickname } = await import("@/store/presence");
+    saveNickname("Ada");
+    expect(loadNickname()).toBe("Ada");
+    localStorage.removeItem("opendesigner.nickname");
+  });
+});

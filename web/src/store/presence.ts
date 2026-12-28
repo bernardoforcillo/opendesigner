@@ -117,13 +117,18 @@ export function peerColor(clientId: string): string {
 }
 
 const NICK_KEY = "opendesigner.nickname";
+let guestName: string | null = null;
 
 export function loadNickname(): string {
   try {
     const saved = localStorage.getItem(NICK_KEY);
     if (saved && saved.trim() !== "") return saved;
   } catch { /* storage unavailable: use the default */ }
-  return `Guest ${Math.floor(100 + Math.random() * 900)}`;
+  // One guest name per person, not per call: a comment, a note in Develop and the presence bar all ask, and
+  // they must give the same answer. Kept, so it is also the same after a reload.
+  guestName ??= `Guest ${Math.floor(100 + Math.random() * 900)}`;
+  saveNickname(guestName);
+  return guestName;
 }
 
 export function saveNickname(n: string): void {
