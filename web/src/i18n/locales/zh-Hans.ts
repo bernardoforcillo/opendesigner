@@ -142,6 +142,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "This document has no reusable components yet.": "此文档还没有可复用的组件。",
   "Nobody has commented on this document yet.": "还没有人评论此文档。",
   "You can read these values, not change them.": "您可以查看这些值,但不能更改。",
+  "Select a screen to read its metadata.": "选择一个屏幕以查看其元数据。",
   "Export page as PNG": "将页面导出为 PNG",
   "Export page as SVG": "将页面导出为 SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "已发送。尚无代理连接：请求会在此等待，直到有代理加入。",

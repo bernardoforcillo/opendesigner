@@ -1,5 +1,6 @@
 import { Label, Radio, RadioGroup } from "react-aria-components";
 import { useScene } from "@/store/store";
+import { canWrite, useAccess } from "@/rpc/access";
 import { FLOW_KINDS, FLOW_KIND_LABELS, META_KEYS, STATUSES, STATUS_LABELS, kindOf, metaValue, statusOf, type FlowKind, type Status } from "@/flow/meta";
 import { setMetaOp, submit } from "@/flow/commands";
 import { layerDisplayName } from "@/ui/LayersPanel";
@@ -45,12 +46,14 @@ export function ScreenMetaEditor() {
   const selection = useScene((s) => s.selection);
   const node = scene && selection.length === 1 ? scene.nodes.at(selection[0]) : undefined;
   const { t, tx } = useT();
+  // A link that cannot edit reads a screen's metadata: the fields are there, attenuated and inert.
+  const writable = canWrite(useAccess((s) => s.role));
 
   if (!scene || !node) {
     return (
       <div className="flex items-center gap-2 border-b border-line px-3 py-3 text-[12px] text-fg-subtle">
         <FlowIcon name="device" size={14} className="shrink-0" />
-        <span>{t("Select a screen to edit its metadata.")}</span>
+        <span>{writable ? t("Select a screen to edit its metadata.") : t("Select a screen to read its metadata.")}</span>
       </div>
     );
   }
@@ -63,7 +66,7 @@ export function ScreenMetaEditor() {
   const status = statusOf(node);
 
   return (
-    <div aria-label={t("Screen metadata")} role="region" className="border-b border-line bg-surface text-[13px] text-fg">
+    <div aria-label={t("Screen metadata")} role="region" className={"border-b border-line bg-surface text-[13px] text-fg" + (writable ? "" : " opacity-70")} {...(writable ? {} : { inert: "" })}>
       <Section
         title="Screen"
         actions={

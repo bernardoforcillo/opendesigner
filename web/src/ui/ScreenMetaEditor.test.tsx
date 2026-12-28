@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { act, render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { ScreenMetaEditor } from "@/ui/ScreenMetaEditor";
 import { useScene } from "@/store/store";
+import { useAccess } from "@/rpc/access";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { baseScene } from "@/flow/testSupport";
 
@@ -41,6 +42,20 @@ describe("ScreenMetaEditor", () => {
     expect(screen.getByRole("combobox", { name: "Type" })).toHaveValue("screen");
     expect(screen.getByRole("radio", { name: "Planned" })).toBeChecked();
     for (const l of ["Route", "Component", "Test id", "Test text"]) expect(screen.getByRole("textbox", { name: l })).toHaveValue("");
+  });
+
+  it("someone who cannot edit reads the metadata and cannot type into it", () => {
+    useAccess.setState({ role: "view" });
+    try {
+      render(<ScreenMetaEditor />);
+      expect(screen.getByText("Select a screen to read its metadata.")).toBeInTheDocument();
+      cleanup();
+      select("A");
+      render(<ScreenMetaEditor />);
+      expect(screen.getByLabelText("Route").closest("[inert]")).not.toBeNull();
+    } finally {
+      useAccess.setState({ role: null });
+    }
   });
 
   it("reads the existing metadata", () => {
