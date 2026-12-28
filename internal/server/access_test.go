@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect"
 	opendesignerv1 "github.com/bernardoforcillo/opendesigner/gen/opendesigner/v1"
@@ -326,5 +327,59 @@ func TestImportFigRejectsWhatIsNotAFigFileAndNeedsEdit(t *testing.T) {
 	view, _ := e.as(en.Msg.GetOwnerToken(), true).CreateShareLink(ctx, connect.NewRequest(&opendesignerv1.CreateShareLinkRequest{DocId: doc, Role: "view"}))
 	if _, err := e.as(view.Msg.GetToken(), true).ImportFig(ctx, connect.NewRequest(&opendesignerv1.ImportFigRequest{DocId: doc, Data: []byte("x")})); code(err) != connect.CodePermissionDenied {
 		t.Fatalf("a viewer importing: %v", err)
+	}
+}
+
+// A link revoked while its holder has the document open: the stream that was already running must end, on a
+// quiet document too. It used to keep delivering every change until the page was reloaded.
+func TestRevokingALinkCutsAnOpenStream(t *testing.T) {
+	old := accessRecheck
+	accessRecheck = 50 * time.Millisecond
+	t.Cleanup(func() { accessRecheck = old })
+
+	e := newAccessEnv(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	local := e.as("", false)
+	info, _ := local.CreateDocument(ctx, connect.NewRequest(&opendesignerv1.CreateDocumentRequest{Name: "S"}))
+	doc := info.Msg.GetId()
+	if _, err := local.EnableAccess(ctx, connect.NewRequest(&opendesignerv1.EnableAccessRequest{DocId: doc})); err != nil {
+		t.Fatal(err)
+	}
+	made, err := local.CreateShareLink(ctx, connect.NewRequest(&opendesignerv1.CreateShareLinkRequest{DocId: doc, Role: "view"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// In a goroutine from the start: a quiet document sends nothing, and the call returns with the first message.
+	ended := make(chan error, 1)
+	go func() {
+		stream, err := e.as(made.Msg.GetToken(), true).Subscribe(ctx, connect.NewRequest(&opendesignerv1.SubscribeRequest{DocId: doc}))
+		if err != nil {
+			ended <- err
+			return
+		}
+		for stream.Receive() {
+		}
+		ended <- stream.Err()
+	}()
+
+	// While the link stands, the stream stays open across several rechecks.
+	select {
+	case err := <-ended:
+		t.Fatalf("the stream of a valid link ended: %v", err)
+	case <-time.After(300 * time.Millisecond):
+	}
+
+	if _, err := local.RevokeShareLink(ctx, connect.NewRequest(&opendesignerv1.RevokeShareLinkRequest{DocId: doc, LinkId: made.Msg.GetLink().GetId()})); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-ended:
+		if code(err) != connect.CodePermissionDenied {
+			t.Fatalf("the revoked stream ended with %v, want permission denied", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the stream of a revoked link is still open")
 	}
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/bernardoforcillo/opendesigner/internal/store"
 	"os"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect"
 	opendesignerv1 "github.com/bernardoforcillo/opendesigner/gen/opendesigner/v1"
@@ -186,6 +187,9 @@ func (s *DocumentService) SubmitOp(_ context.Context, req *connect.Request[opend
 	}}), nil
 }
 
+// accessRecheck is how often an open stream looks again at whether its caller may still read the document.
+var accessRecheck = 3 * time.Second
+
 // Subscribe is the server→client half: catch-up of the records with seq > since_seq,
 // then live, each sent as ServerMsg{applied}. A single goroutine (this one)
 // writes to the stream, so Sync's writer multiplexer is no longer needed.
@@ -212,11 +216,29 @@ func (s *DocumentService) Subscribe(ctx context.Context, req *connect.Request[op
 	// channel nobody reads for the rest of the process's life.
 	defer cancel()
 
+	// Access is checked when the stream opens, but a stream lives for hours: a link revoked meanwhile kept
+	// receiving every change, while the Share dialog promises that revoking "cuts it off at once". So the
+	// caller's access is looked at again before each record and, for a quiet document, every few seconds.
+	who := callerOf(ctx)
+	docID := req.Msg.GetDocId()
+	lost := func() error {
+		if r, protected := s.m.roleFor(docID, who); protected && r < roleView {
+			return connect.NewError(connect.CodePermissionDenied, errors.New("this link no longer opens the document"))
+		}
+		return nil
+	}
+	recheck := time.NewTicker(accessRecheck)
+	defer recheck.Stop()
+
 	for {
 		select {
 		case <-ctx.Done():
 			// Client went away (or the server is shutting down).
 			return ctx.Err()
+		case <-recheck.C:
+			if err := lost(); err != nil {
+				return err
+			}
 		case rec, ok := <-ch:
 			if !ok {
 				// Inside this loop, the hub is the ONLY goroutine that can
@@ -238,6 +260,9 @@ func (s *DocumentService) Subscribe(ctx context.Context, req *connect.Request[op
 				// at the last applied record (or, if that then comes back
 				// OUT_OF_RANGE, re-open the document first).
 				return connect.NewError(connect.CodeResourceExhausted, ErrSubscriberTooSlow)
+			}
+			if err := lost(); err != nil {
+				return err
 			}
 			if err := stream.Send(&opendesignerv1.ServerMsg{Kind: &opendesignerv1.ServerMsg_Applied{Applied: rec}}); err != nil {
 				return err

@@ -291,6 +291,9 @@ export function App() {
         // A protected document is opened from a link (?k=...): take its token before the first request.
         captureLinkToken(docId);
         sync = new SyncClient(docId, CLIENT_ID);
+        // Access taken away while the document is open (a revoked link): the same card as opening it without
+        // a link, instead of a stale document that silently stops updating.
+        sync.onAccessLost = (message) => { if (!cancelled) setDocError({ notFound: false, denied: true, message }); };
         // What this link may do here (the interface hides what the server would refuse). Best effort: no answer means no restriction shown.
         try {
           void docClient.getAccess({ docId }).then((r) => useAccess.getState().setRole(r.role as Role), () => useAccess.getState().setRole(null));

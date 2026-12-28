@@ -219,6 +219,20 @@ describe("SyncClient: confirmed/pending model", () => {
     }
   });
 
+  it("access taken away while open (a revoked link): the client stops and says so, instead of reconnecting", async () => {
+    const { sync, stream } = await boot({ n1: rectNode("n1", 0, 0) });
+    const lost = vi.fn();
+    sync.onAccessLost = lost;
+    const opened = rpc.subscribe.mock.calls.length;
+    stream.fail(new ConnectError("this link no longer opens the document", Code.PermissionDenied));
+    await flush();
+    expect(lost).toHaveBeenCalledTimes(1);
+    expect(lost.mock.calls[0][0]).toContain("this link no longer opens the document");
+    // No retry: the answer would be the same, and "reconnecting" would promise otherwise.
+    expect(useScene.getState().connection).not.toBe("reconnecting");
+    expect(rpc.subscribe.mock.calls.length).toBe(opened);
+  });
+
   it("an op REJECTED by the server disappears from the view and reports the error", async () => {
     const { sync, stream } = await boot({ n1: rectNode("n1", 0, 0) });
 

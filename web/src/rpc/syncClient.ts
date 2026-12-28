@@ -145,6 +145,9 @@ export class SyncClient {
   // in start() (see there why).
   constructor(private docId: string, private clientId: string) {}
 
+  /** Called once when the server ends the stream because this person may no longer read the document. */
+  onAccessLost: ((message: string) => void) | null = null;
+
   submit(op: Op) {
     if (this.stopped) {
       // Detached client: the queue no longer starts and the store, in StrictMode, is
@@ -430,6 +433,15 @@ export class SyncClient {
         // would give the same error forever: the only way out is to
         // reopen the document and restart from the seq OpenDocument reports.
         reopen = ce.code === Code.OutOfRange;
+        // The link this person came through was revoked (or protection was switched on) while the document
+        // was open. Not a lost connection: retrying gets the same answer, and "reconnecting…" would promise
+        // otherwise. Stop, and let the page say what happened.
+        if (ce.code === Code.PermissionDenied || ce.code === Code.Unauthenticated) {
+          this.givenUp = true;
+          controller.abort();
+          this.onAccessLost?.(ce.message);
+          return;
+        }
         console.error("subscribe stream failed", err);
       } finally {
         // Also when WE exit the for-await (gap): the stream has not
