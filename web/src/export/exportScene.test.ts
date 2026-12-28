@@ -601,6 +601,21 @@ describe("runDocumentExport", () => {
     expect(html).toContain("Second");
   });
 
+  it("says what a deck and a package leave out in the user's language", async () => {
+    const { useLanguage } = await import("@/i18n");
+    useLanguage.getState().set("it");
+    try {
+      install(twoPages());
+      const d = fakeDeps();
+      await runDocumentExport("pptx", d);
+      expect(useScene.getState().notice).toMatch(/^File PowerPoint scritto \(2 diapositive\)\. Effetti, maschere/);
+      await runDocumentExport("idml", d);
+      expect(useScene.getState().notice).toMatch(/^IDML scritto \(2 pagine\)/);
+    } finally {
+      useLanguage.getState().set("system");
+    }
+  });
+
   it("downloads a PowerPoint deck and an IDML package, saying what they leave out", async () => {
     install(twoPages());
     const d = fakeDeps();

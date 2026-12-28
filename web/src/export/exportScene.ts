@@ -371,7 +371,7 @@ export async function runExport(req: ExportRequest, deps: ExportDeps = {}): Prom
     if (req.format === "eps") {
       const { eps, warnings } = nodesToEps(region.nodes, region.bounds, measure, scene.name);
       (deps.download ?? downloadBlob)(new Blob([eps], { type: EPS_MIME }), exportFileName(scene.name, req));
-      if (warnings.length > 0) useScene.setState({ notice: `EPS written with limits: ${warnings.join("; ")}` });
+      if (warnings.length > 0) useScene.setState({ notice: currentT().t("EPS written with limits: {details}", { details: warnings.join("; ") }) });
       return true;
     }
     const assets = await resolveAssets(region.nodes, scene.id, req.format, deps);
@@ -479,8 +479,10 @@ export async function runDocumentExport(
       // What the writer saw while writing -- resolution, glyphs, effects it could not reproduce -- as one line.
       const found = preflightReport(pdf.report, opts, pdf.missingImages, pdf.missingFonts);
       if (found.length > 0) {
-        const worst = hasErrors(found) ? "with problems" : "with warnings";
-        useScene.setState({ notice: `PDF written ${worst}: ${found.slice(0, 3).map((i) => i.message).join(" ")}${found.length > 3 ? ` (+${found.length - 3} more)` : ""}` });
+        const tr = currentT();
+        const first = found.slice(0, 3).map((i) => i.message).join(" ");
+        const details = found.length > 3 ? tr.t("{text} (+{n} more)", { text: first, n: found.length - 3 }) : first;
+        useScene.setState({ notice: hasErrors(found) ? tr.t("PDF written with problems: {details}", { details }) : tr.t("PDF written with warnings: {details}", { details }) });
       }
       return true;
     }
@@ -493,8 +495,8 @@ export async function runDocumentExport(
         return false;
       }
       (deps.download ?? downloadBlob)(new Blob([deck.bytes as BlobPart], { type: PPTX_MIME }), documentFileName(scene.name, "pptx"));
-      const lost = deck.skipped.length > 0 ? ` Not carried over: ${deck.skipped.join(", ")}.` : "";
-      useScene.setState({ notice: `PowerPoint file written (${deck.slides} slide${deck.slides === 1 ? "" : "s"}). Effects, masks, auto layout and rich-text styles are not carried over; fonts are named, not embedded.${lost}` });
+      const written = currentT().tn("PowerPoint file written ({n} slides). Effects, masks, auto layout and rich-text styles are not carried over; fonts are named, not embedded.", deck.slides);
+      useScene.setState({ notice: deck.skipped.length > 0 ? currentT().t("{text} Not carried over: {items}.", { text: written, items: deck.skipped.join(", ") }) : written });
       return true;
     }
 
@@ -505,7 +507,8 @@ export async function runDocumentExport(
         return false;
       }
       (deps.download ?? downloadBlob)(new Blob([pkg.bytes as BlobPart], { type: IDML_MIME }), documentFileName(scene.name, "idml"));
-      useScene.setState({ notice: `IDML written (${pkg.pages} page${pkg.pages === 1 ? "" : "s"}). Images are embedded as PNG/JPEG. Not carried over: effects, master pages' items, character styles, tables.${pkg.skipped.length ? ` Also left out here: ${pkg.skipped.join(", ")}.` : ""}` });
+      const written = currentT().tn("IDML written ({n} pages). Images are embedded as PNG/JPEG. Not carried over: effects, master pages' items, character styles, tables.", pkg.pages);
+      useScene.setState({ notice: pkg.skipped.length ? currentT().t("{text} Also left out here: {items}.", { text: written, items: pkg.skipped.join(", ") }) : written });
       return true;
     }
 
@@ -581,7 +584,7 @@ export async function runPackage(deps: DocumentExportDeps = {}, opts: PrintPdfOp
     const issues = [...preflightScene(scene, opts, measure), ...preflightReport(pdf.report, opts, pdf.missingImages, pdf.missingFonts)];
     const pkg = await buildPackage({ scene, pdf: pdf.bytes, report: pdf.report, issues, now: deps.now?.() ?? new Date() }, { loadAssetDataUrl: pd.loadAssetDataUrl });
     (deps.download ?? downloadBlob)(new Blob([pkg.bytes as BlobPart], { type: "application/zip" }), documentFileName(scene.name, "pdf").replace(/\.pdf$/, "-package.zip"));
-    if (pkg.missing.length > 0) useScene.setState({ notice: `Package written without: ${pkg.missing.join(", ")} (not reachable).` });
+    if (pkg.missing.length > 0) useScene.setState({ notice: currentT().t("Package written without: {items} (not reachable).", { items: pkg.missing.join(", ") }) });
     return true;
   } catch (err) {
     useScene.setState({ notice: exportFailed(err instanceof Error ? err.message : String(err)) });
