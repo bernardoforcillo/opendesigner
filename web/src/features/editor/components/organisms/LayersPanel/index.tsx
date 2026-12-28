@@ -220,6 +220,9 @@ function fallbackName(n: NodeLite): string {
 // (Task 8) shows the very same name for the same selection -- two
 // independent implementations could silently diverge.
 export function layerDisplayName(n: NodeLite): string {
+  // The text tool names every layer it makes "Text" (tools/textTool.ts): a name nobody chose, which made ten
+  // text layers read "Text" ten times. Until someone renames it, a text layer goes by what it says.
+  if (n.kind === "text" && n.name === "Text") return fallbackName(n);
   return n.name.trim() !== "" ? n.name : fallbackName(n);
 }
 

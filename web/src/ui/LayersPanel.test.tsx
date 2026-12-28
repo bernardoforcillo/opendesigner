@@ -319,6 +319,10 @@ describe("layerDisplayName", () => {
 
   it("falls back to the (truncated) content for an unnamed text node", () => {
     expect(layerDisplayName(textNode("a", "a0", "hello world", { name: "" }))).toBe("hello world");
+    // The tool's own "Text" is not a name someone chose: the words win until the layer is renamed.
+    expect(layerDisplayName(textNode("a", "a0", "hello world", { name: "Text" }))).toBe("hello world");
+    expect(layerDisplayName(textNode("a", "a0", "", { name: "Text" }))).toBe("Text");
+    expect(layerDisplayName(textNode("a", "a0", "hello world", { name: "Headline" }))).toBe("Headline");
     const long = "a".repeat(50);
     const shown = layerDisplayName(textNode("a", "a0", long, { name: "" }));
     expect(shown.length).toBeLessThan(50);
