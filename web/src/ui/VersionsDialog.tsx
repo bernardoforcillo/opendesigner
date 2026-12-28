@@ -71,7 +71,7 @@ export function VersionsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
   });
 
   const branch = (v: VersionInfo | null) => guard(async () => {
-    const label = v ? `${docName} — ${v.name}` : `${docName} (copy)`;
+    const label = v ? `${docName} — ${v.name}` : t("{name} (copy)", { name: docName });
     const info = await docClient.branchDocument(create(BranchRequestSchema, { docId, versionId: v?.id ?? "", name: label }));
     onOpenChange(false);
     navigate(pathForDoc(info.id));
