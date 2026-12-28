@@ -141,6 +141,11 @@ someone who has never seen it. It only removes the obstacles that would have was
   each with a focus ring. The dialogs opened from the palette and from the menu keep Tab inside, close on
   Esc, and hand the focus back to the control that had it. This says the focus is never lost or hidden; it
   does not say the order is the one a person expects.
+- Phone width, by emulation (390 px, English and Italian): the Home, both editors, the prototype player and
+  Develop open without errors and without sideways page scroll. The tool dock and the Publishing status bar
+  scroll sideways to show what does not fit; the getting-started card shows only the next step. Known and
+  left as it is: an open side panel takes two thirds of the width, so the canvas behind it is a strip. The
+  product is usable on a phone for looking, presenting and downloading; do not test drawing tasks on one.
 - Touch: controls that appear on hover (a document card's menu, a layer row's eye and handle) are always
   shown on a device with no hover. Checked on an emulated phone and tablet only.
 - Phone width: the Home, the editor and the prototype were checked at 390 px in an emulated browser, not
