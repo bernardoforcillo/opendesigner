@@ -11,6 +11,8 @@ import { frameTool } from "@/tools/frameTool";
 import { selectTool } from "@/tools/selectTool";
 import { useScene } from "@/store/store";
 import { emptyScene } from "@/store/types";
+import { useAccess } from "@/rpc/access";
+import { docClient } from "@/rpc/client";
 import * as overlayRenderer from "@/renderer/overlayRenderer";
 
 // App's bootstrap talks to the network (createDocument + SyncClient): here
@@ -389,5 +391,21 @@ describe("on-invalidation drawing loop", () => {
     await sleep(120);
     expect(drawOverlay.mock.calls.length - before).toBeLessThanOrEqual(2);
     expect(drawOverlay.mock.calls.length - before).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("the role of a link, on coming back to the tab", () => {
+  afterEach(() => { useAccess.setState({ role: null }); delete (docClient as unknown as { getAccess?: unknown }).getAccess; });
+
+  it("is asked again: a document opened to everyone meanwhile stops being 'view only'", async () => {
+    const getAccess = vi.fn(async () => ({ enabled: false, role: "open", links: [] }));
+    (docClient as unknown as { getAccess: typeof getAccess }).getAccess = getAccess;
+    render(<App />);
+    useScene.getState().setScene(emptyScene("doc-1", "Untitled"));
+    useAccess.setState({ role: "view" });
+    getAccess.mockClear();
+    fireEvent.focus(window);
+    expect(getAccess).toHaveBeenCalledWith({ docId: "doc-1" });
+    await waitFor(() => expect(useAccess.getState().role).toBe("open"));
   });
 });

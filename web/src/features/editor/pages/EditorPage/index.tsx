@@ -430,6 +430,20 @@ export function App() {
     };
   }, []);
 
+  // What a link may do is read on opening; the owner can change it while the page sits in a background tab
+  // (remove protection, most of all). Coming back to the tab asks again, so "View only" does not outlive the truth.
+  useEffect(() => {
+    const again = () => {
+      const docId = useScene.getState().scene?.id;
+      if (!docId) return;
+      try {
+        void docClient.getAccess({ docId }).then((r) => useAccess.getState().setRole(r.role as Role), () => {});
+      } catch { /* best effort, as on opening */ }
+    };
+    window.addEventListener("focus", again);
+    return () => window.removeEventListener("focus", again);
+  }, []);
+
   // THE DRAWING LOOP, ON INVALIDATION. Scene and overlay are two separate
   // canvases (scene below, overlay above, see the "relative" container further
   // below) so the overlay -- selection bbox, handles, marquee -- can
