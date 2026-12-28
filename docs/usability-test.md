@@ -191,8 +191,8 @@ someone who has never seen it. It only removes the obstacles that would have was
   keyframes. Empty Components and Comments tabs say there are none yet, without telling how to add one.
   On the canvas a viewer's drag moves nothing and a double click on a text opens no editor; the command
   palette lists only what that link can do; a screen's metadata in Flows and the control bar of a book
-  show their values without taking input. A keyboard change (arrow keys, paste) is still attempted and
-  refused with the banner.
+  show their values without taking input. The arrow keys, restacking, hide and bold do nothing for a
+  viewer; delete, duplicate and paste are still attempted and refused with the banner.
 
 ## After the round
 

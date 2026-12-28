@@ -1,4 +1,5 @@
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
+import { canWrite, useAccess } from "@/rpc/access";
 import { childrenOf } from "@/store/tree";
 import { useScene } from "@/store/store";
 import type { SceneState } from "@/store/types";
@@ -85,10 +86,13 @@ export function handleSelectionKey(e: KeyboardEvent, idle: boolean): boolean {
   const scene = store.scene;
   if (!scene || !onCanvas(e)) return false;
   const mod = e.ctrlKey || e.metaKey;
+  // A link that cannot edit keeps the keys that select (select all, Enter, Shift+Enter, Escape). The ones that
+  // change the document do nothing for it, instead of trying and being refused.
+  const writable = canWrite(useAccess.getState().role);
 
   const dir = ARROWS[e.key];
   if (dir && !mod && !e.altKey) {
-    if (store.selection.length === 0 || !idle || store.gesture) return false;
+    if (!writable || store.selection.length === 0 || !idle || store.gesture) return false;
     const step = e.shiftKey ? BIG_NUDGE : NUDGE;
     const ops = nudgeOps(scene, store.selection, dir.x * step, dir.y * step);
     if (ops.length === 0) return false;
@@ -107,14 +111,14 @@ export function handleSelectionKey(e: KeyboardEvent, idle: boolean): boolean {
   if (mod && !e.altKey && (e.code === "BracketRight" || e.code === "BracketLeft")) {
     e.preventDefault();
     const up = e.code === "BracketRight";
-    if (idle && !store.gesture) arrangeSelection(e.shiftKey ? (up ? "front" : "back") : (up ? "forward" : "backward"));
+    if (writable && idle && !store.gesture) arrangeSelection(e.shiftKey ? (up ? "front" : "back") : (up ? "forward" : "backward"));
     return true;
   }
   // Ctrl/Cmd+Shift+H hides the selection, or shows it again when all of it is hidden (it stays selected, so
   // the same key brings it back). One step for the whole selection.
   if (mod && e.shiftKey && !e.altKey && e.code === "KeyH") {
     e.preventDefault(); // the browser's history
-    if (idle) toggleSelectionVisible();
+    if (writable && idle) toggleSelectionVisible();
     return true;
   }
   // Shift+Enter goes UP: the container the whole selection sits in. (Enter, below, goes down.)
@@ -147,6 +151,7 @@ export function handleSelectionKey(e: KeyboardEvent, idle: boolean): boolean {
     const ids = store.selection.filter((id) => scene.nodes.at(id)?.kind === "text");
     if (ids.length === 0 || !idle || store.gesture) return false;
     e.preventDefault(); // bookmarks, page info
+    if (!writable) return true;
     const styles = ids.map((id) => effectiveStyle(scene, scene.nodes.at(id)!));
     const ops = e.code === "KeyB"
       ? styleOps(scene, ids, { fontWeight: styles.every((st) => Number(st?.fontWeight) >= 600) ? "400" : "700" })

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useScene } from "@/store/store";
+import { useAccess } from "@/rpc/access";
 import { emptyScene, type NodeLite } from "@/store/types";
 import { BIG_NUDGE, handleSelectionKey, nudgeOps, selectAllIds } from "@/tools/selectionKeys";
 
@@ -67,6 +68,22 @@ describe("handleSelectionKey", () => {
     handleSelectionKey(key("ArrowUp", { shiftKey: true }), true);
     expect(at("a")).toEqual([11, 20 - BIG_NUDGE]);
     expect(useScene.getState().undoStack).toHaveLength(2);
+  });
+
+  it("through a link that cannot edit, the keys that change the document do nothing and those that select still work", () => {
+    install([node("a")], ["a"]);
+    useAccess.setState({ role: "view" });
+    try {
+      expect(handleSelectionKey(key("ArrowRight"), true)).toBe(false);
+      expect(at("a")).toEqual([10, 20]);
+      handleSelectionKey(key("h", { ctrlKey: true, shiftKey: true, code: "KeyH" }), true);
+      handleSelectionKey(key("]", { ctrlKey: true, code: "BracketRight" }), true);
+      expect(useScene.getState().undoStack).toHaveLength(0);
+      expect(handleSelectionKey(key("Escape"), true)).toBe(true);
+      expect(useScene.getState().selection).toEqual([]);
+    } finally {
+      useAccess.setState({ role: null });
+    }
   });
 
   it("an arrow with nothing selected, or in the middle of a drag, is left alone", () => {
