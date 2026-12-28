@@ -11,6 +11,7 @@ import { useAccess, canWrite } from "@/rpc/access";
 import { IntentsClient, postIntent, cancelIntent } from "@/rpc/intents";
 import { isOpenIntent, useIntents, type IntentLite } from "@/store/intents";
 import { buildIntentPrompt, intentContextOf } from "@features/agent";
+import { modKey } from "@/ui/modKey";
 
 // THE ACTIONS PALETTE (Ctrl/Cmd+K, or Ctrl/Cmd+/): type to find a command and press Enter. Up and Down move
 // the highlight, Escape closes. It runs the same functions as the buttons and shortcuts (see
@@ -89,7 +90,7 @@ export function ActionsPalette({ actions: given }: { actions: readonly PaletteAc
     i.status === "pending" ? t("Waiting for the agent") : i.status === "working" ? t("Agent is working") : i.status === "done" ? t("Done") : i.status === "failed" ? t("Failed") : t("Cancelled");
   // The agent row goes last and is only a row, not a command: it stays in the palette to say it was copied.
   const results: PaletteAction[] = useMemo(
-    () => (request === "" ? matches : [...matches, { id: AGENT_ID, label: t("Ask the agent: {query}", { query: request }), group: t("Agent"), keys: "⌘↵", run: () => { void askAgent(); } }]),
+    () => (request === "" ? matches : [...matches, { id: AGENT_ID, label: t("Ask the agent: {query}", { query: request }), group: t("Agent"), keys: modKey("↵"), run: () => { void askAgent(); } }]),
     // askAgent only reads the stores and the request; it is rebuilt with it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [matches, request, t],
