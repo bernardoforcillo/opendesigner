@@ -78,6 +78,8 @@ export const it: Record<MessageKey, Message> = {
   "Copy it now: it is not shown again.": "Copialo ora: non verrà mostrato di nuovo.",
   "New link": "Nuovo link",
   "Copy": "Copia",
+  "{name} is not an image the browser can read. Use PNG, JPEG, GIF, WebP or SVG.": "{name} non è un'immagine che il browser sa leggere. Usa PNG, JPEG, GIF, WebP o SVG.",
+  "The clipboard holds something this version cannot read, so nothing was pasted.": "Negli appunti c'è qualcosa che questa versione non sa leggere: non è stato incollato nulla.",
   "Cut": "Taglia",
   "Paste": "Incolla",
   "Remove protection (open to everyone again)": "Rimuovi la protezione (di nuovo aperto a tutti)",

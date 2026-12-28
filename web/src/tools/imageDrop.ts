@@ -7,6 +7,7 @@ import { nextOrderKey, orderKeyBetween } from "@/store/orderKey";
 import { uploadAsset, type AssetRef } from "@/rpc/assets";
 import { makeCreateNodeOp, uuid } from "@/tools/ops";
 import { importSvgFile, isSvgFile } from "@/tools/svgImport";
+import { currentT } from "@/i18n";
 
 // DROP AN IMAGE ONTO THE CANVAS (track 3, task 3).
 //
@@ -34,8 +35,8 @@ export const MAX_DROP_SIZE = 512;
 /** The offset between several images dropped together. */
 export const STACK_OFFSET = 16;
 
-const NOT_AN_IMAGE =
-  "this file is not an image the browser can read: use PNG, JPEG, GIF or WebP";
+/** Said for a file that is not a picture, in the reader's language, naming the file. */
+const notAnImage = (file: File) => currentT().t("{name} is not an image the browser can read. Use PNG, JPEG, GIF, WebP or SVG.", { name: file.name || "?" });
 
 /** The natural dimensions of an image file, in pixels. */
 export interface NaturalSize {
@@ -170,7 +171,7 @@ export async function dropImages(
       // unknown extension -- says nothing and goes on to the measuring, which is what
       // really decides.
       if (file.type !== "" && !file.type.startsWith("image/")) {
-        return `${file.name || "the file"}: ${NOT_AN_IMAGE}`;
+        return notAnImage(file);
       }
       let size: NaturalSize;
       try {
@@ -179,7 +180,7 @@ export async function dropImages(
         // The type declared by the operating system decides nothing (it may be
         // ""): it is the measuring that says whether the browser can read this file -- and if
         // it cannot read it, it will not be able to draw it either.
-        return `${file.name || "the file"}: ${NOT_AN_IMAGE}`;
+        return notAnImage(file);
       }
       try {
         return { ref: await deps.upload(docId, file), size, index };

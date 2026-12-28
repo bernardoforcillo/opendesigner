@@ -78,6 +78,8 @@ export const ptBR: Record<MessageKey, Message> = {
   "Copy it now: it is not shown again.": "Copie agora: ele não será mostrado novamente.",
   "New link": "Novo link",
   "Copy": "Copiar",
+  "{name} is not an image the browser can read. Use PNG, JPEG, GIF, WebP or SVG.": "{name} não é uma imagem que o navegador consiga ler. Use PNG, JPEG, GIF, WebP ou SVG.",
+  "The clipboard holds something this version cannot read, so nothing was pasted.": "A área de transferência contém algo que esta versão não consegue ler, então nada foi colado.",
   "Cut": "Recortar",
   "Paste": "Colar",
   "Remove protection (open to everyone again)": "Remover a proteção (aberto a todos novamente)",

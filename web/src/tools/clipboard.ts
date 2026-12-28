@@ -22,6 +22,7 @@ import { dropImages } from "@/tools/imageDrop";
 import { pasteTextAt } from "@/tools/textTool";
 import { importSvgAt, looksLikeSvg, viewportCenter } from "@/tools/svgImport";
 import { topmostOf } from "@/store/tree";
+import { currentT } from "@/i18n";
 
 // COPY / PASTE / DUPLICATE (track 3, task 1).
 //
@@ -49,8 +50,7 @@ export const PASTE_OFFSET = 16;
 // know. It goes through `notice` and not `lastError`: no change was
 // undone (it was not even attempted), and it is information, not a server
 // error.
-const UNSUPPORTED_NOTICE =
-  "the clipboard contains an element this version cannot read: nothing was pasted";
+const unsupportedNotice = () => currentT().t("The clipboard holds something this version cannot read, so nothing was pasted.");
 
 // --- the format -------------------------------------------------------------
 
@@ -669,7 +669,7 @@ export async function pasteClipboard(): Promise<string[]> {
         // for the UI (ui/App.tsx shows it and offers to dismiss it), it has
         // no dedicated action, and this module has no reason to add one
         // to the store.
-        useScene.setState({ notice: UNSUPPORTED_NOTICE });
+        useScene.setState({ notice: unsupportedNotice() });
       }
       return [];
     }

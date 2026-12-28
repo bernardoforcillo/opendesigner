@@ -78,6 +78,8 @@ export const ja: Record<MessageKey, Message> = {
   "Copy it now: it is not shown again.": "今すぐコピーしてください。再表示されません。",
   "New link": "新しいリンク",
   "Copy": "コピー",
+  "{name} is not an image the browser can read. Use PNG, JPEG, GIF, WebP or SVG.": "{name} はブラウザーで読み込める画像ではありません。PNG、JPEG、GIF、WebP、SVG を使用してください。",
+  "The clipboard holds something this version cannot read, so nothing was pasted.": "クリップボードの内容はこのバージョンでは読み込めないため、何も貼り付けられませんでした。",
   "Cut": "切り取り",
   "Paste": "貼り付け",
   "Remove protection (open to everyone again)": "保護を解除（再び全員に公開）",

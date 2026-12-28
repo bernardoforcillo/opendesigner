@@ -73,6 +73,8 @@ const PLAIN = [
   "Copy it now: it is not shown again.",
   "New link",
   "Copy",
+  "{name} is not an image the browser can read. Use PNG, JPEG, GIF, WebP or SVG.",
+  "The clipboard holds something this version cannot read, so nothing was pasted.",
   "Cut",
   "Paste",
   "Remove protection (open to everyone again)",

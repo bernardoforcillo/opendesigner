@@ -78,6 +78,8 @@ export const zhHans: Record<MessageKey, Message> = {
   "Copy it now: it is not shown again.": "请立即复制：之后不会再显示。",
   "New link": "新链接",
   "Copy": "复制",
+  "{name} is not an image the browser can read. Use PNG, JPEG, GIF, WebP or SVG.": "{name} 不是浏览器可读取的图片。请使用 PNG、JPEG、GIF、WebP 或 SVG。",
+  "The clipboard holds something this version cannot read, so nothing was pasted.": "剪贴板中的内容此版本无法读取，因此未粘贴任何内容。",
   "Cut": "剪切",
   "Paste": "粘贴",
   "Remove protection (open to everyone again)": "移除保护（重新对所有人开放）",
