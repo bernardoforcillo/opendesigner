@@ -291,7 +291,7 @@ function ProgressCard({ steps, connecting = false, onClose, onStep }: { steps: C
   return (
     <section
       aria-label={t("Getting started")}
-      className="pointer-events-auto absolute right-3 top-3 w-[232px] rounded-2xl glass p-3 text-fg"
+      className="pointer-events-auto absolute right-3 top-3 w-[232px] max-w-[calc(100%-1.5rem)] rounded-2xl glass p-3 text-fg"
     >
       <CloseButton onClose={onClose} label={t("Close getting started")} />
       <h2 className="flex items-baseline gap-1.5 pr-6 text-[13px] font-semibold">
@@ -318,7 +318,7 @@ function ProgressCard({ steps, connecting = false, onClose, onStep }: { steps: C
           {/* The hint names a key; the button does the same thing for who is looking for something to click. */}
           <RacButton
             onPress={() => onStep(next.id)}
-            className="mt-2 flex h-7 w-full items-center justify-center gap-1.5 rounded-md bg-accent text-[12px] font-medium text-accent-fg outline-none hover:bg-accent-hover focus-visible:shadow-[var(--ring)]"
+            className="mt-2 flex min-h-7 w-full items-center justify-center gap-1.5 rounded-md bg-accent px-1.5 py-1 leading-tight text-[12px] font-medium text-accent-fg outline-none hover:bg-accent-hover focus-visible:shadow-[var(--ring)]"
           >
             {tx(next.action)} <Icon name="chevronRight" size={11} />
           </RacButton>
