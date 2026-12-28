@@ -271,6 +271,23 @@ describe("Home", () => {
       expect(screen.getByText("No document is called like that.")).toBeInTheDocument();
     });
 
+    it("Ctrl+K and / go to the search; / typed in another field is just a slash", async () => {
+      const docs = Array.from({ length: 11 }, (_, i) => ({ id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`, name: `Doc ${i}`, updatedAt: sec(60 * (i + 1)), screens: 1, flows: 0 }));
+      render(<Home client={makeClient(docs)} navigate={() => {}} now={() => NOW} />);
+      await screen.findAllByRole("article");
+      const find = screen.getByRole("searchbox", { name: "Find a document" });
+      expect(find).not.toHaveFocus();
+      fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+      expect(find).toHaveFocus();
+      find.blur();
+      fireEvent.keyDown(document.body, { key: "/" });
+      expect(find).toHaveFocus();
+      const link = screen.getByRole("textbox", { name: "Link to a shared document" });
+      link.focus();
+      fireEvent.keyDown(link, { key: "/" });
+      expect(link).toHaveFocus();
+    });
+
     it("offers no search while every document is on screen", async () => {
       render(<Home client={makeClient([{ id: ID_A, name: "A", updatedAt: sec(60), screens: 1, flows: 0 }])} navigate={() => {}} now={() => NOW} />);
       await screen.findAllByRole("article");

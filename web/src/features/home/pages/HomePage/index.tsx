@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { modKey } from "@/ui/modKey";
 import { Button as RacButton, Dialog, Heading, Modal, ModalOverlay } from "react-aria-components";
 import { Banner, Button, EmptyState, Icon } from "@/ui/ds";
 import { Logo } from "@/shared/components/atoms/Logo";
@@ -74,6 +75,23 @@ export function Home({
   const [toDelete, setToDelete] = useState<DocSummary | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const templatesRef = useRef<HTMLElement>(null);
+  // Ctrl/Cmd+K is the editor's "find anything" key, and "/" the web's "search this page": on the Home both go
+  // to the one thing there is to find, a document. Nothing happens while the field is not shown (few documents).
+  const findRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      const typing = !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
+      const palette = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k";
+      const slash = e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !typing;
+      if ((!palette && !slash) || !findRef.current) return;
+      e.preventDefault();
+      findRef.current.focus();
+      findRef.current.select();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   // The kind of work the new document is for. It decides the templates offered and what a blank
   // document is; the choice is remembered.
   const [vertical, setVertical] = useState<Vertical>(readVertical);
@@ -165,7 +183,9 @@ export function Home({
               <div className="mt-3 flex h-8 max-w-[320px] items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 focus-within:shadow-[var(--ring)]">
                 <Icon name="search" size={13} className="shrink-0 text-fg-subtle" />
                 <input
+                  ref={findRef}
                   type="search"
+                  aria-keyshortcuts="Control+K Meta+K /"
                   aria-label={t("Find a document")}
                   placeholder={t("Find a document")}
                   value={query}
@@ -173,6 +193,7 @@ export function Home({
                   onKeyDown={(e) => { if (e.key === "Escape" && query !== "") { e.stopPropagation(); setQuery(""); } }}
                   className="min-w-0 flex-1 bg-transparent text-[13px] text-fg outline-none focus-visible:shadow-none! placeholder:text-fg-subtle"
                 />
+                {query === "" && <kbd aria-hidden className="shrink-0 rounded border border-line px-1 font-mono text-[11px] text-fg-muted">{modKey("K")}</kbd>}
               </div>
             )}
             {docs === null ? (
