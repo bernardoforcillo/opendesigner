@@ -1,8 +1,9 @@
+import { verticalOf } from "@/store/docSettings";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useScene } from "@/store/store";
 import { worldToScreen } from "@/canvas/camera";
 import { applyTransform, worldTransformOf } from "@/canvas/transform";
-import { makeSetTextOp, trimEmpty } from "@/tools/ops";
+import { makeSetPropsOp, makeSetTextOp, trimEmpty } from "@/tools/ops";
 import { cssColor } from "@/renderer/canvasRenderer";
 import {
   DEFAULT_FONT_FAMILY,
@@ -137,7 +138,17 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
         // touching it must neither travel on the network nor consume a Ctrl+Z.
         const same = (r: typeof rich) => JSON.stringify({ p: trimEmpty(r.paragraphStyles), r: r.runs });
         const richChanged = same(rich) !== same(startRich);
-        store.endGesture(text === start && !richChanged ? [] : [makeSetTextOp(nodeId, text, undefined, rich)]);
+        const ops = text === start && !richChanged ? [] : [makeSetTextOp(nodeId, text, undefined, rich)];
+        // The text wrapped onto more lines than its box holds: the box grows to hold them, or the selection
+        // and the clicks would only know about the first line. Never in a book, where a text frame has the
+        // height the page gives it and what does not fit flows on (or is flagged as overset).
+        const n = store.scene?.nodes.at(nodeId);
+        const el = ref.current;
+        const zoom = store.camera.zoom || 1;
+        if (ops.length > 0 && n && el && verticalOf(store.scene) !== "publishing" && el.scrollHeight / zoom > n.height + 0.5) {
+          ops.push(makeSetPropsOp(nodeId, { height: Math.round((el.scrollHeight / zoom) * 10) / 10 }, ["height"]));
+        }
+        store.endGesture(ops);
       } else {
         store.cancelGesture();
       }
