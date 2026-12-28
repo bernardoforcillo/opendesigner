@@ -110,6 +110,12 @@ someone who has never seen it. It only removes the obstacles that would have was
   and a visitor without a link is told the document is protected.
 - Keyboard: the prototype now holds the focus while it is open, and shortcut hints name Ctrl outside a
   Mac. A comment is sent with Ctrl+Enter or the Send button; Enter makes a new line.
+- Keys a participant brings from other tools, checked in a browser: arrows nudge (Shift for ten), Ctrl+A
+  selects the page, Escape deselects, Ctrl+C / X / V copy, cut and paste, Shift while drawing gives a
+  square or a circle, Ctrl+] and Ctrl+[ restack. Pasting a screenshot or text from another application
+  puts it on the canvas. Two differ and are worth a note when someone trips on them: F switches to Flows
+  (the frame tool is A), and Alt while dragging turns snapping off instead of duplicating.
+- Right click: an object's menu has cut, copy and paste; an empty spot offers paste and select all.
 - Phone width: the Home, the editor and the prototype were checked at 390 px in an emulated browser, not
   on a device. Do not run a task of the script on a phone; note it if a participant tries.
 - Books, task 1: a book opened at 100% with the bottom of its page off screen. It now opens on the whole
