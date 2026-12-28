@@ -193,7 +193,8 @@ export function Home({
                   onKeyDown={(e) => { if (e.key === "Escape" && query !== "") { e.stopPropagation(); setQuery(""); } }}
                   className="min-w-0 flex-1 bg-transparent text-[13px] text-fg outline-none focus-visible:shadow-none! placeholder:text-fg-subtle"
                 />
-                {query === "" && <kbd aria-hidden className="shrink-0 rounded border border-line px-1 font-mono text-[11px] text-fg-muted">{modKey("K")}</kbd>}
+                {/* A key to press: not shown where the pointer is a finger. */}
+                {query === "" && <kbd aria-hidden className="shrink-0 rounded border pointer-coarse:hidden border-line px-1 font-mono text-[11px] text-fg-muted">{modKey("K")}</kbd>}
               </div>
             )}
             {docs === null ? (
