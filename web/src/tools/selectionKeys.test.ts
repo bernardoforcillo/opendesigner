@@ -1,0 +1,80 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { useScene } from "@/store/store";
+import { emptyScene, type NodeLite } from "@/store/types";
+import { BIG_NUDGE, handleSelectionKey, nudgeOps, selectAllIds } from "@/tools/selectionKeys";
+
+const node = (id: string, over: Partial<NodeLite> = {}): NodeLite => ({
+  id, parentId: "page1", orderKey: id, name: id, kind: "rect", visible: true, opacity: 1,
+  x: 10, y: 20, width: 50, height: 40, rotation: 0, fills: [], strokes: [], cornerRadius: 0, clipsContent: false, ...over,
+} as NodeLite);
+
+function install(nodes: NodeLite[], selection: string[] = []) {
+  const scene = emptyScene("doc", "Doc");
+  for (const n of nodes) scene.nodes = scene.nodes.set(n.id, n);
+  useScene.setState({ gesture: null, undoStack: [], redoStack: [], pending: [], sync: null });
+  useScene.getState().setScene(scene);
+  useScene.getState().setSelection(selection);
+}
+const key = (k: string, over: KeyboardEventInit = {}) => new KeyboardEvent("keydown", { key: k, cancelable: true, ...over });
+const at = (id: string) => { const n = useScene.getState().scene!.nodes.at(id)!; return [n.x, n.y]; };
+
+beforeEach(() => install([]));
+
+describe("nudgeOps", () => {
+  it("moves each selected node once: a child of a selected parent goes with the parent, a locked one stays", () => {
+    install([node("frame", { kind: "frame" }), node("child", { parentId: "frame" }), node("locked", { locked: true }), node("free")]);
+    const ops = nudgeOps(useScene.getState().scene!, ["frame", "child", "locked", "free"], 3, 0);
+    expect(ops.map((o) => o.kind.case === "setProps" && o.kind.value.id)).toEqual(["frame", "free"]);
+  });
+});
+
+describe("selectAllIds", () => {
+  it("takes what sits on the page and can be picked, not what is inside a frame, hidden or locked", () => {
+    install([node("a"), node("inside", { parentId: "a" }), node("hidden", { visible: false }), node("locked", { locked: true }), node("b")]);
+    expect(selectAllIds(useScene.getState().scene!, "page1").sort()).toEqual(["a", "b"]);
+  });
+});
+
+describe("handleSelectionKey", () => {
+  it("an arrow moves the selection by one, with Shift by ten, as one undoable step each", () => {
+    install([node("a")], ["a"]);
+    const e = key("ArrowRight");
+    expect(handleSelectionKey(e, true)).toBe(true);
+    expect(e.defaultPrevented).toBe(true);
+    expect(at("a")).toEqual([11, 20]);
+    handleSelectionKey(key("ArrowUp", { shiftKey: true }), true);
+    expect(at("a")).toEqual([11, 20 - BIG_NUDGE]);
+    expect(useScene.getState().undoStack).toHaveLength(2);
+  });
+
+  it("an arrow with nothing selected, or in the middle of a drag, is left alone", () => {
+    install([node("a")]);
+    expect(handleSelectionKey(key("ArrowRight"), true)).toBe(false);
+    install([node("a")], ["a"]);
+    expect(handleSelectionKey(key("ArrowRight"), false)).toBe(false);
+    expect(at("a")).toEqual([10, 20]);
+  });
+
+  it("Ctrl+A selects the page; Escape lets the selection go, and with none does nothing", () => {
+    install([node("a"), node("b")]);
+    const all = key("a", { ctrlKey: true });
+    expect(handleSelectionKey(all, true)).toBe(true);
+    expect(all.defaultPrevented).toBe(true);
+    expect([...useScene.getState().selection].sort()).toEqual(["a", "b"]);
+    expect(handleSelectionKey(key("Escape"), true)).toBe(true);
+    expect(useScene.getState().selection).toEqual([]);
+    expect(handleSelectionKey(key("Escape"), true)).toBe(false);
+  });
+
+  it("a key pressed on a control that uses arrows itself is not taken", () => {
+    install([node("a")], ["a"]);
+    const tab = document.createElement("button");
+    document.body.append(tab);
+    tab.focus();
+    const e = key("ArrowRight");
+    Object.defineProperty(e, "target", { value: tab });
+    expect(handleSelectionKey(e, true)).toBe(false);
+    expect(at("a")).toEqual([10, 20]);
+    tab.remove();
+  });
+});

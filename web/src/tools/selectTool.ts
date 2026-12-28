@@ -43,6 +43,7 @@ import { makeCreateComponentOp, makeDeleteOp, makeSetPropsOp, makeSetVectorPathO
 import type { SceneState } from "@/store/types";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { Tool, ToolContext } from "@/tools/types";
+import { handleSelectionKey } from "@/tools/selectionKeys";
 
 const DEFAULT_CURSOR = "default";
 
@@ -1017,6 +1018,10 @@ export function createSelectTool(): Tool {
     },
 
     onKeyDown(e) {
+      // Arrows nudge, Ctrl/Cmd+A selects the page, Escape with nothing in progress lets the selection go
+      // (tools/selectionKeys.ts). With a drag, a marquee or a resize open, Escape cancels that instead.
+      const idle = !marqueeAnchor && !dragAnchor && !resizeHandle;
+      if (handleSelectionKey(e, idle)) return;
       if (e.key === "Escape") {
         cancelActiveGesture();
         return;

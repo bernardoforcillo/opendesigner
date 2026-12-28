@@ -1,0 +1,80 @@
+import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
+import { useScene } from "@/store/store";
+import type { SceneState } from "@/store/types";
+import { makeSetPropsOp } from "@/tools/ops";
+
+// THE KEYS EVERY DESIGN EDITOR ANSWERS on a selection: the arrows nudge it, Ctrl/Cmd+A selects what is on the
+// page, Escape lets it go. Pure functions for what changes, and one handler the select tool calls first.
+
+/** How far one arrow press moves the selection, and how far with Shift. */
+export const NUDGE = 1;
+export const BIG_NUDGE = 10;
+
+const ARROWS: Record<string, { x: number; y: number }> = {
+  ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 }, ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 },
+};
+
+/**
+ * The ops that move the selected nodes by (dx, dy). A node whose ancestor is selected too is skipped: it
+ * moves with the ancestor, and moving it again would move it twice. Locked nodes stay put.
+ */
+export function nudgeOps(scene: SceneState, selection: readonly string[], dx: number, dy: number): Op[] {
+  const chosen = new Set(selection);
+  const ops: Op[] = [];
+  for (const id of selection) {
+    const n = scene.nodes.at(id);
+    if (!n || n.locked) continue;
+    let up = n.parentId, inside = false;
+    while (up && scene.nodes.has(up)) {
+      if (chosen.has(up)) { inside = true; break; }
+      up = scene.nodes.at(up)!.parentId;
+    }
+    if (!inside) ops.push(makeSetPropsOp(id, { x: n.x + dx, y: n.y + dy }, ["x", "y"]));
+  }
+  return ops;
+}
+
+/** What "select all" selects: the objects placed directly on the page, those that can be picked. */
+export function selectAllIds(scene: SceneState, pageId: string | null): string[] {
+  const page = pageId ?? scene.pages[0]?.id ?? "";
+  return [...scene.nodes.values()].filter((n) => n.parentId === page && n.visible && !n.locked).map((n) => n.id);
+}
+
+/** The keyboard is on the canvas, not on a control that has its own use for arrows (a tab list, a tree). */
+function onCanvas(e: KeyboardEvent): boolean {
+  const el = e.target instanceof Element ? e.target : null;
+  return el === null || el === document.body || el.tagName === "CANVAS" || document.activeElement === document.body;
+}
+
+/**
+ * Handles one key if it is one of these. true = handled, and the caller stops. `idle` is whether no drag is
+ * in progress: a nudge in the middle of a drag would be written into the drag's own gesture.
+ */
+export function handleSelectionKey(e: KeyboardEvent, idle: boolean): boolean {
+  const store = useScene.getState();
+  const scene = store.scene;
+  if (!scene || !onCanvas(e)) return false;
+  const mod = e.ctrlKey || e.metaKey;
+
+  const dir = ARROWS[e.key];
+  if (dir && !mod && !e.altKey) {
+    if (store.selection.length === 0 || !idle || store.gesture) return false;
+    const step = e.shiftKey ? BIG_NUDGE : NUDGE;
+    const ops = nudgeOps(scene, store.selection, dir.x * step, dir.y * step);
+    if (ops.length === 0) return false;
+    e.preventDefault(); // no page scroll
+    store.beginGesture();
+    store.endGesture(ops);
+    return true;
+  }
+  if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "a") {
+    e.preventDefault(); // the browser would select the text of the whole interface
+    if (idle && !store.gesture) store.setSelection(selectAllIds(scene, store.currentPageId));
+    return true;
+  }
+  if (e.key === "Escape" && idle && !store.gesture && store.selection.length > 0) {
+    store.setSelection([]);
+    return true;
+  }
+  return false;
+}
