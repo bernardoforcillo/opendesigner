@@ -77,6 +77,8 @@ someone who has never seen it. It only removes the obstacles that would have was
 - Screens, task 3 had no visible way forward: the "Getting started" card named a key and nothing in it could
   be clicked. The card now has a button for the next step ("Connect screens", "Try the prototype",
   "Get the code"). Watch whether participants use it or look elsewhere.
+- Screens, tasks 2 and 4: a title typed on a screen was a child of the page, not of the screen, so it was
+  missing from the prototype and from the code. What is drawn on a screen is now born inside it.
 - Screens, task 6: PDF export lived only in the document menu, behind the logo at the top left, while the
   Export section of the Design panel exports the selection. With nothing selected the panel now offers
   "Export the document" (PDF, and EPUB for a book), and with a layer selected the same buttons sit under

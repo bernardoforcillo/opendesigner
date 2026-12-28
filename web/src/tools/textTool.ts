@@ -1,3 +1,4 @@
+import { drawTarget } from "@/tools/drawParent";
 import { create } from "@bufbuild/protobuf";
 import { NodeSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { normalizeRect } from "@/canvas/geometry";
@@ -81,6 +82,7 @@ export function createTextTool(): Tool {
       if (!anchor) return;
       const p = ctx.toWorld(e);
       const box = normalizeRect(anchor.x, anchor.y, p.x, p.y);
+      const pressed = anchor;
       anchor = null;
       preview(null);
 
@@ -96,20 +98,17 @@ export function createTextTool(): Tool {
       const height = box.height < slop ? DEFAULT_TEXT_HEIGHT : box.height;
 
       const id = uuid();
-      // `box` is WORLD and the model wants coordinates relative to the PARENT: here
-      // they coincide because the parent is a page (identity). Same note as
-      // shapeTool.ts -- creating inside a container will require a worldToLocal.
-      // The parent is the CURRENT PAGE (store view state): the text
-      // is born on the page being viewed, not on a fixed "page1".
+      // Drawn on a screen, it belongs to that screen (tools/drawParent.ts); elsewhere, to the current page.
+      const target = drawTarget(ctx.getScene(), useScene.getState().currentPageId ?? "page1", pressed, { x: box.x, y: box.y, width, height });
       const node = create(NodeSchema, {
         id,
-        parentId: useScene.getState().currentPageId ?? "page1",
+        parentId: target.parentId,
         orderKey: nextOrderKey(ctx.getScene()),
         name: "Text",
         visible: true,
         opacity: 1,
-        x: box.x,
-        y: box.y,
+        x: target.x,
+        y: target.y,
         width,
         height,
         fills: [DEFAULT_TEXT_FILL],

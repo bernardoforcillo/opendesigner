@@ -1,3 +1,4 @@
+import { drawTarget } from "@/tools/drawParent";
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { NodeSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { normalizeRect } from "@/canvas/geometry";
@@ -74,6 +75,7 @@ export function makeShapeTool(config: ShapeToolConfig): Tool {
       if (!anchor) return;
       const p = ctx.toWorld(e);
       const box = normalizeRect(anchor.x, anchor.y, p.x, p.y);
+      const pressed = anchor;
       anchor = null;
       preview(null);
 
@@ -81,26 +83,20 @@ export function makeShapeTool(config: ShapeToolConfig): Tool {
       const width = box.width < slop ? config.defaultWidth : box.width;
       const height = box.height < slop ? config.defaultHeight : box.height;
 
-      // `box` is in WORLD coordinates and goes into the node as is. The model
-      // coordinates are relative to the PARENT (canvas/transform.ts) and
-      // here the parent is a PAGE, which contributes the identity: the two things
-      // coincide. The day it becomes possible to draw INSIDE a container,
-      // the box must first be brought into that container's local space
-      // (transform.ts::worldToLocal).
-      //
-      // The parent is the CURRENT PAGE (store view state), not a fixed
-      // "page1": drawing while on another page creates the node there.
-      // The fallback to "page1" only covers the case -- unreachable with an installed
-      // scene -- in which currentPageId has not yet been resolved.
+      // `box` is in WORLD coordinates, the model wants them relative to the PARENT (canvas/transform.ts).
+      // On a page the two coincide; inside a screen `drawTarget` brings them into its space.
+      // The page is the CURRENT one (store view state), not a fixed "page1".
+      // Drawn on a screen, it belongs to that screen (tools/drawParent.ts); elsewhere, to the current page.
+      const target = drawTarget(ctx.getScene(), useScene.getState().currentPageId ?? "page1", pressed, { x: box.x, y: box.y, width, height });
       const node = create(NodeSchema, {
         id: uuid(),
-        parentId: useScene.getState().currentPageId ?? "page1",
+        parentId: target.parentId,
         orderKey: nextOrderKey(ctx.getScene()),
         name: nextName(ctx.getScene(), config.name),
         visible: true,
         opacity: 1,
-        x: box.x,
-        y: box.y,
+        x: target.x,
+        y: target.y,
         width,
         height,
         fills: config.fill === null
