@@ -175,7 +175,9 @@ someone who has never seen it. It only removes the obstacles that would have was
   typed into, no rename, no hide or reorder of layers, no "Add a page", a menu without imports and inserts.
   A change that still gets through (a shortcut) is not made and a banner says the link does not allow
   editing. A "can comment" link shows "Comment only" and adds the Comment tool: a comment made through it
-  appears for the owner at once. The "can edit" link was not checked this way.
+  appears for the owner at once. A "can edit" link has the full editor, and a change made through it reaches
+  the owner at once; its Share dialog only says which access the link gives. On a book, a viewer's Pages
+  tab lists and opens pages and the Styles tab lists the styles, both without the controls that change them.
 
 ## After the round
 
