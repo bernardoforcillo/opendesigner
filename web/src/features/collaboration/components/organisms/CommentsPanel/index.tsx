@@ -159,6 +159,8 @@ export function CommentsPanel() {
                       <Message c={r} />
                     </div>
                   ))}
+                  {/* A view link reads the thread: replying, resolving and deleting need the comment role. */}
+                  {canComment(role) && <>
                   <Composer
                     label={t("Reply to {name}", { name: root.author || t("thread") })}
                     placeholder={t("Reply…")}
@@ -182,6 +184,7 @@ export function CommentsPanel() {
                       onPress={() => { send(makeDeleteCommentOp(root.id)); useCommentsUi.getState().setActive(null); }}
                     />
                   </div>
+                  </>}
                 </>
               )}
             </div>

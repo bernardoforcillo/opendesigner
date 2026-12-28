@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useScene } from "@/store/store";
 import { useAccess } from "@/rpc/access";
 import { useCommentsUi } from "@/store/commentsUi";
@@ -77,6 +77,24 @@ describe("CommentsPanel", () => {
     useCommentsUi.getState().setDraft({ nodeId: "", pageId: "page1", x: 0, y: 0 });
     render(<CommentsPanel />);
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+  });
+
+  it("a view link reads an open thread without reply, resolve or delete", () => {
+    useCommentsUi.getState().setDraft({ nodeId: "", pageId: "page1", x: 5, y: 5 });
+    const { rerender } = render(<CommentsPanel />);
+    fireEvent.change(screen.getByLabelText("New comment"), { target: { value: "First" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    rerender(<CommentsPanel />);
+    expect(screen.getByLabelText(/Reply to/)).toBeInTheDocument();
+    act(() => useAccess.setState({ role: "view" }));
+    try {
+      expect(screen.getByText("First")).toBeInTheDocument();
+      expect(screen.queryByLabelText(/Reply to/)).toBeNull();
+      expect(screen.queryByRole("button", { name: "Resolve" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Delete thread" })).toBeNull();
+    } finally {
+      act(() => useAccess.setState({ role: null }));
+    }
   });
 
   it("reply, resolve (hides the thread), show resolved, reopen and delete", () => {
