@@ -8,6 +8,7 @@ import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { PropertiesPanel } from "@/ui/PropertiesPanel";
 import { contentWorldBounds } from "@/store/groups";
 import { useScene } from "@/store/store";
+import { useAccess } from "@/rpc/access";
 import { emptyScene } from "@/store/types";
 import type { InstanceOverrideLite, NodeLite, StrokeAlignLite, StrokeLite, TextLite } from "@/store/types";
 
@@ -1705,5 +1706,36 @@ describe("instance overrides", () => {
     expect(useScene.getState().scene!.nodes.at("inst").instance?.overrides).toHaveLength(0);
     expect(useScene.getState().undoStack).toHaveLength(0);
     expect(useScene.getState().redoStack).toHaveLength(1);
+  });
+});
+
+describe("someone who cannot edit", () => {
+  afterEach(() => useAccess.setState({ role: null }));
+
+  it("reads the values but cannot change them, and is told so", () => {
+    installScene(rectNode("a", "a0", { x: 10, y: 20, width: 30, height: 40 }));
+    useScene.getState().setSelection(["a"]);
+    useAccess.setState({ role: "view" });
+    render(<PropertiesPanel />);
+    expect(screen.getByRole("note")).toHaveTextContent("View only: you can read these values, not change them.");
+    expect(screen.getByLabelText("X")).toHaveValue("10");
+    expect(screen.getByLabelText("X").closest("[inert]")).not.toBeNull();
+  });
+
+  it("with nothing selected the panel stays live: it only offers the export, which a viewer may use", () => {
+    installScene(rectNode("a", "a0", { x: 10, y: 20, width: 30, height: 40 }));
+    useAccess.setState({ role: "view" });
+    render(<PropertiesPanel />);
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(document.querySelector("[inert]")).toBeNull();
+  });
+
+  it("an editor's panel is untouched", () => {
+    installScene(rectNode("a", "a0", { x: 10, y: 20, width: 30, height: 40 }));
+    useScene.getState().setSelection(["a"]);
+    useAccess.setState({ role: "edit" });
+    render(<PropertiesPanel />);
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(document.querySelector("[inert]")).toBeNull();
   });
 });

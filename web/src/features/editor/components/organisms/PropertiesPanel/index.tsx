@@ -6,6 +6,7 @@ import {
   Label, Slider, SliderOutput, SliderStateContext, SliderThumb, SliderTrack,
 } from "react-aria-components";
 import { useScene } from "@/store/store";
+import { canWrite, useAccess } from "@/rpc/access";
 import { ALIGN_COMMANDS, alignSelection, minSelection } from "@/selection/align";
 import type { AlignCommand } from "@/selection/align";
 import { selectionSummary, MIXED } from "@/store/selectors";
@@ -550,7 +551,29 @@ function DocumentExport({ inSection = false }: { inSection?: boolean }) {
   );
 }
 
+/**
+ * The properties of the selection. For someone who cannot edit (a view or comment link) the values can be read
+ * but not changed: the fields took typing and showed the new value, which the server then refused without a word.
+ * With nothing selected the panel only offers the export, which a viewer may use, so it stays live.
+ */
 export function PropertiesPanel() {
+  const { t } = useT();
+  const readOnly = !canWrite(useAccess((s) => s.role));
+  const selected = useScene((s) => s.selection.length > 0);
+  if (!readOnly || !selected) return <PropertiesPanelBody />;
+  return (
+    <div className="flex h-full flex-col">
+      <p role="note" className="shrink-0 border-b border-line bg-surface-2 px-3 py-2 text-[12px] leading-snug text-fg-muted">
+        {t("View only: you can read these values, not change them.")}
+      </p>
+      <div className="min-h-0 flex-1 overflow-y-auto opacity-70" {...{ inert: "" }}>
+        <PropertiesPanelBody />
+      </div>
+    </div>
+  );
+}
+
+function PropertiesPanelBody() {
   const { t, tn, tx } = useT();
   // The values the panel shows are the ones that are seen: with the timeline
   // posed (scrubbing, recording) they are the sampled values. With the timeline idle it is

@@ -132,6 +132,7 @@ export const de: Record<MessageKey, Message> = {
   "No price.": "Kein Preis.",
   "Always:": "Immer:",
   "Colors are {shape} from 0 to 1.": "Farben sind {shape} von 0 bis 1.",
+  "View only: you can read these values, not change them.": "Nur ansehen: Du kannst diese Werte lesen, aber nicht ändern.",
   "Export page as PNG": "Seite als PNG exportieren",
   "Export page as SVG": "Seite als SVG exportieren",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Gesendet. Noch ist kein Agent verbunden: Die Anfrage wartet hier, bis einer beitritt.",

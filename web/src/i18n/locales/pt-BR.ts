@@ -132,6 +132,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "No price.": "Sem preço.",
   "Always:": "Sempre:",
   "Colors are {shape} from 0 to 1.": "As cores são {shape} de 0 a 1.",
+  "View only: you can read these values, not change them.": "Somente leitura: você pode ver estes valores, não alterá-los.",
   "Export page as PNG": "Exportar a página como PNG",
   "Export page as SVG": "Exportar a página como SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Enviado. Nenhum agente está conectado ainda: o pedido aguarda aqui até que um entre.",

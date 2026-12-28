@@ -132,6 +132,7 @@ export const ja: Record<MessageKey, Message> = {
   "No price.": "価格がありません。",
   "Always:": "常に：",
   "Colors are {shape} from 0 to 1.": "色は {shape}（0〜1）です。",
+  "View only: you can read these values, not change them.": "閲覧のみ：これらの値は確認できますが、変更はできません。",
   "Export page as PNG": "ページを PNG として書き出す",
   "Export page as SVG": "ページを SVG として書き出す",
   "Sent. No agent is connected yet: the request waits here until one joins.": "送信しました。まだエージェントが接続されていません。接続されるまでリクエストはここで待機します。",
