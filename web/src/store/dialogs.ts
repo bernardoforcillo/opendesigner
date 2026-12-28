@@ -22,3 +22,8 @@ const dialog = () => create<{ open: boolean; setOpen: (open: boolean) => void }>
 export const useVersionsDialog = dialog();
 export const useFontsDialog = dialog();
 export const useStylesDialog = dialog();
+// Find, the page's size and a book's metadata: asked for by name ("find", "page size", "isbn") more often than
+// looked for in a menu.
+export const useFindDialog = dialog();
+export const usePageSetupDialog = dialog();
+export const useBookMetadataDialog = dialog();

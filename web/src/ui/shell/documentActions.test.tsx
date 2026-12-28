@@ -63,6 +63,25 @@ describe("useDocumentActions", () => {
     useScene.getState().setScene(null);
   });
 
+  it("opens Find for everyone, and the page setup and the book metadata where the menu has them", async () => {
+    const { useScene } = await import("@/store/store");
+    const { emptyScene } = await import("@/store/types");
+    const { useBookMetadataDialog, useFindDialog, usePageSetupDialog } = await import("@/store/dialogs");
+    const { menuShows } = await import("@/verticals");
+    useScene.getState().setScene({ ...emptyScene("d", "d"), settings: { vertical: "publishing" } });
+    const book = get();
+    for (const [id, d] of [["doc:find", useFindDialog], ["doc:page-setup", usePageSetupDialog], ["doc:book-metadata", useBookMetadataDialog]] as const) {
+      book[id].run();
+      expect(d.getState().open, id).toBe(true);
+      d.getState().setOpen(false);
+    }
+    useScene.getState().setScene({ ...emptyScene("d", "d"), settings: { vertical: "design" } });
+    const app = get();
+    expect(app["doc:find"]).toBeDefined();
+    expect(app["doc:book-metadata"] !== undefined).toBe(menuShows("design", "book-metadata"));
+    useScene.getState().setScene(null);
+  });
+
   it("exports in the format it names and switches the theme", () => {
     const a = get();
     a["export:html"].run();

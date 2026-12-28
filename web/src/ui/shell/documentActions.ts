@@ -4,7 +4,7 @@ import { useAppNavigate } from "@/home/nav";
 import { HOME_TEMPLATES_PATH } from "@/home/route";
 import { runDocumentExport } from "@/export/exportScene";
 import type { PaletteAction } from "@/store/actions";
-import { useFontsDialog, useShareDialog, useStylesDialog, useVariablesDialog, useVersionsDialog } from "@/store/dialogs";
+import { useBookMetadataDialog, useFindDialog, useFontsDialog, usePageSetupDialog, useShareDialog, useStylesDialog, useVariablesDialog, useVersionsDialog } from "@/store/dialogs";
 import { useViewPrefs } from "@/store/viewPrefs";
 import { useScene } from "@/store/store";
 import { verticalOf } from "@/store/docSettings";
@@ -44,6 +44,10 @@ export function useDocumentActions(): PaletteAction[] {
       act("doc:versions", "Versions…", "Document", () => useVersionsDialog.getState().setOpen(true)),
       act("doc:fonts", "Fonts…", "Document", () => useFontsDialog.getState().setOpen(true)),
       act("doc:styles", "Styles (paragraph, character)…", "Document", () => useStylesDialog.getState().setOpen(true)),
+      act("doc:find", "Find and change…", "Document", () => useFindDialog.getState().setOpen(true)),
+      // Offered where the document menu offers them: a screen design has no page setup and no ISBN.
+      ...(menuShows(vertical, "page-setup") ? [act("doc:page-setup", "Page setup…", "Document", () => usePageSetupDialog.getState().setOpen(true))] : []),
+      ...(menuShows(vertical, "book-metadata") ? [act("doc:book-metadata", "Book metadata (ONIX)…", "Document", () => useBookMetadataDialog.getState().setOpen(true))] : []),
       ...exp("pdf", "Export all pages as PDF…", "pdf"),
       ...exp("html", "Export as HTML", "html"),
       ...exp("pptx", "Export as PowerPoint (.pptx)", "pptx"),
