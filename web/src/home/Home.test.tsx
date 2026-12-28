@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Home, type HomeClient } from "@/home/Home";
 import { DESIGN_TEMPLATES, PUBLISHING_TEMPLATES, TEMPLATES } from "@/templates/catalog";
@@ -246,6 +246,16 @@ describe("Home", () => {
       await userEvent.click(await screen.findByRole("button", { name: "New document" }));
       await waitFor(() => expect(navigate2).toHaveBeenCalled());
       expect(again.createDocument).toHaveBeenCalledWith({ name: "Untitled publication", vertical: "publishing" });
+    });
+
+    it("shows the most recent documents and the rest on request, so the templates stay in reach", async () => {
+      const docs = Array.from({ length: 11 }, (_, i) => ({ id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`, name: `Doc ${i}`, updatedAt: sec(60 * (i + 1)), screens: 1, flows: 0 }));
+      render(<Home client={makeClient(docs)} navigate={() => {}} now={() => NOW} />);
+      expect(await screen.findAllByRole("article")).toHaveLength(8);
+      expect(screen.getByText("11")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Show all 11 documents" }));
+      expect(screen.getAllByRole("article")).toHaveLength(11);
+      expect(screen.queryByRole("button", { name: /Show all/ })).not.toBeInTheDocument();
     });
 
     it("document cards say what kind of document they are", async () => {

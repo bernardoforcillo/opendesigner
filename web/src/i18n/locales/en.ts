@@ -28,7 +28,7 @@ const PLAIN = [
   "Renderer {name}", "switch to {name}", "Document type", "Theme", "System", "Light", "Dark",
   "Language", "machine draft",
   // Home
-  "Kind of document", "Start from a template", "Your documents", "Loading documents…", "No documents yet",
+  "Kind of document", "Start from a template", "Your documents", "Show all {n} documents", "Loading documents…", "No documents yet",
   "Pick a template above: in one click you get screens that are already connected, ready to try.",
   "Cancel", "Join", "Paste a link to join", "Link to a shared document",
   "That is not a valid opendesigner link.", "Could not read the documents ({error}).", "Open {name}", "Edited {when}",

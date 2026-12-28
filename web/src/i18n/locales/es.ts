@@ -26,7 +26,7 @@ export const es: Record<MessageKey, Message> = {
   "Pixel snap {n} px": "Ajuste a píxel {n} px", "Pixel snap off": "Ajuste a píxel desactivado", "cycles 1 / 4 / 8 / off": "alterna 1 / 4 / 8 / no",
   "Renderer {name}": "Renderizador {name}", "switch to {name}": "cambiar a {name}", "Document type": "Tipo de documento", "Theme": "Tema",
   "System": "Sistema", "Light": "Claro", "Dark": "Oscuro", "Language": "Idioma", "machine draft": "borrador automático",
-  "Kind of document": "Tipo de documento", "Start from a template": "Empezar desde una plantilla", "Your documents": "Tus documentos",
+  "Kind of document": "Tipo de documento", "Start from a template": "Empezar desde una plantilla", "Your documents": "Tus documentos", "Show all {n} documents": "Mostrar los {n} documentos",
   "Loading documents…": "Cargando documentos…", "No documents yet": "Aún no hay documentos",
   "Pick a template above: in one click you get screens that are already connected, ready to try.":
     "Elige una plantilla arriba: con un clic obtienes pantallas ya conectadas, listas para probar.",

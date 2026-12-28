@@ -43,6 +43,9 @@ function saveVertical(v: Vertical): void {
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+/** How many documents the Home shows before "Show all": two rows of four on a wide window. */
+export const RECENT_DOCS = 8;
+
 export function Home({
   client = docClient as unknown as HomeClient,
   navigate: navigateProp,
@@ -65,6 +68,8 @@ export function Home({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [starting, setStarting] = useState<{ id: string; done: number; total: number } | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
+  // With many documents the templates below would be screens away: the most recent come first, the rest on request.
+  const [allDocs, setAllDocs] = useState(false);
   const [toDelete, setToDelete] = useState<DocSummary | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const templatesRef = useRef<HTMLElement>(null);
@@ -162,11 +167,18 @@ export function Home({
                 />
               </div>
             ) : (
+              <>
               <div className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(220px,1fr))]">
-                {docs.map((d) => (
+                {(allDocs ? docs : docs.slice(0, RECENT_DOCS)).map((d) => (
                   <DocCard key={d.id} doc={d} now={now()} onRename={rename} onDelete={(x) => { setDeleteError(null); setToDelete(x); }} />
                 ))}
               </div>
+              {!allDocs && docs.length > RECENT_DOCS && (
+                <div className="mt-3 flex justify-center">
+                  <Button variant="secondary" onPress={() => setAllDocs(true)}>{t("Show all {n} documents", { n: docs.length })}</Button>
+                </div>
+              )}
+              </>
             )}
           </section>
   );

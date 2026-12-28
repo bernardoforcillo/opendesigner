@@ -27,7 +27,7 @@ export const fr: Record<MessageKey, Message> = {
   "Pixel snap {n} px": "Magnétisme au pixel {n} px", "Pixel snap off": "Magnétisme au pixel désactivé", "cycles 1 / 4 / 8 / off": "alterne 1 / 4 / 8 / non",
   "Renderer {name}": "Moteur de rendu {name}", "switch to {name}": "passer à {name}", "Document type": "Type de document", "Theme": "Thème",
   "System": "Système", "Light": "Clair", "Dark": "Sombre", "Language": "Langue", "machine draft": "brouillon automatique",
-  "Kind of document": "Type de document", "Start from a template": "Partir d’un modèle", "Your documents": "Vos documents",
+  "Kind of document": "Type de document", "Start from a template": "Partir d’un modèle", "Your documents": "Vos documents", "Show all {n} documents": "Afficher les {n} documents",
   "Loading documents…": "Chargement des documents…", "No documents yet": "Aucun document pour l’instant",
   "Pick a template above: in one click you get screens that are already connected, ready to try.":
     "Choisissez un modèle ci-dessus : en un clic, vous obtenez des écrans déjà reliés, prêts à tester.",

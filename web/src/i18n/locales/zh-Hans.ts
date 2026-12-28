@@ -26,7 +26,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Pixel snap {n} px": "像素对齐 {n} px", "Pixel snap off": "像素对齐 关", "cycles 1 / 4 / 8 / off": "循环切换 1 / 4 / 8 / 关",
   "Renderer {name}": "渲染器 {name}", "switch to {name}": "切换到 {name}", "Document type": "文档类型", "Theme": "主题",
   "System": "跟随系统", "Light": "浅色", "Dark": "深色", "Language": "语言", "machine draft": "机器翻译草稿",
-  "Kind of document": "文档类型", "Start from a template": "从模板开始", "Your documents": "你的文档",
+  "Kind of document": "文档类型", "Start from a template": "从模板开始", "Your documents": "你的文档", "Show all {n} documents": "显示全部 {n} 个文档",
   "Loading documents…": "正在加载文档…", "No documents yet": "还没有文档",
   "Pick a template above: in one click you get screens that are already connected, ready to try.":
     "选择上方的模板：一键获得已连接好的界面，可直接试用。",
