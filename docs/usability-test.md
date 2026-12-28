@@ -131,7 +131,9 @@ someone who has never seen it. It only removes the obstacles that would have was
   Publishing editor with a story selected and its Preflight tab, the prototype player, and the "Page not
   found" card. A second pass over eight more (Share, the context menu, Flows, Develop, comments, the
   document menu, and the dark scheme) found two contrast failures, both fixed: the shortcut on a highlighted
-  menu row, and the selected annotation category in Develop. An automated check finds only what a rule can see: it does not replace the screen-reader
+  menu row, and the selected annotation category in Develop. A third pass after the share-link work, over
+  twenty-five states in both colour schemes (the Publishing tabs, the Share dialog, and the editor, Flows and
+  the player as a view-only visitor sees them), found none. An automated check finds only what a rule can see: it does not replace the screen-reader
   session, and it cannot judge the canvas, which is drawn, not marked up.
 - The command palette (Ctrl/Cmd+K) reaches the whole document menu, imports included, and finds eight
   commands by the words people use for them ("isbn", "margins", "history", "search", "colours", "qr code",
