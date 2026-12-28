@@ -113,7 +113,8 @@ someone who has never seen it. It only removes the obstacles that would have was
 - Keys a participant brings from other tools, checked in a browser: arrows nudge (Shift for ten), Ctrl+A
   selects the page, Escape deselects, Ctrl+C / X / V copy, cut and paste, Shift while drawing gives a
   square or a circle, Ctrl+] and Ctrl+[ restack, Enter opens a selected text, Ctrl+B and Ctrl+I set bold
-  and italic on selected texts, Ctrl+Shift+H hides and shows. Pasting a screenshot or text from another application
+  and italic on selected texts, Ctrl+Shift+H hides and shows, Enter on a screen selects what is inside
+  it and Shift+Enter goes back up to the container. Pasting a screenshot or text from another application
   puts it on the canvas. Two differ and are worth a note when someone trips on them: F switches to Flows
   (the frame tool is A), and Alt while dragging turns snapping off instead of duplicating.
 - Right click: an object's menu has cut, copy and paste; an empty spot offers paste and select all.

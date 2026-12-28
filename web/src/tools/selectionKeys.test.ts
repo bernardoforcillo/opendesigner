@@ -131,6 +131,20 @@ describe("handleSelectionKey", () => {
     expect(press("KeyB")).toBe(false);
   });
 
+  it("Enter on a container selects what is inside it, and Shift+Enter goes back up to the container", () => {
+    install([node("frame", { kind: "frame" }), node("a", { parentId: "frame" }), node("b", { parentId: "frame" }), node("hidden", { parentId: "frame", visible: false }), node("empty")], ["frame"]);
+    const sel = () => useScene.getState().selection;
+    expect(handleSelectionKey(key("Enter"), true)).toBe(true);
+    expect([...sel()].sort()).toEqual(["a", "b"]);
+    expect(handleSelectionKey(key("Enter", { shiftKey: true }), true)).toBe(true);
+    expect(sel()).toEqual(["frame"]);
+    // At the top of the page there is nothing above, and an empty shape has nothing inside: the key is left alone.
+    expect(handleSelectionKey(key("Enter", { shiftKey: true }), true)).toBe(false);
+    useScene.getState().setSelection(["empty"]);
+    expect(handleSelectionKey(key("Enter"), true)).toBe(false);
+    expect(sel()).toEqual(["empty"]);
+  });
+
   it("a key pressed on a control that uses arrows itself is not taken", () => {
     install([node("a")], ["a"]);
     const tab = document.createElement("button");

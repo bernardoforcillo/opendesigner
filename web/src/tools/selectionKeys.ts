@@ -1,4 +1,5 @@
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
+import { childrenOf } from "@/store/tree";
 import { useScene } from "@/store/store";
 import type { SceneState } from "@/store/types";
 import { arrangeSelection } from "@/tools/arrange";
@@ -109,12 +110,28 @@ export function handleSelectionKey(e: KeyboardEvent, idle: boolean): boolean {
     if (idle) toggleSelectionVisible();
     return true;
   }
-  // Enter on a single selected text opens it for typing, as a double click does.
+  // Shift+Enter goes UP: the container the whole selection sits in. (Enter, below, goes down.)
+  if (e.key === "Enter" && !mod && !e.altKey && e.shiftKey && idle && !store.gesture && store.selection.length > 0) {
+    const parents = new Set(store.selection.map((id) => scene.nodes.at(id)?.parentId));
+    const parent = parents.size === 1 ? scene.nodes.at([...parents][0] ?? "") : undefined;
+    if (!parent) return false; // already at the top of the page, or spread over several containers
+    e.preventDefault();
+    store.setSelection([parent.id]);
+    return true;
+  }
+  // Enter on a single selected text opens it for typing, as a double click does; on a container it selects
+  // what is inside, one level down.
   if (e.key === "Enter" && !mod && !e.altKey && !e.shiftKey && idle && !store.gesture && store.selection.length === 1) {
     const n = scene.nodes.at(store.selection[0]);
-    if (n?.kind !== "text" || n.locked) return false;
-    e.preventDefault(); // or the Enter lands in the field that is about to open
-    store.beginTextEditing(n.id);
+    if (n?.kind === "text" && !n.locked) {
+      e.preventDefault(); // or the Enter lands in the field that is about to open
+      store.beginTextEditing(n.id);
+      return true;
+    }
+    const inside = n ? childrenOf(scene, n.id).filter((c) => c.visible !== false && !c.locked) : [];
+    if (inside.length === 0) return false;
+    e.preventDefault();
+    store.setSelection(inside.map((c) => c.id));
     return true;
   }
   // Ctrl/Cmd+B and +I on selected texts: bold and italic for the whole layer, off again when all of them
