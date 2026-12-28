@@ -146,6 +146,10 @@ someone who has never seen it. It only removes the obstacles that would have was
   scroll sideways to show what does not fit; the getting-started card shows only the next step. Known and
   left as it is: an open side panel takes two thirds of the width, so the canvas behind it is a strip. The
   product is usable on a phone for looking, presenting and downloading; do not test drawing tasks on one.
+- Two people in one document, by script (two separate browsers): a text retyped by one reads the same in the
+  other within two seconds, a layer deleted by the second disappears for the first, and the first one's undo
+  takes back only their own edit, for both. No errors in either console. Not checked: what happens when both
+  edit the same text at the same moment, and a dropped connection.
 - Touch: controls that appear on hover (a document card's menu, a layer row's eye and handle) are always
   shown on a device with no hover. Checked on an emulated phone and tablet only.
 - Phone width: the Home, the editor and the prototype were checked at 390 px in an emulated browser, not
