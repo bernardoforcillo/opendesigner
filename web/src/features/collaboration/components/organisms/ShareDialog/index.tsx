@@ -33,6 +33,8 @@ export function ShareDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  // Which new link was copied: a second link made in the same dialog starts again at "Copy".
+  const [copiedMade, setCopiedMade] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     if (docId === "") return;
@@ -143,7 +145,8 @@ export function ShareDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
                   <span className="text-[12px] text-ok">{t("Copy it now: it is not shown again.")}</span>
                   <div className="flex gap-2">
                     <input aria-label={t("New link")} readOnly className={`${cls.input} min-w-0 flex-1 font-mono text-[12px]`} value={made.url} onFocus={(e) => e.currentTarget.select()} />
-                    <Button onPress={() => void copy(made.url)}>{t("Copy")}</Button>
+                    {/* The link is shown once: the button says when it has it, so nobody closes the dialog on a guess. */}
+                    <Button onPress={() => { void copy(made.url).then(() => setCopiedMade(made.link.id)); }}>{copiedMade === made.link.id ? t("Copied") : t("Copy")}</Button>
                   </div>
                 </div>
               )}

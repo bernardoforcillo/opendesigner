@@ -54,6 +54,9 @@ describe("ShareDialog", () => {
     await waitFor(() => expect(client.createShareLink).toHaveBeenCalledWith({ docId: "doc-1", role: "comment", label: "QA" }));
     const url = (await screen.findByLabelText("New link")) as HTMLInputElement;
     expect(url.value).toMatch(/\/doc\/doc-1\?k=tok-3$/);
+    // The link is shown once: the button says when the clipboard has it.
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Revoke Client" }));
     await waitFor(() => expect(client.revokeShareLink).toHaveBeenCalledWith({ docId: "doc-1", linkId: "l2" }));
   });
