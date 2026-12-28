@@ -114,6 +114,23 @@ describe("handleSelectionKey", () => {
     expect(useScene.getState().editingNodeId).toBeNull();
   });
 
+  it("Ctrl+B and Ctrl+I make the selected texts bold and italic, and plain again when they all are", () => {
+    const text = (id: string, fontWeight: string) => node(id, { kind: "text", text: { content: "a", style: { fontFamily: "Inter", fontSize: 16, fontWeight, lineHeight: 1.2, align: "left" } } } as Partial<NodeLite>);
+    install([text("t", "400"), text("u", "700"), node("r")], ["t", "u", "r"]);
+    const style = (id: string) => useScene.getState().scene!.nodes.at(id)!.text!.style;
+    const press = (code: string) => handleSelectionKey(key(code === "KeyB" ? "b" : "i", { ctrlKey: true, code }), true);
+    expect(press("KeyB")).toBe(true);
+    expect([style("t").fontWeight, style("u").fontWeight]).toEqual(["700", "700"]);
+    expect(useScene.getState().undoStack).toHaveLength(1);
+    press("KeyB");
+    expect([style("t").fontWeight, style("u").fontWeight]).toEqual(["400", "400"]);
+    press("KeyI");
+    expect([style("t").italic, style("u").italic]).toEqual([true, true]);
+    // With no text in the selection the key is left to the browser.
+    useScene.getState().setSelection(["r"]);
+    expect(press("KeyB")).toBe(false);
+  });
+
   it("a key pressed on a control that uses arrows itself is not taken", () => {
     install([node("a")], ["a"]);
     const tab = document.createElement("button");

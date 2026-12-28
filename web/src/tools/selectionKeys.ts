@@ -2,6 +2,7 @@ import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
 import type { SceneState } from "@/store/types";
 import { arrangeSelection } from "@/tools/arrange";
+import { effectiveStyle, styleOps } from "@/ui/typographyOps";
 import { makeSetPropsOp } from "@/tools/ops";
 
 // THE KEYS EVERY DESIGN EDITOR ANSWERS on a selection: the arrows nudge it, Ctrl/Cmd+A selects what is on the
@@ -114,6 +115,21 @@ export function handleSelectionKey(e: KeyboardEvent, idle: boolean): boolean {
     if (n?.kind !== "text" || n.locked) return false;
     e.preventDefault(); // or the Enter lands in the field that is about to open
     store.beginTextEditing(n.id);
+    return true;
+  }
+  // Ctrl/Cmd+B and +I on selected texts: bold and italic for the whole layer, off again when all of them
+  // already are. (Inside an open text the field has the keys; this is for the layer as a whole.)
+  if (mod && !e.altKey && !e.shiftKey && (e.code === "KeyB" || e.code === "KeyI")) {
+    const ids = store.selection.filter((id) => scene.nodes.at(id)?.kind === "text");
+    if (ids.length === 0 || !idle || store.gesture) return false;
+    e.preventDefault(); // bookmarks, page info
+    const styles = ids.map((id) => effectiveStyle(scene, scene.nodes.at(id)!));
+    const ops = e.code === "KeyB"
+      ? styleOps(scene, ids, { fontWeight: styles.every((st) => Number(st?.fontWeight) >= 600) ? "400" : "700" })
+      : styleOps(scene, ids, { italic: !styles.every((st) => st?.italic === true) });
+    if (ops.length === 0) return true;
+    store.beginGesture();
+    store.endGesture(ops);
     return true;
   }
   if (e.key === "Escape" && idle && !store.gesture && store.selection.length > 0) {
