@@ -104,6 +104,14 @@ someone who has never seen it. It only removes the obstacles that would have was
 - Home: a new document is named in the language of the interface ("Senza titolo"). Run every session in
   the same language, or the names in the notes will not match.
 - Screens, task 6: a PDF now embeds Inter, the default font, from the copy that ships with the product.
+- Sharing, if a session reaches it: run the server and the participant's browser on different machines.
+  From the server's own machine everyone is the owner, protected or not, so a share link shows nothing
+  there. View, comment and edit links were checked from another address: each offers only its own tools,
+  and a visitor without a link is told the document is protected.
+- Keyboard: the prototype now holds the focus while it is open, and shortcut hints name Ctrl outside a
+  Mac. A comment is sent with Ctrl+Enter or the Send button; Enter makes a new line.
+- Phone width: the Home, the editor and the prototype were checked at 390 px in an emulated browser, not
+  on a device. Do not run a task of the script on a phone; note it if a participant tries.
 - Books, task 1: a book opened at 100% with the bottom of its page off screen. It now opens on the whole
   page.
 - Books, task 4: the EPUB takes its title from the document's name. Preflight warns while a book is still
