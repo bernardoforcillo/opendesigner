@@ -53,15 +53,16 @@ describe("Develop mode", () => {
     expect(screen.queryByRole("grid", { name: "Layers" })).not.toBeInTheDocument();
     expect(screen.queryByRole("complementary", { name: "Properties" })).not.toBeInTheDocument();
     expect(screen.getByTestId("code-workbench")).toBeInTheDocument();
-    // tools: only select and hand; no shapes, no Connect, no Present
-    expect(screen.getByRole("radio", { name: "Select" })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Hand" })).toBeInTheDocument();
+    // no tool dock: the code covers the canvas, so there is nothing to select, draw or pan
+    expect(screen.queryByRole("radio", { name: "Select" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "Hand" })).not.toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: "Rectangle" })).not.toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: "Connect" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Present" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("radio", { name: "Design" }));
     expect(screen.getByRole("grid", { name: "Layers" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Select" })).toBeInTheDocument();
     expect(screen.queryByTestId("code-workbench")).not.toBeInTheDocument();
   });
 
@@ -100,7 +101,10 @@ describe("Develop mode", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Rectangle" }));
     expect(screen.getByRole("radio", { name: "Rectangle" })).toHaveAttribute("aria-checked", "true");
     fireEvent.click(screen.getByRole("radio", { name: "Develop" }));
+    // Develop shows no dock: the fallback is seen on the way back to Design.
+    fireEvent.click(screen.getByRole("radio", { name: "Design" }));
     expect(screen.getByRole("radio", { name: "Select" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: "Rectangle" })).toHaveAttribute("aria-checked", "false");
   });
 
   it("no work outside Develop: ExportCode is called only inside the mode", async () => {

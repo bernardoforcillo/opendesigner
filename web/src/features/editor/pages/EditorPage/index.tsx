@@ -901,7 +901,8 @@ export function App() {
               drawing loop use it) and sits BELOW the dock (z-20). */}
           {mode === "dev" && <CodeWorkbench />}
           {mode === "board" && <FacilitationBar myId={CLIENT_ID} />}
-          {!publishing && <ToolDock tools={toolsForMode(mode, role)} toolId={toolId} onChoose={chooseTool} mode={mode} />}
+          {/* In Develop the code covers the canvas: there is nothing to point at or pan, and a dock floating over the code hides its last lines. */}
+          {!publishing && mode !== "dev" && <ToolDock tools={toolsForMode(mode, role)} toolId={toolId} onChoose={chooseTool} mode={mode} />}
         </div>
         {mode === "design" && !publishing && <TimelinePanel />}
         </div>
