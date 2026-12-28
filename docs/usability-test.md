@@ -178,6 +178,8 @@ someone who has never seen it. It only removes the obstacles that would have was
   appears for the owner at once. A "can edit" link has the full editor, and a change made through it reaches
   the owner at once; its Share dialog only says which access the link gives. On a book, a viewer's Pages
   tab lists and opens pages and the Styles tab lists the styles, both without the controls that change them.
+  In Flows a viewer reads the flows, transitions, problems and paths and can Present; Develop gives the
+  preview, the code and the downloads. Neither offers a change.
 
 ## After the round
 
