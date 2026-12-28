@@ -63,6 +63,17 @@ function contentOf(n: NodeLite | undefined): string {
   return n?.text?.content ?? "";
 }
 
+// The ground of the field for a text of this colour: white, or near-black under a LIGHT text (judged by
+// its relative luminance).
+export function fieldGround(css: string): string {
+  const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(css);
+  if (!m) return "#ffffff";
+  const lin = (v: number) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const l = 0.2126 * lin(+m[1]) + 0.7152 * lin(+m[2]) + 0.0722 * lin(+m[3]);
+  // Only a text that would be hard to read on white gets the dark ground: mid tones stay on white.
+  return l > 0.5 ? "#1f1f1f" : "#ffffff";
+}
+
 export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
   // Node and camera from the store, with selectors: the overlay redraws when the
   // camera moves (pan/zoom during editing must not detach the field
@@ -343,7 +354,7 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
           finish(true);
         }
       }}
-      className="absolute m-0 block resize-none overflow-hidden border-0 p-0 bg-white"
+      className="absolute m-0 block resize-none overflow-hidden border-0 p-0"
       style={{
         left: `${origin.x}px`,
         top: `${origin.y}px`,
@@ -362,6 +373,9 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
         fontVariationSettings: style?.fontVariations ? cssVariationSettings(style.fontVariations) : undefined,
         fontKerning: style?.noKerning ? "none" : undefined,
         color: cssColor(node),
+        // The field covers the canvas, so it needs a ground of its own -- and one the text can be read
+        // on. White under a white label (a filled button's) hid every letter being typed.
+        backgroundColor: fieldGround(cssColor(node)),
         // The node's OPACITY is NOT carried over here: it would make
         // the whole field semi-transparent, background included, and the text drawn
         // underneath would show through -- two overlapping, offset texts, that is the

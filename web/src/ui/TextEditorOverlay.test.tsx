@@ -136,6 +136,20 @@ describe("positioning", () => {
     expect(field().style.lineHeight).toBe("19.2px");
   });
 
+  it("gives a light text a dark ground, so a white label can be read while it is typed", () => {
+    installScene(textNode("t1", "Sign in", { fills: [{ r: 1, g: 1, b: 1, a: 1 }] }));
+    useScene.setState({ editingNodeId: "t1" });
+    render(<TextEditorOverlay nodeId="t1" />);
+    expect(field().style.backgroundColor).toBe("rgb(31, 31, 31)");
+  });
+
+  it("keeps a dark or mid-tone text on white", () => {
+    installScene(textNode("t1", "Sign in", { fills: [{ r: 0.15, g: 0.39, b: 0.92, a: 1 }] }));
+    useScene.setState({ editingNodeId: "t1" });
+    render(<TextEditorOverlay nodeId="t1" />);
+    expect(field().style.backgroundColor).toBe("rgb(255, 255, 255)");
+  });
+
   it("stays OPAQUE even on a semi-transparent node: it is what covers the canvas text", () => {
     installScene(textNode("t1", "hello", { opacity: 0.2 }));
     useScene.setState({ editingNodeId: "t1" });
