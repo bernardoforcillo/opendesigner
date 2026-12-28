@@ -74,6 +74,7 @@ const PLAIN = [
   "New link",
   "Copy",
   "Export page as PNG",
+  "No connection: the change was not saved and has been undone. Try again once you are back online.",
   "Now drag from one screen to the one it leads to.",
   "System language",
   "Import",

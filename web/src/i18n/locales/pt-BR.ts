@@ -119,6 +119,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "docx, xlsx, import": "docx, xlsx, importar",
   "System language": "Idioma do sistema",
   "Now drag from one screen to the one it leads to.": "Agora arraste de uma tela até a tela para a qual ela leva.",
+  "No connection: the change was not saved and has been undone. Try again once you are back online.": "Sem conexão: a alteração não foi salva e foi desfeita. Tente de novo quando estiver online.",
   "Export page as PNG": "Exportar a página como PNG",
   "Export page as SVG": "Exportar a página como SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Enviado. Nenhum agente está conectado ainda: o pedido aguarda aqui até que um entre.",

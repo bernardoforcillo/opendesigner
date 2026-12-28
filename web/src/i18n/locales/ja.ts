@@ -119,6 +119,7 @@ export const ja: Record<MessageKey, Message> = {
   "docx, xlsx, import": "docx, xlsx, 読み込み, インポート",
   "System language": "システムの言語",
   "Now drag from one screen to the one it leads to.": "次に、画面から遷移先の画面までドラッグします。",
+  "No connection: the change was not saved and has been undone. Try again once you are back online.": "接続がありません。変更は保存されず、取り消されました。オンラインに戻ってからもう一度お試しください。",
   "Export page as PNG": "ページを PNG として書き出す",
   "Export page as SVG": "ページを SVG として書き出す",
   "Sent. No agent is connected yet: the request waits here until one joins.": "送信しました。まだエージェントが接続されていません。接続されるまでリクエストはここで待機します。",

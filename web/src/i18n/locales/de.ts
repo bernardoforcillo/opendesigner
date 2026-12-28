@@ -119,6 +119,7 @@ export const de: Record<MessageKey, Message> = {
   "docx, xlsx, import": "docx, xlsx, importieren",
   "System language": "Systemsprache",
   "Now drag from one screen to the one it leads to.": "Ziehe jetzt von einem Bildschirm zu dem, zu dem er führt.",
+  "No connection: the change was not saved and has been undone. Try again once you are back online.": "Keine Verbindung: Die Änderung wurde nicht gespeichert und rückgängig gemacht. Versuche es erneut, sobald du wieder online bist.",
   "Export page as PNG": "Seite als PNG exportieren",
   "Export page as SVG": "Seite als SVG exportieren",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Gesendet. Noch ist kein Agent verbunden: Die Anfrage wartet hier, bis einer beitritt.",

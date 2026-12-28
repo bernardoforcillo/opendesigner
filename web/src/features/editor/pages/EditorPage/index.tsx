@@ -15,6 +15,7 @@ import { ModeTabs } from "@/ui/shell/ModeTabs";
 import { ShareHeader } from "@/ui/shell/ShareHeader";
 import { ZoomMenu } from "@/ui/shell/ZoomMenu";
 import { useVariablesDialog } from "@/store/dialogs";
+import { isNetworkFailure } from "@/store/networkError";
 import { ActionsPalette } from "@/ui/shell/ActionsPalette";
 import { buildPaletteActions } from "@/ui/shell/paletteActions";
 import { StylesPanel } from "@/ui/shell/StylesPanel";
@@ -772,7 +773,12 @@ export function App() {
         </Banner>
       )}
       {lastError && (
-        <Banner tone="danger" onClose={clearError}>{t("Change not saved and rolled back: {error}", { error: lastError })}</Banner>
+        <Banner tone="danger" onClose={clearError}>
+          {/* The network's failure is said in a person's words; the server's own refusal keeps its reason. */}
+          {isNetworkFailure(lastError)
+            ? t("No connection: the change was not saved and has been undone. Try again once you are back online.")
+            : t("Change not saved and rolled back: {error}", { error: lastError })}
+        </Banner>
       )}
       {notice && <Banner tone="info" onClose={clearNotice}>{notice}</Banner>}
       {/* The document bar: a full-width island above the columns. */}
