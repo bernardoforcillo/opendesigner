@@ -355,8 +355,9 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
                 <Icon name="bolt" size={14} /> {t("Renderer {name}", { name: renderer === "gpu" ? "GPU" : "CPU" })}
                 <span className="ml-auto text-[11px] text-fg-subtle">{t("switch to {name}", { name: renderer === "gpu" ? "CPU" : "GPU" })}</span>
               </MenuItem>
-              <Separator className="my-1 h-px bg-line" />
-              <MenuSection>
+              {/* The document's type is saved in the document: not a viewer's to change. */}
+              {writable && <Separator className="my-1 h-px bg-line" />}
+              {writable && <MenuSection>
               <Header className="px-2 pb-0.5 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">{t("Document type")}</Header>
               {VERTICAL_LIST.map((v) => (
                 <MenuItem key={v.id} id={`vertical:${v.id}`} className={ITEM}>
@@ -364,7 +365,7 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
                   {vertical === v.id && <Icon name="check" size={14} className="ml-auto text-accent" />}
                 </MenuItem>
               ))}
-              </MenuSection>
+              </MenuSection>}
               <Separator className="my-1 h-px bg-line" />
               <MenuSection>
               <Header className="px-2 pb-0.5 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">{t("Theme")}</Header>
