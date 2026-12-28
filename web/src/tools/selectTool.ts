@@ -37,6 +37,7 @@ import { cornerHandleHit, cornerHandleOf, cornerRadiusAt, cornerRadiusOp } from 
 import { threadDropOps, threadPortHit, threadPortOf } from "@/selection/threadPort";
 import { wrapSelectionInFrame } from "@/tools/wrapFrame";
 import { detachSelectedInstances } from "@/tools/instanceActions";
+import { screenDropOps } from "@/tools/drawParent";
 import { computeLayoutDrop, layoutDropOps, reorderableParent, type LayoutDrop } from "@/tools/layoutDrop";
 import { makeCreateComponentOp, makeDeleteOp, makeSetPropsOp, makeSetVectorPathOp, uuid } from "@/tools/ops";
 import type { SceneState } from "@/store/types";
@@ -1004,7 +1005,14 @@ export function createSelectTool(): Tool {
         resetDrag();
         return;
       }
-      if (dragStarted) useScene.getState().endGesture(dragOps(e, ctx, lastMods).ops);
+      if (dragStarted) {
+        const ops = dragOps(e, ctx, lastMods).ops;
+        // Dropped on a screen it becomes part of it, dragged off it goes back to the page (tools/drawParent.ts).
+        const scene = ctx.getScene();
+        const moved: Record<string, { x: number; y: number }> = {};
+        for (const op of ops) if (op.kind.case === "setProps" && op.kind.value.patch) moved[op.kind.value.id] = { x: op.kind.value.patch.x, y: op.kind.value.patch.y };
+        useScene.getState().endGesture(scene ? [...ops, ...screenDropOps(scene, moved)] : ops);
+      }
       resetDrag();
     },
 

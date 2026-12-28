@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { drawTarget } from "@/tools/drawParent";
+import { drawTarget, screenDropOps } from "@/tools/drawParent";
 import { emptyScene } from "@/store/types";
 import type { NodeLite } from "@/store/types";
 
@@ -43,5 +43,48 @@ describe("drawTarget", () => {
     const two = scene(frame("a", 100, 100), frame("b", 120, 120));
     expect(drawTarget(two, "page1", { x: 150, y: 160 }, { x: 150, y: 160, width: 10, height: 10 }))
       .toEqual({ parentId: "b", x: 30, y: 40 });
+  });
+});
+
+describe("screenDropOps", () => {
+  const rect = (id: string, parentId: string, x: number, y: number): NodeLite => ({
+    ...frame(id, x, y), parentId, kind: "rect", width: 40, height: 40,
+  });
+  const summary = (ops: ReturnType<typeof screenDropOps>) => ops.map((op) =>
+    op.kind.case === "reparentNode" ? `reparent ${op.kind.value.id} -> ${op.kind.value.newParentId}`
+      : op.kind.case === "setProps" ? `move ${op.kind.value.id} ${op.kind.value.patch?.x},${op.kind.value.patch?.y}` : op.kind.case);
+
+  it("dropped on a screen, a shape from the page becomes its child, in the screen's coordinates", () => {
+    const s = scene(frame("a", 100, 100), rect("r", "page1", 600, 600));
+    expect(summary(screenDropOps(s, { r: { x: 150, y: 200 } }))).toEqual(["reparent r -> a", "move r 50,100"]);
+  });
+
+  it("dragged off its screen, a shape goes back to the page, where it was left", () => {
+    const s = scene(frame("a", 100, 100), rect("r", "a", 10, 10));
+    expect(summary(screenDropOps(s, { r: { x: 400, y: 10 } }))).toEqual(["reparent r -> page1", "move r 500,110"]);
+  });
+
+  it("from one screen to another", () => {
+    const s = scene(frame("a", 100, 100), frame("b", 400, 100), rect("r", "a", 10, 10));
+    expect(summary(screenDropOps(s, { r: { x: 320, y: 20 } }))).toEqual(["reparent r -> b", "move r 20,20"]);
+  });
+
+  it("moved within the same parent, nothing is added", () => {
+    const s = scene(frame("a", 100, 100), rect("r", "a", 10, 10), rect("p", "page1", 600, 600));
+    expect(screenDropOps(s, { r: { x: 60, y: 60 }, p: { x: 700, y: 700 } })).toEqual([]);
+  });
+
+  it("a screen dragged over another is not swallowed, and its children stay with it", () => {
+    const s = scene(frame("a", 100, 100), frame("b", 400, 100), rect("r", "b", 10, 10));
+    expect(screenDropOps(s, { b: { x: 120, y: 120 } })).toEqual([]);
+    expect(screenDropOps(s, { b: { x: 120, y: 120 }, r: { x: 10, y: 10 } })).toEqual([]);
+  });
+
+  it("two shapes dropped together stack in order on top of what the screen holds", () => {
+    const s = scene(frame("a", 100, 100), rect("old", "a", 0, 0), rect("r1", "page1", 600, 600), rect("r2", "page1", 700, 600));
+    const ops = screenDropOps(s, { r1: { x: 150, y: 150 }, r2: { x: 160, y: 160 } }).filter((o) => o.kind.case === "reparentNode");
+    const keys = ops.map((o) => (o.kind.case === "reparentNode" ? o.kind.value.orderKey : ""));
+    expect(keys[0] > "old").toBe(true);
+    expect(keys[1] > keys[0]).toBe(true);
   });
 });
