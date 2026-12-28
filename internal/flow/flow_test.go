@@ -417,6 +417,8 @@ func TestPlaywrightLocatorsAndAssertions(t *testing.T) {
 		`await page.getByText("Go to cart").click();`,
 		`await page.keyboard.press("Enter");`,
 		"await page.goBack();",
+		// a back that does not return where the path came from cannot land on its target: the test is parked
+		`back returns to the previous screen, which on this path is not \"Home\"`,
 		`// guard: cart not empty`,
 		`// effect: order created`,
 		"trigger auto",

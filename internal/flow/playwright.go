@@ -126,6 +126,14 @@ func writeTest(b *strings.Builder, g *graph, byID map[string]*opendesignerv1.Tra
 		if t.GetEffect() != "" {
 			fmt.Fprintf(&steps, "    // effect: %s\n", oneLine(t.GetEffect()))
 		}
+		// The browser's back button returns to the screen visited before, whatever the arrow points to. On a
+		// path that reached this screen from somewhere else the step cannot land on its target: the test
+		// says so instead of failing on an assertion no app could satisfy.
+		if t.GetTrigger() == "back" && (i == 0 || p.GetNodeIds()[i-1] != to) {
+			msg := fmt.Sprintf("transition %s: back returns to the previous screen, which on this path is not %q", t.GetId(), oneLine(nodeName(g.doc, to)))
+			fmt.Fprintf(&steps, "    // TODO: %s\n", msg)
+			todos = append(todos, msg)
+		}
 		if msg := writeAction(&steps, g.doc, t, usesExpect); msg != "" {
 			todos = append(todos, msg)
 		}

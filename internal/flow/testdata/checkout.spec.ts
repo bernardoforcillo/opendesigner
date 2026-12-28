@@ -39,6 +39,7 @@ test.describe("Flow: Purchase", () => {
     await expect(page).toHaveURL(new RegExp("^[a-z]+://[^/]+/thanks/?(?:[?#].*)?$"));
   });
   test("path 3: Home → Login → Cart → Home (cycle)", async ({ page }) => {
+    test.fixme(true, "transition t-back: back returns to the previous screen, which on this path is not \"Home\"");
     await page.goto("/");
 
     // flow:t-login
@@ -54,6 +55,7 @@ test.describe("Flow: Purchase", () => {
     // flow:t-back
     // Cart -> Home
     // effect: empties the cart
+    // TODO: transition t-back: back returns to the previous screen, which on this path is not "Home"
     await page.goBack();
     await expect(page).toHaveURL(new RegExp("^[a-z]+://[^/]+/?(?:[?#].*)?$"));
   });
