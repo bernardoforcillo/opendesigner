@@ -184,6 +184,11 @@ someone who has never seen it. It only removes the obstacles that would have was
   preview, the code and the downloads. Neither offers a change.
   Revoking a link while its holder has the document open closes it for them within a few seconds, with a
   card that says they no longer have access; opening a protected document with no link gives its own card.
+  Removing protection while a viewer has the document open: their "View only" label goes when they come
+  back to the tab, or on their first refused change, which says they can edit now and to try again.
+  A viewer's toolbar has no undo and redo; the Animation button is there only when the document has a clip,
+  and the timeline then plays and scrubs without the controls that make or change clips, tracks and
+  keyframes. Empty Components and Comments tabs say there are none yet, without telling how to add one.
 
 ## After the round
 
