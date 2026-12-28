@@ -1,6 +1,8 @@
 package server
 
 import (
+	"compress/gzip"
+	"io"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
@@ -141,5 +143,84 @@ func TestMountWebFallsBackToIndexForClientRoutes(t *testing.T) {
 	}
 	if code, _ := getBody(t, mux, "/assets/missing.js"); code != http.StatusNotFound {
 		t.Errorf("GET /assets/missing.js = %d, want 404", code)
+	}
+}
+
+// A hashed asset never changes under its name, so it is cached for good;
+// index.html (also when it answers a client-side route) is revalidated, so a
+// new build is picked up on the next visit.
+func TestWebCacheHeaders(t *testing.T) {
+	mux := http.NewServeMux()
+	MountWeb(mux, "", fstest.MapFS{
+		"index.html":        &fstest.MapFile{Data: []byte("<title>app</title>")},
+		"assets/app-abc.js": &fstest.MapFile{Data: []byte("console.log(1)")},
+	})
+	for path, want := range map[string]string{
+		"/assets/app-abc.js": "public, max-age=31536000, immutable",
+		"/":                  "no-cache",
+		"/doc/0123":          "no-cache",
+	} {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		if got := rec.Header().Get("Cache-Control"); got != want {
+			t.Errorf("GET %s Cache-Control = %q, want %q", path, got, want)
+		}
+	}
+}
+
+// Scripts and the wasm are sent gzipped to a client that accepts it, with the
+// right type; a client that does not, a byte range, and a tiny file get the
+// plain bytes.
+func TestWebGzip(t *testing.T) {
+	script := strings.Repeat("const answer = 42;\n", 400)
+	mux := http.NewServeMux()
+	MountWeb(mux, "", fstest.MapFS{
+		"index.html":           &fstest.MapFile{Data: []byte("<title>app</title>")},
+		"assets/app-abc.js":    &fstest.MapFile{Data: []byte(script)},
+		"assets/kit-abc.wasm":  &fstest.MapFile{Data: []byte(strings.Repeat("\x00asm", 800))},
+		"assets/small-abc.css": &fstest.MapFile{Data: []byte("a{}")},
+	})
+	get := func(path string, header ...string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		for i := 0; i+1 < len(header); i += 2 {
+			req.Header.Set(header[i], header[i+1])
+		}
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		return rec
+	}
+
+	for i := 0; i < 2; i++ { // the second pass is served from the cache
+		rec := get("/assets/app-abc.js", "Accept-Encoding", "br, gzip")
+		if rec.Header().Get("Content-Encoding") != "gzip" || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/javascript") {
+			t.Fatalf("script headers = %v, want gzip and text/javascript", rec.Header())
+		}
+		if rec.Header().Get("Vary") != "Accept-Encoding" {
+			t.Errorf("Vary = %q, want Accept-Encoding", rec.Header().Get("Vary"))
+		}
+		zr, err := gzip.NewReader(rec.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		plain, _ := io.ReadAll(zr)
+		if string(plain) != script {
+			t.Errorf("gunzipped script differs from the file (%d bytes, want %d)", len(plain), len(script))
+		}
+	}
+	if rec := get("/assets/kit-abc.wasm", "Accept-Encoding", "gzip"); rec.Header().Get("Content-Type") != "application/wasm" || rec.Header().Get("Content-Encoding") != "gzip" {
+		t.Errorf("wasm headers = %v, want gzip and application/wasm", rec.Header())
+	}
+	for name, rec := range map[string]*httptest.ResponseRecorder{
+		"no Accept-Encoding": get("/assets/app-abc.js"),
+		"gzip refused":       get("/assets/app-abc.js", "Accept-Encoding", "gzip;q=0"),
+		"byte range":         get("/assets/app-abc.js", "Accept-Encoding", "gzip", "Range", "bytes=0-9"),
+		"tiny file":          get("/assets/small-abc.css", "Accept-Encoding", "gzip"),
+	} {
+		if enc := rec.Header().Get("Content-Encoding"); enc != "" {
+			t.Errorf("%s: Content-Encoding = %q, want none", name, enc)
+		}
+	}
+	if rec := get("/assets/missing-abc.js", "Accept-Encoding", "gzip"); rec.Code != http.StatusNotFound {
+		t.Errorf("missing asset = %d, want 404", rec.Code)
 	}
 }

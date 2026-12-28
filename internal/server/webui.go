@@ -1,11 +1,15 @@
 package server
 
 import (
+	"bytes"
+	"compress/gzip"
 	"io/fs"
 	"net/http"
 	"os"
 	"path"
 	"strings"
+	"sync"
+	"time"
 )
 
 // noWebUIMessage is what a binary built without a frontend answers on "/". It
@@ -31,22 +35,119 @@ or point the running server at a frontend directory:
 // The fallback is for page navigations only: a path whose last segment has an
 // extension (a missing /assets/app.js, /favicon.ico) is a real 404, never HTML
 // that a script tag would choke on.
+//
+// Two things make the app cheap to load. Files under assets/ carry a content
+// hash in their name (Vite), so they are cached for good; everything else,
+// index.html first, is revalidated on every visit so a new build is picked up.
+// And text-like files (scripts, styles, the CanvasKit wasm) are sent gzipped
+// to a client that accepts it: the entry script is a third of its size.
 func spaHandler(fsys fs.FS) http.Handler {
 	files := http.FileServerFS(fsys)
+	gz := &gzipCache{fsys: fsys}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet || r.Method == http.MethodHead {
 			name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
 			if name != "" && path.Ext(name) == "" {
 				if _, err := fs.Stat(fsys, name); err != nil {
-					r2 := r.Clone(r.Context())
-					r2.URL.Path = "/"
-					files.ServeHTTP(w, r2)
-					return
+					r = r.Clone(r.Context())
+					r.URL.Path = "/"
+					name = ""
 				}
+			}
+			if name == "" {
+				name = "index.html"
+			}
+			if strings.HasPrefix(name, "assets/") {
+				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			} else {
+				w.Header().Set("Cache-Control", "no-cache")
+			}
+			if gz.serve(w, r, name) {
+				return
 			}
 		}
 		files.ServeHTTP(w, r)
 	})
+}
+
+// compressible lists the extensions worth gzipping, with the type to announce
+// (a gzipped body cannot be sniffed, and wasm must be application/wasm for
+// streaming compilation).
+var compressible = map[string]string{
+	".html": "text/html; charset=utf-8",
+	".js":   "text/javascript; charset=utf-8",
+	".mjs":  "text/javascript; charset=utf-8",
+	".css":  "text/css; charset=utf-8",
+	".json": "application/json",
+	".svg":  "image/svg+xml",
+	".map":  "application/json",
+	".wasm": "application/wasm",
+}
+
+// gzipCache compresses each file once and keeps the result. An entry is
+// reused only while the file's size and modification time are unchanged, so
+// a frontend rebuilt under `-web` is never served stale.
+type gzipCache struct {
+	fsys fs.FS
+	mu   sync.Mutex
+	m    map[string]gzipEntry
+}
+
+type gzipEntry struct {
+	size int64
+	mod  time.Time
+	data []byte
+}
+
+// serve writes the gzipped file and reports true, or reports false when the
+// request should take the plain path: the client does not accept gzip, asks
+// for a byte range, or the file is missing, not text-like, or too small to gain.
+func (c *gzipCache) serve(w http.ResponseWriter, r *http.Request, name string) bool {
+	ctype, ok := compressible[path.Ext(name)]
+	if !ok || r.Header.Get("Range") != "" || !acceptsGzip(r) {
+		return false
+	}
+	info, err := fs.Stat(c.fsys, name)
+	if err != nil || info.IsDir() || info.Size() < 1024 {
+		return false
+	}
+	c.mu.Lock()
+	e, hit := c.m[name]
+	c.mu.Unlock()
+	if !hit || e.size != info.Size() || !e.mod.Equal(info.ModTime()) {
+		raw, err := fs.ReadFile(c.fsys, name)
+		if err != nil {
+			return false
+		}
+		var buf bytes.Buffer
+		zw := gzip.NewWriter(&buf)
+		if _, err := zw.Write(raw); err != nil || zw.Close() != nil {
+			return false
+		}
+		e = gzipEntry{size: info.Size(), mod: info.ModTime(), data: buf.Bytes()}
+		c.mu.Lock()
+		if c.m == nil {
+			c.m = map[string]gzipEntry{}
+		}
+		c.m[name] = e
+		c.mu.Unlock()
+	}
+	h := w.Header()
+	h.Set("Content-Type", ctype)
+	h.Set("Content-Encoding", "gzip")
+	h.Add("Vary", "Accept-Encoding")
+	http.ServeContent(w, r, "", e.mod, bytes.NewReader(e.data))
+	return true
+}
+
+func acceptsGzip(r *http.Request) bool {
+	for _, part := range strings.Split(r.Header.Get("Accept-Encoding"), ",") {
+		enc, q, _ := strings.Cut(strings.TrimSpace(part), ";")
+		if strings.EqualFold(strings.TrimSpace(enc), "gzip") && strings.TrimSpace(q) != "q=0" {
+			return true
+		}
+	}
+	return false
 }
 
 // MountWeb serves the editor at "/".
