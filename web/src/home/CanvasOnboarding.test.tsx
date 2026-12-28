@@ -109,6 +109,13 @@ describe("CanvasOnboarding", () => {
     expect(card).toHaveTextContent("2/4");
   });
 
+  it("steps aside when the canvas is a strip: next to an open panel on a phone it hid the drawing and its own button", () => {
+    install(baseScene());
+    render(<CanvasOnboarding onDrawScreen={() => {}} onConnect={() => {}} client={client()} />);
+    // A container query on the canvas area: the card is hidden below 220 px of canvas and comes back above it.
+    expect(screen.getByRole("region", { name: "Getting started" }).className).toContain("@max-[220px]:hidden");
+  });
+
   it("with the Connect tool in hand it says what to do with it, instead of offering the tool again", () => {
     install(baseScene());
     const { rerender } = render(<CanvasOnboarding onDrawScreen={() => {}} onConnect={() => {}} client={client()} />);

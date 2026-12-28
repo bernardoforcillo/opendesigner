@@ -855,7 +855,7 @@ export function App() {
             with M or from the dock). The timeline is a SIBLING of the canvas like the side
             panels: the canvas resizes on its own (resize -> invalidation). */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-px">
-        <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-canvas">
+        <div className="@container relative min-h-0 min-w-0 flex-1 overflow-hidden bg-canvas">
           {/* The cursor comes from the active tool; during a temporary pan (space
               or middle button) the tool manager overrides it on the DOM. */}
           {/* The GPU's WebGL canvas: below, without events, hidden until the
