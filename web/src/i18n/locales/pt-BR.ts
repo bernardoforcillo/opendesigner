@@ -1304,6 +1304,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "People in the document": "Pessoas no documento",
   "Your nickname": "Seu apelido",
   "Link copied": "Link copiado",
+  "Copy link": "Copiar link",
   "People": "Pessoas",
   "You": "Você",
   "In the document · {n}": "No documento · {n}",

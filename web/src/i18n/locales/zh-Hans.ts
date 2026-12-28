@@ -1304,6 +1304,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "People in the document": "文档中的成员",
   "Your nickname": "你的昵称",
   "Link copied": "链接已复制",
+  "Copy link": "复制链接",
   "People": "成员",
   "You": "你",
   "In the document · {n}": "文档中 · {n}",

@@ -32,6 +32,7 @@ export function ShareDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
   const [made, setMade] = useState<{ link: AccessLink; url: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const refresh = useCallback(async () => {
     if (docId === "") return;
@@ -104,7 +105,13 @@ export function ShareDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
               <p className="text-fg-subtle">
                 {openBefore}<strong>{t("open")}</strong>{openAfter}
               </p>
-              <div><Button variant="primary" isDisabled={busy} onPress={() => void protect()}>{t("Protect with share links")}</Button></div>
+              {/* An open document is shared by its address: the dialog called Share hands it over, instead of
+                  leaving the person to find the address bar. */}
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="primary" isDisabled={busy} onPress={() => void protect()}>{t("Protect with share links")}</Button>
+                <Button onPress={() => { void copy(window.location.href).then(() => setCopied(true)); }}>{t("Copy link")}</Button>
+                <span role="status" className="text-[12px] text-ok">{copied ? t("Link copied") : ""}</span>
+              </div>
             </>
           ) : !owner ? (
             <p>{roleBefore}<strong>{access.role}</strong>{roleAfter}</p>

@@ -32,6 +32,16 @@ describe("ShareDialog", () => {
     expect(within(list).getByText("Owner")).toBeInTheDocument();
   });
 
+  it("an open document: its address can be copied from the dialog, and it says so", async () => {
+    client.getAccess.mockResolvedValueOnce({ enabled: false, role: "open", links: [] });
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(<ShareDialog isOpen onOpenChange={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Copy link" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Link copied"));
+    expect(writeText).toHaveBeenCalledWith(window.location.href);
+  });
+
   it("an owner makes a link (shown once), and revokes one", async () => {
     client.getAccess.mockResolvedValue({ enabled: true, role: "owner", links: [link("l1", "owner", "Owner"), link("l2", "view", "Client")] });
     client.createShareLink.mockResolvedValue({ link: link("l3", "comment", "QA"), token: "tok-3" });

@@ -1304,6 +1304,7 @@ export const ja: Record<MessageKey, Message> = {
   "People in the document": "ドキュメント内のメンバー",
   "Your nickname": "ニックネーム",
   "Link copied": "リンクをコピー済み",
+  "Copy link": "リンクをコピー",
   "People": "メンバー",
   "You": "自分",
   "In the document · {n}": "ドキュメント内 · {n}",

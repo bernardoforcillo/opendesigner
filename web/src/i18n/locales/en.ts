@@ -1225,6 +1225,7 @@ const PLAIN = [
   "People in the document",
   "Your nickname",
   "Link copied",
+  "Copy link",
   "People",
   "You",
   "In the document · {n}",

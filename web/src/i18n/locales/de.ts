@@ -1304,6 +1304,7 @@ export const de: Record<MessageKey, Message> = {
   "People in the document": "Personen im Dokument",
   "Your nickname": "Ihr Spitzname",
   "Link copied": "Link kopiert",
+  "Copy link": "Link kopieren",
   "People": "Personen",
   "You": "Sie",
   "In the document · {n}": "Im Dokument · {n}",
