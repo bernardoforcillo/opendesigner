@@ -826,7 +826,7 @@ export function LayersPanel() {
               // Absolute on the left edge and visible only on hover (or keyboard
               // focus): a handle on every row, always lit, is
               // noise. It stays a real <button>, so reachable with Tab.
-              className="absolute left-0 top-1/2 z-[2] flex h-5 w-2.5 -translate-y-1/2 cursor-grab touch-none items-center justify-center text-fg-subtle opacity-0 outline-none hover:text-fg focus-visible:text-accent focus-visible:opacity-100 group-hover:opacity-100"
+              className="absolute left-0 top-1/2 z-[2] flex h-5 w-2.5 -translate-y-1/2 cursor-grab touch-none items-center justify-center text-fg-subtle opacity-0 [@media(hover:none)]:opacity-100 outline-none hover:text-fg focus-visible:text-accent focus-visible:opacity-100 group-hover:opacity-100"
             >
               <svg aria-hidden viewBox="0 0 6 10" width="6" height="10" fill="currentColor">
                 <circle cx="1.5" cy="2" r="0.9" /><circle cx="4.5" cy="2" r="0.9" />
@@ -875,7 +875,7 @@ export function LayersPanel() {
               className={
                 "flex h-5 w-5 shrink-0 items-center justify-center rounded text-fg-muted outline-none hover:bg-surface-3 hover:text-fg " +
                 "data-[focus-visible]:shadow-[var(--ring)] " +
-                (n.visible ? "opacity-0 group-hover:opacity-100 focus-visible:opacity-100" : "text-fg-subtle opacity-70")
+                (n.visible ? "opacity-0 [@media(hover:none)]:opacity-100 group-hover:opacity-100 focus-visible:opacity-100" : "text-fg-subtle opacity-70")
               }
             >
               <Icon name={n.visible ? "eye" : "eyeOff"} size={14} />

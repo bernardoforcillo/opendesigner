@@ -103,7 +103,7 @@ function Annotations({ nodeId }: { nodeId: string }) {
               type="button"
               aria-label={t("Delete the {category} annotation", { category: inSentence(tx(categoryLabel(a.category))) })}
               onClick={() => submit(deleteAnnotationOps(scene, a.id))}
-              className="rounded px-1 text-[12px] text-fg-subtle opacity-0 outline-none hover:text-danger focus-visible:opacity-100 focus-visible:shadow-[var(--ring)] group-hover:opacity-100"
+              className="rounded px-1 text-[12px] text-fg-subtle opacity-0 [@media(hover:none)]:opacity-100 outline-none hover:text-danger focus-visible:opacity-100 focus-visible:shadow-[var(--ring)] group-hover:opacity-100"
             >
               ×
             </button>

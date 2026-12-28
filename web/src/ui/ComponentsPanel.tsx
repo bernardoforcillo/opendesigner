@@ -143,7 +143,7 @@ export function ComponentsPanel() {
                   <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
                   <span
                     aria-hidden
-                    className="flex shrink-0 items-center gap-1 text-[11px] font-medium text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100 group-data-[focus-visible]:opacity-100"
+                    className="flex shrink-0 items-center gap-1 text-[11px] font-medium text-fg-subtle opacity-0 [@media(hover:none)]:opacity-100 transition-opacity group-hover:opacity-100 group-data-[focus-visible]:opacity-100"
                   >
                     <Icon name="plus" size={12} />
                     {t("Instantiate")}
