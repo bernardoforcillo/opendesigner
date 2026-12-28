@@ -431,3 +431,63 @@ describe("eventToCanvasPoint", () => {
     expect(eventToCanvasPoint(canvas, { clientX: 110, clientY: 220 })).toEqual({ x: 100, y: 200 });
   });
 });
+
+describe("two fingers on a touch screen", () => {
+  const touch = (id: number, x: number, y: number) => pointer(x, y, { pointerId: id, pointerType: "touch" });
+
+  it("zoom the view about the point between the fingers, and the tool's gesture is abandoned, not committed", () => {
+    const { canvas, ctx, camera } = setup();
+    const detach = attachTools(ctx, getActive);
+    canvas.dispatch("pointerdown", touch(1, 110, 220)); // canvas point (100, 200)
+    expect(active.onPointerDown).toHaveBeenCalledTimes(1);
+    canvas.dispatch("pointerdown", touch(2, 310, 220)); // (300, 200): centre (200, 200), 200 apart
+    expect(active.onDeactivate).toHaveBeenCalledTimes(1);
+    canvas.dispatch("pointermove", touch(1, 10, 220)); // (0, 200): now 300 apart, centre (150, 200)
+    canvas.dispatch("pointermove", touch(2, 410, 220)); // (400, 200): 400 apart, centre (200, 200)
+    expect(camera().zoom).toBeCloseTo(2);
+    // The world point that was between the fingers is still between them.
+    expect(screenToWorld(camera(), 200, 200)).toEqual({ x: expect.closeTo(200), y: expect.closeTo(200) });
+    expect(active.onPointerMove).not.toHaveBeenCalled();
+    detach();
+  });
+
+  it("drag the view when they move together", () => {
+    const { canvas, ctx, camera } = setup();
+    const detach = attachTools(ctx, getActive);
+    canvas.dispatch("pointerdown", touch(1, 110, 220));
+    canvas.dispatch("pointerdown", touch(2, 310, 220));
+    canvas.dispatch("pointermove", touch(1, 110, 170));
+    canvas.dispatch("pointermove", touch(2, 310, 170));
+    expect(camera()).toMatchObject({ x: 0, y: -50, zoom: 1 });
+    detach();
+  });
+
+  it("the finger left on the glass when the other lifts does not start a gesture of its own", () => {
+    const { canvas, ctx } = setup();
+    const detach = attachTools(ctx, getActive);
+    canvas.dispatch("pointerdown", touch(1, 110, 220));
+    canvas.dispatch("pointerdown", touch(2, 310, 220));
+    canvas.dispatch("pointerup", touch(2, 310, 220));
+    canvas.dispatch("pointermove", touch(1, 60, 120));
+    canvas.dispatch("pointerup", touch(1, 60, 120));
+    expect(active.onPointerMove).not.toHaveBeenCalled();
+    expect(active.onPointerUp).not.toHaveBeenCalled();
+    // The next single finger is a normal gesture again.
+    canvas.dispatch("pointerdown", touch(3, 110, 220));
+    canvas.dispatch("pointerup", touch(3, 110, 220));
+    expect(active.onPointerDown).toHaveBeenCalledTimes(2);
+    expect(active.onPointerUp).toHaveBeenCalledTimes(1);
+    detach();
+  });
+
+  it("a mouse is not counted as a finger", () => {
+    const { canvas, ctx, camera } = setup();
+    const detach = attachTools(ctx, getActive);
+    canvas.dispatch("pointerdown", pointer(110, 220, { pointerId: 1, pointerType: "mouse" }));
+    canvas.dispatch("pointerdown", pointer(310, 220, { pointerId: 2, pointerType: "mouse" }));
+    canvas.dispatch("pointermove", pointer(410, 220, { pointerId: 2, pointerType: "mouse" }));
+    expect(camera().zoom).toBe(1);
+    expect(active.onPointerMove).toHaveBeenCalledTimes(1);
+    detach();
+  });
+});

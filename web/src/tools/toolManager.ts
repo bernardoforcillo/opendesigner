@@ -1,6 +1,7 @@
 import { zoomAt } from "@/canvas/camera";
 import { handTool } from "@/tools/handTool";
 import type { Tool, ToolContext } from "@/tools/types";
+import { useScene } from "@/store/store";
 
 // client -> CANVAS px (CSS). It is the only place that subtracts the canvas origin;
 // from there on you always go through canvas/camera.ts to get to the world.
@@ -129,7 +130,55 @@ export function attachTools(ctx: ToolContext, getActive: () => Tool): () => void
     captured = null;
   }
 
+  // TWO FINGERS on a touch screen move and zoom the view, as everywhere else on a phone: the canvas has
+  // touch-action none, so without this a finger could only ever draw or select. The fingers are followed here;
+  // the tool sees none of it. `pinch` holds the last centre and distance; `afterPinch` swallows what is left of
+  // the gesture once one finger lifts, so the remaining finger does not start dragging the selection.
+  const touches = new Map<number, { x: number; y: number }>();
+  let pinch: { cx: number; cy: number; dist: number } | null = null;
+  let afterPinch = false;
+  // What was selected before the first finger landed: that finger may have picked the object under it, which a
+  // two-finger gesture never meant to.
+  let selectionBefore: string[] | null = null;
+  const pinchState = () => {
+    const [a, b] = [...touches.values()];
+    return { cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
+  };
+  /** Follows a touch pointer; true when the event belongs to a two-finger gesture and the tool must not see it. */
+  const trackTouch = (e: PointerEvent, phase: "down" | "move" | "up"): boolean => {
+    if (e.pointerType !== "touch") return false;
+    if (phase === "up") {
+      touches.delete(e.pointerId);
+      if (pinch) { pinch = null; afterPinch = touches.size > 0; return true; }
+      if (afterPinch) { afterPinch = touches.size > 0; return true; }
+      return false;
+    }
+    if (phase === "move" && !touches.has(e.pointerId)) return afterPinch;
+    if (phase === "down" && touches.size === 0) selectionBefore = [...useScene.getState().selection];
+    touches.set(e.pointerId, eventToCanvasPoint(canvas, e));
+    if (phase === "down" && touches.size === 2) {
+      // The first finger had started a gesture with the tool: it is abandoned, not committed.
+      active().onDeactivate?.(ctx);
+      release();
+      seen = null;
+      active();
+      if (selectionBefore) useScene.getState().setSelection(selectionBefore);
+      pinch = pinchState();
+      return true;
+    }
+    if (pinch && touches.size >= 2) {
+      const next = pinchState();
+      const cam = ctx.getCamera();
+      const moved = { ...cam, x: cam.x + (next.cx - pinch.cx), y: cam.y + (next.cy - pinch.cy) };
+      ctx.setCamera(zoomAt(moved, next.dist / pinch.dist, next.cx, next.cy));
+      pinch = next;
+      return true;
+    }
+    return pinch !== null || afterPinch;
+  };
+
   const onPointerDown = (e: PointerEvent) => {
+    if (trackTouch(e, "down")) return;
     if (e.button === MOUSE_MIDDLE) {
       e.preventDefault(); // no browser autoscroll
       middlePan = true;
@@ -150,10 +199,12 @@ export function attachTools(ctx: ToolContext, getActive: () => Tool): () => void
   };
 
   const onPointerMove = (e: PointerEvent) => {
+    if (trackTouch(e, "move")) return;
     active().onPointerMove?.(e, ctx);
   };
 
   const onPointerUp = (e: PointerEvent) => {
+    if (trackTouch(e, "up")) return;
     const tool = active();
     tool.onPointerUp?.(e, ctx);
     release();
@@ -166,7 +217,8 @@ export function attachTools(ctx: ToolContext, getActive: () => Tool): () => void
 
   // The browser cancelled the gesture (system gesture, loss of capture):
   // we abandon instead of emitting the final op.
-  const onPointerCancel = () => {
+  const onPointerCancel = (e: PointerEvent) => {
+    if (e?.pointerType === "touch") { touches.delete(e.pointerId); if (pinch || afterPinch) { pinch = null; afterPinch = touches.size > 0; return; } }
     const tool = active();
     tool.onDeactivate?.(ctx);
     release();
