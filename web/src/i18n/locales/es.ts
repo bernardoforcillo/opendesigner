@@ -135,6 +135,7 @@ export const es: Record<MessageKey, Message> = {
   "View only: you can read these values, not change them.": "Solo lectura: puedes ver estos valores, no cambiarlos.",
   "Your link does not allow editing: nothing was changed.": "Tu enlace no permite editar: no se ha cambiado nada.",
   "Select an element on the canvas or in the layers to read its properties.": "Selecciona un elemento en el lienzo o en las capas para ver sus propiedades.",
+  "The styles this document uses.": "Los estilos que usa este documento.",
   "Export page as PNG": "Exportar la página como PNG",
   "Export page as SVG": "Exportar la página como SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Enviado. Aún no hay ningún agente conectado: la solicitud espera aquí hasta que se una uno.",

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useScene } from "@/store/store";
+import { canWrite, useAccess } from "@/rpc/access";
 import { Button } from "@/ui/ds";
 import { useT } from "@/i18n";
 import { StylesDialog } from "@/ui/StylesDialog";
@@ -57,15 +58,18 @@ export function StylesPanel() {
     () => (scene ? selection.filter((id) => scene.nodes.at(id)?.kind === "text") : []),
     [scene, selection],
   );
-  const noText = textIds.length === 0;
+  // Someone who cannot edit reads the list: applying and editing are not offered.
+  const writable = canWrite(useAccess((st) => st.role));
+  const noText = textIds.length === 0 || !writable;
   const curP = scene && !noText ? paragraphStyleOf(scene, textIds) : undefined;
   const curC = scene && !noText ? characterStyleOf(scene, textIds) : undefined;
 
   return (
     <div role="region" aria-label={t("Styles")} className="flex h-full flex-col overflow-y-auto">
       <div className="flex items-center gap-2 border-b border-line px-3 py-2">
-        <p className="min-w-0 flex-1 text-[12px] text-fg-subtle">{noText ? t("Select a text frame to apply a style.") : tn("{n} text frames selected", textIds.length)}</p>
-        <Button onPress={() => setEditing(true)}>Edit styles…</Button>
+        {writable && <p className="min-w-0 flex-1 text-[12px] text-fg-subtle">{noText ? t("Select a text frame to apply a style.") : tn("{n} text frames selected", textIds.length)}</p>}
+        {writable && <Button onPress={() => setEditing(true)}>{t("Edit styles…")}</Button>}
+        {!writable && <p className="min-w-0 flex-1 text-[12px] text-fg-subtle">{t("The styles this document uses.")}</p>}
       </div>
       <section aria-label={t("Paragraph styles")} className="border-b border-line py-1">
         <h3 className="px-3 pb-1 pt-2 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">{t("Paragraph styles")}</h3>

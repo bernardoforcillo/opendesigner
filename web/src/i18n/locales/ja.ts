@@ -135,6 +135,7 @@ export const ja: Record<MessageKey, Message> = {
   "View only: you can read these values, not change them.": "閲覧のみ：これらの値は確認できますが、変更はできません。",
   "Your link does not allow editing: nothing was changed.": "このリンクでは編集できません。何も変更されていません。",
   "Select an element on the canvas or in the layers to read its properties.": "キャンバスまたはレイヤーで要素を選択すると、そのプロパティを確認できます。",
+  "The styles this document uses.": "このドキュメントで使われているスタイル。",
   "Export page as PNG": "ページを PNG として書き出す",
   "Export page as SVG": "ページを SVG として書き出す",
   "Sent. No agent is connected yet: the request waits here until one joins.": "送信しました。まだエージェントが接続されていません。接続されるまでリクエストはここで待機します。",

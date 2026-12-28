@@ -1,3 +1,4 @@
+import { useAccess } from "@/rpc/access";
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { act, render, screen, fireEvent, cleanup, within } from "@testing-library/react";
@@ -51,6 +52,19 @@ describe("StylesPanel", () => {
     expect(screen.getByText("Select a text frame to apply a style.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Heading/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: /Emphasis/ })).toBeDisabled();
+  });
+
+  it("someone who cannot edit reads the list: no applying, no editing", () => {
+    install(doc(), ["t"]);
+    useAccess.setState({ role: "view" });
+    try {
+      render(<StylesPanel />);
+      expect(screen.getByText("The styles this document uses.")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Edit styles…" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Heading/ })).toBeDisabled();
+    } finally {
+      useAccess.setState({ role: null });
+    }
   });
 
   it("applies a paragraph style to the selected frame and marks it", () => {

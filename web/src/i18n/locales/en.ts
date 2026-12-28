@@ -74,6 +74,7 @@ const PLAIN = [
   "New link",
   "Copy",
   "Export page as PNG",
+  "The styles this document uses.",
   "Select an element on the canvas or in the layers to read its properties.",
   "Your link does not allow editing: nothing was changed.",
   "View only: you can read these values, not change them.",

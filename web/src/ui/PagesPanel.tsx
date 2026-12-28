@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useT } from "@/i18n";
 import { Button } from "@/ui/ds";
 import { useScene } from "@/store/store";
+import { canWrite, useAccess } from "@/rpc/access";
 import { resolveScene } from "@/store/variables";
 import { makeCreatePageWithMasterOp, uuid } from "@/tools/ops";
 import { duplicatePageOps, movePageBy } from "@/tools/pageOps";
@@ -50,6 +51,8 @@ export function PagesPanel() {
   const scene = useScene((s) => s.scene);
   const currentPageId = useScene((s) => s.currentPageId);
   const [setupOpen, setSetupOpen] = useState(false);
+  // Someone who cannot edit browses the pages; adding, setting up, duplicating and moving are not offered.
+  const writable = canWrite(useAccess((st) => st.role));
   // The drawn document: master content in place, text flowed. Top-level nodes only, for the thumbnails.
   const resolved = useMemo(() => (scene ? resolveScene(scene) : null), [scene]);
   const byPage = useMemo(() => {
@@ -153,14 +156,14 @@ export function PagesPanel() {
           </>
         )}
       </div>
-      <div className="flex shrink-0 flex-wrap gap-1.5 border-t border-line p-2">
+      {writable && <div className="flex shrink-0 flex-wrap gap-1.5 border-t border-line p-2">
         <Button icon="plus" onPress={() => add(false)}>{t("Page")}</Button>
         <Button icon="plus" onPress={() => add(true)}>{t("Master")}</Button>
         <Button icon="page" onPress={() => setSetupOpen(true)}>{t("Setup…")}</Button>
         <Button onPress={duplicate} isDisabled={!current}>{t("Duplicate")}</Button>
         <Button aria-label={t("Move page earlier")} onPress={() => move(-1)} isDisabled={!current || pages.indexOf(current) === 0}>{t("Earlier")}</Button>
         <Button aria-label={t("Move page later")} onPress={() => move(1)} isDisabled={!current || pages.indexOf(current) === pages.length - 1}>{t("Later")}</Button>
-      </div>
+      </div>}
       <PageSetupDialog isOpen={setupOpen} onOpenChange={setSetupOpen} />
     </div>
   );

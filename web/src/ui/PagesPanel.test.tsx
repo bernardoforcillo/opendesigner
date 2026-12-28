@@ -1,3 +1,4 @@
+import { useAccess } from "@/rpc/access";
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
@@ -114,5 +115,17 @@ describe("PagesPanel", () => {
     render(<PagesPanel />);
     const spreads = screen.getAllByRole("listitem").filter((li) => li.getAttribute("aria-label")?.startsWith("Spread"));
     expect(spreads.map((li) => li.getAttribute("aria-label"))).toEqual(["Spread 1", "Spread 2–3"]);
+  });
+});
+
+describe("PagesPanel for someone who cannot edit", () => {
+  beforeEach(() => install(book()));
+  afterEach(() => useAccess.setState({ role: null }));
+
+  it("lists the pages without the controls that add, set up, duplicate or move them", () => {
+    useAccess.setState({ role: "view" });
+    render(<PagesPanel />);
+    expect(screen.getAllByRole("button", { name: /^Open / }).length).toBeGreaterThan(0);
+    for (const name of ["Page", "Master", "Setup…", "Duplicate", "Move page later"]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
   });
 });
