@@ -210,10 +210,12 @@ export function Home({
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4 sm:px-6">
         <div className="flex items-center gap-2.5">
           <Logo />
-          <span className="text-[14px] font-semibold tracking-[-0.01em]">opendesigner</span>
+          {/* On a phone the mark alone names the product: the wordmark gives its room to the controls, which
+              otherwise clip their own labels. */}
+          <span className="text-[14px] font-semibold tracking-[-0.01em] max-[440px]:sr-only">opendesigner</span>
         </div>
         <div className="ml-auto flex min-w-0 items-center gap-2">
-          <LanguageSelect className="min-w-0 max-w-[10rem]" />
+          <LanguageSelect className="min-w-[5.75rem] max-w-[10rem]" />
           <JoinField navigate={navigate} />
           <Button variant="primary" icon="plus" onPress={() => void start(blankFor(vertical))} isDisabled={!!starting} className="h-8 shrink-0 whitespace-nowrap">
             {t("New document")}
