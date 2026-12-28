@@ -10,6 +10,7 @@ import type { Node as PbNode, Op, ServerMsg } from "@/gen/opendesigner/v1/opende
 const rpc = vi.hoisted(() => ({
   openDocument: vi.fn(),
   submitOp: vi.fn(),
+  getAccess: vi.fn(() => Promise.resolve({ enabled: false, role: "open", links: [] })),
   subscribe: vi.fn(),
 }));
 vi.mock("@/rpc/client", () => ({ docClient: rpc }));
@@ -206,12 +207,20 @@ describe("SyncClient: confirmed/pending model", () => {
   it("a view-only link: the edit is not made, not sent, and the person is told why", async () => {
     const { sync, stream } = await boot({ n1: rectNode("n1", 0, 0) });
     useAccess.setState({ role: "view" });
+    rpc.getAccess.mockResolvedValue({ enabled: false, role: "open", links: [] });
     try {
       sync.submit(moveOp("op-view", "n1", 999, 999));
       await flush();
       expect(rpc.submitOp).not.toHaveBeenCalled();
       expect(useScene.getState().scene?.nodes.get("n1")?.x).toBe(0);
       expect(useScene.getState().notice).toBe("Your link does not allow editing: nothing was changed.");
+      // The role is asked again: the owner has meanwhile opened the document to everyone.
+      expect(rpc.getAccess).toHaveBeenCalledWith({ docId: "doc1" });
+      await flush();
+      expect(useAccess.getState().role).toBe("open");
+      sync.submit(moveOp("op-view-2", "n1", 5, 5));
+      await flush();
+      expect(rpc.submitOp).toHaveBeenCalledTimes(1);
     } finally {
       useAccess.setState({ role: null });
       useScene.setState({ notice: null });

@@ -1,7 +1,7 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { docClient } from "@/rpc/client";
-import { mayChange, useAccess } from "@/rpc/access";
+import { mayChange, useAccess, type Role } from "@/rpc/access";
 import { useScene } from "@/store/store";
 import { currentT } from "@/i18n";
 import { fromDocument } from "@/store/types";
@@ -165,6 +165,9 @@ export class SyncClient {
       // And it says so: a rename field that opens, a Hide button that clicks and a page that is not added all
       // ended here without a word, which reads as the product being broken.
       useScene.setState({ notice: currentT().t("Your link does not allow editing: nothing was changed.") });
+      // The role was read once, on opening. If the owner has since opened the document to everyone, this
+      // person would stay "view only" until a reload: ask again, so their next try goes through.
+      void docClient.getAccess({ docId: this.docId }).then((r) => useAccess.getState().setRole(r.role as Role), () => {});
       return;
     }
     // Stamp for the server's per-property LWW registers (internal/server/propversions.go):
