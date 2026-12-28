@@ -755,6 +755,12 @@ describe("pasteClipboard: a picture on the system clipboard", () => {
     const [files] = dropped.dropImages.mock.calls[0];
     expect(files).toHaveLength(1);
     expect(files[0]).toMatchObject({ name: "pasted.png", type: "image/png" });
+    // With something already centred where it would land, the paste steps aside instead of covering it.
+    const [, first] = dropped.dropImages.mock.calls[0];
+    installScene([rect("there", { x: first.x - 15, y: first.y - 20, width: 30, height: 40 })]);
+    await pasteClipboard();
+    const [, second] = dropped.dropImages.mock.calls[1];
+    expect([second.x - first.x, second.y - first.y]).toEqual([16, 16]);
   });
 
   it("layers copied here win over a picture: the text payload is pasted, the picture is not read", async () => {

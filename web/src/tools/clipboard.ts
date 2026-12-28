@@ -619,7 +619,12 @@ export async function pasteClipboard(): Promise<string[]> {
     if (fromSystem === null || fromSystem.trim() === "") {
       const images = await readSystemImages();
       if (images.length > 0) {
-        await dropImages(images, viewportCenter());
+        // The same picture pasted again would cover the first exactly: step aside while something is centred there.
+        const at = viewportCenter();
+        const nodes = [...(useScene.getState().scene?.nodes.values() ?? [])];
+        const centred = (x: number, y: number) => nodes.some((n) => Math.abs(n.x + n.width / 2 - x) < 0.5 && Math.abs(n.y + n.height / 2 - y) < 0.5);
+        while (centred(at.x, at.y)) { at.x += 16; at.y += 16; }
+        await dropImages(images, at);
         return [...useScene.getState().selection];
       }
     }
