@@ -45,6 +45,19 @@ describe("CommentsPanel", () => {
     expect(useCommentsUi.getState().activeId).toBe(comments[0].id);
   });
 
+  it("Enter makes a new line and Ctrl+Enter sends; the button names the key that sends", () => {
+    useCommentsUi.getState().setDraft({ nodeId: "f", pageId: "", x: 1, y: 2 });
+    render(<CommentsPanel />);
+    const box = screen.getByLabelText("New comment");
+    fireEvent.change(box, { target: { value: "Two words" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(Object.values(useScene.getState().scene!.comments)).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Send" })).toHaveAttribute("aria-keyshortcuts", "Control+Enter");
+    expect(screen.getByRole("button", { name: "Send" }).textContent).toContain("Ctrl+↵");
+    fireEvent.keyDown(box, { key: "Enter", ctrlKey: true });
+    expect(Object.values(useScene.getState().scene!.comments)).toHaveLength(1);
+  });
+
   it("an empty text is not sent", () => {
     useCommentsUi.getState().setDraft({ nodeId: "", pageId: "page1", x: 0, y: 0 });
     render(<CommentsPanel />);

@@ -10,6 +10,7 @@ import { submit as submitOps } from "@/flow/commands";
 import { screenName } from "@/flow/screens";
 import type { CommentLite, SceneState } from "@/store/types";
 import { EmptyState, IconButton } from "@/ui/ds";
+import { IS_MAC, modKey } from "@/ui/modKey";
 
 // THE COMMENTS PANEL: the threads of the current page (plus the orphaned ones, whose node
 // is gone), a composer for the pin being placed, and reply / resolve / delete on each
@@ -56,9 +57,12 @@ function Composer({
         type="button"
         disabled={text.trim() === ""}
         onClick={send}
-        className="h-7 self-end rounded-md bg-accent px-3 text-[12px] font-medium text-accent-fg outline-none disabled:opacity-40 focus-visible:shadow-[var(--ring)]"
+        aria-keyshortcuts={IS_MAC ? "Meta+Enter" : "Control+Enter"}
+        className="flex h-7 items-center gap-1.5 self-end rounded-md bg-accent px-3 text-[12px] font-medium text-accent-fg outline-none disabled:opacity-40 focus-visible:shadow-[var(--ring)]"
       >
         {tr("Send")}
+        {/* Enter makes a new line here, so the key that sends is written on the button. */}
+        <kbd aria-hidden="true" className="font-sans text-[10px] opacity-75">{modKey("↵")}</kbd>
       </button>
     </div>
   );
