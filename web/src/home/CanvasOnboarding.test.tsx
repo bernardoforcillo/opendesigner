@@ -1,3 +1,4 @@
+import { useAccess } from "@/rpc/access";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
@@ -107,6 +108,21 @@ describe("CanvasOnboarding", () => {
     act(() => useScene.getState().setScene(withFlows(baseScene(), [flowOf("f", "A")], [transition("t", "f", "A", "B")])));
     expect(done()).toEqual(["Draw", "Connect"]);
     expect(card).toHaveTextContent("2/4");
+  });
+
+  it("is not shown to someone who cannot draw: a view or comment link is not here to make screens", () => {
+    install(baseScene());
+    try {
+      act(() => useAccess.setState({ role: "view" }));
+      const { unmount } = render(<CanvasOnboarding onDrawScreen={() => {}} onConnect={() => {}} client={client()} />);
+      expect(screen.queryByRole("region", { name: "Getting started" })).not.toBeInTheDocument();
+      unmount();
+      act(() => useAccess.setState({ role: "edit" }));
+      render(<CanvasOnboarding onDrawScreen={() => {}} onConnect={() => {}} client={client()} />);
+      expect(screen.getByRole("region", { name: "Getting started" })).toBeInTheDocument();
+    } finally {
+      act(() => useAccess.setState({ role: null }));
+    }
   });
 
   it("steps aside when the canvas is a strip: next to an open panel on a phone it hid the drawing and its own button", () => {

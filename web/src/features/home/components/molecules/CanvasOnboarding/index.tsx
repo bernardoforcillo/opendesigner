@@ -1,3 +1,4 @@
+import { canWrite, useAccess } from "@/rpc/access";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button as RacButton } from "react-aria-components";
 import { Icon, Kbd } from "@/ui/ds";
@@ -128,6 +129,7 @@ function Live({
   onDrawScreen: () => void; onConnect?: () => void; drawing: boolean; connecting: boolean; client: Pick<StartClient, "submitOp">; refit: () => boolean;
 }) {
   const scene = useScene((s) => s.scene);
+  const role = useAccess((s) => s.role);
   const steps = useMemo(() => checklistSteps(scene, prefs), [scene, prefs]);
   const [busy, setBusy] = useState<{ id: string; done: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -178,7 +180,9 @@ function Live({
     goToStep(id === "present" ? "try" : id, Object.keys(scene?.transitions ?? {}).length > 0);
   };
 
-  if (mode === "none") return null;
+  // Only for someone who can draw: the steps teach making (draw, connect, ship), and a person who opened a view
+  // or comment link was shown a checklist of things they cannot do.
+  if (mode === "none" || !canWrite(role)) return null;
   // Drawing on an empty document: the big card would cover the canvas, so the product journey shrinks to its
   // corner checklist and the other verticals show nothing. A template being applied keeps the big card.
   if (mode === "empty" && drawing && !busy) {
