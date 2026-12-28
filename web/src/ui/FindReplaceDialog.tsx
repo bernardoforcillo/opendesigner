@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useScene } from "@/store/store";
+import { canWrite, useAccess } from "@/rpc/access";
 import { findAll, replaceOps, type FindOptions } from "@/store/findReplace";
 import { Button, cls } from "@/ui/ds";
 
@@ -19,6 +20,8 @@ function run(ops: Ops) {
 
 export function FindReplaceDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   const { t, tn } = useT();
+  // Someone who cannot edit can still find: the change half is not offered.
+  const writable = canWrite(useAccess((st) => st.role));
   const scene = useScene((s) => s.scene);
   const [query, setQuery] = useState("");
   const [replacement, setReplacement] = useState("");
@@ -52,7 +55,7 @@ export function FindReplaceDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
           <h2 className="text-[14px] font-semibold">{t("Find and change")}</h2>
           <input aria-label={t("Find")} autoFocus className={cls.input} value={query} placeholder={t("Find")} onChange={(e) => { setQuery(e.target.value); setAt(0); }}
             onKeyDown={(e) => { if (e.key === "Enter") go(e.shiftKey ? at - 1 : at + 1); }} />
-          <input aria-label={t("Change to")} className={cls.input} value={replacement} placeholder={regex || grep ? t("Change to (use $1 for groups)") : t("Change to")} onChange={(e) => setReplacement(e.target.value)} />
+          {writable && <input aria-label={t("Change to")} className={cls.input} value={replacement} placeholder={regex || grep ? t("Change to (use $1 for groups)") : t("Change to")} onChange={(e) => setReplacement(e.target.value)} />}
           <div className="flex flex-wrap gap-4">
             {([[t("Match case"), matchCase, setMatchCase], [t("Whole word"), wholeWord, setWholeWord], [t("Regular expression"), regex, setRegex], [t("GREP"), grep, setGrep]] as const).map(([label, value, set]) => (
               <label key={label} className="flex items-center gap-1.5">
@@ -78,8 +81,8 @@ export function FindReplaceDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
           <div className="flex flex-wrap justify-end gap-2">
             <Button isDisabled={matches.length === 0} onPress={() => go(at - 1)}>{t("Previous")}</Button>
             <Button isDisabled={matches.length === 0} onPress={() => go(at + 1)}>{t("Next")}</Button>
-            <Button isDisabled={!current} onPress={() => { if (current) run(replaceOps(scene, [current], opts, replacement)); }}>{t("Change")}</Button>
-            <Button variant="primary" isDisabled={matches.length === 0} onPress={() => run(replaceOps(scene, matches, opts, replacement))}>{t("Change all")}</Button>
+            {writable && <Button isDisabled={!current} onPress={() => { if (current) run(replaceOps(scene, [current], opts, replacement)); }}>{t("Change")}</Button>}
+            {writable && <Button variant="primary" isDisabled={matches.length === 0} onPress={() => run(replaceOps(scene, matches, opts, replacement))}>{t("Change all")}</Button>}
             <Button onPress={() => onOpenChange(false)}>{t("Done")}</Button>
           </div>
         </Dialog>

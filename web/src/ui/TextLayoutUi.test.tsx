@@ -6,6 +6,7 @@ import { FindReplaceDialog } from "@/ui/FindReplaceDialog";
 import { InsertTableDialog } from "@/ui/InsertTableDialog";
 import { TableControls, TextOnPathControls, WrapControls } from "@/ui/TextLayoutControls";
 import { useScene } from "@/store/store";
+import { useAccess } from "@/rpc/access";
 import { useLanguage } from "@/i18n";
 import { createTableOps, readTable } from "@/tools/tableOps";
 import { emptyScene, type NodeLite, type SceneState } from "@/store/types";
@@ -43,6 +44,19 @@ describe("FindReplaceDialog", () => {
     fireEvent.change(screen.getByLabelText("Find"), { target: { value: "cat" } });
     expect(screen.getByText(/3 matches/)).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /Page/ })).toHaveLength(3);
+  });
+  it("someone who cannot edit can find, and is not offered the change half", () => {
+    useAccess.setState({ role: "view" });
+    try {
+      open();
+      fireEvent.change(screen.getByLabelText("Find"), { target: { value: "cat" } });
+      expect(screen.getByText(/3 matches/)).toBeInTheDocument();
+      expect(screen.queryByLabelText("Change to")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Change all" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
+    } finally {
+      useAccess.setState({ role: null });
+    }
   });
   it("jumps to a match: opens its page and selects the text", () => {
     open();
