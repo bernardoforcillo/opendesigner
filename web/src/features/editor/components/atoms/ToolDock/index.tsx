@@ -3,7 +3,7 @@ import { Button as RacButton, Menu, MenuItem, MenuTrigger, Popover, ToggleButton
 import type { ReactNode } from "react";
 import { Button, Icon, IconButton, Kbd, type IconName } from "@/ui/ds";
 import { useScene } from "@/store/store";
-import { canComment, useAccess } from "@/rpc/access";
+import { canComment, canWrite, useAccess } from "@/rpc/access";
 import { usePanels } from "@/ui/shell/panels";
 import { useFlowUi, type EditorMode } from "@/store/flowUi";
 import { useTimeline } from "@/animation/timelineStore";
@@ -162,6 +162,9 @@ export function ToolDock({
   void slots;
 
   const history = canComment(role);
+  // The timeline of a document with no animation only offers to make one: not for someone who cannot edit.
+  const hasClips = useScene((s) => Object.keys(s.scene?.clips ?? {}).length > 0);
+  const showTimeline = canWrite(role) || hasClips;
 
   return (
     <div
@@ -172,7 +175,7 @@ export function ToolDock({
         ? "flex h-full w-12 shrink-0 flex-col items-center gap-0.5 overflow-y-auto border-r border-line bg-surface p-1.5"
         : "absolute bottom-4 left-1/2 z-20 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-2xl glass p-1.5"}
     >
-      {!rail && mode === "design" && (
+      {!rail && mode === "design" && showTimeline && (
         <AnimIconButton icon="timeline" label={i18n.t("Animation")} shortcut="M" size={32} selected={timelineOpen} onPress={() => useTimeline.getState().toggleOpen()} />
       )}
       {!rail && history && SEP}

@@ -144,6 +144,10 @@ describe("ToolDock rail", () => {
         expect(screen.queryByRole("button", { name: "Redo" })).toBeNull();
         unmount();
       }
+      // Nor the timeline of a document with no animation, which only offers to make one.
+      render(<ToolDock variant="dock" mode="design" toolId="select" onChoose={() => {}} tools={[{ id: "select", label: "Select" }]} />);
+      expect(screen.queryByRole("button", { name: "Animation" })).toBeNull();
+      cleanup();
       // Someone who can comment can take a comment back.
       useAccess.setState({ role: "comment" });
       render(<ToolDock variant="dock" mode="design" toolId="select" onChoose={() => {}} tools={[{ id: "select", label: "Select" }]} />);
