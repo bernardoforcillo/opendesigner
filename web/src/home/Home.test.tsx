@@ -255,7 +255,8 @@ describe("Home", () => {
       ];
       render(<Home client={makeClient(docs as never)} navigate={() => {}} now={() => NOW} />);
       const cards = await screen.findAllByRole("article");
-      expect(within(cards[0]).getByText("publishing")).toBeInTheDocument();
+      // said once, in words of the interface: the raw vertical id is not printed beside it
+      expect(within(cards[0]).queryByText("publishing")).not.toBeInTheDocument();
       expect(within(cards[0]).getByText("Publication")).toBeInTheDocument();
       expect(within(cards[1]).getByText("3 screens · 1 flow")).toBeInTheDocument();
     });

@@ -22,7 +22,28 @@ export interface DocSummary {
  * per card), a diagram is DRAWN from what the list already knows -- as many screens
  * as it has (up to four), connected by an arrow if it has flows.
  */
-export function DocThumb({ screens, flows }: { screens: number; flows: number }) {
+export function DocThumb({ screens, flows, vertical }: { screens: number; flows: number; vertical?: string }) {
+  // A publication or a free design has no screens to count, and it is not empty for that: the dashed "+" of
+  // an empty document would say the wrong thing. It gets the picture of what it is.
+  if (vertical === "publishing") {
+    const page = (first: boolean) => (
+      <div className="flex h-[58px] w-[42px] flex-col gap-[3px] border border-line-strong bg-surface p-[5px]">
+        {first && <span className="mb-[2px] h-[5px] w-3/5 rounded-full bg-fg-subtle/50" />}
+        {Array.from({ length: first ? 5 : 7 }, (_, i) => <span key={i} className={`h-[2px] rounded-full bg-line-strong ${i % 4 === 3 ? "w-3/5" : "w-full"}`} />)}
+      </div>
+    );
+    return <div data-thumb="publication" className="flex h-full items-center justify-center">{page(true)}{page(false)}</div>;
+  }
+  if (vertical === "design") {
+    return (
+      <div data-thumb="design" className="flex h-full items-center justify-center">
+        <div className="relative h-[58px] w-[58px] border border-line-strong bg-surface">
+          <span className="absolute left-[8px] top-[8px] h-[22px] w-[22px] rounded-full bg-accent/40" />
+          <span className="absolute bottom-[8px] right-[8px] h-[26px] w-[26px] rounded-[3px] bg-fg-subtle/40" />
+        </div>
+      </div>
+    );
+  }
   if (screens === 0) {
     return (
       <div className="flex h-full items-center justify-center text-fg-subtle">
@@ -100,15 +121,14 @@ export function DocCard({
           navigate(pathForDoc(doc.id));
         }}
       >
-        <div className="h-[116px] border-b border-line bg-surface-2"><DocThumb screens={doc.screens} flows={doc.flows} /></div>
+        <div className="h-[116px] border-b border-line bg-surface-2"><DocThumb screens={doc.screens} flows={doc.flows} vertical={doc.vertical} /></div>
         <div className="px-3 pb-3 pt-2.5">
           {renaming ? <div className="h-[18px]" /> : <h3 className="truncate text-[13px] font-semibold text-fg">{doc.name}</h3>}
           <p className="mt-0.5 truncate text-[12px] text-fg-subtle">
             <span title={doc.updatedAt ? formatDate(doc.updatedAt, { dateStyle: "medium", timeStyle: "short" }) : undefined}>{t("Edited {when}", { when: relativeTime(doc.updatedAt, now) })}</span>
           </p>
           <p className="truncate text-[12px] text-fg-muted">
-            {doc.vertical === "publishing" || doc.vertical === "design" ? <span className="mr-1.5 rounded-sm bg-surface-3 px-1 font-mono text-[10px] font-semibold uppercase text-fg-muted">{doc.vertical}</span> : null}
-            {doc.vertical === "publishing" ? t("Publication") : meta}
+            {doc.vertical === "publishing" ? t("Publication") : doc.vertical === "design" ? t("Design") : meta}
           </p>
         </div>
       </a>
