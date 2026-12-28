@@ -298,8 +298,8 @@ function ProgressCard({ steps, connecting = false, onClose, onStep }: { steps: C
         {t("Getting started")} <span className="text-[11px] font-medium tabular-nums text-fg-subtle">{done}/{steps.length}</span>
       </h2>
       {/* On a phone the card sits over the drawing: the list of steps steps aside there (the count beside the
-          title still says how far along) and the card is the next step alone. */}
-      <ol aria-label={t("Steps")} className="mt-2 flex flex-col gap-1.5 max-sm:hidden">
+          title still says how far along) and the card is the next step alone. The same on a short window, a phone held sideways. */}
+      <ol aria-label={t("Steps")} className="mt-2 flex flex-col gap-1.5 max-sm:hidden [@media(max-height:480px)]:hidden">
         {steps.map((s, i) => (
           <li key={s.id} data-done={s.done} className="flex items-center gap-2 text-[12px]">
             <Check done={s.done} n={i + 1} />
