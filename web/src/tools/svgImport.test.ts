@@ -67,6 +67,17 @@ describe("importedNotice", () => {
     expect(importedNotice(7, ["a"])).toBe("Imported as 7 layers · 1 warning: a");
     expect(importedNotice(7, ["a", "b (2×)"])).toBe("Imported as 7 layers · 2 warnings: a; b (2×)");
   });
+
+  it("says it in the user's language", async () => {
+    const { useLanguage } = await import("@/i18n");
+    useLanguage.getState().set("it");
+    try {
+      expect(importedNotice(1, [])).toBe("Importato come 1 livello");
+      expect(importedNotice(7, ["a", "b"])).toBe("Importato come 7 livelli · 2 avvisi: a; b");
+    } finally {
+      useLanguage.getState().set("system");
+    }
+  });
 });
 
 describe("importSvgAt", () => {

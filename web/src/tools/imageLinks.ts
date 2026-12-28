@@ -1,3 +1,4 @@
+import { currentT } from "@/i18n";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { defaultDeps, type ImageDropDeps } from "@/tools/imageDrop";
 import { makeSetImageOp, makeSetPropsOp } from "@/tools/ops";
@@ -73,7 +74,7 @@ export async function relinkImage(nodeId: string, file: File, deps: ImageDropDep
   const docId = store.scene?.id;
   if (!docId || store.gesture) return false;
   if (file.type !== "" && !file.type.startsWith("image/")) {
-    useScene.setState({ notice: `${file.name || "the file"} is not an image.` });
+    useScene.setState({ notice: currentT().t("{name} is not an image the browser can read. Use PNG, JPEG, GIF, WebP or SVG.", { name: file.name || "?" }) });
     return false;
   }
   try {
@@ -89,7 +90,7 @@ export async function relinkImage(nodeId: string, file: File, deps: ImageDropDep
     ]);
     return true;
   } catch (err) {
-    useScene.setState({ notice: `Relink failed: ${err instanceof Error ? err.message : String(err)}` });
+    useScene.setState({ notice: currentT().t("Relink failed: {message}", { message: err instanceof Error ? err.message : String(err) }) });
     return false;
   }
 }

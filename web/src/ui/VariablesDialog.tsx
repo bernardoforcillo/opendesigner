@@ -28,7 +28,7 @@ function run(ops: Ops) {
 }
 
 export function VariablesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
-  const { t } = useT();
+  const { t, tn } = useT();
   const scene = useScene((s) => s.scene);
   const [picked, setPicked] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -59,12 +59,13 @@ export function VariablesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
     if (!file || !cur) return;
     try {
       const t = fromDtcg(await file.text(), cur);
-      if (t.collections.length === 0) { setNotice(t.skipped.length ? `nothing to import (${t.skipped.length} unreadable)` : tr("no tokens found in that file")); return; }
+      if (t.collections.length === 0) { setNotice(t.skipped.length ? tr("nothing to import ({n} unreadable)", { n: t.skipped.length }) : tr("no tokens found in that file")); return; }
       run([...t.collections.map(makeSetCollectionOp), ...t.variables.map(makeSetVariableOp)]);
       setPicked(t.collections[0].id);
-      setNotice(`imported ${t.variables.length} variable${t.variables.length === 1 ? "" : "s"} in ${t.collections.length} collection${t.collections.length === 1 ? "" : "s"}` + (t.skipped.length ? `; skipped ${t.skipped.length}` : ""));
+      const done = tr("imported {variables} in {collections}", { variables: tn("{n} variables", t.variables.length), collections: tn("{n} collections", t.collections.length) });
+      setNotice(t.skipped.length ? tr("{text}; skipped {n}", { text: done, n: t.skipped.length }) : done);
     } catch (e) {
-      setNotice(e instanceof Error ? `could not import: ${e.message}` : tr("could not import that file"));
+      setNotice(e instanceof Error ? tr("could not import: {message}", { message: e.message }) : tr("could not import that file"));
     }
   };
 

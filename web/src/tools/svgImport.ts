@@ -1,3 +1,4 @@
+import { currentT } from "@/i18n";
 import { screenToWorld } from "@/canvas/camera";
 import { nextOrderKey } from "@/store/orderKey";
 import { useScene } from "@/store/store";
@@ -81,13 +82,14 @@ export function viewportCenter(): { x: number; y: number } {
 }
 
 export function importedNotice(levels: number, warnings: readonly string[]): string {
-  const head = `Imported as ${levels} ${levels === 1 ? "layer" : "layers"}`;
+  const tr = currentT();
+  const head = tr.tn("Imported as {n} layers", levels);
   if (warnings.length === 0) return head;
-  return `${head} · ${warnings.length === 1 ? "1 warning" : `${warnings.length} warnings`}: ${warnings.join("; ")}`;
+  return tr.t("{head} · {count}: {details}", { head, count: tr.tn("{n} warnings", warnings.length), details: warnings.join("; ") });
 }
 
 function failNotice(message: string): void {
-  useScene.setState({ notice: `SVG import failed: ${message}` });
+  useScene.setState({ notice: currentT().t("SVG import failed: {message}", { message }) });
 }
 
 /**
