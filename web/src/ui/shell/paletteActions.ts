@@ -9,7 +9,8 @@ import { TOOL_KEYS } from "@/ui/shell/ToolDock";
 import type { ToolId } from "@/tools/types";
 import { translator, type MessageKey, type Translator } from "@/i18n";
 import { modKey } from "@/ui/modKey";
-import { selectAllIds } from "@/tools/selectionKeys";
+import { handleSelectionKey, selectAllIds, toggleSelectionVisible } from "@/tools/selectionKeys";
+import { arrangeSelection, type ArrangeMode } from "@/tools/arrange";
 import { duplicateSelection } from "@/tools/clipboard";
 import { setColumnsOps } from "@/store/columns";
 import { headOf } from "@/store/threads";
@@ -78,6 +79,15 @@ export function buildPaletteActions(o: {
     if (st.scene && !st.gesture) st.setSelection(selectAllIds(st.scene, st.currentPageId, st.selection));
   }, modKey("A"));
   add("edit:duplicate", plain("Duplicate", "Edit"), () => { duplicateSelection(); }, modKey("D"));
+  // The keys of the selection, findable by name. Each row presses the key for the user: one path, one behaviour.
+  const press = (key: string, init: KeyboardEventInit = {}) => () => { handleSelectionKey(new KeyboardEvent("keydown", { key, ...init }), true); };
+  add("select:parent", plain("Select the container", "Edit"), press("Enter", { shiftKey: true }), "⇧↵");
+  add("select:children", plain("Select what is inside", "Edit"), press("Enter"), "↵");
+  add("edit:hide", plain("Hide or show the selection", "Edit"), () => { toggleSelectionVisible(); }, modKey("H", true));
+  add("text:bold", plain("Bold", "Text"), press("b", { code: "KeyB", ctrlKey: true }), modKey("B"));
+  add("text:italic", plain("Italic", "Text"), press("i", { code: "KeyI", ctrlKey: true }), modKey("I"));
+  const arrange: [ArrangeMode, MessageKey, string][] = [["front", "Bring to front", modKey("]", true)], ["forward", "Bring forward", modKey("]")], ["backward", "Send backward", modKey("[")], ["back", "Send to back", modKey("[", true)]];
+  for (const [mode, label, keys] of arrange) add(`arrange:${mode}`, plain(label, "Edit"), () => { arrangeSelection(mode); }, keys);
   // Export, so that "png" or "pdf" typed here finds the command instead of becoming a request to an agent.
   // PDF and the other whole-document formats are the document's own actions (ui/shell/documentActions.ts).
   // The page on screen, at 1x: the same call the Export section of the properties panel makes.

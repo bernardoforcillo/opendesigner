@@ -52,3 +52,35 @@ describe("the palette's column commands, where pages are laid out", () => {
     expect(useScene.getState().undoStack).toHaveLength(1);
   });
 });
+
+describe("the palette's selection keys", () => {
+  it("lists the keys of the selection by name, with the key beside each", () => {
+    const list = buildPaletteActions(base);
+    const row = (q: string) => rankActions(list, q)[0];
+    expect(row("container")).toMatchObject({ id: "select:parent", keys: "⇧↵" });
+    expect(row("inside")).toMatchObject({ id: "select:children", keys: "↵" });
+    expect(row("bold").id).toBe("text:bold");
+    expect(row("italic").id).toBe("text:italic");
+    expect(row("hide").id).toBe("edit:hide");
+    expect(rankActions(list, "bring").map((a) => a.id).sort()).toEqual(["arrange:forward", "arrange:front"]);
+  });
+
+  it("\"Select the container\" goes up one level and \"Bold\" sets the selected text bold, as the keys do", async () => {
+    const { useScene } = await import("@/store/store");
+    const { emptyScene } = await import("@/store/types");
+    const scene = emptyScene("doc", "Doc");
+    const common = { visible: true, opacity: 1, x: 0, y: 0, width: 300, height: 400, rotation: 0, fills: [], strokes: [], cornerRadius: 0, clipsContent: false };
+    scene.nodes = scene.nodes.set("f", { ...common, id: "f", kind: "frame", parentId: "page1", name: "Screen", orderKey: "a0" } as never);
+    scene.nodes = scene.nodes.set("t", { ...common, id: "t", kind: "text", parentId: "f", name: "Title", orderKey: "a0", text: { content: "a", style: { fontFamily: "", fontSize: 11, fontWeight: "400", lineHeight: 1.2, align: "left" } } } as never);
+    useScene.setState({ gesture: null, undoStack: [], redoStack: [], pending: [], sync: null });
+    useScene.getState().setScene(scene);
+    useScene.getState().setSelection(["t"]);
+    const list = buildPaletteActions(base);
+    list.find((a) => a.id === "text:bold")!.run();
+    expect(useScene.getState().scene!.nodes.at("t")!.text!.style.fontWeight).toBe("700");
+    list.find((a) => a.id === "select:parent")!.run();
+    expect(useScene.getState().selection).toEqual(["f"]);
+    list.find((a) => a.id === "select:children")!.run();
+    expect(useScene.getState().selection).toEqual(["t"]);
+  });
+});
