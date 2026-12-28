@@ -830,6 +830,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Conditional text": "Texto condicional",
   "Write [?Name] before and [/?] after the words that belong to a condition. A hidden condition leaves its text out of the canvas, the exports, the contents and the index.": "Escreva [?Nome] antes e [/?] depois das palavras que pertencem a uma condição. Uma condição oculta deixa o texto dela fora da tela, das exportações, do sumário e do índice.",
   "Show": "Mostrar",
+  "Hide": "Ocultar",
   "Delete condition {name}": "Excluir a condição {name}",
   "New condition": "Nova condição",
   "Print, Web, Draft…": "Impressão, Web, Rascunho…",

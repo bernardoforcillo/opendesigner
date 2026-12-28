@@ -779,6 +779,7 @@ const PLAIN = [
   "Conditional text",
   "Write [?Name] before and [/?] after the words that belong to a condition. A hidden condition leaves its text out of the canvas, the exports, the contents and the index.",
   "Show",
+  "Hide",
   "Delete condition {name}",
   "New condition",
   "Print, Web, Draft…",

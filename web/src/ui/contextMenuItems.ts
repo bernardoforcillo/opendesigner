@@ -4,7 +4,7 @@ import { topmostOf } from "@/store/tree";
 import type { SceneState } from "@/store/types";
 import { arrangeOps, arrangeSelection } from "@/tools/arrange";
 import { copySelection, cutSelection, duplicateSelection, pasteClipboard } from "@/tools/clipboard";
-import { selectAllIds } from "@/tools/selectionKeys";
+import { selectAllIds, toggleSelectionVisible } from "@/tools/selectionKeys";
 import { groupOps, ungroupOps } from "@/tools/grouping";
 import { detachSelectedInstances, goToMainComponent, mainComponentOf, resetSelectedInstances, swapSelectedInstances } from "@/tools/instanceActions";
 import { makeDeleteOp } from "@/tools/ops";
@@ -82,6 +82,7 @@ export function contextMenuEntries(scene: SceneState, selection: readonly string
     { id: "cut", label: "Cut", shortcut: `${mod}X`, onSelect: () => { void cutSelection(); } },
     { id: "copy", label: "Copy", shortcut: `${mod}C`, onSelect: () => { void copySelection(); } },
     { id: "paste", label: "Paste", shortcut: `${mod}V`, onSelect: () => { void pasteClipboard(); } },
+    { id: "hide", label: selection.every((id) => scene.nodes.at(id)?.visible === false) ? "Show" : "Hide", shortcut: `${mod}⇧H`, onSelect: () => toggleSelectionVisible() },
     { id: "duplicate", label: "Duplicate", shortcut: `${mod}D`, onSelect: () => { duplicateSelection(); } },
     { id: "delete", label: "Delete", shortcut: "⌫", danger: true, onSelect: () => deleteSelection() },
   ];

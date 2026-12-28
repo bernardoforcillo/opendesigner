@@ -830,6 +830,7 @@ export const ja: Record<MessageKey, Message> = {
   "Conditional text": "条件付きテキスト",
   "Write [?Name] before and [/?] after the words that belong to a condition. A hidden condition leaves its text out of the canvas, the exports, the contents and the index.": "条件に属する語句の前に [?名前]、後ろに [/?] を書きます。非表示の条件のテキストは、キャンバス、書き出し、目次、索引から除外されます。",
   "Show": "表示",
+  "Hide": "非表示",
   "Delete condition {name}": "条件 {name} を削除",
   "New condition": "新しい条件",
   "Print, Web, Draft…": "印刷、Web、下書き…",

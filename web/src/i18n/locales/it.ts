@@ -830,6 +830,7 @@ export const it: Record<MessageKey, Message> = {
   "Conditional text": "Testo condizionale",
   "Write [?Name] before and [/?] after the words that belong to a condition. A hidden condition leaves its text out of the canvas, the exports, the contents and the index.": "Scrivi [?Nome] prima e [/?] dopo le parole che appartengono a una condizione. Una condizione nascosta esclude il suo testo dalla tavola, dalle esportazioni, dal sommario e dall’indice.",
   "Show": "Mostra",
+  "Hide": "Nascondi",
   "Delete condition {name}": "Elimina la condizione {name}",
   "New condition": "Nuova condizione",
   "Print, Web, Draft…": "Stampa, Web, Bozza…",

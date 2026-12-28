@@ -830,6 +830,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Conditional text": "条件文本",
   "Write [?Name] before and [/?] after the words that belong to a condition. A hidden condition leaves its text out of the canvas, the exports, the contents and the index.": "在属于某个条件的文字前写 [?名称]，后面写 [/?]。被隐藏的条件，其文字不会出现在画布、导出内容、目录和索引中。",
   "Show": "显示",
+  "Hide": "隐藏",
   "Delete condition {name}": "删除条件 {name}",
   "New condition": "新建条件",
   "Print, Web, Draft…": "印刷、网页、草稿…",

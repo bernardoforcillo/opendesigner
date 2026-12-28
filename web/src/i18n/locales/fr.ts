@@ -831,6 +831,7 @@ export const fr: Record<MessageKey, Message> = {
   "Conditional text": "Texte conditionnel",
   "Write [?Name] before and [/?] after the words that belong to a condition. A hidden condition leaves its text out of the canvas, the exports, the contents and the index.": "Écrivez [?Nom] avant et [/?] après les mots qui relèvent d’une condition. Une condition masquée exclut son texte du canevas, des exports, de la table des matières et de l’index.",
   "Show": "Afficher",
+  "Hide": "Masquer",
   "Delete condition {name}": "Supprimer la condition {name}",
   "New condition": "Nouvelle condition",
   "Print, Web, Draft…": "Impression, Web, Brouillon…",

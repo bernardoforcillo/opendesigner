@@ -79,6 +79,17 @@ describe("handleSelectionKey", () => {
     expect(order()).toBe("abc");
   });
 
+  it("Ctrl+Shift+H hides the selection in one step, and shows it again when all of it is hidden", () => {
+    install([node("a"), node("b", { visible: false })], ["a", "b"]);
+    const vis = () => ["a", "b"].map((id) => useScene.getState().scene!.nodes.at(id)!.visible);
+    const press = () => handleSelectionKey(key("H", { ctrlKey: true, shiftKey: true, code: "KeyH" }), true);
+    expect(press()).toBe(true);
+    expect(vis()).toEqual([false, false]);
+    expect(useScene.getState().undoStack).toHaveLength(1);
+    press();
+    expect(vis()).toEqual([true, true]);
+  });
+
   it("a key pressed on a control that uses arrows itself is not taken", () => {
     install([node("a")], ["a"]);
     const tab = document.createElement("button");

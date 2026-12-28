@@ -41,6 +41,19 @@ export function selectAllIds(scene: SceneState, pageId: string | null): string[]
   return [...scene.nodes.values()].filter((n) => n.parentId === page && n.visible && !n.locked).map((n) => n.id);
 }
 
+/** Hides the selection, or shows it again when all of it is hidden. One undoable step; false when nothing changed. */
+export function toggleSelectionVisible(): boolean {
+  const store = useScene.getState();
+  const scene = store.scene;
+  if (!scene || store.gesture) return false;
+  const nodes = store.selection.map((id) => scene.nodes.at(id)).filter((n) => n !== undefined);
+  if (nodes.length === 0) return false;
+  const show = nodes.every((n) => !n.visible);
+  store.beginGesture();
+  store.endGesture(nodes.filter((n) => n.visible !== show).map((n) => makeSetPropsOp(n.id, { visible: show }, ["visible"])));
+  return true;
+}
+
 /** The keyboard is on the canvas, not on a control that has its own use for arrows (a tab list, a tree). */
 function onCanvas(e: KeyboardEvent): boolean {
   const el = e.target instanceof Element ? e.target : null;
@@ -79,6 +92,13 @@ export function handleSelectionKey(e: KeyboardEvent, idle: boolean): boolean {
     e.preventDefault();
     const up = e.code === "BracketRight";
     if (idle && !store.gesture) arrangeSelection(e.shiftKey ? (up ? "front" : "back") : (up ? "forward" : "backward"));
+    return true;
+  }
+  // Ctrl/Cmd+Shift+H hides the selection, or shows it again when all of it is hidden (it stays selected, so
+  // the same key brings it back). One step for the whole selection.
+  if (mod && e.shiftKey && !e.altKey && e.code === "KeyH") {
+    e.preventDefault(); // the browser's history
+    if (idle) toggleSelectionVisible();
     return true;
   }
   if (e.key === "Escape" && idle && !store.gesture && store.selection.length > 0) {

@@ -830,6 +830,7 @@ export const de: Record<MessageKey, Message> = {
   "Conditional text": "Bedingter Text",
   "Write [?Name] before and [/?] after the words that belong to a condition. A hidden condition leaves its text out of the canvas, the exports, the contents and the index.": "Schreiben Sie [?Name] vor und [/?] nach die Wörter, die zu einer Bedingung gehören. Eine ausgeblendete Bedingung lässt ihren Text auf der Zeichenfläche, in den Exporten, im Inhaltsverzeichnis und im Index weg.",
   "Show": "Anzeigen",
+  "Hide": "Ausblenden",
   "Delete condition {name}": "Bedingung {name} löschen",
   "New condition": "Neue Bedingung",
   "Print, Web, Draft…": "Druck, Web, Entwurf…",
