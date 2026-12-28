@@ -11,7 +11,7 @@ import {
   createFlowOp, deleteFlowOp, deleteTransitionOp, editTransitionAnimationOp, editTransitionOp, joinChainOps, leaveChainOps, moveInChainOps,
   renameFlowOp, setStartOp, submit,
 } from "@/flow/commands";
-import { chainOf } from "@/flow/prototype";
+import { chainOf, evalGuard } from "@/flow/prototype";
 import { flowLayout } from "@/flow/layout";
 import { isScreenNode, screenName, screenOf } from "@/flow/screens";
 import { worldBoundsOfNode } from "@/canvas/transform";
@@ -161,6 +161,11 @@ function TransitionEditor({ scene, t }: { scene: SceneState; t: TransitionLite }
       <Field label={tt("Guard")} wide>
         <CommitField label={tt("Guard")} value={t.guard} onCommit={(v) => commit("guard", v)} placeholder={tt("e.g. {example}, or else", { example: "count >= 3" })} className="font-mono text-[12px]" />
       </Field>
+      {/* A condition in plain words documents the flow, but the prototype never takes it for true: said here,
+          where it is written, and not found out later in front of a disabled button. */}
+      {t.guard.trim() !== "" && !evalGuard(t.guard, {}).parsed && (
+        <p role="note" className="col-span-full text-[11px] leading-snug text-warn">{tt("The prototype cannot read this condition, so there the step stays disabled. Write it as a comparison, e.g. {example}.", { example: "address != invalid" })}</p>
+      )}
       <ChainRow scene={scene} t={t} />
       <Field label={tt("Effect")} wide>
         <CommitField label={tt("Effect")} value={t.effect} onCommit={(v) => commit("effect", v)} placeholder={tt("e.g. {example}", { example: "count = count + 1" })} className="font-mono text-[12px]" />

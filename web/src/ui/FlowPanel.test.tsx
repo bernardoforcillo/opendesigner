@@ -205,6 +205,19 @@ describe("FlowPanel: transitions", () => {
     expect(400 * cam.zoom + cam.x).toBeLessThanOrEqual(800);
   });
 
+  it("a condition in plain words is flagged where it is written; one the prototype reads is not", () => {
+    render(<FlowPanel />);
+    fireEvent.click(screen.getByRole("button", { name: "Transition A to B" }));
+    expect(screen.queryByRole("note")).toBeNull();
+    const guard = screen.getByRole("textbox", { name: "Guard" });
+    fireEvent.change(guard, { target: { value: "valid address" } });
+    fireEvent.blur(guard);
+    expect(screen.getByRole("note").textContent).toMatch(/cannot read this condition/);
+    fireEvent.change(guard, { target: { value: "address != invalid" } });
+    fireEvent.blur(guard);
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
   it("inline edit: label, guard, effect = one op each; unchanged = no op", () => {
     render(<FlowPanel />);
     fireEvent.click(screen.getByRole("button", { name: "Transition A to B" }));

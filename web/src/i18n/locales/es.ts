@@ -1211,6 +1211,7 @@ export const es: Record<MessageKey, Message> = {
   "Key": "Tecla",
   "Guard": "Condición",
   "e.g. {example}, or else": "p. ej. {example}, o else",
+  "The prototype cannot read this condition, so there the step stays disabled. Write it as a comparison, e.g. {example}.": "El prototipo no puede leer esta condición, así que allí el paso queda desactivado. Escríbela como una comparación, p. ej. {example}.",
   "e.g. {example}": "p. ej. {example}",
   "Chain": "Cadena",
   "Add to if / else chain": "Añadir a la cadena if / else",

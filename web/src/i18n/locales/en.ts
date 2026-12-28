@@ -1132,6 +1132,7 @@ const PLAIN = [
   "Key",
   "Guard",
   "e.g. {example}, or else",
+  "The prototype cannot read this condition, so there the step stays disabled. Write it as a comparison, e.g. {example}.",
   "e.g. {example}",
   "Chain",
   "Add to if / else chain",

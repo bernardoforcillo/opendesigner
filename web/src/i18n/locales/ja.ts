@@ -1211,6 +1211,7 @@ export const ja: Record<MessageKey, Message> = {
   "Key": "キー",
   "Guard": "条件",
   "e.g. {example}, or else": "例: {example}、または else",
+  "The prototype cannot read this condition, so there the step stays disabled. Write it as a comparison, e.g. {example}.": "プロトタイプはこの条件を読み取れないため、そこではこのステップが無効のままになります。比較式で書いてください（例: {example}）。",
   "e.g. {example}": "例: {example}",
   "Chain": "チェーン",
   "Add to if / else chain": "if / else チェーンに追加",

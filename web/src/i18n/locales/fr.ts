@@ -1212,6 +1212,7 @@ export const fr: Record<MessageKey, Message> = {
   "Key": "Touche",
   "Guard": "Condition",
   "e.g. {example}, or else": "p. ex. {example}, ou else",
+  "The prototype cannot read this condition, so there the step stays disabled. Write it as a comparison, e.g. {example}.": "Le prototype ne sait pas lire cette condition : l’étape y reste désactivée. Écrivez-la comme une comparaison, par ex. {example}.",
   "e.g. {example}": "p. ex. {example}",
   "Chain": "Chaîne",
   "Add to if / else chain": "Ajouter à la chaîne if / else",
