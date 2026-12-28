@@ -29,6 +29,17 @@ export function nextName(scene: SceneState | null, base: string): string {
   return `${base} ${max + 1}`;
 }
 
+/**
+ * Where the drag "is" for the shape being drawn: with Shift held, the far corner is pulled onto the diagonal,
+ * so the shape comes out with equal sides (a square, a circle), as in every drawing tool.
+ */
+export function constrainedCorner(anchor: { x: number; y: number }, p: { x: number; y: number }, square: boolean): { x: number; y: number } {
+  if (!square) return p;
+  const dx = p.x - anchor.x, dy = p.y - anchor.y;
+  const side = Math.max(Math.abs(dx), Math.abs(dy));
+  return { x: anchor.x + (dx < 0 ? -side : side), y: anchor.y + (dy < 0 ? -side : side) };
+}
+
 export interface ShapeToolConfig {
   id: ToolId;
   name: string;
@@ -67,13 +78,13 @@ export function makeShapeTool(config: ShapeToolConfig): Tool {
 
     onPointerMove(e, ctx) {
       if (!anchor) return;
-      const p = ctx.toWorld(e);
+      const p = constrainedCorner(anchor, ctx.toWorld(e), e.shiftKey === true);
       preview(normalizeRect(anchor.x, anchor.y, p.x, p.y));
     },
 
     onPointerUp(e, ctx) {
       if (!anchor) return;
-      const p = ctx.toWorld(e);
+      const p = constrainedCorner(anchor, ctx.toWorld(e), e.shiftKey === true);
       const box = normalizeRect(anchor.x, anchor.y, p.x, p.y);
       const pressed = anchor;
       anchor = null;
