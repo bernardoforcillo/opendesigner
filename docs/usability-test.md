@@ -121,7 +121,8 @@ someone who has never seen it. It only removes the obstacles that would have was
 - Editing a small or light text: a double click opens a label whose handles used to cover it (a button's
   label at the zoom a template opens at), a drag inside such a label moves it, and a light text is typed
   on a dark ground. Before this the book cover's white title was typed white on white: books task 2 would
-  have failed on it. While typing, the field hides the cover's own colour behind a dark box.
+  have failed on it. The field takes the colour painted behind the text when that is one flat colour, so
+  the cover's title is typed on the cover's own blue; over a gradient or an image it falls back to a dark box.
 - Touch: controls that appear on hover (a document card's menu, a layer row's eye and handle) are always
   shown on a device with no hover. Checked on an emulated phone and tablet only.
 - Phone width: the Home, the editor and the prototype were checked at 390 px in an emulated browser, not

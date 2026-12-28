@@ -13,7 +13,8 @@ import {
   fontSizeOf,
   lineHeightOf,
 } from "@/renderer/text";
-import type { NodeLite, TextRunLite } from "@/store/types";
+import type { FillLite, NodeLite, SceneState, TextRunLite } from "@/store/types";
+import { bySiblingOrder, childrenOf } from "@/store/tree";
 import { applyParagraphRange, applyRun, paragraphsTouched, reconcileRich } from "@/store/richText";
 import { isThreaded } from "@/store/threads";
 import { cls } from "@/ui/ds";
@@ -63,14 +64,50 @@ function contentOf(n: NodeLite | undefined): string {
   return n?.text?.content ?? "";
 }
 
-// The ground of the field for a text of this colour: white, or near-black under a LIGHT text (judged by
-// its relative luminance).
-export function fieldGround(css: string): string {
+const luminance = (r: number, g: number, b: number) => {
+  const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+};
+
+// What is PAINTED BEHIND the text, when that is one flat colour: the nearest layer under the text's centre
+// with a solid opaque fill -- an earlier sibling, else the container, and so on up. null when nothing is
+// (bare page), or when the nearest thing there is a gradient or an image, which one colour cannot stand for.
+// Rotation is ignored: this is a colour for a field, not a hit test.
+function backdropOf(scene: SceneState, node: NodeLite): FillLite | null {
+  let cx = node.x + node.width / 2, cy = node.y + node.height / 2;
+  let below: NodeLite = node;
+  for (let depth = 0; depth < 32; depth++) {
+    const under = childrenOf(scene, below.parentId).filter((n) => n.id !== below.id && bySiblingOrder(n, below) < 0).reverse();
+    for (const n of under) {
+      if (n.visible === false || n.kind === "text" || (n.opacity ?? 1) < 1) continue;
+      if (cx < n.x || cx > n.x + n.width || cy < n.y || cy > n.y + n.height) continue;
+      const f = n.fills[0];
+      if (!f) continue; // an unfilled outline or an empty frame shows what is under it
+      return f.gradient || f.image || f.mesh || f.a < 1 ? null : f;
+    }
+    const parent = scene.nodes.at(below.parentId);
+    if (!parent) return null;
+    const f = parent.fills[0];
+    if (f && parent.kind !== "group") return f.gradient || f.image || f.mesh || f.a < 1 ? null : f;
+    cx += parent.x; cy += parent.y;
+    below = parent;
+  }
+  return null;
+}
+
+// The ground of the typing field. The field covers the canvas, so it needs a ground of its own, and one the
+// text can be read on: the colour painted behind the text when there is one and the text contrasts with it
+// (the field then looks like the page itself), else white, or near-black under a LIGHT text.
+export function fieldGround(css: string, backdrop: FillLite | null = null): string {
   const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(css);
   if (!m) return "#ffffff";
-  const lin = (v: number) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
-  const l = 0.2126 * lin(+m[1]) + 0.7152 * lin(+m[2]) + 0.0722 * lin(+m[3]);
-  // Only a text that would be hard to read on white gets the dark ground: mid tones stay on white.
+  const l = luminance(+m[1] / 255, +m[2] / 255, +m[3] / 255);
+  if (backdrop) {
+    const lb = luminance(backdrop.r, backdrop.g, backdrop.b);
+    const contrast = (Math.max(l, lb) + 0.05) / (Math.min(l, lb) + 0.05);
+    const to255 = (v: number) => Math.round(v * 255);
+    if (contrast >= 3) return `rgb(${to255(backdrop.r)}, ${to255(backdrop.g)}, ${to255(backdrop.b)})`;
+  }
   return l > 0.5 ? "#1f1f1f" : "#ffffff";
 }
 
@@ -375,7 +412,7 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
         color: cssColor(node),
         // The field covers the canvas, so it needs a ground of its own -- and one the text can be read
         // on. White under a white label (a filled button's) hid every letter being typed.
-        backgroundColor: fieldGround(cssColor(node)),
+        backgroundColor: fieldGround(cssColor(node), scene ? backdropOf(scene, node) : null),
         // The node's OPACITY is NOT carried over here: it would make
         // the whole field semi-transparent, background included, and the text drawn
         // underneath would show through -- two overlapping, offset texts, that is the
