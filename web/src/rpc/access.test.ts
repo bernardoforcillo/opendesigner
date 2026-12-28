@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { activeToken, canComment, canWrite, captureLinkToken, setActiveDoc, shareUrl, storeToken, storedToken, tokenFor } from "@/rpc/access";
+import { activeToken, canComment, canWrite, mayChange, captureLinkToken, setActiveDoc, shareUrl, storeToken, storedToken, tokenFor } from "@/rpc/access";
 import { assetUrl, uploadAsset } from "@/rpc/assets";
 
 beforeEach(() => { localStorage.clear(); setActiveDoc(""); });
@@ -49,6 +49,15 @@ describe("link tokens", () => {
 });
 
 describe("roles", () => {
+  it("which changes a link lets through: everything for an editor, comments for a commenter, nothing for a viewer", () => {
+    for (const role of [null, "open", "owner", "edit"] as const) expect(mayChange(role, "deleteNode")).toBe(true);
+    expect(mayChange("comment", "setComment")).toBe(true);
+    expect(mayChange("comment", "deleteComment")).toBe(true);
+    expect(mayChange("comment", "deleteNode")).toBe(false);
+    expect(mayChange("view", "setComment")).toBe(false);
+    expect(mayChange("view", "deleteNode")).toBe(false);
+  });
+
   it("who may write and comment", () => {
     for (const r of [null, "open", "owner", "edit"] as const) expect(canWrite(r)).toBe(true);
     expect(canWrite("comment")).toBe(false);

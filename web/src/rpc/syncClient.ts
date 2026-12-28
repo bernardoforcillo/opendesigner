@@ -1,6 +1,7 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { docClient } from "@/rpc/client";
+import { mayChange, useAccess } from "@/rpc/access";
 import { useScene } from "@/store/store";
 import { fromDocument } from "@/store/types";
 
@@ -153,6 +154,10 @@ export class SyncClient {
       console.warn("opendesigner: submit on a stopped SyncClient — op ignored", op.opId);
       return;
     }
+    // A view-only or comment-only link: the server refuses the edit, so it is not made at all. Tools and
+    // menus already hide what the role cannot do; this is the one gate every remaining path (a keyboard
+    // shortcut, a paste) goes through, instead of an optimistic change that rolls back under an error.
+    if (!mayChange(useAccess.getState().role, op.kind.case)) return;
     // Stamp for the server's per-property LWW registers (internal/server/propversions.go):
     // the highest seq this client had applied when the user made the edit. Of two
     // concurrent writes to one property, the writer who had seen more wins whatever

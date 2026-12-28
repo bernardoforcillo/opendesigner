@@ -66,3 +66,12 @@ export const useAccess = create<AccessStore>((set) => ({ role: null, setRole: (r
 
 export const canWrite = (role: Role | null) => role === null || role === "open" || role === "owner" || role === "edit";
 export const canComment = (role: Role | null) => canWrite(role) || role === "comment";
+
+/**
+ * Whether this person's link lets them make a change of this kind. The server decides in the end; asking
+ * here first keeps a change the server is bound to refuse from flashing on screen and rolling back.
+ */
+export function mayChange(role: Role | null, kind: string | undefined): boolean {
+  if (canWrite(role)) return true;
+  return canComment(role) && (kind === "setComment" || kind === "deleteComment");
+}
