@@ -126,6 +126,11 @@ someone who has never seen it. It only removes the obstacles that would have was
 - If a screen crashes during a session, the participant sees a card ("This screen stopped working") with
   Reload and Back to Home; Reload brings the document back as it was. Note the small error text under the
   buttons before reloading. A mistyped address shows "Page not found" with the same way back.
+- Automated accessibility check (axe-core, WCAG 2.0 to 2.2 A and AA rules): no violations on ten states --
+  the Home in two verticals, the editor with nothing and with a text selected, the command palette, the
+  Publishing editor with a story selected and its Preflight tab, the prototype player, and the "Page not
+  found" card. An automated check finds only what a rule can see: it does not replace the screen-reader
+  session, and it cannot judge the canvas, which is drawn, not marked up.
 - Touch: controls that appear on hover (a document card's menu, a layer row's eye and handle) are always
   shown on a device with no hover. Checked on an emulated phone and tablet only.
 - Phone width: the Home, the editor and the prototype were checked at 390 px in an emulated browser, not
