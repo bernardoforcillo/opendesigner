@@ -103,10 +103,24 @@ export function handleScreenRects(b: Bounds, cam: Camera): Record<HandleId, Boun
 // (sx, sy) are SCREEN px in the canvas space, like the rectangles
 // above: no manual conversion, the camera enters only via
 // handleScreenRects.
+//
+// A SMALL box keeps its inside for moving. The grab square of a handle is 12 px and half of it lies inside
+// the box: on a box 8 px tall (a button's label at a low zoom) the top and bottom handles met in the middle,
+// so pressing the label where one naturally does started a resize and the label could not be dragged. Under
+// SMALL_BOX_PX along an axis, the handles on that axis's two sides grab only OUTSIDE the box.
+export const SMALL_BOX_PX = 24;
+
 export function hitTestHandle(b: Bounds, cam: Camera, sx: number, sy: number): HandleId | null {
   const rects = handleScreenRects(b, cam);
+  const box = worldBoundsToScreen(b, cam);
+  // Strictly inside: the border itself still belongs to the handles.
+  const inside = sx > box.x && sx < box.x + box.width && sy > box.y && sy < box.y + box.height;
+  const flat = box.height < SMALL_BOX_PX, thin = box.width < SMALL_BOX_PX;
   for (const id of HANDLE_IDS) {
-    if (pointInBounds(inflateBounds(rects[id], HANDLE_GRAB_PADDING), sx, sy)) return id;
+    if (!pointInBounds(inflateBounds(rects[id], HANDLE_GRAB_PADDING), sx, sy)) continue;
+    const vertical = id.includes("n") || id.includes("s"), horizontal = id.includes("e") || id.includes("w");
+    if (inside && ((flat && vertical) || (thin && horizontal))) continue;
+    return id;
   }
   return null;
 }

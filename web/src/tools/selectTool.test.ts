@@ -1333,7 +1333,7 @@ describe("selectTool", () => {
     });
 
     // A label a few pixels tall on screen: wherever it is pressed, a resize handle is under the pointer.
-    it("a double click on a small selected text opens it, though its handles cover it; one press still resizes", () => {
+    it("a double click on a small selected text opens it; a drag inside it moves it, from outside its edge resizes", () => {
       const small = () => useScene.getState().setScene({
         ...emptyScene("doc-1", "u"),
         nodes: nodesOf({
@@ -1356,7 +1356,8 @@ describe("selectTool", () => {
       expect(useScene.getState().editingNodeId).toBe("t");
       expect(useScene.getState().undoStack).toHaveLength(0); // nothing was resized on the way
 
-      // A single press and drag on the same spot is still a resize.
+      // A press and drag INSIDE the label moves it (selection/handles.ts keeps a small box's inside for
+      // moving); from just outside its edge it is still a resize.
       useScene.getState().endTextEditing();
       small();
       useScene.getState().setSelection(["t"]);
@@ -1365,6 +1366,13 @@ describe("selectTool", () => {
       again.onPointerMove!(atT(50, 23, 5000), ctx);
       again.onPointerUp!(atT(50, 23, 5000), ctx);
       expect(useScene.getState().editingNodeId).toBeNull();
+      expect(useScene.getState().scene!.nodes.at("t")).toMatchObject({ y: 20, height: 6 });
+      small();
+      useScene.getState().setSelection(["t"]);
+      const third = createSelectTool();
+      third.onPointerDown!(atT(50, 9, 9000), ctx);
+      third.onPointerMove!(atT(50, 29, 9000), ctx);
+      third.onPointerUp!(atT(50, 29, 9000), ctx);
       expect(useScene.getState().scene!.nodes.at("t")!.height).not.toBe(6);
     });
 

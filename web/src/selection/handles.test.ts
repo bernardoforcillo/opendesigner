@@ -168,6 +168,15 @@ describe("hitTestHandle, other cases", () => {
     const tiny = { x: 0, y: 0, width: 2, height: 2 };
     expect(hitTestHandle(tiny, cam, 0, 0)).toBe("nw");
   });
+  it("a box under 24 px along an axis keeps its inside for moving: there the handles grab from outside only", () => {
+    const label = { x: 0, y: 0, width: 120, height: 8 }; // a button's label at a low zoom
+    expect(hitTestHandle(label, cam, 60, 4)).toBeNull(); // the middle of the label: a move
+    expect(hitTestHandle(label, cam, 60, -3)).toBe("n"); // just above it: still the top handle
+    expect(hitTestHandle(label, cam, 60, 11)).toBe("s");
+    expect(hitTestHandle(label, cam, 3, 4)).toBe("w"); // its ends are far apart: the side handles keep their inner half
+    const tall = { x: 0, y: 0, width: 120, height: 60 };
+    expect(hitTestHandle(tall, cam, 60, 4)).toBe("n"); // a box with room keeps the inner half of its handles
+  });
   it("finds the edge handles at the midpoints of the sides", () => {
     expect(hitTestHandle(b, cam, 200, 100)).toBe("n");
     expect(hitTestHandle(b, cam, 300, 150)).toBe("e");
