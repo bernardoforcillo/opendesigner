@@ -189,6 +189,10 @@ someone who has never seen it. It only removes the obstacles that would have was
   A viewer's toolbar has no undo and redo; the Animation button is there only when the document has a clip,
   and the timeline then plays and scrubs without the controls that make or change clips, tracks and
   keyframes. Empty Components and Comments tabs say there are none yet, without telling how to add one.
+  On the canvas a viewer's drag moves nothing and a double click on a text opens no editor; the command
+  palette lists only what that link can do; a screen's metadata in Flows and the control bar of a book
+  show their values without taking input. A keyboard change (arrow keys, paste) is still attempted and
+  refused with the banner.
 
 ## After the round
 
