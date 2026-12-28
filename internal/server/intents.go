@@ -213,15 +213,30 @@ func (s *DocumentService) WatchIntents(ctx context.Context, req *connect.Request
 	if err != nil {
 		return connect.NewError(connect.CodeNotFound, err)
 	}
+	// As for Subscribe: the requests made to the agent stop reaching a revoked link.
+	lost := s.accessLost(ctx, req.Msg.GetDocId())
+	recheck := time.NewTicker(accessRecheck)
+	defer recheck.Stop()
 	for {
+		if err := lost(); err != nil {
+			return err
+		}
 		list, changed := h.intents.snapshot()
 		if err := stream.Send(&opendesignerv1.IntentList{Intents: list}); err != nil {
 			return err
 		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-changed:
+	wait:
+		for {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-recheck.C:
+				if err := lost(); err != nil {
+					return err
+				}
+			case <-changed:
+				break wait
+			}
 		}
 	}
 }

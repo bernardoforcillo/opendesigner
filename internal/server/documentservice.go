@@ -187,6 +187,18 @@ func (s *DocumentService) SubmitOp(_ context.Context, req *connect.Request[opend
 	}}), nil
 }
 
+// accessLost returns the check a long-lived stream repeats: an error once the caller may no longer read the
+// document (their link was revoked, or protection was switched on after they opened it).
+func (s *DocumentService) accessLost(ctx context.Context, docID string) func() error {
+	who := callerOf(ctx)
+	return func() error {
+		if r, protected := s.m.roleFor(docID, who); protected && r < roleView {
+			return connect.NewError(connect.CodePermissionDenied, errors.New("this link no longer opens the document"))
+		}
+		return nil
+	}
+}
+
 // accessRecheck is how often an open stream looks again at whether its caller may still read the document.
 var accessRecheck = 3 * time.Second
 
@@ -219,14 +231,7 @@ func (s *DocumentService) Subscribe(ctx context.Context, req *connect.Request[op
 	// Access is checked when the stream opens, but a stream lives for hours: a link revoked meanwhile kept
 	// receiving every change, while the Share dialog promises that revoking "cuts it off at once". So the
 	// caller's access is looked at again before each record and, for a quiet document, every few seconds.
-	who := callerOf(ctx)
-	docID := req.Msg.GetDocId()
-	lost := func() error {
-		if r, protected := s.m.roleFor(docID, who); protected && r < roleView {
-			return connect.NewError(connect.CodePermissionDenied, errors.New("this link no longer opens the document"))
-		}
-		return nil
-	}
+	lost := s.accessLost(ctx, req.Msg.GetDocId())
 	recheck := time.NewTicker(accessRecheck)
 	defer recheck.Stop()
 
@@ -291,11 +296,22 @@ func (s *DocumentService) WatchPresence(ctx context.Context, req *connect.Reques
 	if err := stream.Send(&opendesignerv1.PresenceEvent{}); err != nil {
 		return err
 	}
+	// As for Subscribe: who is here, and where their pointer is, stops reaching a revoked link too.
+	lost := s.accessLost(ctx, req.Msg.GetDocId())
+	recheck := time.NewTicker(accessRecheck)
+	defer recheck.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
+		case <-recheck.C:
+			if err := lost(); err != nil {
+				return err
+			}
 		case ev := <-ch:
+			if err := lost(); err != nil {
+				return err
+			}
 			if err := stream.Send(ev); err != nil {
 				return err
 			}

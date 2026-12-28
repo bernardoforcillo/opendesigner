@@ -364,6 +364,21 @@ func TestRevokingALinkCutsAnOpenStream(t *testing.T) {
 		ended <- stream.Err()
 	}()
 
+	// The presence stream of the same link: it has its "ready" message, then must end as well.
+	presence, err := e.as(made.Msg.GetToken(), true).WatchPresence(ctx, connect.NewRequest(&opendesignerv1.WatchPresenceRequest{DocId: doc, ClientId: "c", Nickname: "n"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !presence.Receive() {
+		t.Fatalf("presence did not start: %v", presence.Err())
+	}
+	presenceEnded := make(chan error, 1)
+	go func() {
+		for presence.Receive() {
+		}
+		presenceEnded <- presence.Err()
+	}()
+
 	// While the link stands, the stream stays open across several rechecks.
 	select {
 	case err := <-ended:
@@ -381,5 +396,13 @@ func TestRevokingALinkCutsAnOpenStream(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("the stream of a revoked link is still open")
+	}
+	select {
+	case err := <-presenceEnded:
+		if code(err) != connect.CodePermissionDenied {
+			t.Fatalf("the revoked presence stream ended with %v, want permission denied", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the presence stream of a revoked link is still open")
 	}
 }

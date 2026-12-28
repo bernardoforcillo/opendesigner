@@ -336,6 +336,9 @@ export function App() {
         // Jobs an agent asks for over MCP that only this editor can make (PDF, EPUB, ...): see rpc/jobs.ts.
         const jobs = new JobsClient(docId, CLIENT_ID);
         jobs.start();
+        // With access gone the other streams would only retry against the same refusal, forever, behind the card.
+        const told = sync.onAccessLost;
+        sync.onAccessLost = (message) => { presence.stop(); jobs.stop(); told?.(message); };
         const onMove = (e: PointerEvent) => {
           const w = ctx.toWorld(e);
           presence.setLocal({ hasCursor: true, cursorX: w.x, cursorY: w.y });

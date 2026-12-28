@@ -183,11 +183,22 @@ func (s *DocumentService) WatchJobs(ctx context.Context, req *connect.Request[op
 	if err := stream.Send(&opendesignerv1.EditorJob{}); err != nil {
 		return err
 	}
+	// As for Subscribe: a revoked link stops being asked to run jobs.
+	lost := s.accessLost(ctx, req.Msg.GetDocId())
+	recheck := time.NewTicker(accessRecheck)
+	defer recheck.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
+		case <-recheck.C:
+			if err := lost(); err != nil {
+				return err
+			}
 		case job := <-w.ch:
+			if err := lost(); err != nil {
+				return err
+			}
 			if err := stream.Send(job); err != nil {
 				return err
 			}
