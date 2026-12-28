@@ -119,7 +119,7 @@ export function ControlPanel() {
   return (
     // The bar scrolls sideways on a narrow window. With nothing selected every field in it is disabled, so the
     // bar itself takes the focus then: a keyboard can still scroll it.
-    <div role="group" aria-label={t("Control")} tabIndex={summary ? undefined : 0} className="flex h-10 shrink-0 items-center gap-2 overflow-x-auto border-b border-line bg-surface px-3 outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]">
+    <div role="group" aria-label={t("Control")} tabIndex={summary ? undefined : 0} className="relative flex h-10 shrink-0 items-center gap-2 overflow-x-auto border-b border-line bg-surface px-3 outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]">
       <span className="w-28 shrink-0 truncate text-[12px] font-medium text-fg-muted">{what}</span>
       {fields.map((field) => {
         const v = summary ? summary[field.key as "x"] : NaN;

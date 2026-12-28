@@ -77,7 +77,7 @@ export function StatusBar() {
   const dot = errors > 0 ? "bg-danger" : warnings > 0 ? "bg-warn" : "bg-ok";
 
   return (
-    <div role="status" aria-label={t("Status")} className="flex h-7 shrink-0 items-center gap-4 overflow-x-auto whitespace-nowrap border-t [&>*]:shrink-0 border-line bg-surface px-2 text-[12px] text-fg-muted max-sm:gap-1">
+    <div role="status" aria-label={t("Status")} className="relative flex h-7 shrink-0 items-center gap-4 overflow-x-auto whitespace-nowrap border-t [&>*]:shrink-0 border-line bg-surface px-2 text-[12px] text-fg-muted max-sm:gap-1">
       <div className="flex items-center gap-0.5">
         <IconButton icon="minus" label="Zoom out" size={20} onPress={() => zoomBy(1 / STEP)} />
         <input

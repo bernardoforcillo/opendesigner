@@ -89,6 +89,14 @@ describe("ControlPanel text controls", () => {
     expect(screen.getByRole("group", { name: "Control" })).not.toHaveAttribute("tabindex");
   });
 
+  it("contains its own hidden labels: one positioned against the page instead made a phone lay the whole editor out 548 px wide", () => {
+    install(doc(), ["t"]);
+    render(<ControlPanel />);
+    // The bar scrolls sideways; a visually hidden label inside it is absolutely positioned, and without a
+    // positioned ancestor it is placed past the window's edge and widens the document.
+    expect(screen.getByRole("group", { name: "Control" }).className).toMatch(/(^| )relative( |$)/);
+  });
+
   it("picks a paragraph style, and the size follows the style", () => {
     install(doc(), ["t"]);
     render(<ControlPanel />);
