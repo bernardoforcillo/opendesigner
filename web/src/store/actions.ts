@@ -32,12 +32,22 @@ function tierOf(labelText: string, group: string, q: string): number {
   return label.startsWith(q) ? 0 : label.includes(` ${q}`) ? 1 : label.includes(q) ? 2 : group.toLowerCase().includes(q) ? 3 : -1;
 }
 
+/** True when the query has several words and each of them begins some word of the given texts. */
+function everyWordBegins(q: string, texts: readonly (string | undefined)[]): boolean {
+  const asked = q.split(/\s+/).filter(Boolean);
+  if (asked.length < 2) return false;
+  const words = texts.filter(Boolean).join(" ").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  // The last letter of a longer word may differ: "oggetto" finds "oggetti", "tools" finds "tool".
+  return asked.every((w) => words.some((x) => x.startsWith(w) || (w.length >= 5 && x.startsWith(w.slice(0, -1)))));
+}
+
 /**
  * The actions that match `query`, best first: a label that starts with it, then one with a word that does,
  * then one that contains it, then one whose group does; shorter labels first within a tier. An empty query
  * lists everything in the order given. At most 60. The label and group on screen (the user's language) are
  * tried first; an action that carries its English text in `alt` is found by that too, in the same tiers.
- * Last of all, an action whose `also` has a term, or a word of one, that starts with the query.
+ * Then an action whose `also` has a term, or a word of one, that starts with the query; last, one where
+ * every word of a several-word query begins a word of any of those texts.
  */
 export function rankActions(actions: readonly PaletteAction[], query: string, limit = MAX_RESULTS): PaletteAction[] {
   const q = query.trim().toLowerCase();
@@ -47,7 +57,10 @@ export function rankActions(actions: readonly PaletteAction[], query: string, li
     const shown = tierOf(a.label, a.group, q);
     const named = shown >= 0 || !a.alt ? shown : tierOf(a.alt.label, a.alt.group, q);
     // Below every match by name: a search word says what the command is about, not what it is called.
-    const tier = named >= 0 ? named : a.also && a.also.toLowerCase().split(/,\s*/).some((w) => w.startsWith(q) || w.includes(` ${q}`)) ? 4 : -1;
+    const byWord = named >= 0 ? named : a.also && a.also.toLowerCase().split(/,\s*/).some((w) => w.startsWith(q) || w.includes(` ${q}`)) ? 4 : -1;
+    // Last: several words typed loosely ("object tools" for "Tools for objects", "pdf print"). Each must begin a
+    // word of the command's texts, in any order -- people remember the words, not the phrase.
+    const tier = byWord >= 0 ? byWord : everyWordBegins(q, [a.label, a.group, a.alt?.label, a.alt?.group, a.also]) ? 5 : -1;
     if (tier >= 0) scored.push({ a, tier, i });
   });
   scored.sort((x, y) => x.tier - y.tier || x.a.label.length - y.a.label.length || x.i - y.i);

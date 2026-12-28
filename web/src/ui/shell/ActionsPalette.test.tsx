@@ -23,6 +23,19 @@ describe("rankActions", () => {
     expect(rankActions(list, "view").map((a) => a.id)).toEqual(["d", "a"]); // by group, the shorter label first
     expect(rankActions(list, "zzz")).toEqual([]);
   });
+
+  it("finds a command by several of its words typed loosely, in any order, below every closer match", () => {
+    const tools = [act1("o", "Tools for objects (repeat, gap)…", "Document"), act1("p", "Export PDF for print…", "Export"), act1("t", "Text tool", "Tools")];
+    expect(rankActions(tools, "object tools").map((a) => a.id)).toEqual(["o"]);
+    expect(rankActions(tools, "print pdf").map((a) => a.id)).toEqual(["p"]);
+    expect(rankActions(tools, "tool text").map((a) => a.id)).toEqual(["t"]);
+    // Singular for plural, as people type it.
+    expect(rankActions([act1("i", "Strumenti per oggetti (ripeti)…", "Documento")], "strumenti oggetto").map((x) => x.id)).toEqual(["i"]);
+    // One word that fits nothing sinks the match: the query then goes to the agent, as before.
+    expect(rankActions(tools, "object zebra")).toEqual([]);
+    // A phrase that matches as written still ranks first.
+    expect(rankActions(tools, "text tool")[0].id).toBe("t");
+  });
 });
 
 describe("buildPaletteActions", () => {
