@@ -19,6 +19,8 @@ import { Home } from "@/home/Home";
 import { DocIdContext } from "@/home/DocIdContext";
 import { legacyRedirect, normalizeDocId } from "@/home/route";
 import { documentTitleFor } from "@/home/title";
+import { useT } from "@/i18n";
+import { Logo } from "@/shared/components/atoms/Logo";
 
 // The editor is most of the bundle and Home needs none of it: it loads when a document opens.
 const App = lazy(() => import("@/ui/App").then((m) => ({ default: m.App })));
@@ -82,7 +84,7 @@ export function createAppRouter({ editor, home, history }: RouterSlots & { histo
       // Back button) remounts the editor from scratch, with a new SyncClient.
       return (
         <DocIdContext.Provider value={docId.toLowerCase()}>
-          <EditorHost key={docId}>{editor ?? <Suspense fallback={null}><App /></Suspense>}</EditorHost>
+          <EditorHost key={docId}>{editor ?? <Suspense fallback={<EditorLoading />}><App /></Suspense>}</EditorHost>
         </DocIdContext.Provider>
       );
     },
@@ -115,6 +117,18 @@ function TitleSync() {
     document.title = title;
   }, [title]);
   return null;
+}
+
+// What stands in while the editor's script is on its way: the mark and a word, so a slow
+// connection shows something other than a blank page.
+function EditorLoading() {
+  const { t } = useT();
+  return (
+    <div role="status" className="flex h-full min-h-screen flex-col items-center justify-center gap-3 bg-canvas text-[13px] text-fg-muted">
+      <Logo />
+      {t("Loading…")}
+    </div>
+  );
 }
 
 // The editor shell. The editor shares the stores (scene, flows view)

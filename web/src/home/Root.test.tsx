@@ -149,6 +149,8 @@ describe("nonexistent document", () => {
     const { Root: FreshRoot } = await import("@/home/Root");
     const history = createMemoryHistory({ initialEntries: [`/doc/${ID}`] });
     render(<FreshRoot history={history} />);
+    // While the editor's script is on its way the page says so, instead of staying blank.
+    expect(await screen.findByRole("status")).toHaveTextContent("Loading…");
     // The editor is a lazy chunk: with a fresh module registry its import takes longer than the default second.
     const alert = await screen.findByRole("alert", {}, { timeout: 15000 });
     expect(alert).toHaveTextContent("Document not found");
