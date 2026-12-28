@@ -152,10 +152,11 @@ export function DocCard({
         </div>
       )}
 
+      {/* Hidden until the card is hovered or the button focused; on a screen with no hover (a phone, a tablet) it would never appear, so there it is always shown. */}
       <MenuTrigger>
         <RacButton
           aria-label={t("Actions for {name}", { name: doc.name })}
-          className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-md bg-surface/90 text-fg-muted opacity-0 shadow-[0_0_0_1px_var(--line)] outline-none transition-opacity hover:text-fg focus-visible:opacity-100 focus-visible:shadow-[var(--ring)] group-hover:opacity-100 data-[pressed]:opacity-100"
+          className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-md bg-surface/90 text-fg-muted opacity-0 shadow-[0_0_0_1px_var(--line)] outline-none transition-opacity hover:text-fg focus-visible:opacity-100 focus-visible:shadow-[var(--ring)] group-hover:opacity-100 data-[pressed]:opacity-100 [@media(hover:none)]:opacity-100"
         >
           <Icon name="more" size={16} />
         </RacButton>
