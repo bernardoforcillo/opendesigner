@@ -72,10 +72,10 @@ describe.each([...PUBLISHING_TEMPLATES, ...DESIGN_TEMPLATES].map((t) => t.id))("
 describe("the publishing templates", () => {
   it("the book: sheets with bleed, a master on the chapter pages, styles and a baseline grid", () => {
     const { scene } = applyTemplate("book");
-    expect(scene.pages.map((p) => p.name)).toEqual(["Cover", "A-Master", "Chapter 1", "Page 2", "Page 3"]);
+    expect(scene.pages.map((p) => p.name)).toEqual(["Cover", "A-Master", "Chapter 1", "Chapter 1, second page", "Chapter 1, third page"]);
     expect(scene.pages.every((p) => p.width === 432 && p.height === 648)).toBe(true);
     expect(scene.pages[1].isMaster).toBe(true);
-    expect(scene.pages.filter((p) => p.masterId === scene.pages[1].id).map((p) => p.name)).toEqual(["Chapter 1", "Page 2", "Page 3"]);
+    expect(scene.pages.filter((p) => p.masterId === scene.pages[1].id).map((p) => p.name)).toEqual(["Chapter 1", "Chapter 1, second page", "Chapter 1, third page"]);
     expect(scene.pages[2]).toMatchObject({ bleed: 9, marginLeft: 54 });
     expect(scene.settings).toEqual({ vertical: "publishing", baselineIncrement: 16, baselineStart: 54, facingPages: true });
     expect(Object.values(scene.textStyles).map((d) => d.name).sort()).toEqual(["Body", "Body (first paragraph)", "Emphasis", "Folio", "Heading"]);
@@ -87,8 +87,8 @@ describe("the publishing templates", () => {
     const page = (name: string) => scene.pages.find((p) => p.name === name)!;
     const folio = (name: string) => [...out.nodes.values()].find((n) => n.fromMaster && n.parentId === page(name).id && n.name === "Page number")!.text!.content;
     // The cover is page 1 and the master is not counted: Chapter 1 is page 2.
-    expect([folio("Chapter 1"), folio("Page 2"), folio("Page 3")]).toEqual(["2", "3", "4"]);
-    expect(out.nodes.get(masterCopyId(page("Page 2").id, [...scene.nodes.values()].find((n) => n.name === "Running head")!.id))).toBeDefined();
+    expect([folio("Chapter 1"), folio("Chapter 1, second page"), folio("Chapter 1, third page")]).toEqual(["2", "3", "4"]);
+    expect(out.nodes.get(masterCopyId(page("Chapter 1, second page").id, [...scene.nodes.values()].find((n) => n.name === "Running head")!.id))).toBeDefined();
   });
 
   it("the book's chapter flows over its three linked frames, keeping its styles", () => {

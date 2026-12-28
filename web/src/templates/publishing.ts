@@ -115,8 +115,8 @@ export function buildBook(pageId: string, newId: IdGen): PublishingBuilt {
   const cover = p.page({ name: "Cover", ...sheet, marginTop: 0, marginBottom: 0, marginLeft: 0, marginRight: 0 });
   const master = p.page({ name: "A-Master", isMaster: true, ...sheet });
   const ch1 = p.page({ name: "Chapter 1", masterId: master.id, ...sheet });
-  const pg2 = p.page({ name: "Page 2", masterId: master.id, ...sheet });
-  const pg3 = p.page({ name: "Page 3", masterId: master.id, ...sheet });
+  const pg2 = p.page({ name: "Chapter 1, second page", masterId: master.id, ...sheet });
+  const pg3 = p.page({ name: "Chapter 1, third page", masterId: master.id, ...sheet });
 
   p.rect(cover, 0, 0, W, H, "#1f3a5f", "Cover background");
   p.rect(cover, 54, 300, 60, 4, "#e9b44c", "Rule");
