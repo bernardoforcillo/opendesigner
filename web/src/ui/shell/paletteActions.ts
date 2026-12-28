@@ -58,5 +58,13 @@ export function buildPaletteActions(o: {
     if (st.scene && !st.gesture) st.setSelection(selectAllIds(st.scene, st.currentPageId));
   }, modKey("A"));
   add("edit:duplicate", plain("Duplicate", "Edit"), () => { duplicateSelection(); }, modKey("D"));
+  // Export, so that "png" or "pdf" typed here finds the command instead of becoming a request to an agent.
+  // PDF and the other whole-document formats are the document's own actions (ui/shell/documentActions.ts).
+  // The page on screen, at 1x: the same call the Export section of the properties panel makes.
+  const exportPage = (format: "png" | "svg") => () => {
+    void import("@/export/exportScene").then((m) => m.runExport({ format, scope: "page", scale: 1 }));
+  };
+  add("export-page:png", plain("Export page as PNG", "Export"), exportPage("png"));
+  add("export-page:svg", plain("Export page as SVG", "Export"), exportPage("svg"));
   return out;
 }

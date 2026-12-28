@@ -73,6 +73,8 @@ const PLAIN = [
   "Copy it now: it is not shown again.",
   "New link",
   "Copy",
+  "Export page as PNG",
+  "Export page as SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.",
   "No headings yet: give a paragraph style a heading level (Styles… → Heading level) and use it.",
   "No endnotes yet: write [*the note] in the text where the reference goes.",

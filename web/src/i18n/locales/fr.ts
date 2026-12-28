@@ -79,6 +79,8 @@ export const fr: Record<MessageKey, Message> = {
   "Copy it now: it is not shown again.": "Copiez-le maintenant : il ne sera plus affiché.",
   "New link": "Nouveau lien",
   "Copy": "Copier",
+  "Export page as PNG": "Exporter la page en PNG",
+  "Export page as SVG": "Exporter la page en SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Envoyé. Aucun agent n'est encore connecté : la demande attend ici qu'un agent rejoigne le document.",
   "No headings yet: give a paragraph style a heading level (Styles… → Heading level) and use it.": "Pas encore de titres : donnez un niveau de titre à un style de paragraphe (Styles… → Niveau de titre) et utilisez-le.",
   "No endnotes yet: write [*the note] in the text where the reference goes.": "Pas encore de notes de fin : écrivez [*la note] dans le texte à l'endroit de l'appel.",
