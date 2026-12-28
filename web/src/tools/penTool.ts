@@ -1,3 +1,4 @@
+import { drawTarget } from "@/tools/drawParent";
 import { create } from "@bufbuild/protobuf";
 import { NodeSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { nextOrderKey } from "@/store/orderKey";
@@ -345,15 +346,19 @@ export function createPenTool(): Tool {
       { anchors: [...path.anchors], closed: path.closed },
     ]);
     const id = uuid();
+    // Drawn on a screen, the path belongs to it (tools/drawParent.ts); elsewhere, to the CURRENT page -- it
+    // used to be a fixed "page1", so a path drawn on the second page appeared on the first.
+    const first = path.anchors[0] ?? box;
+    const target = drawTarget(ctx.getScene(), useScene.getState().currentPageId ?? "page1", { x: first.x, y: first.y }, box);
     const node = create(NodeSchema, {
       id,
-      parentId: "page1",
+      parentId: target.parentId,
       orderKey: nextOrderKey(ctx.getScene()),
       name: "Path",
       visible: true,
       opacity: 1,
-      x: box.x,
-      y: box.y,
+      x: target.x,
+      y: target.y,
       width: box.width,
       height: box.height,
       fills: toPbFills([PEN_FILL]),

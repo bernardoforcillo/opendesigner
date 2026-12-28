@@ -1,3 +1,4 @@
+import { drawTarget } from "@/tools/drawParent";
 import { create } from "@bufbuild/protobuf";
 import { NodeSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -213,11 +214,14 @@ export async function dropImages(
   ok.forEach(({ ref, size, index }, i) => {
     const id = uuid();
     const box = dropBox(size, { x: point.x + i * STACK_OFFSET, y: point.y + i * STACK_OFFSET });
+    // Dropped on a screen, the image belongs to it (tools/drawParent.ts); elsewhere, to the CURRENT page (it
+    // used to be the first page, whichever one was on screen).
+    const target = drawTarget(scene, store.currentPageId ?? scene.pages[0]?.id ?? "", point, box);
     ops.push(
       makeCreateNodeOp(
         create(NodeSchema, {
           id,
-          parentId: scene.pages[0]?.id ?? "",
+          parentId: target.parentId,
           orderKey: key,
           // The file name as the layer name: it is how the user
           // recognizes the image in the panel, and it costs nothing.
@@ -225,6 +229,8 @@ export async function dropImages(
           visible: true,
           opacity: 1,
           ...box,
+          x: target.x,
+          y: target.y,
           // The HASH, not the bytes: it is the invariant of the whole path.
           shape: { case: "image", value: { assetHash: ref.hash, originalName: files[index]?.name ?? "", pixelWidth: size.width, pixelHeight: size.height } },
         }),

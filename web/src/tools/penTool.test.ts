@@ -345,6 +345,30 @@ describe("penTool", () => {
     expect(sp.closed).toBe(false);
   });
 
+  it("a path drawn on a screen is born inside it; elsewhere, on the page being viewed", () => {
+    const scene = emptyScene("doc-1", "Untitled");
+    scene.nodes = scene.nodes.set("screen", {
+      id: "screen", parentId: "page1", orderKey: "a0", name: "Screen", visible: true, opacity: 1, x: 200, y: 200, width: 300, height: 300,
+      rotation: 0, fills: [], strokes: [], kind: "frame", cornerRadius: 0, clipsContent: false,
+    });
+    useScene.getState().setScene(scene);
+    const draw = (points: number[][]) => {
+      const tool = createPenTool();
+      const { ctx, submitted } = fakeCtx();
+      for (const [x, y] of points) { tool.onPointerDown!(at(x, y), ctx); tool.onPointerUp!(at(x, y), ctx); }
+      tool.onKeyDown!(key("Enter"), ctx);
+      return createdNode(submitted[0]);
+    };
+    const inside = draw([[250, 250], [350, 250], [350, 350]]);
+    expect(inside).toMatchObject({ parentId: "screen", x: 50, y: 50 });
+    const beside = draw([[600, 250], [700, 250]]);
+    expect(beside).toMatchObject({ parentId: "page1", x: 600, y: 250 });
+    // On another page the path goes there, not on the first one.
+    useScene.setState({ currentPageId: "page2" });
+    expect(draw([[600, 250], [700, 250]]).parentId).toBe("page2");
+    useScene.setState({ currentPageId: "page1" });
+  });
+
   it("is a SINGLE undo entry, and undoing it removes the whole path", () => {
     const tool = createPenTool();
     const { ctx, submitted } = fakeCtx();
