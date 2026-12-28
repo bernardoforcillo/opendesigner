@@ -11,6 +11,8 @@ import { translator, type MessageKey, type Translator } from "@/i18n";
 import { modKey } from "@/ui/modKey";
 import { selectAllIds } from "@/tools/selectionKeys";
 import { duplicateSelection } from "@/tools/clipboard";
+import { setColumnsOps } from "@/store/columns";
+import { headOf } from "@/store/threads";
 
 // WHAT THE PALETTE CAN DO, built from what the editor has right now: the tools of the mode on screen, the
 // modes this kind of document offers, the zoom commands, the panels, the history. Each is one line that calls
@@ -49,6 +51,24 @@ export function buildPaletteActions(o: {
     add("view:spread", plain("Show or hide spreads", "View"), () => useSpreadView.getState().setOn(!useSpreadView.getState().on));
     const tabs: [DockTab, MessageKey][] = [["properties", "Properties"], ["pages", "Pages"], ["layers", "Layers"], ["styles", "Styles"], ["preflight", "Preflight"], ["comments", "Comments"]];
     for (const [tab, label] of tabs) add(`dock:${tab}`, (x) => ({ label: x.t("Show {panel}", { panel: x.t(label) }), group: x.t("Panels") }), () => showDockTab(tab));
+  }
+  if (o.publishing) {
+    // Columns sit at the foot of a long text section; "columns" typed here must find them, not an agent.
+    const columns = (count: number) => () => {
+      const st = useScene.getState();
+      const scene = st.scene;
+      const frames = scene ? st.selection.map((id) => scene.nodes.at(id)).filter((n) => n?.kind === "text") : [];
+      if (!scene || frames.length === 0 || st.gesture) {
+        useScene.setState({ notice: tr.t("Select a text frame first, then choose its columns.") });
+        return;
+      }
+      // Columns belong to the story's first frame, as in the properties panel.
+      const heads = [...new Set(frames.map((n) => headOf(scene, n!.id)))].map((id) => scene.nodes.at(id)!).filter(Boolean);
+      st.beginGesture();
+      st.endGesture(heads.flatMap((n) => setColumnsOps(n, count)));
+    };
+    add("text:columns:1", plain("Remove text columns", "Text"), columns(1));
+    for (const c of [2, 3]) add(`text:columns:${c}`, (x) => ({ label: x.t("Set text in {n} columns", { n: c }), group: x.t("Text") }), columns(c));
   }
   add("edit:undo", plain("Undo", "Edit"), () => useScene.getState().undo(), modKey("Z"));
   add("edit:redo", plain("Redo", "Edit"), () => useScene.getState().redo(), modKey("Z", true));
