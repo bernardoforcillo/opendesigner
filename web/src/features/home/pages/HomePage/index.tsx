@@ -70,6 +70,7 @@ export function Home({
   const [startError, setStartError] = useState<string | null>(null);
   // With many documents the templates below would be screens away: the most recent come first, the rest on request.
   const [allDocs, setAllDocs] = useState(false);
+  const [query, setQuery] = useState("");
   const [toDelete, setToDelete] = useState<DocSummary | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const templatesRef = useRef<HTMLElement>(null);
@@ -140,6 +141,9 @@ export function Home({
   // The delete dialog names the folder in code type, so its sentence is cut at the placeholder.
   const [trashBefore, trashAfter = ""] = t("The document disappears from the list. The files stay in the workspace's {folder} folder, so it can still be recovered by hand.").split("{folder}");
   const returning = !!docs && docs.length > 0;
+  // What is typed in "Find a document" is looked for in the names of all the documents, not only the recent ones.
+  const needle = query.trim().toLocaleLowerCase();
+  const found = docs && needle !== "" ? docs.filter((d) => d.name.toLocaleLowerCase().includes(needle)) : null;
   const templatesSection = (
 <section ref={templatesRef} aria-labelledby="home-templates" className={returning ? "mt-10" : "mt-9"}>
             <h2 id="home-templates" className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">{t("Start from a template")}</h2>
@@ -156,6 +160,21 @@ export function Home({
               {t("Your documents")}
               {docs && docs.length > 0 && <span aria-label={tn("{n} documents", docs.length)} className="tabular-nums">{docs.length}</span>}
             </h2>
+            {/* Finding one document among many: only once there are more than the Home shows at first. */}
+            {docs && docs.length > RECENT_DOCS && (
+              <div className="mt-3 flex h-8 max-w-[320px] items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 focus-within:shadow-[var(--ring)]">
+                <Icon name="search" size={13} className="shrink-0 text-fg-subtle" />
+                <input
+                  type="search"
+                  aria-label={t("Find a document")}
+                  placeholder={t("Find a document")}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Escape" && query !== "") { e.stopPropagation(); setQuery(""); } }}
+                  className="min-w-0 flex-1 bg-transparent text-[13px] text-fg outline-none focus-visible:shadow-none! placeholder:text-fg-subtle"
+                />
+              </div>
+            )}
             {docs === null ? (
               <p role="status" className="mt-4 text-[13px] text-fg-subtle">{t("Loading documents…")}</p>
             ) : docs.length === 0 ? (
@@ -168,12 +187,15 @@ export function Home({
               </div>
             ) : (
               <>
+              {found !== null && found.length === 0 && (
+                <p role="status" className="mt-4 text-[13px] text-fg-subtle">{t("No document is called like that.")}</p>
+              )}
               <div className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(220px,1fr))]">
-                {(allDocs ? docs : docs.slice(0, RECENT_DOCS)).map((d) => (
+                {(found ?? (allDocs ? docs : docs.slice(0, RECENT_DOCS))).map((d) => (
                   <DocCard key={d.id} doc={d} now={now()} onRename={rename} onDelete={(x) => { setDeleteError(null); setToDelete(x); }} />
                 ))}
               </div>
-              {!allDocs && docs.length > RECENT_DOCS && (
+              {found === null && !allDocs && docs.length > RECENT_DOCS && (
                 <div className="mt-3 flex justify-center">
                   <Button variant="secondary" onPress={() => setAllDocs(true)}>{t("Show all {n} documents", { n: docs.length })}</Button>
                 </div>

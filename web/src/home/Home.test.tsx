@@ -258,6 +258,25 @@ describe("Home", () => {
       expect(screen.queryByRole("button", { name: /Show all/ })).not.toBeInTheDocument();
     });
 
+    it("finds a document by name among all of them, not only the recent ones", async () => {
+      const docs = Array.from({ length: 11 }, (_, i) => ({ id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`, name: i === 10 ? "Old Invoice" : `Doc ${i}`, updatedAt: sec(60 * (i + 1)), screens: 1, flows: 0 }));
+      render(<Home client={makeClient(docs)} navigate={() => {}} now={() => NOW} />);
+      await screen.findAllByRole("article");
+      expect(screen.queryByText("Old Invoice")).not.toBeInTheDocument();
+      fireEvent.change(screen.getByRole("searchbox", { name: "Find a document" }), { target: { value: "invoice" } });
+      expect(screen.getAllByRole("article")).toHaveLength(1);
+      expect(screen.getByText("Old Invoice")).toBeInTheDocument();
+      fireEvent.change(screen.getByRole("searchbox", { name: "Find a document" }), { target: { value: "zzz" } });
+      expect(screen.queryByRole("article")).not.toBeInTheDocument();
+      expect(screen.getByText("No document is called like that.")).toBeInTheDocument();
+    });
+
+    it("offers no search while every document is on screen", async () => {
+      render(<Home client={makeClient([{ id: ID_A, name: "A", updatedAt: sec(60), screens: 1, flows: 0 }])} navigate={() => {}} now={() => NOW} />);
+      await screen.findAllByRole("article");
+      expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    });
+
     it("document cards say what kind of document they are", async () => {
       const docs = [
         { id: ID_A, name: "A book", updatedAt: sec(60), screens: 0, flows: 0, vertical: "publishing" },

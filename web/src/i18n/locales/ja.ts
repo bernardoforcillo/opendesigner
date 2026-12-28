@@ -26,7 +26,7 @@ export const ja: Record<MessageKey, Message> = {
   "Pixel snap {n} px": "ピクセルスナップ {n} px", "Pixel snap off": "ピクセルスナップ オフ", "cycles 1 / 4 / 8 / off": "1 / 4 / 8 / オフを切り替え",
   "Renderer {name}": "レンダラー {name}", "switch to {name}": "{name}に切り替え", "Document type": "ドキュメントの種類", "Theme": "テーマ",
   "System": "システム", "Light": "ライト", "Dark": "ダーク", "Language": "言語", "machine draft": "機械翻訳の草稿",
-  "Kind of document": "ドキュメントの種類", "Start from a template": "テンプレートから始める", "Your documents": "あなたのドキュメント", "Show all {n} documents": "{n} 件のドキュメントをすべて表示",
+  "Kind of document": "ドキュメントの種類", "Start from a template": "テンプレートから始める", "Your documents": "あなたのドキュメント", "Show all {n} documents": "{n} 件のドキュメントをすべて表示", "Find a document": "ドキュメントを検索", "No document is called like that.": "その名前のドキュメントはありません。",
   "Loading documents…": "ドキュメントを読み込み中…", "No documents yet": "ドキュメントはまだありません",
   "Pick a template above: in one click you get screens that are already connected, ready to try.":
     "上のテンプレートを選ぶと、つながった画面がワンクリックで手に入り、すぐに試せます。",

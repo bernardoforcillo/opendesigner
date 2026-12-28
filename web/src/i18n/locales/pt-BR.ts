@@ -26,7 +26,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Pixel snap {n} px": "Ajuste ao pixel {n} px", "Pixel snap off": "Ajuste ao pixel desativado", "cycles 1 / 4 / 8 / off": "alterna 1 / 4 / 8 / não",
   "Renderer {name}": "Renderizador {name}", "switch to {name}": "mudar para {name}", "Document type": "Tipo de documento", "Theme": "Tema",
   "System": "Sistema", "Light": "Claro", "Dark": "Escuro", "Language": "Idioma", "machine draft": "rascunho automático",
-  "Kind of document": "Tipo de documento", "Start from a template": "Começar por um modelo", "Your documents": "Seus documentos", "Show all {n} documents": "Mostrar todos os {n} documentos",
+  "Kind of document": "Tipo de documento", "Start from a template": "Começar por um modelo", "Your documents": "Seus documentos", "Show all {n} documents": "Mostrar todos os {n} documentos", "Find a document": "Encontrar um documento", "No document is called like that.": "Nenhum documento tem esse nome.",
   "Loading documents…": "Carregando documentos…", "No documents yet": "Nenhum documento ainda",
   "Pick a template above: in one click you get screens that are already connected, ready to try.":
     "Escolha um modelo acima: com um clique você recebe telas já conectadas, prontas para testar.",
