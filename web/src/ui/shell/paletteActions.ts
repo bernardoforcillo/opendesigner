@@ -8,6 +8,7 @@ import { usePanels } from "@/ui/shell/panels";
 import { TOOL_KEYS } from "@/ui/shell/ToolDock";
 import type { ToolId } from "@/tools/types";
 import { translator, type MessageKey, type Translator } from "@/i18n";
+import { modKey } from "@/ui/modKey";
 
 // WHAT THE PALETTE CAN DO, built from what the editor has right now: the tools of the mode on screen, the
 // modes this kind of document offers, the zoom commands, the panels, the history. Each is one line that calls
@@ -35,8 +36,8 @@ export function buildPaletteActions(o: {
   const plain = (label: MessageKey, group: MessageKey) => (x: Translator) => ({ label: x.t(label), group: x.t(group) });
   for (const t of o.tools) add(`tool:${t.id}`, (x) => ({ label: x.tx(t.label), group: x.t("Tools") }), () => o.chooseTool(t.id), TOOL_KEYS[t.id]);
   for (const m of o.modes) add(`mode:${m}`, (x) => ({ label: x.t("Go to {mode}", { mode: x.t(MODE_LABEL[m]) }), group: x.t("Modes") }), () => useFlowUi.getState().setMode(m));
-  add("zoom:in", plain("Zoom in", "View"), () => runZoom("in"), "⌘+");
-  add("zoom:out", plain("Zoom out", "View"), () => runZoom("out"), "⌘−");
+  add("zoom:in", plain("Zoom in", "View"), () => runZoom("in"), modKey("+"));
+  add("zoom:out", plain("Zoom out", "View"), () => runZoom("out"), modKey("−"));
   add("zoom:100", plain("Zoom to 100%", "View"), () => runZoom("100"), "⇧0");
   add("zoom:fit", plain("Zoom to fit", "View"), () => runZoom("fit"), "⇧1");
   add("zoom:selection", plain("Zoom to selection", "View"), () => runZoom("selection"), "⇧2");
@@ -47,7 +48,7 @@ export function buildPaletteActions(o: {
     const tabs: [DockTab, MessageKey][] = [["properties", "Properties"], ["pages", "Pages"], ["layers", "Layers"], ["styles", "Styles"], ["preflight", "Preflight"], ["comments", "Comments"]];
     for (const [tab, label] of tabs) add(`dock:${tab}`, (x) => ({ label: x.t("Show {panel}", { panel: x.t(label) }), group: x.t("Panels") }), () => showDockTab(tab));
   }
-  add("edit:undo", plain("Undo", "Edit"), () => useScene.getState().undo(), "⌘Z");
-  add("edit:redo", plain("Redo", "Edit"), () => useScene.getState().redo(), "⇧⌘Z");
+  add("edit:undo", plain("Undo", "Edit"), () => useScene.getState().undo(), modKey("Z"));
+  add("edit:redo", plain("Redo", "Edit"), () => useScene.getState().redo(), modKey("Z", true));
   return out;
 }

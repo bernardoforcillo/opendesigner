@@ -8,12 +8,13 @@ import { groupOps, ungroupOps } from "@/tools/grouping";
 import { detachSelectedInstances, goToMainComponent, mainComponentOf, resetSelectedInstances, swapSelectedInstances } from "@/tools/instanceActions";
 import { makeDeleteOp } from "@/tools/ops";
 import { useContextMenu, type MenuEntry } from "@/ui/contextMenuStore";
+import { MOD } from "@/ui/modKey";
 
 // WHAT THE CONTEXT MENU OFFERS for a selection. Pure on (scene, selection), so it is tested without a
 // DOM; every entry's action goes through the same functions the shortcuts and the properties panel
 // use, so each is ONE gesture = one undo step. The shortcut labels are informational.
 
-const mod = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform ?? "") ? "⌘" : "Ctrl+";
+const mod = MOD;
 
 function groupSelection(ungroup: boolean): void {
   const store = useScene.getState();

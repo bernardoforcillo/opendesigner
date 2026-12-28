@@ -8,6 +8,7 @@ import {
 } from "@/animation/timelineLogic";
 import { EasingEditor } from "@/ui/timeline/EasingEditor";
 import { useT } from "@/i18n";
+import { modKey } from "@/ui/modKey";
 
 // THE INSPECTOR of the selected keyframe (right column of the timeline): time,
 // value, easing with the mini-curve, duplicate and delete. Every change is ONE SetClip.
@@ -29,7 +30,7 @@ export function KeyframeInspector({ clip, selection }: { clip: ClipLite; selecti
   };
   const actions = (
     <div className="flex shrink-0 items-center gap-0.5">
-      <AnimIconButton icon="copy" label={t("Duplicate the keyframes at the playhead")} shortcut="⌘D" size={24} onPress={dup} />
+      <AnimIconButton icon="copy" label={t("Duplicate the keyframes at the playhead")} shortcut={modKey("D")} size={24} onPress={dup} />
       <AnimIconButton icon="trash" label={t("Delete the keyframes")} shortcut="Del" size={24} onPress={del} />
     </div>
   );

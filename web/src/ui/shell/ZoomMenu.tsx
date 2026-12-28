@@ -3,13 +3,14 @@ import { useScene } from "@/store/store";
 import { Icon, Kbd } from "@/ui/ds";
 import { useT, type MessageKey } from "@/i18n";
 import { runZoom, type ZoomCommand } from "@/canvas/zoomCommands";
+import { modKey } from "@/ui/modKey";
 
 // THE ZOOM MENU: the zoom on screen as a button, and the commands under it -- zoom in and out, actual
 // size, fit, zoom to the selection -- with their shortcuts (canvas/zoomCommands.ts).
 // The labels are catalog keys, translated at render so the menu follows a language switch.
 const ITEMS: readonly { id: ZoomCommand | "sep"; label: MessageKey | ""; keys?: string }[] = [
-  { id: "in", label: "Zoom in", keys: "⌘+" },
-  { id: "out", label: "Zoom out", keys: "⌘−" },
+  { id: "in", label: "Zoom in", keys: modKey("+") },
+  { id: "out", label: "Zoom out", keys: modKey("−") },
   { id: "sep", label: "" },
   { id: "100", label: "Zoom to 100%", keys: "⇧0" },
   { id: "fit", label: "Zoom to fit", keys: "⇧1" },

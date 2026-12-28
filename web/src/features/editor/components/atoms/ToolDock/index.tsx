@@ -10,6 +10,7 @@ import { AnimIconButton } from "@/ui/ds/anim-parts";
 import type { ToolId } from "@/tools/types";
 import { isTextField } from "@/tools/toolManager";
 import { useT } from "@/i18n";
+import { modKey } from "@/ui/modKey";
 
 // THE TOOL DOCK: a floating bar at the bottom center of the canvas,
 // as in every design editor -- tools sit where the hand is, not in
@@ -174,8 +175,8 @@ export function ToolDock({
       {/* In the rail the history sits at the bottom, under the tools. */}
       <span className={rail ? "order-last mt-auto flex flex-col items-center gap-0.5" : "contents"}>
         {rail && SEP_RAIL}
-        <IconButton icon="undo" label={i18n.t("Undo")} shortcut="⌘Z" size={32} isDisabled={!canUndo} onPress={() => useScene.getState().undo()} />
-        <IconButton icon="redo" label={i18n.t("Redo")} shortcut="⇧⌘Z" size={32} isDisabled={!canRedo} onPress={() => useScene.getState().redo()} />
+        <IconButton icon="undo" label={i18n.t("Undo")} shortcut={modKey("Z")} size={32} isDisabled={!canUndo} onPress={() => useScene.getState().undo()} />
+        <IconButton icon="redo" label={i18n.t("Redo")} shortcut={modKey("Z", true)} size={32} isDisabled={!canRedo} onPress={() => useScene.getState().redo()} />
       </span>
       {!rail && SEP}
       <ToggleButtonGroup
