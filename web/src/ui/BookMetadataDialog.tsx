@@ -164,7 +164,7 @@ function Form({ onClose }: { onClose: () => void }) {
           {problems.map((p, i) => <li key={i} className={p.severity === "error" ? "text-danger" : "text-fg-subtle"}>{p.severity === "error" ? t("Required:") : t("Missing:")}{" "}{p.message}</li>)}
         </ul>
       )}
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         <Button onPress={onClose}>{t("Cancel")}</Button>
         <select aria-label={t("ONIX release")} className={cls.select} value={release} onChange={(e) => setRelease(e.target.value as OnixRelease)}>
           <option value="3.1">ONIX 3.1</option>

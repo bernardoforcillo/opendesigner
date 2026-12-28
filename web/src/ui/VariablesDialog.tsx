@@ -97,7 +97,7 @@ export function VariablesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
           )}
 
           {notice && <p role="status" className="text-fg-subtle">{notice}</p>}
-          <div className="flex items-center gap-2 border-t border-line pt-3">
+          <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
             <input ref={fileInput} type="file" accept=".json,application/json" aria-label={t("Tokens file")} className="hidden"
               onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = ""; }} />
             <Button onPress={() => fileInput.current?.click()}>{t("Import tokens…")}</Button>
