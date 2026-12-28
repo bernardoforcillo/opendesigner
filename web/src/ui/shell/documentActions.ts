@@ -4,7 +4,7 @@ import { useAppNavigate } from "@/home/nav";
 import { HOME_TEMPLATES_PATH } from "@/home/route";
 import { runDocumentExport } from "@/export/exportScene";
 import type { PaletteAction } from "@/store/actions";
-import { useBookMetadataDialog, useFindDialog, useFontsDialog, usePageSetupDialog, useShareDialog, useStylesDialog, useVariablesDialog, useVersionsDialog } from "@/store/dialogs";
+import { useMenuCommand, useBookMetadataDialog, useFindDialog, useFontsDialog, usePageSetupDialog, useShareDialog, useStylesDialog, useVariablesDialog, useVersionsDialog } from "@/store/dialogs";
 import { useViewPrefs } from "@/store/viewPrefs";
 import { useScene } from "@/store/store";
 import { verticalOf } from "@/store/docSettings";
@@ -19,6 +19,27 @@ import { useDocNameEditing } from "@/features/editor/components/atoms/DocName";
 //
 // Labels and groups are in the user's language; in another language than English each action also carries its
 // English text in `alt`, so the palette still finds it by its English name (store/actions.ts).
+// Entries of the document menu the palette offers by name. The menu runs them (useMenuCommand): one place knows
+// what each does. Each is offered where the menu shows it for this kind of document.
+const MENU_ENTRIES: readonly (readonly [id: string, label: MessageKey, group: MessageKey])[] = [
+  ["swatches", "Swatches and colour mode…", "Document"],
+  ["object-styles", "Object styles…", "Document"],
+  ["layers", "Layers (shared by all pages)…", "Document"],
+  ["links", "Links (images)…", "Document"],
+  ["ink-manager", "Ink manager (spot inks, overprint)…", "Document"],
+  ["object-tools", "Object tools (repeat, gap, QR, clip, snippets)…", "Document"],
+  ["long-document", "Long documents (conditions, table styles, notes)…", "Document"],
+  ["data-merge", "Data merge (CSV)…", "Document"],
+  ["table", "Insert table…", "Document"],
+  ["diagram", "Diagram (Mermaid, UML)…", "Document"],
+  ["board", "Whiteboard (sticky, table, kanban…)…", "Document"],
+  ["plugins", "Plugins…", "Document"],
+  ["contents", "Table of contents", "Document"],
+  ["index", "Index", "Document"],
+  ["endnotes", "Endnotes", "Document"],
+  ["export-pdf-bleed", "Export PDF for print (with bleed)…", "Export"],
+];
+
 export function useDocumentActions(): PaletteAction[] {
   const { lang } = useT();
   const navigate = useAppNavigate();
@@ -48,6 +69,7 @@ export function useDocumentActions(): PaletteAction[] {
       // Offered where the document menu offers them: a screen design has no page setup and no ISBN.
       ...(menuShows(vertical, "page-setup") ? [act("doc:page-setup", "Page setup…", "Document", () => usePageSetupDialog.getState().setOpen(true))] : []),
       ...(menuShows(vertical, "book-metadata") ? [act("doc:book-metadata", "Book metadata (ONIX)…", "Document", () => useBookMetadataDialog.getState().setOpen(true))] : []),
+      ...MENU_ENTRIES.filter(([id]) => menuShows(vertical, id)).map(([id, label, group]) => act(`menu:${id}`, label, group, () => useMenuCommand.getState().ask(id))),
       ...exp("pdf", "Export all pages as PDF…", "pdf"),
       ...exp("html", "Export as HTML", "html"),
       ...exp("pptx", "Export as PowerPoint (.pptx)", "pptx"),

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type Key } from "react";
 import { Button as RacButton, Header, Menu, MenuSection, MenuItem, MenuTrigger, Popover, Separator } from "react-aria-components";
 import { Icon } from "@/ui/ds";
 import { useRenderer } from "@/store/rendererChoice";
@@ -15,7 +15,7 @@ import { runCommand } from "@/jobs/commands";
 import { runDocumentExport } from "@/export/exportScene";
 import { DiagramDialog } from "@/ui/DiagramDialog";
 import { VariablesDialog } from "@/ui/VariablesDialog";
-import { useBookMetadataDialog, useFindDialog, useFontsDialog, usePageSetupDialog, useShareDialog, useStylesDialog, useVariablesDialog, useVersionsDialog } from "@/store/dialogs";
+import { useMenuCommand, useBookMetadataDialog, useFindDialog, useFontsDialog, usePageSetupDialog, useShareDialog, useStylesDialog, useVariablesDialog, useVersionsDialog } from "@/store/dialogs";
 import { FontsDialog } from "@/ui/FontsDialog";
 import { StylesDialog } from "@/ui/StylesDialog";
 import { PageSetupDialog } from "@/ui/PageSetupDialog";
@@ -90,17 +90,18 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
   const [objectToolsOpen, setObjectToolsOpen] = useState(false);
   const [inksOpen, setInksOpen] = useState(false);
   const [tableOpen, setTableOpen] = useState(false);
+  const asked = useMenuCommand((x) => x.id);
+  const runEntryRef = useRef<(k: Key) => void>(() => {});
+  useEffect(() => {
+    if (!asked) return;
+    useMenuCommand.getState().ask(null);
+    runEntryRef.current(asked);
+  }, [asked]);
   // What this kind of document needs: entries of other kinds of work are tucked away, not removed.
   const vertical = useScene((s) => verticalOf(s.scene));
   const show = (id: string) => menuShows(vertical, id);
-  return (
-    <>
-    <MenuTrigger isOpen={open} onOpenChange={setOpen}>
-      <RacButton aria-label={t("Document menu")} className="flex h-9 w-9 items-center justify-center rounded-lg outline-none hover:bg-surface-3 focus-visible:shadow-[var(--ring)]">
-        <Logo />
-      </RacButton>
-      <Popover placement="bottom start" offset={10} className="z-50 min-w-[220px] rounded-xl glass p-1 text-[13px] text-fg">
-        <Menu className="outline-none" onAction={(k) => {
+  // What an entry does, by its id: run by a click in the menu, and by the command palette through useMenuCommand.
+  const runEntry = (k: Key) => {
           if (k === "home") navigate("/");
           else if (k === "new") onNewDocument();
           else if (k === "rename") useDocNameEditing.getState().setEditing(true);
@@ -171,7 +172,16 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
           else if (k === "renderer") setRenderer(renderer === "gpu" ? "cpu" : "gpu");
           else if (k === "system" || k === "light" || k === "dark") setTheme(k);
           else if (typeof k === "string" && k.startsWith("lang:")) useLanguage.getState().set(k.slice("lang:".length) as LanguageChoice);
-        }}>
+  };
+  runEntryRef.current = runEntry;
+  return (
+    <>
+    <MenuTrigger isOpen={open} onOpenChange={setOpen}>
+      <RacButton aria-label={t("Document menu")} className="flex h-9 w-9 items-center justify-center rounded-lg outline-none hover:bg-surface-3 focus-visible:shadow-[var(--ring)]">
+        <Logo />
+      </RacButton>
+      <Popover placement="bottom start" offset={10} className="z-50 min-w-[220px] rounded-xl glass p-1 text-[13px] text-fg">
+        <Menu className="outline-none" onAction={runEntry}>
               <MenuItem id="home" className={ITEM}>
                 <Icon name="page" size={14} /> {t("Home")}
               </MenuItem>

@@ -82,6 +82,24 @@ describe("useDocumentActions", () => {
     useScene.getState().setScene(null);
   });
 
+  it("names a document-menu entry for the menu to run, and only where the menu shows it", async () => {
+    const { useScene } = await import("@/store/store");
+    const { emptyScene } = await import("@/store/types");
+    const { useMenuCommand } = await import("@/store/dialogs");
+    const { menuShows } = await import("@/verticals");
+    useScene.getState().setScene({ ...emptyScene("d", "d"), settings: { vertical: "publishing" } });
+    const book = get();
+    book["menu:swatches"].run();
+    expect(useMenuCommand.getState().id).toBe("swatches");
+    useMenuCommand.getState().ask(null);
+    for (const v of ["publishing", "design"] as const) {
+      useScene.getState().setScene({ ...emptyScene("d", "d"), settings: { vertical: v } });
+      const a = get();
+      for (const id of ["swatches", "ink-manager", "board", "plugins", "table", "export-pdf-bleed"]) expect(a[`menu:${id}`] !== undefined, `${v} ${id}`).toBe(menuShows(v, id));
+    }
+    useScene.getState().setScene(null);
+  });
+
   it("exports in the format it names and switches the theme", () => {
     const a = get();
     a["export:html"].run();

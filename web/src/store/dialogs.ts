@@ -27,3 +27,11 @@ export const useStylesDialog = dialog();
 export const useFindDialog = dialog();
 export const usePageSetupDialog = dialog();
 export const useBookMetadataDialog = dialog();
+
+// A DOCUMENT-MENU ENTRY ASKED FOR FROM ELSEWHERE (the command palette). The menu owns what each entry does --
+// which dialog, which generator -- so the palette does not repeat it: it names the entry, and the menu, which is
+// always mounted in the editor, runs it exactly as a click would.
+export const useMenuCommand = create<{ id: string | null; ask: (id: string | null) => void }>((set) => ({
+  id: null,
+  ask: (id) => set({ id }),
+}));

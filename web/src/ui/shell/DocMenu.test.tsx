@@ -35,6 +35,16 @@ describe("DocMenu", () => {
     expect(navigate).toHaveBeenCalledWith("/");
   });
 
+  it("runs an entry asked for from elsewhere (the command palette) as a click would, once", async () => {
+    const { useMenuCommand } = await import("@/store/dialogs");
+    const { act } = await import("@testing-library/react");
+    render(<DocMenu onNewDocument={() => {}} />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    act(() => { useMenuCommand.getState().ask("table"); });
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(useMenuCommand.getState().id).toBeNull();
+  });
+
   it("'New document' calls the editor's handler", async () => {
     const onNew = vi.fn();
     render(<DocMenu onNewDocument={onNew} />);
