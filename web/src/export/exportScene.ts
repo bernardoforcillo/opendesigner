@@ -22,6 +22,7 @@ import { hasErrors, preflightReport, preflightScene, type PreflightIssue } from 
 import { buildPackage } from "@/export/packageForPrint";
 import { buildDocumentPdf, buildRegionPdf, canvasRasterize, type PrintPdfOptions } from "@/export/printPdf";
 import type { Rasterize } from "@/pdf/write/pdfImages";
+import { currentT } from "@/i18n";
 
 // EXPORT — the command.
 //
@@ -76,9 +77,12 @@ export interface ExportDeps {
   decodeImage?: (dataUrl: string) => Promise<HTMLImageElement | null>;
 }
 
-const NOTHING_SELECTED =
-  "nothing to export: select something, or export the whole page";
-const EMPTY_PAGE = "nothing to export: the page is empty";
+// The reasons an export wrote nothing, in the reader's language (functions: the language can change while the editor is open).
+const nothingSelected = () => currentT().t("Nothing to export: select something, or export the whole page.");
+const emptyPage = () => currentT().t("Nothing to export: the page is empty.");
+const everyPageEmpty = () => currentT().t("Nothing to export: every page is empty.");
+const noPages = () => currentT().t("Nothing to export: the document has no pages.");
+const exportFailed = (reason: string) => currentT().t("The export failed: {reason}", { reason });
 
 // The characters Windows does not accept in a file name (other systems
 // forbid fewer, so this set is fine everywhere), plus control
@@ -355,7 +359,7 @@ export async function runExport(req: ExportRequest, deps: ExportDeps = {}): Prom
     const page = resolved.pages.find((p) => p.id === (currentPageId ?? resolved.pages[0]?.id));
     const region = exportRegion(scene, selection, req.scope, measure, sheetOf(page));
     if (!region) {
-      useScene.setState({ notice: req.scope === "selection" ? NOTHING_SELECTED : EMPTY_PAGE });
+      useScene.setState({ notice: req.scope === "selection" ? nothingSelected() : emptyPage() });
       return false;
     }
 
@@ -382,7 +386,7 @@ export async function runExport(req: ExportRequest, deps: ExportDeps = {}): Prom
     return true;
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
-    useScene.setState({ notice: `export failed: ${reason}` });
+    useScene.setState({ notice: exportFailed(reason) });
     return false;
   }
 }
@@ -470,7 +474,7 @@ export async function runDocumentExport(
         { ...printDeps(deps, measure), now: deps.now },
       );
       if (!pdf) {
-        useScene.setState({ notice: "nothing to export: every page is empty" });
+        useScene.setState({ notice: everyPageEmpty() });
         return false;
       }
       (deps.download ?? downloadBlob)(new Blob([pdf.bytes as BlobPart], { type: PDF_MIME }), documentFileName(scene.name, "pdf"));
@@ -487,7 +491,7 @@ export async function runDocumentExport(
       const images = await loadDeckImages(raw, deps);
       const deck = buildPptx(scene, images, scene.name || FALLBACK_NAME);
       if (!deck) {
-        useScene.setState({ notice: "nothing to export: the document has no pages" });
+        useScene.setState({ notice: noPages() });
         return false;
       }
       (deps.download ?? downloadBlob)(new Blob([deck.bytes as BlobPart], { type: PPTX_MIME }), documentFileName(scene.name, "pptx"));
@@ -499,7 +503,7 @@ export async function runDocumentExport(
     if (format === "idml") {
       const pkg = buildIdml(scene, scene.name || FALLBACK_NAME, undefined, await loadDeckImages(raw, deps));
       if (!pkg) {
-        useScene.setState({ notice: "nothing to export: the document has no pages" });
+        useScene.setState({ notice: noPages() });
         return false;
       }
       (deps.download ?? downloadBlob)(new Blob([pkg.bytes as BlobPart], { type: IDML_MIME }), documentFileName(scene.name, "idml"));
@@ -536,7 +540,7 @@ export async function runDocumentExport(
       if (region) pages.push({ name: page.name, svg: "", width: region.bounds.width, height: region.bounds.height, region, text: pageReadingText(scene, page.id), imageAlts: pageImageAlts(scene, page.id) });
     }
     if (pages.length === 0) {
-      useScene.setState({ notice: "nothing to export: every page is empty" });
+      useScene.setState({ notice: everyPageEmpty() });
       return false;
     }
     const all = pages.flatMap((p) => p.region.nodes);
@@ -555,7 +559,7 @@ export async function runDocumentExport(
     if (assets.missing > 0) useScene.setState({ notice: missingImagesNotice(assets.missing) });
     return true;
   } catch (err) {
-    useScene.setState({ notice: `export failed: ${err instanceof Error ? err.message : String(err)}` });
+    useScene.setState({ notice: exportFailed(err instanceof Error ? err.message : String(err)) });
     return false;
   }
 }
@@ -573,7 +577,7 @@ export async function runPackage(deps: DocumentExportDeps = {}, opts: PrintPdfOp
     const pd = { ...printDeps(deps, measure), now: deps.now };
     const pdf = await buildDocumentPdf(scene, (pageId, sheet) => exportRegion(onPage(scene, pageId), [], "page", measure, sheet ?? sheetOf(scene.pages.find((p) => p.id === pageId))), opts, pd);
     if (!pdf) {
-      useScene.setState({ notice: "nothing to export: every page is empty" });
+      useScene.setState({ notice: everyPageEmpty() });
       return false;
     }
     const issues = [...preflightScene(scene, opts, measure), ...preflightReport(pdf.report, opts, pdf.missingImages, pdf.missingFonts)];
@@ -582,7 +586,7 @@ export async function runPackage(deps: DocumentExportDeps = {}, opts: PrintPdfOp
     if (pkg.missing.length > 0) useScene.setState({ notice: `Package written without: ${pkg.missing.join(", ")} (not reachable).` });
     return true;
   } catch (err) {
-    useScene.setState({ notice: `export failed: ${err instanceof Error ? err.message : String(err)}` });
+    useScene.setState({ notice: exportFailed(err instanceof Error ? err.message : String(err)) });
     return false;
   }
 }
