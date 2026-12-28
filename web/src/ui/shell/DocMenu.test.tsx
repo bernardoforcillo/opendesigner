@@ -28,6 +28,12 @@ describe("DocMenu", () => {
     }
   });
 
+  it("scrolls when it is taller than the window: the menu has dozens of entries and a short screen showed only the first", async () => {
+    render(<DocMenu onNewDocument={() => {}} />);
+    await userEvent.click(screen.getByRole("button", { name: "Document menu" }));
+    expect(screen.getByRole("menu").parentElement?.className).toContain("overflow-y-auto");
+  });
+
   it("'Home' goes back to Home (navigates to /)", async () => {
     render(<DocMenu onNewDocument={() => {}} />);
     await userEvent.click(screen.getByRole("button", { name: "Document menu" }));
