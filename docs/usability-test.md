@@ -112,10 +112,13 @@ someone who has never seen it. It only removes the obstacles that would have was
   Mac. A comment is sent with Ctrl+Enter or the Send button; Enter makes a new line.
 - Keys a participant brings from other tools, checked in a browser: arrows nudge (Shift for ten), Ctrl+A
   selects the page, Escape deselects, Ctrl+C / X / V copy, cut and paste, Shift while drawing gives a
-  square or a circle, Ctrl+] and Ctrl+[ restack. Pasting a screenshot or text from another application
+  square or a circle, Ctrl+] and Ctrl+[ restack, Enter opens a selected text, Ctrl+B and Ctrl+I set bold
+  and italic on selected texts, Ctrl+Shift+H hides and shows. Pasting a screenshot or text from another application
   puts it on the canvas. Two differ and are worth a note when someone trips on them: F switches to Flows
   (the frame tool is A), and Alt while dragging turns snapping off instead of duplicating.
 - Right click: an object's menu has cut, copy and paste; an empty spot offers paste and select all.
+- Touch: controls that appear on hover (a document card's menu, a layer row's eye and handle) are always
+  shown on a device with no hover. Checked on an emulated phone and tablet only.
 - Phone width: the Home, the editor and the prototype were checked at 390 px in an emulated browser, not
   on a device. Do not run a task of the script on a phone; note it if a participant tries.
 - Books, task 1: a book opened at 100% with the bottom of its page off screen. It now opens on the whole
