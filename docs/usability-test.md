@@ -85,6 +85,17 @@ someone who has never seen it. It only removes the obstacles that would have was
   the selection's Export section. That section starts closed: watch whether participants open it.
 - Books, task 3: the Columns control is the last row of the Text section and sits at the bottom edge of a
   900 px tall window. Note whether participants scroll to it.
+- Screens, task 5: a flow just drawn opened Develop with blockers and no way to clear them from the list.
+  Each now has a one-click fix ("Mark as end screens", "Assign routes", "Label the links"). The React zip of
+  a two-screen flow was then installed, built and tested outside the product: `npm install`,
+  `npm run build` and the generated Playwright test all pass.
+- Screens, task 5, known and left as is: a flow with an automatic transition (the Checkout template's
+  "Payment successful?") exports that step as a comment to be wired, while its generated tests expect the
+  page to move by itself. Two of that template's four tests fail until a developer wires the step. If a
+  participant runs the tests, say so rather than let them think they broke something.
+- Screens, task 6: a PDF now embeds Inter, the default font, from the copy that ships with the product.
+- Books, task 4: the EPUB takes its title from the document's name. Preflight warns while a book is still
+  called "Untitled..."; note whether participants see it before exporting.
 
 ## After the round
 
