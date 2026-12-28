@@ -405,6 +405,8 @@ export const AUTO_COLLAPSE_NODES = 2000;
 
 export function LayersPanel() {
   const { t, tn } = useT();
+  // Someone who cannot edit still browses the tree; the controls that change it are not offered.
+  const writable = canWrite(useAccess((st) => st.role));
   // The panel redraws for the tree's STRUCTURE (who is where, the names,
   // visibility), not for every new scene: a drag produces one at
   // every step, and without this every step redid 20,000 react-aria rows.
@@ -794,7 +796,7 @@ export function LayersPanel() {
             <button
               type="button"
               aria-label={t("Reorder {name}", { name: label })}
-              disabled={filtering}
+              disabled={filtering || !writable}
               title={t("Drag to reorder or reparent (Alt+↑ / Alt+↓)")}
               // As for the rename field: pointerdown for the normal
               // path, click for the "virtual" one (screen reader), so the
@@ -856,7 +858,7 @@ export function LayersPanel() {
             ) : (
               <span
                 className={`min-w-0 flex-1 truncate ${n.visible ? "" : "text-fg-subtle"}`}
-                onDoubleClick={() => setRenamingId(n.id)}
+                onDoubleClick={() => { if (writable) setRenamingId(n.id); }}
               >
                 {label}
               </span>
@@ -866,6 +868,7 @@ export function LayersPanel() {
                 pointerdown would still reach the row below and the
                 selection would change together with the visibility. */}
             <Button
+              isDisabled={!writable}
               aria-label={n.visible ? t("Hide {name}", { name: label }) : t("Show {name}", { name: label })}
               onPress={() => toggleVisible(n)}
               onPointerDown={(e) => e.stopPropagation()}
@@ -875,7 +878,7 @@ export function LayersPanel() {
               className={
                 "flex h-5 w-5 shrink-0 items-center justify-center rounded text-fg-muted outline-none hover:bg-surface-3 hover:text-fg " +
                 "data-[focus-visible]:shadow-[var(--ring)] " +
-                (n.visible ? "opacity-0 [@media(hover:none)]:opacity-100 group-hover:opacity-100 focus-visible:opacity-100" : "text-fg-subtle opacity-70")
+                (n.visible ? (writable ? "opacity-0 [@media(hover:none)]:opacity-100 group-hover:opacity-100 focus-visible:opacity-100" : "invisible") : "text-fg-subtle opacity-70")
               }
             >
               <Icon name={n.visible ? "eye" : "eyeOff"} size={14} />

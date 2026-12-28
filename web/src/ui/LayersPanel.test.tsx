@@ -7,6 +7,7 @@ import userEvent from "@testing-library/user-event";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { LayersPanel, layerDisplayName, reorderKey, visibleRows } from "@/ui/LayersPanel";
 import { useScene } from "@/store/store";
+import { useAccess } from "@/rpc/access";
 import { emptyScene } from "@/store/types";
 import { layersInDrawOrder } from "@/store/selectors";
 import type { NodeLite, PageLite } from "@/store/types";
@@ -893,5 +894,21 @@ describe("visibleRows", () => {
     // Collapsed: the children do not appear.
     const collapsed = visibleRows(scene, "page1", new Set(["g"]));
     expect(collapsed.map((row) => row.id)).toEqual(["g", "r"]);
+  });
+});
+
+describe("someone who cannot edit", () => {
+  afterEach(() => useAccess.setState({ role: null }));
+
+  it("browses the tree but is not offered hide, reorder or rename", async () => {
+    installScene(rectNode("a", "a0", { name: "A", visible: true }));
+    useScene.getState().setSelection([]);
+    useAccess.setState({ role: "view" });
+    render(<LayersPanel />);
+    expect(screen.getByText("A")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hide A" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Reorder A" })).toBeDisabled();
+    await userEvent.dblClick(screen.getByText("A"));
+    expect(screen.queryByRole("textbox", { name: /name/i })).not.toBeInTheDocument();
   });
 });

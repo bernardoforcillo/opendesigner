@@ -1,3 +1,4 @@
+import { useAccess } from "@/rpc/access";
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
@@ -52,6 +53,18 @@ describe("PagesList", () => {
     expect(screen.getByRole("button", { name: "Home" })).toHaveAttribute("aria-current", "page");
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     expect(useScene.getState().currentPageId).toBe("page2");
+  });
+
+  it("someone who cannot edit switches pages but is not offered to add one", () => {
+    useAccess.setState({ role: "view" });
+    try {
+      render(<PagesList />);
+      expect(screen.queryByRole("button", { name: "Add a page" })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+      expect(useScene.getState().currentPageId).toBe("page2");
+    } finally {
+      useAccess.setState({ role: null });
+    }
   });
 
   it("adds a page and opens it", () => {
