@@ -13,7 +13,19 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      "/opendesigner.v1.DocumentService": { target: "http://localhost:8080", changeOrigin: true },
+      "/opendesigner.v1.DocumentService": {
+        target: "http://localhost:8080",
+        changeOrigin: true,
+        // A document's stream stays open for as long as its editor does. When the browser drops it (the
+        // editor closed, the tab gone) the proxy would keep its own connection to the backend open, and
+        // the backend would go on counting an editor that is no longer there: the document could not be
+        // deleted from the Home ("open in an editor") until the dev server restarted.
+        configure: (proxy) => {
+          proxy.on("proxyReq", (proxyReq, _req, res) => {
+            res.on("close", () => { if (!res.writableEnded) proxyReq.destroy(); });
+          });
+        },
+      },
       "/assets-api": { target: "http://localhost:8080", changeOrigin: true },
     },
   },
