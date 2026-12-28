@@ -35,6 +35,16 @@ describe("selectAllIds", () => {
   });
 });
 
+describe("selectAllIds inside a container", () => {
+  it("with the selection inside one screen it takes that screen's objects; across two parents, the page's", () => {
+    install([node("f", { kind: "frame" }), node("x", { parentId: "f" }), node("y", { parentId: "f" }), node("g", { kind: "frame" }), node("z", { parentId: "g" })]);
+    const scene = useScene.getState().scene!;
+    expect(selectAllIds(scene, "page1", ["x"]).sort()).toEqual(["x", "y"]);
+    expect(selectAllIds(scene, "page1", ["x", "z"]).sort()).toEqual(["f", "g"]);
+    expect(selectAllIds(scene, "page1", ["f"]).sort()).toEqual(["f", "g"]);
+  });
+});
+
 describe("handleSelectionKey", () => {
   it("an arrow moves the selection by one, with Shift by ten, as one undoable step each", () => {
     install([node("a")], ["a"]);

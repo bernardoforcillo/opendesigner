@@ -35,10 +35,17 @@ export function nudgeOps(scene: SceneState, selection: readonly string[], dx: nu
   return ops;
 }
 
-/** What "select all" selects: the objects placed directly on the page, those that can be picked. */
-export function selectAllIds(scene: SceneState, pageId: string | null): string[] {
+/**
+ * What "select all" selects: the objects placed directly on the page, those that can be picked. With a
+ * selection that sits inside one container (a screen, a group), it is that container's objects instead:
+ * someone working inside a screen means "everything in here", not every screen of the page.
+ */
+export function selectAllIds(scene: SceneState, pageId: string | null, selection: readonly string[] = []): string[] {
   const page = pageId ?? scene.pages[0]?.id ?? "";
-  return [...scene.nodes.values()].filter((n) => n.parentId === page && n.visible && !n.locked).map((n) => n.id);
+  const parents = new Set(selection.map((id) => scene.nodes.at(id)?.parentId).filter((p) => p !== undefined));
+  const [only] = parents;
+  const within = parents.size === 1 && only !== page && scene.nodes.has(only!) ? only! : page;
+  return [...scene.nodes.values()].filter((n) => n.parentId === within && n.visible && !n.locked).map((n) => n.id);
 }
 
 /** Hides the selection, or shows it again when all of it is hidden. One undoable step; false when nothing changed. */
@@ -83,7 +90,7 @@ export function handleSelectionKey(e: KeyboardEvent, idle: boolean): boolean {
   }
   if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "a") {
     e.preventDefault(); // the browser would select the text of the whole interface
-    if (idle && !store.gesture) store.setSelection(selectAllIds(scene, store.currentPageId));
+    if (idle && !store.gesture) store.setSelection(selectAllIds(scene, store.currentPageId, store.selection));
     return true;
   }
   // Ctrl/Cmd+] and +[ move the selection one step up or down the stack; with Shift, all the way. By `code`:

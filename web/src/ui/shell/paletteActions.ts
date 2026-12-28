@@ -55,7 +55,7 @@ export function buildPaletteActions(o: {
   // The selection commands, so that someone who does not know the key finds it here, written beside the name.
   add("edit:selectAll", plain("Select all", "Edit"), () => {
     const st = useScene.getState();
-    if (st.scene && !st.gesture) st.setSelection(selectAllIds(st.scene, st.currentPageId));
+    if (st.scene && !st.gesture) st.setSelection(selectAllIds(st.scene, st.currentPageId, st.selection));
   }, modKey("A"));
   add("edit:duplicate", plain("Duplicate", "Edit"), () => { duplicateSelection(); }, modKey("D"));
   // Export, so that "png" or "pdf" typed here finds the command instead of becoming a request to an agent.
