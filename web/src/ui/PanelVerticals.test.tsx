@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { WrapControls } from "@/ui/TextLayoutControls";
 import { ObjectStyleControls } from "@/ui/GraphicsControls";
 import { ThreadControls } from "@/ui/ThreadControls";
@@ -40,6 +40,12 @@ describe("properties panel sections per vertical", () => {
     expect(box).toHaveTextContent("PDF");
     expect(box).not.toHaveTextContent("EPUB"); // a book format: not on a screen design
     unmount();
+    // With a layer selected the Export section exports that layer: the document's exports sit under it.
+    install(undefined, rect);
+    const selected = render(<PropertiesPanel />);
+    fireEvent.click(screen.getByRole("button", { name: "Export" }));
+    expect(screen.getByRole("region", { name: "Export the document" })).toBeInTheDocument();
+    selected.unmount();
     install("publishing", rect);
     useScene.setState({ selection: [] });
     render(<PropertiesPanel />);

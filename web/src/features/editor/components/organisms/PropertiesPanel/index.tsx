@@ -535,12 +535,12 @@ function OverrideTextField({
 
 // With nothing selected the panel has room, and "save this as a PDF" is asked of the document, not of a
 // layer: the exports of the whole document sit here too, not only in the menu behind the logo.
-function DocumentExport() {
+function DocumentExport({ inSection = false }: { inSection?: boolean }) {
   const { t } = useT();
   const book = useScene((st) => verticalOf(st.scene) === "publishing");
   const btn = "flex h-7 flex-1 items-center justify-center gap-1.5 rounded-md border border-line bg-surface text-[12px] font-medium text-fg outline-none hover:border-line-strong hover:bg-surface-2 focus-visible:shadow-[var(--ring)]";
   return (
-    <section aria-label={t("Export the document")} className="mx-3 border-t border-line pt-3">
+    <section aria-label={t("Export the document")} className={`border-t border-line pt-3 ${inSection ? "mt-3" : "mx-3"}`}>
       <h3 className="text-[11px] font-medium text-fg-subtle">{t("Export the document")}</h3>
       <div className="mt-2 flex gap-1.5">
         <button type="button" className={btn} onClick={() => void runDocumentExport("pdf")}><Icon name="download" size={12} /> PDF</button>
@@ -1169,6 +1169,8 @@ export function PropertiesPanel() {
 
       <Section title="Export" defaultOpen={false}>
         <ExportSection />
+        {/* The controls above export the selection; who wanted the whole document finds it right below. */}
+        <DocumentExport inSection />
       </Section>
     </div>
   );
