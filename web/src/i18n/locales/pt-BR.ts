@@ -1719,6 +1719,8 @@ export const ptBR: Record<MessageKey, Message> = {
   "Blank board": "Quadro em branco",
   "Preview: {name}": "Prévia: {name}",
   "Document not found": "Documento não encontrado",
+  "This document is protected": "Este documento está protegido",
+  "Open it from the share link you were given, or ask its owner for one.": "Abra-o pelo link de compartilhamento que você recebeu ou peça um ao proprietário.",
   "Unable to open the document": "Não foi possível abrir o documento",
   "The link may be wrong, or the document has been deleted.": "O link pode estar errado, ou o documento foi excluído.",
   "Something went wrong while connecting to the server.": "Algo deu errado ao conectar ao servidor.",

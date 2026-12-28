@@ -1636,6 +1636,8 @@ const PLAIN = [
   "Blank board",
   "Preview: {name}",
   "Document not found",
+  "This document is protected",
+  "Open it from the share link you were given, or ask its owner for one.",
   "Unable to open the document",
   "The link may be wrong, or the document has been deleted.",
   "Something went wrong while connecting to the server.",

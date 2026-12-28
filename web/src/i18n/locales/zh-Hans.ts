@@ -1719,6 +1719,8 @@ export const zhHans: Record<MessageKey, Message> = {
   "Blank board": "空白白板",
   "Preview: {name}": "预览：{name}",
   "Document not found": "未找到文档",
+  "This document is protected": "此文档受保护",
+  "Open it from the share link you were given, or ask its owner for one.": "请通过您收到的共享链接打开，或向所有者索取链接。",
   "Unable to open the document": "无法打开文档",
   "The link may be wrong, or the document has been deleted.": "链接可能有误，或文档已被删除。",
   "Something went wrong while connecting to the server.": "连接服务器时出了问题。",

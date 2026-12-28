@@ -1720,6 +1720,8 @@ export const fr: Record<MessageKey, Message> = {
   "Blank board": "Tableau vierge",
   "Preview: {name}": "Aperçu : {name}",
   "Document not found": "Document introuvable",
+  "This document is protected": "Ce document est protégé",
+  "Open it from the share link you were given, or ask its owner for one.": "Ouvrez-le depuis le lien de partage que vous avez reçu, ou demandez-en un à son propriétaire.",
   "Unable to open the document": "Impossible d’ouvrir le document",
   "The link may be wrong, or the document has been deleted.": "Le lien est peut-être erroné, ou le document a été supprimé.",
   "Something went wrong while connecting to the server.": "Un problème est survenu lors de la connexion au serveur.",

@@ -227,7 +227,7 @@ export function App() {
   const presenceRef = useRef<PresenceClient | null>(null);
   const [toolId, setToolId] = useState<ToolId>("select");
   // The document does not open (it does not exist): in place of the editor, a card with "Back to Home".
-  const [docError, setDocError] = useState<{ notFound: boolean; message: string } | null>(null);
+  const [docError, setDocError] = useState<{ notFound: boolean; denied?: boolean; message: string } | null>(null);
   // The mode (Design | Flows) and the prototype: view state in useFlowUi.
   const mode = useFlowUi((st) => st.mode);
   const presenting = useFlowUi((st) => st.presenting);
@@ -408,6 +408,9 @@ export function App() {
         if (!cancelled) {
           const ce = ConnectError.from(err);
           if (ce.code === Code.NotFound) setDocError({ notFound: true, message: ce.message });
+          // A protected document opened without its link: not a lost connection, and reloading will not help.
+          // An empty editor under a "reconnecting" banner said both.
+          else if (ce.code === Code.Unauthenticated || ce.code === Code.PermissionDenied) setDocError({ notFound: false, denied: true, message: ce.message });
           else useScene.getState().setConnection("error", ce.message);
         }
       }
@@ -748,7 +751,7 @@ export function App() {
   const leftOpen = usePanels((s) => s.left);
   const rightOpen = usePanels((s) => s.right);
 
-  if (docError) return <DocUnavailable notFound={docError.notFound} message={docError.message} />;
+  if (docError) return <DocUnavailable notFound={docError.notFound} denied={docError.denied} message={docError.message} />;
 
   return (
     <div className="flex h-screen flex-col gap-px bg-line text-fg">

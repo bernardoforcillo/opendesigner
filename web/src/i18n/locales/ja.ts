@@ -1719,6 +1719,8 @@ export const ja: Record<MessageKey, Message> = {
   "Blank board": "白紙のボード",
   "Preview: {name}": "プレビュー：{name}",
   "Document not found": "ドキュメントが見つかりません",
+  "This document is protected": "このドキュメントは保護されています",
+  "Open it from the share link you were given, or ask its owner for one.": "受け取った共有リンクから開くか、所有者にリンクを依頼してください。",
   "Unable to open the document": "ドキュメントを開けません",
   "The link may be wrong, or the document has been deleted.": "リンクが間違っているか、ドキュメントが削除されました。",
   "Something went wrong while connecting to the server.": "サーバーへの接続中に問題が発生しました。",

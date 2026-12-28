@@ -1719,6 +1719,8 @@ export const it: Record<MessageKey, Message> = {
   "Blank board": "Lavagna vuota",
   "Preview: {name}": "Anteprima: {name}",
   "Document not found": "Documento non trovato",
+  "This document is protected": "Questo documento è protetto",
+  "Open it from the share link you were given, or ask its owner for one.": "Aprilo dal link di condivisione che hai ricevuto, oppure chiedine uno al proprietario.",
   "Unable to open the document": "Impossibile aprire il documento",
   "The link may be wrong, or the document has been deleted.": "Il link potrebbe essere sbagliato, oppure il documento è stato eliminato.",
   "Something went wrong while connecting to the server.": "Qualcosa è andato storto durante la connessione al server.",

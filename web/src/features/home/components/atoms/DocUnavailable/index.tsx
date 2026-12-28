@@ -6,7 +6,7 @@ import { useT } from "@/i18n";
 // deleted document, different workspace). A dead end with a single clear
 // exit: the Home.
 
-export function DocUnavailable({ notFound, message }: { notFound: boolean; message?: string }) {
+export function DocUnavailable({ notFound, denied = false, message }: { notFound: boolean; denied?: boolean; message?: string }) {
   const navigate = useAppNavigate();
   // `message` comes from the server and is shown as it arrives; Button translates its own text.
   const { t } = useT();
@@ -16,11 +16,13 @@ export function DocUnavailable({ notFound, message }: { notFound: boolean; messa
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-warn-soft text-warn">
           <Icon name="warning" size={20} />
         </span>
-        <h1 className="text-[15px] font-semibold">{notFound ? t("Document not found") : t("Unable to open the document")}</h1>
+        <h1 className="text-[15px] font-semibold">{notFound ? t("Document not found") : denied ? t("This document is protected") : t("Unable to open the document")}</h1>
         <p className="text-[13px] leading-relaxed text-fg-muted">
           {notFound
             ? t("The link may be wrong, or the document has been deleted.")
-            : (message ?? t("Something went wrong while connecting to the server."))}
+            : denied
+              ? t("Open it from the share link you were given, or ask its owner for one.")
+              : (message ?? t("Something went wrong while connecting to the server."))}
         </p>
         <Button variant="primary" icon="page" className="mt-2 h-8" onPress={() => navigate("/")}>
           Back to Home

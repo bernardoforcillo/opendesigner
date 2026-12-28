@@ -1719,6 +1719,8 @@ export const es: Record<MessageKey, Message> = {
   "Blank board": "Pizarra en blanco",
   "Preview: {name}": "Vista previa: {name}",
   "Document not found": "Documento no encontrado",
+  "This document is protected": "Este documento está protegido",
+  "Open it from the share link you were given, or ask its owner for one.": "Ábrelo desde el enlace para compartir que recibiste o pide uno a su propietario.",
   "Unable to open the document": "No se puede abrir el documento",
   "The link may be wrong, or the document has been deleted.": "Puede que el enlace sea incorrecto o que el documento se haya eliminado.",
   "Something went wrong while connecting to the server.": "Algo salió mal al conectar con el servidor.",
