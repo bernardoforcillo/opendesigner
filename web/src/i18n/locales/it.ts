@@ -331,6 +331,7 @@ export const it: Record<MessageKey, Message> = {
   "Font \"{font}\" is not uploaded to the document, so it cannot be embedded: the PDF uses a standard face instead.": "Il font «{font}» non è caricato nel documento e quindi non può essere incorporato: il PDF usa un carattere standard.",
   "Font \"{font}\" is not uploaded to the document, so it cannot be embedded: the PDF uses a standard face instead. PDF/X requires every font embedded.": "Il font «{font}» non è caricato nel documento e quindi non può essere incorporato: il PDF usa un carattere standard. PDF/X richiede che ogni font sia incorporato.",
   "Text in \"{name}\" does not fit its frame; it runs past the bottom.": "Il testo in «{name}» non sta nel suo riquadro; supera il bordo inferiore.",
+  "The book has no title of its own: an EPUB or a PDF made from it is titled \"{name}\". Rename the document, or give the book a title in Book metadata.": "Il libro non ha un titolo suo: un EPUB o un PDF creato da qui si intitola «{name}». Rinomina il documento o indica un titolo nei metadati del libro.",
   "Page \"{name}\" has no size; it is exported as the bounds of what is drawn on it.": "La pagina «{name}» non ha dimensioni; viene esportata con i limiti di ciò che vi è disegnato.",
   "Page \"{name}\" has no bleed; artwork that reaches the edge may show white slivers when trimmed.": "La pagina «{name}» non ha abbondanza; le immagini che arrivano al bordo possono mostrare filetti bianchi al taglio.",
   "Layers that do not print: {names}.": "Livelli che non vengono stampati: {names}.",

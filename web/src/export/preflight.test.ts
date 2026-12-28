@@ -24,6 +24,14 @@ describe("preflightScene", () => {
     expect(codes(preflightScene(sceneWith(text("a", "Inter"))))).not.toContain("font-not-embedded");
     expect(codes(preflightScene(sceneWith(text("a", "Inter")), { pdfx: "x4" }))).not.toContain("font-not-embedded");
   });
+  it("warns about a book still called Untitled, until it is renamed or given a title", () => {
+    const book = (name: string, title?: string): SceneState => ({ ...emptyScene("d", name), settings: { vertical: "publishing", ...(title ? { book: { title } } : {}) } as SceneState["settings"] });
+    expect(codes(preflightScene(book("Untitled book 2")))).toContain("book-untitled");
+    expect(codes(preflightScene(book("My Own Book")))).not.toContain("book-untitled");
+    expect(codes(preflightScene(book("Untitled book", "My Own Book")))).not.toContain("book-untitled");
+    // A screen design is not a book: its name is nobody's title.
+    expect(codes(preflightScene(emptyScene("d", "Untitled")))).not.toContain("book-untitled");
+  });
   it("accepts an uploaded family", () => {
     const s = sceneWith(text("a", "Garamond, serif"));
     s.fonts = { f: { id: "f", family: "garamond", weight: "400", style: "normal", assetHash: "h" } };

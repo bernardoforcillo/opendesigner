@@ -67,6 +67,12 @@ export function preflightScene(scene: SceneState, opts: PreflightOptions = {}, m
     }
   }
 
+  // A book still called "Untitled...": the name becomes the title readers see in their library. Only for a
+  // publication, and only while the name is the one the template gave it.
+  if (scene.settings?.vertical === "publishing" && !scene.settings.book?.title?.trim() && /^untitled\b/i.test(scene.name.trim())) {
+    out.push({ severity: "warning", code: "book-untitled", ...msg('The book has no title of its own: an EPUB or a PDF made from it is titled "{name}". Rename the document, or give the book a title in Book metadata.', { name: scene.name }) });
+  }
+
   // Text that does not fit its frame (threaded frames are laid out as a story, so they are not judged here).
   if (measure) {
     for (const n of scene.nodes.values()) {
