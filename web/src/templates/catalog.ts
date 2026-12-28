@@ -124,12 +124,12 @@ const auth: Template = {
     const logout = dash.button("Sign out", PAD, 740, CW, "dash-logout", "secondary");
 
     const f = b.flow("Access", login.id, "Login, sign-up and password recovery up to the dashboard.");
-    b.link(f, login.id, dash.id, { label: "Sign in", trigger: "submit", elementId: submit, guard: "valid credentials", effect: "creates the session" });
+    b.link(f, login.id, dash.id, { label: "Sign in", trigger: "submit", elementId: submit, guard: "credentials != invalid", effect: "creates the session" });
     b.link(f, login.id, signup.id, { label: "Sign up", elementId: toSignup });
     b.link(f, login.id, recovery.id, { label: "Forgot password?", elementId: forgot });
-    b.link(f, signup.id, dash.id, { label: "Create account", trigger: "submit", elementId: create, guard: "valid data", effect: "creates the user and the session" });
+    b.link(f, signup.id, dash.id, { label: "Create account", trigger: "submit", elementId: create, guard: "data != invalid", effect: "creates the user and the session" });
     b.link(f, signup.id, login.id, { label: "Sign in", elementId: toLogin });
-    b.link(f, recovery.id, login.id, { label: "Send the link", trigger: "submit", elementId: send, guard: "registered email", effect: "sends the recovery email" });
+    b.link(f, recovery.id, login.id, { label: "Send the link", trigger: "submit", elementId: send, guard: "email != unknown", effect: "sends the recovery email" });
     b.link(f, recovery.id, login.id, { label: "Back to login", elementId: recBack });
     b.link(f, dash.id, login.id, { label: "Sign out", elementId: logout, effect: "ends the session" });
     return b.built();
@@ -185,12 +185,12 @@ const checkout: Template = {
 
     const f = b.flow("Purchase", cart.id, "From the cart to the order confirmation.");
     b.link(f, cart.id, ship.id, { label: "Proceed to shipping", elementId: toShip });
-    b.link(f, ship.id, pay.id, { label: "Continue to payment", elementId: toPay, guard: "valid address" });
+    b.link(f, ship.id, pay.id, { label: "Continue to payment", elementId: toPay, guard: "address != invalid" });
     b.link(f, ship.id, cart.id, { label: "Back", trigger: "back", elementId: shipBack });
     b.link(f, pay.id, outcome.id, { label: "Pay now", trigger: "submit", elementId: payNow, effect: "charges the card" });
     b.link(f, pay.id, ship.id, { label: "Back", trigger: "back", elementId: payBack });
-    b.link(f, outcome.id, done.id, { label: "Payment successful", trigger: "auto", guard: "outcome ok", effect: "creates the order" });
-    b.link(f, outcome.id, pay.id, { label: "Retry", trigger: "auto", guard: "outcome declined" });
+    b.link(f, outcome.id, done.id, { label: "Payment successful", trigger: "auto", guard: "outcome != declined", effect: "creates the order" });
+    b.link(f, outcome.id, pay.id, { label: "Retry", trigger: "auto", guard: "outcome = declined" });
     return b.built();
   },
 };

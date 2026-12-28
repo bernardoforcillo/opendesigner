@@ -4,6 +4,7 @@ import { emptyScene } from "@/store/types";
 import type { NodeLite, SceneState } from "@/store/types";
 import { topLevelScreens } from "@/flow/screens";
 import { META_KEYS } from "@/flow/meta";
+import { evalGuard, follow, optionsFrom, startState } from "@/flow/prototype";
 import { TEMPLATES, templateById, templateOps } from "@/templates/catalog";
 import type { Template } from "@/templates/catalog";
 import { PALETTE, hexFill } from "@/templates/builder";
@@ -168,4 +169,36 @@ describe("template catalog", () => {
     expect(hexFill("#ff0000")).toEqual({ r: 1, g: 0, b: 0, a: 1 });
     expect(hexFill(PALETTE.white)).toEqual({ r: 1, g: 1, b: 1, a: 1 });
   });
+});
+
+// A template is the first prototype a person tries. A condition written as prose ("valid address") is one
+// the player cannot evaluate, and it leaves the button it guards disabled: the walk stopped at the second
+// screen of Checkout and at the first of Login.
+describe("the templates can be walked in the prototype", () => {
+  for (const t of TEMPLATES) {
+    it(`${t.id}: every condition is one the player can evaluate`, () => {
+      const scene = apply(t);
+      for (const tr of Object.values(scene.transitions)) {
+        expect(evalGuard(tr.guard, {}).parsed, `"${tr.guard}" on ${tr.label}`).toBe(true);
+      }
+    });
+
+    it(`${t.id}: with nothing set, the walk goes from the start to a screen no step leaves`, () => {
+      const scene = apply(t);
+      for (const flow of Object.values(scene.flows)) {
+        let state = startState(scene, flow, null)!;
+        const seen = new Set<string>();
+        for (let n = 0; n < 30 && !seen.has(state.screenId); n++) {
+          seen.add(state.screenId);
+          const open = optionsFrom(scene, flow.id, state).filter((o) => o.enabled);
+          const out = Object.values(scene.transitions).filter((x) => x.flowId === flow.id && x.fromId === state.screenId);
+          // A screen that has ways out offers at least one of them.
+          if (out.length > 0) expect(open.length, `stuck on ${scene.nodes.at(state.screenId)?.name}`).toBeGreaterThan(0);
+          if (open.length === 0) break;
+          state = follow(scene, state, open[0].transition);
+        }
+        expect(seen.size).toBeGreaterThan(1);
+      }
+    });
+  }
 });
