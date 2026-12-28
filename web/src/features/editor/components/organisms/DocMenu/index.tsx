@@ -5,7 +5,7 @@ import { useRenderer } from "@/store/rendererChoice";
 import { useViewPrefs } from "@/store/viewPrefs";
 import { useScene } from "@/store/store";
 import { useTheme } from "@/ui/shell/theme";
-import { LANGUAGES, useLanguage, useT, type LanguageChoice } from "@/i18n";
+import { LANGUAGES, useLanguage, useT, type LanguageChoice, currentT } from "@/i18n";
 import { useDocNameEditing } from "@/ui/shell/DocName";
 import { pickSvgFile } from "@/tools/svgImport";
 import { importFigFile, pickFigFile } from "@/fig/importFig";
@@ -409,16 +409,18 @@ function generateContents(kind: "toc" | "index" | "endnotes"): void {
   if (!scene || !pageId) return;
   const made = generateContentsOps(scene, kind, pageId);
   if (!made) {
+    const i18n = currentT();
     useScene.setState({ notice: kind === "toc"
-      ? "No headings yet: give a paragraph style a heading level (Styles… → Heading level) and use it."
-      : kind === "endnotes" ? "No endnotes yet: write [*the note] in the text where the reference goes."
-      : "No index terms yet: mark a word in the text with [#term]." });
+      ? i18n.t("No headings yet: give a paragraph style a heading level (Styles… → Heading level) and use it.")
+      : kind === "endnotes" ? i18n.t("No endnotes yet: write [*the note] in the text where the reference goes.")
+      : i18n.t("No index terms yet: mark a word in the text with [#term].") });
     return;
   }
   st.beginGesture();
   st.endGesture(made.ops);
   st.setSelection(made.selection);
-  useScene.setState({ notice: `${kind === "toc" ? "Contents" : kind === "endnotes" ? "Endnotes" : "Index"} written: ${made.lines} ${made.lines === 1 ? "line" : "lines"}.` });
+  const i18n = currentT();
+  useScene.setState({ notice: kind === "toc" ? i18n.tn("Contents written: {n} lines.", made.lines) : kind === "endnotes" ? i18n.tn("Endnotes written: {n} lines.", made.lines) : i18n.tn("Index written: {n} lines.", made.lines) });
 }
 
 const ITEM =
