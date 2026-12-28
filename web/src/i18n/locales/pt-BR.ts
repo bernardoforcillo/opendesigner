@@ -358,6 +358,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "{n} image could not be read and is drawn as a placeholder.": { one: "{n} imagem não pôde ser lida e é desenhada como espaço reservado.", other: "{n} imagens não puderam ser lidas e são desenhadas como espaços reservados." },
   "{n} uploaded font could not be read.": { one: "{n} fonte enviada não pôde ser lida.", other: "{n} fontes enviadas não puderam ser lidas." },
   "{n} object uses blur or inner-shadow effects the PDF cannot reproduce (drop shadows are drawn hard-edged).": { one: "{n} objeto usa desfoque ou sombra interna que o PDF não consegue reproduzir (sombras projetadas são desenhadas com borda dura).", other: "{n} objetos usam desfoque ou sombra interna que o PDF não consegue reproduzir (sombras projetadas são desenhadas com borda dura)." },
+  "{n} images were not included: their files are not reachable, and placeholders take their place": { one: "uma imagem não foi incluída: o arquivo não está acessível e um marcador ocupa o lugar dela", other: "{n} imagens não foram incluídas: os arquivos não estão acessíveis e marcadores ocupam o lugar delas" },
   "Merged {n} pages from \"{name}\"": { one: "{n} página mesclada de “{name}”", other: "{n} páginas mescladas de “{name}”" },
   "{n} records": { one: "{n} registro", other: "{n} registros" },
   // Print PDF and object styles dialogs

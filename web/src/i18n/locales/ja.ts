@@ -358,6 +358,7 @@ export const ja: Record<MessageKey, Message> = {
   "{n} image could not be read and is drawn as a placeholder.": { one: "{n} 件の画像を読み込めず、プレースホルダーとして描画されます。", other: "{n} 件の画像を読み込めず、プレースホルダーとして描画されます。" },
   "{n} uploaded font could not be read.": { one: "アップロードしたフォント {n} 件を読み込めませんでした。", other: "アップロードしたフォント {n} 件を読み込めませんでした。" },
   "{n} object uses blur or inner-shadow effects the PDF cannot reproduce (drop shadows are drawn hard-edged).": { one: "{n} 個のオブジェクトが、PDF で再現できないぼかしまたは内側の影を使っています (ドロップシャドウはエッジが硬く描画されます)。", other: "{n} 個のオブジェクトが、PDF で再現できないぼかしまたは内側の影を使っています (ドロップシャドウはエッジが硬く描画されます)。" },
+  "{n} images were not included: their files are not reachable, and placeholders take their place": { one: "{n} 個の画像は含まれていません。ファイルにアクセスできないため、プレースホルダーに置き換えられています", other: "{n} 個の画像は含まれていません。ファイルにアクセスできないため、プレースホルダーに置き換えられています" },
   "Merged {n} pages from \"{name}\"": { one: "「{name}」から {n} ページを結合しました", other: "「{name}」から {n} ページを結合しました" },
   "{n} records": { one: "{n} レコード", other: "{n} レコード" },
   // Print PDF and object styles dialogs

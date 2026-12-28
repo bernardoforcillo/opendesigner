@@ -358,6 +358,7 @@ export const it: Record<MessageKey, Message> = {
   "{n} image could not be read and is drawn as a placeholder.": { one: "{n} immagine non è stata letta ed è disegnata come segnaposto.", other: "{n} immagini non sono state lette e sono disegnate come segnaposto." },
   "{n} uploaded font could not be read.": { one: "{n} font caricato non è stato letto.", other: "{n} font caricati non sono stati letti." },
   "{n} object uses blur or inner-shadow effects the PDF cannot reproduce (drop shadows are drawn hard-edged).": { one: "{n} oggetto usa sfocature o ombre interne che il PDF non può riprodurre (le ombre esterne sono disegnate con bordo netto).", other: "{n} oggetti usano sfocature o ombre interne che il PDF non può riprodurre (le ombre esterne sono disegnate con bordo netto)." },
+  "{n} images were not included: their files are not reachable, and placeholders take their place": { one: "un'immagine non è stata inclusa: il suo file non è raggiungibile, e al suo posto c'è un segnaposto", other: "{n} immagini non sono state incluse: i loro file non sono raggiungibili, e al loro posto ci sono dei segnaposto" },
   "Merged {n} pages from \"{name}\"": { one: "Unita {n} pagina da «{name}»", other: "Unite {n} pagine da «{name}»" },
   "{n} records": { one: "{n} record", other: "{n} record" },
   // Print PDF and object styles dialogs

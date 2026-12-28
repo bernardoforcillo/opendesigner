@@ -359,6 +359,7 @@ export const fr: Record<MessageKey, Message> = {
   "{n} image could not be read and is drawn as a placeholder.": { one: "{n} image n’a pas pu être lue et est dessinée comme espace réservé.", other: "{n} images n’ont pas pu être lues et sont dessinées comme espaces réservés." },
   "{n} uploaded font could not be read.": { one: "{n} police importée n’a pas pu être lue.", other: "{n} polices importées n’ont pas pu être lues." },
   "{n} object uses blur or inner-shadow effects the PDF cannot reproduce (drop shadows are drawn hard-edged).": { one: "{n} objet utilise un flou ou une ombre interne que le PDF ne peut pas reproduire (les ombres portées sont dessinées à bords nets).", other: "{n} objets utilisent un flou ou une ombre interne que le PDF ne peut pas reproduire (les ombres portées sont dessinées à bords nets)." },
+  "{n} images were not included: their files are not reachable, and placeholders take their place": { one: "une image n'a pas été incluse : son fichier est inaccessible et un espace réservé la remplace", other: "{n} images n'ont pas été incluses : leurs fichiers sont inaccessibles et des espaces réservés les remplacent" },
   "Merged {n} pages from \"{name}\"": { one: "{n} page fusionnée à partir de « {name} »", other: "{n} pages fusionnées à partir de « {name} »" },
   "{n} records": { one: "{n} enregistrement", other: "{n} enregistrements" },
   // Print PDF and object styles dialogs

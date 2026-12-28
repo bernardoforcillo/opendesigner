@@ -358,6 +358,7 @@ export const es: Record<MessageKey, Message> = {
   "{n} image could not be read and is drawn as a placeholder.": { one: "No se pudo leer {n} imagen y se dibuja como marcador de posición.", other: "No se pudieron leer {n} imágenes y se dibujan como marcadores de posición." },
   "{n} uploaded font could not be read.": { one: "No se pudo leer {n} fuente subida.", other: "No se pudieron leer {n} fuentes subidas." },
   "{n} object uses blur or inner-shadow effects the PDF cannot reproduce (drop shadows are drawn hard-edged).": { one: "{n} objeto usa efectos de desenfoque o sombra interior que el PDF no puede reproducir (las sombras paralelas se dibujan con borde duro).", other: "{n} objetos usan efectos de desenfoque o sombra interior que el PDF no puede reproducir (las sombras paralelas se dibujan con borde duro)." },
+  "{n} images were not included: their files are not reachable, and placeholders take their place": { one: "una imagen no se ha incluido: su archivo no está disponible y un marcador ocupa su lugar", other: "{n} imágenes no se han incluido: sus archivos no están disponibles y unos marcadores ocupan su lugar" },
   "Merged {n} pages from \"{name}\"": { one: "Se combinó {n} página desde «{name}»", other: "Se combinaron {n} páginas desde «{name}»" },
   "{n} records": { one: "{n} registro", other: "{n} registros" },
   // Print PDF and object styles dialogs

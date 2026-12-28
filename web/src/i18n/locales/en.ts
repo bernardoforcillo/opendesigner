@@ -1786,6 +1786,7 @@ const PLURALS = {
   "{n} image could not be read and is drawn as a placeholder.": { one: "{n} image could not be read and is drawn as a placeholder.", other: "{n} images could not be read and are drawn as placeholders." },
   "{n} uploaded font could not be read.": { one: "{n} uploaded font could not be read.", other: "{n} uploaded fonts could not be read." },
   "{n} object uses blur or inner-shadow effects the PDF cannot reproduce (drop shadows are drawn hard-edged).": { one: "{n} object uses blur or inner-shadow effects the PDF cannot reproduce (drop shadows are drawn hard-edged).", other: "{n} objects use blur or inner-shadow effects the PDF cannot reproduce (drop shadows are drawn hard-edged)." },
+  "{n} images were not included: their files are not reachable, and placeholders take their place": { one: "one image was not included: its file is not reachable, and a placeholder takes its place", other: "{n} images were not included: their files are not reachable, and placeholders take their place" },
   "Merged {n} pages from \"{name}\"": { one: "Merged {n} page from \"{name}\"", other: "Merged {n} pages from \"{name}\"" },
   "{n} records": { one: "{n} record", other: "{n} records" },
   "Used by {n} objects": { one: "Used by {n} object", other: "Used by {n} objects" },

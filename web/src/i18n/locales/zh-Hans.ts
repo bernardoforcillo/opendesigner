@@ -358,6 +358,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "{n} image could not be read and is drawn as a placeholder.": { one: "有 {n} 张图片无法读取，将绘制为占位图。", other: "有 {n} 张图片无法读取，将绘制为占位图。" },
   "{n} uploaded font could not be read.": { one: "有 {n} 个已上传的字体无法读取。", other: "有 {n} 个已上传的字体无法读取。" },
   "{n} object uses blur or inner-shadow effects the PDF cannot reproduce (drop shadows are drawn hard-edged).": { one: "有 {n} 个对象使用了 PDF 无法再现的模糊或内阴影效果（投影将以硬边绘制）。", other: "有 {n} 个对象使用了 PDF 无法再现的模糊或内阴影效果（投影将以硬边绘制）。" },
+  "{n} images were not included: their files are not reachable, and placeholders take their place": { one: "有 {n} 张图片未包含：其文件无法访问，已用占位符代替", other: "有 {n} 张图片未包含：其文件无法访问，已用占位符代替" },
   "Merged {n} pages from \"{name}\"": { one: "已从“{name}”合并 {n} 页", other: "已从“{name}”合并 {n} 页" },
   "{n} records": { one: "{n} 条记录", other: "{n} 条记录" },
   // Print PDF and object styles dialogs

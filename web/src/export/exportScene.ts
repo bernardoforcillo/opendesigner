@@ -294,9 +294,7 @@ async function resolveAssets(
 
 /** What is said when the file comes out with holes. */
 function missingImagesNotice(count: number): string {
-  return count === 1
-    ? "one image was not included: its file is not reachable, and a placeholder takes its place"
-    : `${count} images were not included: their files are not reachable, and placeholders take their place`;
+  return currentT().tn("{n} images were not included: their files are not reachable, and placeholders take their place", count);
 }
 
 // The file's bytes. The two roads are truly different -- the PNG goes through a

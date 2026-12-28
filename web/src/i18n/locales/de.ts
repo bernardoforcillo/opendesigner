@@ -358,6 +358,7 @@ export const de: Record<MessageKey, Message> = {
   "{n} image could not be read and is drawn as a placeholder.": { one: "{n} Bild konnte nicht gelesen werden und wird als Platzhalter gezeichnet.", other: "{n} Bilder konnten nicht gelesen werden und werden als Platzhalter gezeichnet." },
   "{n} uploaded font could not be read.": { one: "{n} hochgeladene Schrift konnte nicht gelesen werden.", other: "{n} hochgeladene Schriften konnten nicht gelesen werden." },
   "{n} object uses blur or inner-shadow effects the PDF cannot reproduce (drop shadows are drawn hard-edged).": { one: "{n} Objekt verwendet Weichzeichner oder innere Schatten, die das PDF nicht wiedergeben kann (Schlagschatten werden hartkantig gezeichnet).", other: "{n} Objekte verwenden Weichzeichner oder innere Schatten, die das PDF nicht wiedergeben kann (Schlagschatten werden hartkantig gezeichnet)." },
+  "{n} images were not included: their files are not reachable, and placeholders take their place": { one: "Ein Bild wurde nicht aufgenommen: Seine Datei ist nicht erreichbar, an seiner Stelle steht ein Platzhalter", other: "{n} Bilder wurden nicht aufgenommen: Ihre Dateien sind nicht erreichbar, an ihrer Stelle stehen Platzhalter" },
   "Merged {n} pages from \"{name}\"": { one: "{n} Seite aus „{name}“ zusammengeführt", other: "{n} Seiten aus „{name}“ zusammengeführt" },
   "{n} records": { one: "{n} Datensatz", other: "{n} Datensätze" },
   // Print PDF and object styles dialogs
