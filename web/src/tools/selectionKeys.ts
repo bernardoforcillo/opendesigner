@@ -108,6 +108,14 @@ export function handleSelectionKey(e: KeyboardEvent, idle: boolean): boolean {
     if (idle) toggleSelectionVisible();
     return true;
   }
+  // Enter on a single selected text opens it for typing, as a double click does.
+  if (e.key === "Enter" && !mod && !e.altKey && !e.shiftKey && idle && !store.gesture && store.selection.length === 1) {
+    const n = scene.nodes.at(store.selection[0]);
+    if (n?.kind !== "text" || n.locked) return false;
+    e.preventDefault(); // or the Enter lands in the field that is about to open
+    store.beginTextEditing(n.id);
+    return true;
+  }
   if (e.key === "Escape" && idle && !store.gesture && store.selection.length > 0) {
     store.setSelection([]);
     return true;

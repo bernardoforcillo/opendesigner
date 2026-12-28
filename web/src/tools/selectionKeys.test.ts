@@ -100,6 +100,20 @@ describe("handleSelectionKey", () => {
     expect(vis()).toEqual([true, true]);
   });
 
+  it("Enter opens a single selected text for typing, and does nothing for a shape or for two texts", () => {
+    install([node("t", { kind: "text" }), node("u", { kind: "text" }), node("r")], ["t"]);
+    const e = key("Enter");
+    expect(handleSelectionKey(e, true)).toBe(true);
+    expect(e.defaultPrevented).toBe(true);
+    expect(useScene.getState().editingNodeId).toBe("t");
+    useScene.getState().endTextEditing();
+    useScene.getState().setSelection(["r"]);
+    expect(handleSelectionKey(key("Enter"), true)).toBe(false);
+    useScene.getState().setSelection(["t", "u"]);
+    expect(handleSelectionKey(key("Enter"), true)).toBe(false);
+    expect(useScene.getState().editingNodeId).toBeNull();
+  });
+
   it("a key pressed on a control that uses arrows itself is not taken", () => {
     install([node("a")], ["a"]);
     const tab = document.createElement("button");
