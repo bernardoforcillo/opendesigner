@@ -117,6 +117,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "csv, mail merge": "csv, mala direta",
   "Import": "Importar",
   "docx, xlsx, import": "docx, xlsx, importar",
+  "System language": "Idioma do sistema",
   "Export page as PNG": "Exportar a página como PNG",
   "Export page as SVG": "Exportar a página como SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Enviado. Nenhum agente está conectado ainda: o pedido aguarda aqui até que um entre.",

@@ -117,6 +117,7 @@ export const ja: Record<MessageKey, Message> = {
   "csv, mail merge": "csv, 差し込み",
   "Import": "読み込み",
   "docx, xlsx, import": "docx, xlsx, 読み込み, インポート",
+  "System language": "システムの言語",
   "Export page as PNG": "ページを PNG として書き出す",
   "Export page as SVG": "ページを SVG として書き出す",
   "Sent. No agent is connected yet: the request waits here until one joins.": "送信しました。まだエージェントが接続されていません。接続されるまでリクエストはここで待機します。",

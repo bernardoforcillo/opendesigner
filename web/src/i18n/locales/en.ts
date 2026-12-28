@@ -74,6 +74,7 @@ const PLAIN = [
   "New link",
   "Copy",
   "Export page as PNG",
+  "System language",
   "Import",
   "docx, xlsx, import",
   // Words people type for a command that its name does not contain: searched by the palette, never shown.

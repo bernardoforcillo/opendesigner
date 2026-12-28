@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { translator, useT, type MessageKey } from "@/i18n";
+import { LANGUAGES, translator, useLanguage, useT, type MessageKey } from "@/i18n";
 import { useAppNavigate } from "@/home/nav";
 import { HOME_TEMPLATES_PATH } from "@/home/route";
 import { runDocumentExport } from "@/export/exportScene";
@@ -102,6 +102,10 @@ export function useDocumentActions(): PaletteAction[] {
       act("theme:light", "Light theme", "View", () => setTheme("light")),
       act("theme:dark", "Dark theme", "View", () => setTheme("dark")),
       act("theme:system", "System theme", "View", () => setTheme("system")),
+      // The interface's language. Each is listed under its own name, as the menu lists it: the name a reader of
+      // that language looks for, whatever language the interface is in now.
+      act("lang:system", "System language", "Language", () => useLanguage.getState().set("system")),
+      ...LANGUAGES.map((l): PaletteAction => ({ ...act(`lang:${l.code}`, "Language", "Language", () => useLanguage.getState().set(l.code)), label: l.name, alt: { label: l.name, group: en.t("Language") } })),
     ];
   }, [lang, navigate, setTheme, vertical]);
 }

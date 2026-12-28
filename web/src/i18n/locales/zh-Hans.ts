@@ -117,6 +117,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "csv, mail merge": "csv, 邮件合并",
   "Import": "导入",
   "docx, xlsx, import": "docx, xlsx, 导入",
+  "System language": "系统语言",
   "Export page as PNG": "将页面导出为 PNG",
   "Export page as SVG": "将页面导出为 SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "已发送。尚无代理连接：请求会在此等待，直到有代理加入。",

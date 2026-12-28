@@ -116,6 +116,19 @@ describe("useDocumentActions", () => {
     useScene.getState().setScene(null);
   });
 
+  it("switches the interface's language, each listed under its own name", async () => {
+    const { useLanguage } = await import("@/i18n");
+    const { rankActions } = await import("@/store/actions");
+    const a = get();
+    expect(a["lang:it"].label).toBe("Italiano");
+    expect(rankActions(Object.values(a), "language").map((x) => x.id)).toEqual(expect.arrayContaining(["lang:system", "lang:it", "lang:ja"]));
+    expect(rankActions(Object.values(a), "ital")[0].id).toBe("lang:it");
+    const before = useLanguage.getState().choice;
+    a["lang:fr"].run();
+    expect(useLanguage.getState().choice).toBe("fr");
+    useLanguage.getState().set(before);
+  });
+
   it("exports in the format it names and switches the theme", () => {
     const a = get();
     a["export:html"].run();
