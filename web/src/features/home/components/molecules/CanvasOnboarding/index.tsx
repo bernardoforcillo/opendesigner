@@ -297,7 +297,9 @@ function ProgressCard({ steps, connecting = false, onClose, onStep }: { steps: C
       <h2 className="flex items-baseline gap-1.5 pr-6 text-[13px] font-semibold">
         {t("Getting started")} <span className="text-[11px] font-medium tabular-nums text-fg-subtle">{done}/{steps.length}</span>
       </h2>
-      <ol aria-label={t("Steps")} className="mt-2 flex flex-col gap-1.5">
+      {/* On a phone the card sits over the drawing: the list of steps steps aside there (the count beside the
+          title still says how far along) and the card is the next step alone. */}
+      <ol aria-label={t("Steps")} className="mt-2 flex flex-col gap-1.5 max-sm:hidden">
         {steps.map((s, i) => (
           <li key={s.id} data-done={s.done} className="flex items-center gap-2 text-[12px]">
             <Check done={s.done} n={i + 1} />
@@ -306,7 +308,7 @@ function ProgressCard({ steps, connecting = false, onClose, onStep }: { steps: C
         ))}
       </ol>
       {next && (
-        <div className="mt-2.5 border-t border-line pt-2">
+        <div className="mt-2.5 border-t border-line pt-2 max-sm:mt-1.5 max-sm:border-t-0 max-sm:pt-0">
           {/* With the Connect tool already in hand the button has done its job: say what the hand does next. */}
           {next.id === "connect" && connecting ? (
             <p role="status" className="text-[12px] font-medium leading-snug text-fg">{t("Now drag from one screen to the one it leads to.")}</p>
