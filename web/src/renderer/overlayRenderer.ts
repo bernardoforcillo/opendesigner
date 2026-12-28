@@ -1,4 +1,5 @@
 import type { SceneState } from "@/store/types";
+import { undividedOf } from "@/store/columns";
 import { type Camera, worldToScreen } from "@/canvas/camera";
 import { type Bounds, unionBounds, worldBoundsToScreen } from "@/canvas/geometry";
 import { cornerHandleOf } from "@/selection/cornerHandle";
@@ -273,7 +274,9 @@ export function selectionFrame(state: SceneState, selection: string[]): Selectio
     // the PARENT's transform), and its rotation separately -- the overlay rotates
     // the frame around the center. For a page child the world box coincides
     // with the model's box; for a nested node it does not.
-    return { bounds: worldBoundsOfNode(state, n), rotation: n.rotation };
+    // (undividedOf: the overlay draws from the derived scene, where a frame set in columns is narrowed to
+    // its first one. The frame drawn there had handles that were not where the resize looks for them.)
+    return { bounds: worldBoundsOfNode(state, undividedOf(n)), rotation: n.rotation };
   }
   const bounds = selectionWorldBounds(state, selection);
   return bounds ? { bounds, rotation: 0 } : null;

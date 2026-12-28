@@ -38,6 +38,16 @@ export function columnWidth(n: NodeLite): number {
 
 export const columnId = (id: string, i: number): string => `${id}#c${i + 1}`;
 
+/**
+ * A multi-column frame as the DOCUMENT has it. In the derived scene the frame is narrowed to its first column;
+ * what the user selected, and what a handle resizes, is the whole frame. Any other node is returned as is.
+ */
+export function undividedOf(n: NodeLite): NodeLite {
+  const cols = columnsOf(n);
+  if (cols < 2 || n.meta?.[META_NEXT] !== columnId(n.id, 1)) return n;
+  return { ...n, width: cols * n.width + (cols - 1) * gutterOf(n) };
+}
+
 const derived = new WeakMap<SceneState, SceneState>();
 
 /** `scene` with each multi-column frame turned into a chain of column frames; `scene` itself when there are none. */

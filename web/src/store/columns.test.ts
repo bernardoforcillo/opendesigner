@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { applyOp } from "@/store/applyOp";
-import { columnId, columnWidth, columnsOf, deriveColumns, META_COLUMNS, META_GUTTER, setColumnsOps } from "@/store/columns";
+import { columnId, columnWidth, columnsOf, deriveColumns, META_COLUMNS, META_GUTTER, setColumnsOps, undividedOf } from "@/store/columns";
 import { META_NEXT, setThreadMeasure } from "@/store/threads";
 import { resolveScene } from "@/store/variables";
+import { selectionFrame } from "@/renderer/overlayRenderer";
 import { emptyScene, type NodeLite, type SceneState, type TextStyleLite } from "@/store/types";
 
 const STYLE: TextStyleLite = { fontFamily: "", fontSize: 16, fontWeight: "", lineHeight: 1.25, align: "left" };
@@ -28,6 +29,15 @@ describe("columns in one frame", () => {
     expect(columnWidth(n)).toBe(200 / 3);
     expect(columnsOf(frame("b"))).toBe(1);
     expect(columnsOf(frame("c", { meta: { [META_COLUMNS]: "99" } }))).toBe(8);
+  });
+
+  it("the selection frame of a frame set in columns is the whole frame, in the derived scene too", () => {
+    const raw = scene(frame("a", cols(2), "aaaa bbbb cccc dddd eeee"));
+    const derived = deriveColumns(raw);
+    expect(derived.nodes.at("a")!.width).toBe(100); // narrowed to its first column
+    expect(undividedOf(derived.nodes.at("a")!).width).toBe(224);
+    expect(undividedOf(raw.nodes.at("a")!)).toBe(raw.nodes.at("a")); // the document's own node is left as is
+    expect(selectionFrame(derived, ["a"])!.bounds).toEqual(selectionFrame(raw, ["a"])!.bounds);
   });
 
   it("leaves a scene without columns alone", () => {
