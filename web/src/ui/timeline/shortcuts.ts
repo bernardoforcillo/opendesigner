@@ -1,6 +1,8 @@
 import { useFlowUi } from "@/store/flowUi";
 import { useTimeline } from "@/animation/timelineStore";
 import { isTextField } from "@/tools/toolManager";
+import { useScene } from "@/store/store";
+import { canWrite, useAccess } from "@/rpc/access";
 
 // M opens/closes the timeline. On the window like the other single-key
 // shortcuts (the canvas is not focusable), never inside a text field, never with a
@@ -16,6 +18,10 @@ export function attachTimelineShortcuts(): () => void {
     if (isTextField(e.target)) return;
     const fu = useFlowUi.getState();
     if (fu.presenting) return;
+    // Like the toolbar button: without a clip the timeline only offers to make one, not for someone who cannot edit.
+    // (It can still be closed if it is already open.)
+    const tl0 = useTimeline.getState();
+    if (!tl0.open && !canWrite(useAccess.getState().role) && Object.keys(useScene.getState().scene?.clips ?? {}).length === 0) return;
     e.preventDefault();
     const tl = useTimeline.getState();
     if (fu.mode !== "design") {
