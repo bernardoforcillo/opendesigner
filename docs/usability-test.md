@@ -149,7 +149,11 @@ someone who has never seen it. It only removes the obstacles that would have was
 - Two people in one document, by script (two separate browsers): a text retyped by one reads the same in the
   other within two seconds, a layer deleted by the second disappears for the first, and the first one's undo
   takes back only their own edit, for both. No errors in either console. Not checked: what happens when both
-  edit the same text at the same moment, and a dropped connection.
+  edit the same text at the same moment.
+- A dropped connection, by stopping the server under an open document: within two seconds the indicator at
+  the top reads "reconnecting…" and a banner says a change made now may be lost; about eight seconds after
+  the server returns it reads "connected" again and the banner goes, with no reload. A change made with no
+  network at all is undone, and the banner says so in plain words.
 - Touch: controls that appear on hover (a document card's menu, a layer row's eye and handle) are always
   shown on a device with no hover. Checked on an emulated phone and tablet only.
 - Phone width: the Home, the editor and the prototype were checked at 390 px in an emulated browser, not
