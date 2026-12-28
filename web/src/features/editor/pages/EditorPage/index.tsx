@@ -27,6 +27,7 @@ import { JobsClient } from "@/rpc/jobs";
 import { PresenceClient } from "@/rpc/presence";
 import { usePresence, loadNickname } from "@/store/presence";
 import { useIntents, workingOn } from "@/store/intents";
+import type { Camera } from "@/canvas/camera";
 import { PageCameras } from "@/canvas/pageView";
 import { captureLinkToken, useAccess, canComment, canWrite, type Role } from "@/rpc/access";
 import { docClient } from "@/rpc/client";
@@ -448,6 +449,18 @@ export function App() {
     // Changing page is a different picture, not a small change: the frame is redrawn in full (never a
     // reused snapshot), and the view goes where that page was left (or onto its content).
     const pageCameras = new PageCameras();
+    // The camera the editor chose for a page, until the user moves it. The first one is chosen while the
+    // bars around the canvas are still mounting: when the canvas then settles at its real size, the page
+    // is framed again, or a book would open with its bottom edge off screen.
+    let framed: Camera | null = null;
+    const reframe = () => {
+      const st = useScene.getState();
+      const c = canvasRef.current;
+      if (!framed || st.camera !== framed || !st.scene || shownPage === null || !c) { framed = null; return; }
+      const cam = new PageCameras().restore(st.scene, shownPage, c.clientWidth, c.clientHeight, st.camera, useSpreadView.getState().on ? facingPartner(st.scene, shownPage) : null);
+      st.setCamera(cam);
+      framed = cam;
+    };
     let shownPage = useScene.getState().currentPageId;
     const onPage = () => {
       const st = useScene.getState();
@@ -461,7 +474,11 @@ export function App() {
         // Within a spread the view stays where it is: the new page's origin is where the facing page was drawn.
         const sp = prev !== null && useSpreadView.getState().on ? facingPartner(st.scene, prev) : null;
         if (sp && sp.pageId === shownPage) st.setCamera({ ...st.camera, x: st.camera.x + sp.dx * st.camera.zoom });
-        else st.setCamera(pageCameras.restore(st.scene, shownPage, c.clientWidth, c.clientHeight, st.camera));
+        else {
+          const cam = pageCameras.restore(st.scene, shownPage, c.clientWidth, c.clientHeight, st.camera, useSpreadView.getState().on ? facingPartner(st.scene, shownPage) : null);
+          st.setCamera(cam);
+          framed = cam;
+        }
       }
     };
 
@@ -580,7 +597,7 @@ export function App() {
     ];
     // Resizing the canvas empties it: it must be redrawn. ResizeObserver is not
     // in every environment (jsdom): there the initial frame is enough.
-    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(invalidate) : null;
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => { reframe(); invalidate(); }) : null;
     if (canvasRef.current) observer?.observe(canvasRef.current);
     // A font that arrives changes the text measures.
     const fonts = typeof document !== "undefined" ? document.fonts : undefined;

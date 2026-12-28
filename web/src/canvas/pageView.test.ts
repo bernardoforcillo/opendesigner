@@ -27,4 +27,14 @@ describe("page cameras", () => {
     expect(pc.restore(scene(), "p1", 800, 600, fallback)).toEqual({ x: 10, y: 20, zoom: 0.5 });
     expect(pc.restore(scene(), "p2", 800, 600, fallback).zoom).toBeLessThanOrEqual(1);
   });
+
+  it("opens a page that has a sheet on the whole sheet, not on the little it contains", () => {
+    const s = scene();
+    const book = { ...s, pages: [{ id: "p1", name: "1" }, { id: "p2", name: "2", width: 600, height: 900 }] };
+    const cam = new PageCameras().restore(book, "p2", 800, 600, { x: 0, y: 0, zoom: 1 });
+    // The sheet's top and bottom edges are both on screen, and it is centred.
+    expect(cam.y).toBeGreaterThan(0);
+    expect(cam.y + 900 * cam.zoom).toBeLessThan(600);
+    expect(cam.x + 300 * cam.zoom).toBeCloseTo(400);
+  });
 });

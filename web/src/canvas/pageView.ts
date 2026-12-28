@@ -1,5 +1,6 @@
 import type { Camera } from "@/canvas/camera";
 import { worldBoundsOfNode } from "@/canvas/transform";
+import { fitSpreadCamera, type Spread } from "@/store/spread";
 import type { SceneState } from "@/store/types";
 
 // WHERE THE VIEW IS ON EACH PAGE. The camera is one number set, but a page is a different place:
@@ -28,8 +29,11 @@ export function fitPage(scene: SceneState, pageId: string, w: number, h: number)
 export class PageCameras {
   private seen = new Map<string, Camera>();
   save(pageId: string, cam: Camera): void { this.seen.set(pageId, { ...cam }); }
-  /** The camera to show on `pageId`: the one it was left with, else framed on its content, else `fallback`. */
-  restore(scene: SceneState, pageId: string, w: number, h: number, fallback: Camera): Camera {
-    return this.seen.get(pageId) ?? fitPage(scene, pageId, w, h) ?? fallback;
+  /**
+   * The camera to show on `pageId`: the one it was left with; else, for a page with a sheet (a book's page),
+   * the whole sheet and its facing page (`spread`), as the Fit button frames it; else its content; else `fallback`.
+   */
+  restore(scene: SceneState, pageId: string, w: number, h: number, fallback: Camera, spread: Spread | null = null): Camera {
+    return this.seen.get(pageId) ?? fitSpreadCamera(scene, pageId, spread, w, h) ?? fitPage(scene, pageId, w, h) ?? fallback;
   }
 }
