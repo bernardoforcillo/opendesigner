@@ -5,6 +5,7 @@ import { Button as RacButton } from "react-aria-components";
 import { EmptyState, Icon } from "@/ui/ds";
 import { AnimIconButton, AnyAnimIcon, nodeKindIcon } from "@/ui/ds/anim-parts";
 import { useScene } from "@/store/store";
+import { canWrite, useAccess } from "@/rpc/access";
 import type { ClipLite } from "@/store/types";
 import { commitClip, useTimeline } from "@/animation/timelineStore";
 import {
@@ -44,6 +45,7 @@ export function TrackArea({ clip }: { clip: ClipLite }) {
   // Under another name: `t` is a ruler tick and `tr` a track below. A built-in property name is a catalog key;
   // an effect's label is built from the EffectCraft catalog and shows as written.
   const i18n = useT();
+  const writable = canWrite(useAccess((s) => s.role));
   const scene = useScene((s) => s.scene);
   const layerName = (id: string) => scene?.nodes.get(id)?.name;
   const nodeSelection = useScene((s) => s.selection);
@@ -128,6 +130,7 @@ export function TrackArea({ clip }: { clip: ClipLite }) {
   const kfMove = (e: React.PointerEvent<HTMLElement>) => {
     const d = kfDrag.current;
     if (!d || d.pointerId !== e.pointerId) return;
+    if (!writable) return; // a viewer selects a keyframe and reads it; dragging would only be refused
     const dx = e.clientX - d.startX;
     if (!d.moved && Math.abs(dx) < DRAG_SLOP_PX) return;
     d.moved = true;
@@ -159,6 +162,7 @@ export function TrackArea({ clip }: { clip: ClipLite }) {
   };
 
   const addAt = (ti: number, t: number) => {
+    if (!writable) return;
     const v = valueAt(clip, ti, t);
     if (v === undefined) return;
     const r = addKeyframe(clip, ti, t, v);
@@ -253,6 +257,7 @@ export function TrackArea({ clip }: { clip: ClipLite }) {
                     </span>
                     <span className="shrink-0 text-fg-subtle">{prop}</span>
                   </RacButton>
+                  {!writable ? null : <>
                   {parseFxStringProp(tr.prop) ? (
                     <AnimIconButton icon="sliders" label={i18n.t("Edit the text")} size={22} onPress={() => { const sp = parseFxStringProp(tr.prop); if (sp) useEffectText.getState().open({ effectId: sp.effect, mode: "edit", nodeId: tr.nodeId }); }} />
                   ) : parseFxLayerProp(tr.prop) ? null : (
@@ -272,6 +277,7 @@ export function TrackArea({ clip }: { clip: ClipLite }) {
                       tl().select([]);
                     }}
                   />
+                  </>}
                 </div>
                 <div
                   role="group"

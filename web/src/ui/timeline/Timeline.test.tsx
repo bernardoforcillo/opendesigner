@@ -263,6 +263,25 @@ describe("keyframe: selection, inspector, keyboard", () => {
     expect(useScene.getState().undoStack).toHaveLength(0);
   });
 
+  it("someone who cannot edit selects a keyframe, and dragging it moves nothing", () => {
+    useAccess.setState({ role: "view" });
+    try {
+      render(<TimelinePanel />);
+      const b = kf("500 ms");
+      fireEvent.pointerDown(b, { button: 0, pointerId: 1, clientX: 200 });
+      fireEvent.pointerMove(b, { pointerId: 1, clientX: 250 });
+      expect(tl().draftClip).toBeNull();
+      fireEvent.pointerUp(b, { pointerId: 1, clientX: 250 });
+      expect(sc().clips.k.tracks[0].keyframes[1].time).toBe(500);
+      expect(useScene.getState().undoStack).toHaveLength(0);
+      expect(tl().selection).toEqual([{ track: 0, key: 1 }]);
+      expect(screen.queryByRole("button", { name: "Add a keyframe at the playhead on X" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^Remove the .* track$/ })).not.toBeInTheDocument();
+    } finally {
+      useAccess.setState({ role: null });
+    }
+  });
+
   it("a wobble under the threshold is a click, not a drag", () => {
     render(<TimelinePanel />);
     const b = kf("500 ms");
