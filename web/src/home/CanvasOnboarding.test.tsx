@@ -109,6 +109,15 @@ describe("CanvasOnboarding", () => {
     expect(card).toHaveTextContent("2/4");
   });
 
+  it("with the Connect tool in hand it says what to do with it, instead of offering the tool again", () => {
+    install(baseScene());
+    const { rerender } = render(<CanvasOnboarding onDrawScreen={() => {}} onConnect={() => {}} client={client()} />);
+    expect(screen.getByRole("button", { name: "Connect screens" })).toBeInTheDocument();
+    rerender(<CanvasOnboarding onDrawScreen={() => {}} onConnect={() => {}} connecting client={client()} />);
+    expect(screen.queryByRole("button", { name: "Connect screens" })).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Now drag from one screen to the one it leads to.");
+  });
+
   it("the next step has a button that takes you there, for who does not know the key", async () => {
     const user = userEvent.setup();
     const onConnect = vi.fn();

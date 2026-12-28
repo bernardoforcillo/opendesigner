@@ -74,6 +74,7 @@ const PLAIN = [
   "New link",
   "Copy",
   "Export page as PNG",
+  "Now drag from one screen to the one it leads to.",
   "System language",
   "Import",
   "docx, xlsx, import",

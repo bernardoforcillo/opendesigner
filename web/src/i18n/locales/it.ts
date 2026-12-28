@@ -118,6 +118,7 @@ export const it: Record<MessageKey, Message> = {
   "Import": "Importa",
   "docx, xlsx, import": "docx, xlsx, importa",
   "System language": "Lingua di sistema",
+  "Now drag from one screen to the one it leads to.": "Ora trascina da una schermata a quella a cui porta.",
   "Export page as PNG": "Esporta la pagina come PNG",
   "Export page as SVG": "Esporta la pagina come SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Inviato. Nessun agente è ancora collegato: la richiesta resta qui in attesa finché non se ne collega uno.",

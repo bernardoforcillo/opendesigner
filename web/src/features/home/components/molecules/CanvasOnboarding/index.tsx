@@ -44,8 +44,10 @@ export function fitCameraToScreens(scene: SceneState, w: number, h: number) {
 }
 
 export function CanvasOnboarding({
-  onDrawScreen, onConnect, drawing = false, client = docClient as unknown as StartClient,
+  onDrawScreen, onConnect, drawing = false, connecting = false, client = docClient as unknown as StartClient,
 }: {
+  /** The Connect tool is in hand: the checklist then says what to do with it instead of offering it again. */
+  connecting?: boolean;
   onDrawScreen: () => void;
   /** Flows mode with the Connect tool in hand: what the "Connect screens" button of the checklist does. */
   onConnect?: () => void;
@@ -112,7 +114,7 @@ export function CanvasOnboarding({
   if (!docId || prefs.dismissed) return <div ref={box} className="pointer-events-none absolute inset-0" />;
   return (
     <div ref={box} className="pointer-events-none absolute inset-0">
-      <Live docId={docId} prefs={prefs} update={update} onDrawScreen={onDrawScreen} onConnect={onConnect} drawing={drawing} client={client} refit={fit} />
+      <Live docId={docId} prefs={prefs} update={update} onDrawScreen={onDrawScreen} onConnect={onConnect} drawing={drawing} connecting={connecting} client={client} refit={fit} />
     </div>
   );
 }
@@ -120,10 +122,10 @@ export function CanvasOnboarding({
 // The part that reads the scene on every change: mounted ONLY while the card is
 // alive, so a completed (or closed) document pays nothing.
 function Live({
-  docId, prefs, update, onDrawScreen, onConnect, drawing, client, refit,
+  docId, prefs, update, onDrawScreen, onConnect, drawing, connecting, client, refit,
 }: {
   docId: string; prefs: DocPrefs; update: (p: Partial<DocPrefs>) => void;
-  onDrawScreen: () => void; onConnect?: () => void; drawing: boolean; client: Pick<StartClient, "submitOp">; refit: () => boolean;
+  onDrawScreen: () => void; onConnect?: () => void; drawing: boolean; connecting: boolean; client: Pick<StartClient, "submitOp">; refit: () => boolean;
 }) {
   const scene = useScene((s) => s.scene);
   const steps = useMemo(() => checklistSteps(scene, prefs), [scene, prefs]);
@@ -180,9 +182,9 @@ function Live({
   // Drawing on an empty document: the big card would cover the canvas, so the product journey shrinks to its
   // corner checklist and the other verticals show nothing. A template being applied keeps the big card.
   if (mode === "empty" && drawing && !busy) {
-    return vertical === "product" ? <ProgressCard steps={steps} onClose={() => update({ dismissed: true })} onStep={goTo} /> : null;
+    return vertical === "product" ? <ProgressCard steps={steps} connecting={connecting} onClose={() => update({ dismissed: true })} onStep={goTo} /> : null;
   }
-  if (mode === "progress") return <ProgressCard steps={steps} onClose={() => update({ dismissed: true })} onStep={goTo} />;
+  if (mode === "progress") return <ProgressCard steps={steps} connecting={connecting} onClose={() => update({ dismissed: true })} onStep={goTo} />;
   return <EmptyCard vertical={vertical} steps={steps} busy={busy} error={error} onPick={(t) => void pick(t)} onDraw={onDrawScreen} onClose={() => update({ dismissed: true })} />;
 }
 
@@ -282,7 +284,7 @@ function EmptyCard({
   );
 }
 
-function ProgressCard({ steps, onClose, onStep }: { steps: ChecklistStep[]; onClose: () => void; onStep: (id: StepId) => void }) {
+function ProgressCard({ steps, connecting = false, onClose, onStep }: { steps: ChecklistStep[]; connecting?: boolean; onClose: () => void; onStep: (id: StepId) => void }) {
   const { t, tx } = useT();
   const done = steps.filter((s) => s.done).length;
   const next = steps.find((s) => !s.done);
@@ -305,6 +307,11 @@ function ProgressCard({ steps, onClose, onStep }: { steps: ChecklistStep[]; onCl
       </ol>
       {next && (
         <div className="mt-2.5 border-t border-line pt-2">
+          {/* With the Connect tool already in hand the button has done its job: say what the hand does next. */}
+          {next.id === "connect" && connecting ? (
+            <p role="status" className="text-[12px] font-medium leading-snug text-fg">{t("Now drag from one screen to the one it leads to.")}</p>
+          ) : (
+          <>
           <p className="text-[12px] leading-snug text-fg-muted">{tx(next.hint)}</p>
           {/* The hint names a key; the button does the same thing for who is looking for something to click. */}
           <RacButton
@@ -313,6 +320,8 @@ function ProgressCard({ steps, onClose, onStep }: { steps: ChecklistStep[]; onCl
           >
             {tx(next.action)} <Icon name="chevronRight" size={11} />
           </RacButton>
+          </>
+          )}
         </div>
       )}
     </section>
