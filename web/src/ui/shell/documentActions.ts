@@ -28,6 +28,7 @@ const ALSO: Record<string, MessageKey> = {
   "menu:swatches": "colours, colors, cmyk, palette",
   "menu:object-tools": "qr code, repeat, clipping",
   "menu:data-merge": "csv, mail merge",
+  "menu:place-document": "docx, xlsx, import",
 };
 
 // Entries of the document menu the palette offers by name. The menu runs them (useMenuCommand): one place knows
@@ -49,6 +50,14 @@ const MENU_ENTRIES: readonly (readonly [id: string, label: MessageKey, group: Me
   ["index", "Index", "Document"],
   ["endnotes", "Endnotes", "Document"],
   ["export-pdf-bleed", "Export PDF for print (with bleed)…", "Export"],
+  // The imports open the file picker. The browser allows that from here because the palette's Enter or click
+  // is still the user's own gesture when the menu runs the entry.
+  ["import-svg", "Import SVG…", "Import"],
+  ["import-fig", "Import .fig file…", "Import"],
+  ["import-pdf", "Import PDF…", "Import"],
+  ["import-pdf-image", "Import PDF as pictures…", "Import"],
+  ["import-idml", "Import InDesign IDML…", "Import"],
+  ["place-document", "Place Word, RTF or Excel…", "Import"],
 ];
 
 export function useDocumentActions(): PaletteAction[] {

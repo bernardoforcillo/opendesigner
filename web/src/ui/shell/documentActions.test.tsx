@@ -95,7 +95,7 @@ describe("useDocumentActions", () => {
     for (const v of ["publishing", "design"] as const) {
       useScene.getState().setScene({ ...emptyScene("d", "d"), settings: { vertical: v } });
       const a = get();
-      for (const id of ["swatches", "ink-manager", "board", "plugins", "table", "export-pdf-bleed"]) expect(a[`menu:${id}`] !== undefined, `${v} ${id}`).toBe(menuShows(v, id));
+      for (const id of ["swatches", "ink-manager", "board", "plugins", "table", "export-pdf-bleed", "import-svg", "import-fig", "import-idml", "place-document"]) expect(a[`menu:${id}`] !== undefined, `${v} ${id}`).toBe(menuShows(v, id));
     }
     useScene.getState().setScene(null);
   });

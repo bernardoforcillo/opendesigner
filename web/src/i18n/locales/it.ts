@@ -115,6 +115,8 @@ export const it: Record<MessageKey, Message> = {
   "colours, colors, cmyk, palette": "colori, cmyk, tavolozza",
   "qr code, repeat, clipping": "codice qr, ripeti, ritaglio",
   "csv, mail merge": "csv, stampa unione",
+  "Import": "Importa",
+  "docx, xlsx, import": "docx, xlsx, importa",
   "Export page as PNG": "Esporta la pagina come PNG",
   "Export page as SVG": "Esporta la pagina come SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Inviato. Nessun agente è ancora collegato: la richiesta resta qui in attesa finché non se ne collega uno.",
