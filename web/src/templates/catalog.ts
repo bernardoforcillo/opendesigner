@@ -57,7 +57,7 @@ const onboarding: Template = {
     welcome.button("I already have an account", PAD, 740, CW, "onb-login", "link");
 
     const choose = b.screen("Choose", 1, 0, { route: "/choose" });
-    choose.text("What are you interested in?", PAD, 96, CW, { size: 26, weight: "700", name: "Title" });
+    choose.text("What interests you?", PAD, 96, CW, { size: 26, weight: "700", name: "Title" });
     choose.text("We will tailor the app for you. You can change your mind later.", PAD, 136, CW, { size: 15, color: PALETTE.muted, h: 40, name: "Subtitle" });
     choose.row("Design", "Interfaces and prototypes", PAD, 210, CW, "onb-opt-design");
     choose.row("Development", "Code and components", PAD, 290, CW, "onb-opt-dev");
@@ -108,7 +108,7 @@ const auth: Template = {
     const toLogin = signup.button("Sign in", PAD, 784, CW, "signup-login", "link", 32);
 
     const recovery = b.screen("Password recovery", 2, 0, { route: "/recovery" });
-    recovery.text("Recover your password", PAD, 120, CW, { size: 30, weight: "700", name: "Title" });
+    recovery.text("Reset your password", PAD, 120, CW, { size: 30, weight: "700", name: "Title" });
     recovery.text("We will send you a link to choose a new one.", PAD, 166, CW, { size: 16, color: PALETTE.muted, h: 44, name: "Subtitle" });
     recovery.input("Email", "name@company.com", PAD, 250, CW, "recovery-email");
     const send = recovery.button("Send the link", PAD, 350, CW, "recovery-submit");
