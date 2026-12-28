@@ -161,7 +161,9 @@ export function Section({
         <RacButton
           aria-expanded={open}
           onPress={() => setOpen(!open)}
-          className={`flex h-7 min-w-0 items-center gap-1 rounded-md px-1.5 ${FOCUS} hover:bg-surface-3`}
+          // Under the pointer the row darkens, and the quiet grey of the title would fall below 4.5:1 on it: the
+          // title, the arrow and the count go to the full text colour together with the background.
+          className={`flex h-7 min-w-0 items-center gap-1 rounded-md px-1.5 ${FOCUS} hover:bg-surface-3 hover:[&_*]:text-fg`}
         >
           <Icon name={open ? "chevronDown" : "chevronRight"} size={12} className="text-fg-subtle" />
           <h3 className={cls.sectionTitle}>{tx(title)}</h3>
