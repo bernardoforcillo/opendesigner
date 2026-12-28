@@ -575,6 +575,7 @@ export function PropertiesPanel() {
 
 function PropertiesPanelBody() {
   const { t, tn, tx } = useT();
+  const writable = canWrite(useAccess((st) => st.role));
   // The values the panel shows are the ones that are seen: with the timeline
   // posed (scrubbing, recording) they are the sampled values. With the timeline idle it is
   // the store's scene, the same instance as before (animation/posedScene.ts).
@@ -756,7 +757,7 @@ function PropertiesPanelBody() {
         <EmptyState
           icon="select"
           title={t("No selection")}
-          hint={t("Select an element on the canvas or in the layers to read and edit its properties.")}
+          hint={writable ? t("Select an element on the canvas or in the layers to read and edit its properties.") : t("Select an element on the canvas or in the layers to read its properties.")}
         />
         <DocumentExport />
       </div>

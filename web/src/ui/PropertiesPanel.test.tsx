@@ -1726,6 +1726,7 @@ describe("someone who cannot edit", () => {
     installScene(rectNode("a", "a0", { x: 10, y: 20, width: 30, height: 40 }));
     useAccess.setState({ role: "view" });
     render(<PropertiesPanel />);
+    expect(screen.getByText("Select an element on the canvas or in the layers to read its properties.")).toBeInTheDocument();
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
     expect(document.querySelector("[inert]")).toBeNull();
   });

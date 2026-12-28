@@ -134,6 +134,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Colors are {shape} from 0 to 1.": "颜色为 {shape}，取值 0 到 1。",
   "View only: you can read these values, not change them.": "仅可查看：可以读取这些值，但不能修改。",
   "Your link does not allow editing: nothing was changed.": "你的链接不允许编辑：未做任何更改。",
+  "Select an element on the canvas or in the layers to read its properties.": "在画布或图层中选择一个元素以查看其属性。",
   "Export page as PNG": "将页面导出为 PNG",
   "Export page as SVG": "将页面导出为 SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "已发送。尚无代理连接：请求会在此等待，直到有代理加入。",

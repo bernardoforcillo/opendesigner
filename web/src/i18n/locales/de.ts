@@ -134,6 +134,7 @@ export const de: Record<MessageKey, Message> = {
   "Colors are {shape} from 0 to 1.": "Farben sind {shape} von 0 bis 1.",
   "View only: you can read these values, not change them.": "Nur ansehen: Du kannst diese Werte lesen, aber nicht ändern.",
   "Your link does not allow editing: nothing was changed.": "Dein Link erlaubt keine Bearbeitung: Es wurde nichts geändert.",
+  "Select an element on the canvas or in the layers to read its properties.": "Wähle ein Element auf der Arbeitsfläche oder in den Ebenen, um seine Eigenschaften zu sehen.",
   "Export page as PNG": "Seite als PNG exportieren",
   "Export page as SVG": "Seite als SVG exportieren",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Gesendet. Noch ist kein Agent verbunden: Die Anfrage wartet hier, bis einer beitritt.",
