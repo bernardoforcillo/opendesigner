@@ -37,6 +37,9 @@ export const usePanels = create<{
   ...read(),
   toggle: (side) => {
     const next = { left: get().left, right: get().right, [side]: !get()[side] };
+    // On a tight window the two panels together are wider than the window itself (a phone laid the whole editor
+    // out 546 px wide in 390), so opening one closes the other.
+    if (next[side] && typeof window !== "undefined" && window.innerWidth < TIGHT_PX) next[side === "left" ? "right" : "left"] = false;
     save(next);
     set(next);
     // The canvas changes width: the renderer redraws on invalidation and App

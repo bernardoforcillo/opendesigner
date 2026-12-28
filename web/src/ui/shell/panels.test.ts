@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultPanels, NARROW_PX, TIGHT_PX } from "@/ui/shell/panels";
+import { defaultPanels, NARROW_PX, TIGHT_PX, usePanels } from "@/ui/shell/panels";
 
 describe("defaultPanels", () => {
   it("opens both panels on a wide window", () => {
@@ -14,5 +14,27 @@ describe("defaultPanels", () => {
 
   it("opens none on a tight window", () => {
     expect(defaultPanels(TIGHT_PX - 1)).toEqual({ left: false, right: false });
+  });
+});
+
+describe("usePanels.toggle", () => {
+  const at = (width: number) => Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
+
+  it("on a tight window opening one panel closes the other: the two together are wider than the window", () => {
+    at(390);
+    usePanels.setState({ left: true, right: false });
+    usePanels.getState().toggle("right");
+    expect(usePanels.getState()).toMatchObject({ left: false, right: true });
+    usePanels.getState().toggle("left");
+    expect(usePanels.getState()).toMatchObject({ left: true, right: false });
+    usePanels.getState().toggle("left");
+    expect(usePanels.getState()).toMatchObject({ left: false, right: false });
+  });
+
+  it("on a wide window the two stay independent", () => {
+    at(1440);
+    usePanels.setState({ left: true, right: false });
+    usePanels.getState().toggle("right");
+    expect(usePanels.getState()).toMatchObject({ left: true, right: true });
   });
 });
