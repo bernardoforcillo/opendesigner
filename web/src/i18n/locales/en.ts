@@ -347,7 +347,7 @@ const PLAIN = [
   "Font \"{font}\" is not uploaded to the document, so it cannot be embedded: the PDF uses a standard face instead.",
   "Font \"{font}\" is not uploaded to the document, so it cannot be embedded: the PDF uses a standard face instead. PDF/X requires every font embedded.",
   "Text in \"{name}\" does not fit its frame; it runs past the bottom.",
-  "The book has no title of its own: an EPUB or a PDF made from it is titled \"{name}\". Rename the document, or give the book a title in Book metadata.",
+  "This publication has no title of its own: an EPUB or a PDF made from it is titled \"{name}\". Rename the document, or give it a title in Book metadata.",
   "Page \"{name}\" has no size; it is exported as the bounds of what is drawn on it.",
   "Page \"{name}\" has no bleed; artwork that reaches the edge may show white slivers when trimmed.",
   "Layers that do not print: {names}.",

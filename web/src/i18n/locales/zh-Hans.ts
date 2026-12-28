@@ -356,7 +356,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Font \"{font}\" is not uploaded to the document, so it cannot be embedded: the PDF uses a standard face instead.": "字体“{font}”未上传到文档，因此无法嵌入：PDF 将改用标准字体。",
   "Font \"{font}\" is not uploaded to the document, so it cannot be embedded: the PDF uses a standard face instead. PDF/X requires every font embedded.": "字体“{font}”未上传到文档，因此无法嵌入：PDF 将改用标准字体。PDF/X 要求嵌入所有字体。",
   "Text in \"{name}\" does not fit its frame; it runs past the bottom.": "“{name}”中的文本放不进框架，超出了底部。",
-  "The book has no title of its own: an EPUB or a PDF made from it is titled \"{name}\". Rename the document, or give the book a title in Book metadata.": "这本书没有自己的标题：由它生成的 EPUB 或 PDF 标题为“{name}”。请重命名文档，或在图书元数据中填写标题。",
+  "This publication has no title of its own: an EPUB or a PDF made from it is titled \"{name}\". Rename the document, or give it a title in Book metadata.": "此出版物没有自己的标题：由它生成的 EPUB 或 PDF 标题为“{name}”。请重命名文档，或在图书元数据中填写标题。",
   "Page \"{name}\" has no size; it is exported as the bounds of what is drawn on it.": "页面“{name}”没有尺寸；将按其上所绘内容的范围导出。",
   "Page \"{name}\" has no bleed; artwork that reaches the edge may show white slivers when trimmed.": "页面“{name}”没有出血；延伸到边缘的图稿在裁切后可能出现白边。",
   "Layers that do not print: {names}.": "不打印的图层：{names}。",

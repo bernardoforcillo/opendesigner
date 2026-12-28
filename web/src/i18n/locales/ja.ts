@@ -356,7 +356,7 @@ export const ja: Record<MessageKey, Message> = {
   "Font \"{font}\" is not uploaded to the document, so it cannot be embedded: the PDF uses a standard face instead.": "フォント「{font}」はドキュメントにアップロードされていないため埋め込めません。PDF では標準フォントが使われます。",
   "Font \"{font}\" is not uploaded to the document, so it cannot be embedded: the PDF uses a standard face instead. PDF/X requires every font embedded.": "フォント「{font}」はドキュメントにアップロードされていないため埋め込めません。PDF では標準フォントが使われます。PDF/X ではすべてのフォントの埋め込みが必要です。",
   "Text in \"{name}\" does not fit its frame; it runs past the bottom.": "「{name}」のテキストがフレームに収まらず、下にはみ出しています。",
-  "The book has no title of its own: an EPUB or a PDF made from it is titled \"{name}\". Rename the document, or give the book a title in Book metadata.": "この本には固有のタイトルがありません。書き出した EPUB や PDF のタイトルは「{name}」になります。ドキュメント名を変更するか、書籍メタデータにタイトルを入力してください。",
+  "This publication has no title of its own: an EPUB or a PDF made from it is titled \"{name}\". Rename the document, or give it a title in Book metadata.": "この出版物には固有のタイトルがありません。書き出した EPUB や PDF のタイトルは「{name}」になります。ドキュメント名を変更するか、書籍メタデータにタイトルを入力してください。",
   "Page \"{name}\" has no size; it is exported as the bounds of what is drawn on it.": "ページ「{name}」にはサイズがありません。描かれている内容の範囲として書き出されます。",
   "Page \"{name}\" has no bleed; artwork that reaches the edge may show white slivers when trimmed.": "ページ「{name}」には裁ち落としがありません。端まで届く画像は、断裁時に白い隙間が出ることがあります。",
   "Layers that do not print: {names}.": "印刷されないレイヤー: {names}。",
