@@ -22,6 +22,7 @@ import { documentTitleFor } from "@/home/title";
 import { useT } from "@/i18n";
 import { Logo } from "@/shared/components/atoms/Logo";
 import { PageNotFound } from "@features/home/components/atoms/PageNotFound";
+import { AppCrashed } from "@features/home/components/atoms/AppCrashed";
 
 // The editor is most of the bundle and Home needs none of it: it loads when a document opens.
 const App = lazy(() => import("@/ui/App").then((m) => ({ default: m.App })));
@@ -98,6 +99,8 @@ export function createAppRouter({ editor, home, history }: RouterSlots & { histo
     defaultPreload: false,
     // An address outside the two routes: a card with a way back, not the router's bare "Not Found".
     defaultNotFoundComponent: PageNotFound,
+    // A screen that throws while drawing: say the work is safe and offer a reload, not a stack trace.
+    defaultErrorComponent: ({ error }) => <AppCrashed error={error} />,
   });
 }
 

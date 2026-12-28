@@ -46,6 +46,20 @@ describe("Root", () => {
     expect(history.location.pathname).toBe("/");
   });
 
+  it("an editor that throws while drawing shows a card that says the work is safe and offers a reload", async () => {
+    const Broken = () => { throw new Error("Minified React error #310"); };
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      mount(`/doc/${ID}`, { editor: <Broken /> });
+      expect(await screen.findByRole("heading", { name: "This screen stopped working" })).toBeInTheDocument();
+      expect(screen.getByText(/Your changes were saved as you made them/)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Reload" })).toBeInTheDocument();
+      expect(screen.getByText("Minified React error #310")).toBeInTheDocument();
+    } finally {
+      quiet.mockRestore();
+    }
+  });
+
   it("a /doc/<id> link on load goes straight to the editor (deep link and invite)", async () => {
     mount(`/doc/${ID}`);
     expect(await screen.findByText("EDITOR")).toBeInTheDocument();
