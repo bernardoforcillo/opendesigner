@@ -123,6 +123,9 @@ someone who has never seen it. It only removes the obstacles that would have was
   on a dark ground. Before this the book cover's white title was typed white on white: books task 2 would
   have failed on it. The field takes the colour painted behind the text when that is one flat colour, so
   the cover's title is typed on the cover's own blue; over a gradient or an image it falls back to a dark box.
+- If a screen crashes during a session, the participant sees a card ("This screen stopped working") with
+  Reload and Back to Home; Reload brings the document back as it was. Note the small error text under the
+  buttons before reloading. A mistyped address shows "Page not found" with the same way back.
 - Touch: controls that appear on hover (a document card's menu, a layer row's eye and handle) are always
   shown on a device with no hover. Checked on an emulated phone and tablet only.
 - Phone width: the Home, the editor and the prototype were checked at 390 px in an emulated browser, not
