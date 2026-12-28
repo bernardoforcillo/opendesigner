@@ -139,6 +139,7 @@ export const fr: Record<MessageKey, Message> = {
   "The styles this document uses.": "Les styles utilisés par ce document.",
   "You no longer have access to this document": "Vous n’avez plus accès à ce document",
   "Its owner changed who can open it. Ask them for a new link.": "Son propriétaire a modifié qui peut l’ouvrir. Demandez-lui un nouveau lien.",
+  "You can edit this document now. Try again.": "Vous pouvez maintenant modifier ce document. Réessayez.",
   "Export page as PNG": "Exporter la page en PNG",
   "Export page as SVG": "Exporter la page en SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Envoyé. Aucun agent n'est encore connecté : la demande attend ici qu'un agent rejoigne le document.",

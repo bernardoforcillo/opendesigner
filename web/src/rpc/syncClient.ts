@@ -167,7 +167,11 @@ export class SyncClient {
       useScene.setState({ notice: currentT().t("Your link does not allow editing: nothing was changed.") });
       // The role was read once, on opening. If the owner has since opened the document to everyone, this
       // person would stay "view only" until a reload: ask again, so their next try goes through.
-      void docClient.getAccess({ docId: this.docId }).then((r) => useAccess.getState().setRole(r.role as Role), () => {});
+      void docClient.getAccess({ docId: this.docId }).then((r) => {
+        useAccess.getState().setRole(r.role as Role);
+        // Allowed after all: the notice just raised is no longer true, and would sit there contradicting the page.
+        if (mayChange(r.role as Role, op.kind.case)) useScene.setState({ notice: currentT().t("You can edit this document now. Try again.") });
+      }, () => {});
       return;
     }
     // Stamp for the server's per-property LWW registers (internal/server/propversions.go):

@@ -210,17 +210,36 @@ describe("SyncClient: confirmed/pending model", () => {
     rpc.getAccess.mockResolvedValue({ enabled: false, role: "open", links: [] });
     try {
       sync.submit(moveOp("op-view", "n1", 999, 999));
+      // At once, before the server has been asked anything.
+      expect(useScene.getState().notice).toBe("Your link does not allow editing: nothing was changed.");
       await flush();
       expect(rpc.submitOp).not.toHaveBeenCalled();
       expect(useScene.getState().scene?.nodes.get("n1")?.x).toBe(0);
-      expect(useScene.getState().notice).toBe("Your link does not allow editing: nothing was changed.");
       // The role is asked again: the owner has meanwhile opened the document to everyone.
       expect(rpc.getAccess).toHaveBeenCalledWith({ docId: "doc1" });
       await flush();
       expect(useAccess.getState().role).toBe("open");
+      expect(useScene.getState().notice).toBe("You can edit this document now. Try again.");
       sync.submit(moveOp("op-view-2", "n1", 5, 5));
       await flush();
       expect(rpc.submitOp).toHaveBeenCalledTimes(1);
+    } finally {
+      useAccess.setState({ role: null });
+      useScene.setState({ notice: null });
+      stream.close();
+    }
+  });
+
+  it("a link that is still view-only keeps its notice after the role is asked again", async () => {
+    const { sync, stream } = await boot({ n1: rectNode("n1", 0, 0) });
+    useAccess.setState({ role: "view" });
+    rpc.getAccess.mockResolvedValue({ enabled: true, role: "view", links: [] });
+    try {
+      sync.submit(moveOp("op-view", "n1", 999, 999));
+      await flush();
+      expect(useAccess.getState().role).toBe("view");
+      expect(useScene.getState().notice).toBe("Your link does not allow editing: nothing was changed.");
+      expect(rpc.submitOp).not.toHaveBeenCalled();
     } finally {
       useAccess.setState({ role: null });
       useScene.setState({ notice: null });

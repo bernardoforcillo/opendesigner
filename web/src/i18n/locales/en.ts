@@ -74,6 +74,7 @@ const PLAIN = [
   "New link",
   "Copy",
   "Export page as PNG",
+  "You can edit this document now. Try again.",
   "You no longer have access to this document",
   "Its owner changed who can open it. Ask them for a new link.",
   "The styles this document uses.",
