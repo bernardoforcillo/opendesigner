@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Button as RacButton } from "react-aria-components";
 import type { FlowIssue, FlowPath, FlowReport } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
+import { canWrite, useAccess } from "@/rpc/access";
 import { resolveFlow, sortedFlows, useFlowUi } from "@/store/flowUi";
 import { descendantsOf } from "@/store/tree";
 import { TRANSITION_ANIMATIONS, type FlowLite, type SceneState, type TransitionLite } from "@/store/types";
@@ -240,6 +241,8 @@ function TransitionEditor({ scene, t }: { scene: SceneState; t: TransitionLite }
 function Transitions({ scene, flow }: { scene: SceneState; flow: FlowLite }) {
   const { t: tt, tx } = useT();
   const selected = useFlowUi((s) => s.selectedTransitionId);
+  // Someone who cannot edit reads how a transition is set, without the fields taking input.
+  const writable = canWrite(useAccess((st) => st.role));
   const list = useMemo(
     () => Object.values(scene.transitions).filter((t) => t.flowId === flow.id).sort((a, b) => (a.id < b.id ? -1 : 1)),
     [scene.transitions, flow.id],
@@ -293,7 +296,7 @@ function Transitions({ scene, flow }: { scene: SceneState; flow: FlowLite }) {
                     </span>
                   )}
                 </RacButton>
-                {open && <TransitionEditor scene={scene} t={t} />}
+                {open && (writable ? <TransitionEditor scene={scene} t={t} /> : <div className="opacity-70" {...{ inert: "" }}><TransitionEditor scene={scene} t={t} /></div>)}
               </li>
             );
           })}
@@ -429,6 +432,8 @@ export function FlowPanel() {
   const showAll = useFlowUi((s) => s.showAllFlows);
   const reports = useAnalysis((s) => s.reports);
   const { t: tt } = useT();
+  // Someone who cannot edit reads the flows: making, renaming, restarting and deleting are not offered.
+  const writable = canWrite(useAccess((st) => st.role));
   useFlowAnalysis(true);
 
   if (!scene) return null;
@@ -451,7 +456,7 @@ export function FlowPanel() {
         <Section
           title="Flows"
           count={flows.length}
-          actions={<IconButton icon="plus" label="New flow" tone="flow" onPress={newFlow} />}
+          actions={writable ? <IconButton icon="plus" label="New flow" tone="flow" onPress={newFlow} /> : undefined}
           bare
         >
           {flows.length === 0 ? (
@@ -490,14 +495,18 @@ export function FlowPanel() {
           <>
             <Section title="Current flow">
               <div className="flex flex-col gap-2">
-                <CommitField
-                  label={tt("Flow name")}
-                  value={flow.name}
-                  onCommit={(v) => {
-                    const op = renameFlowOp(flow, v);
-                    if (op) submit([op]);
-                  }}
-                />
+                {writable ? (
+                  <CommitField
+                    label={tt("Flow name")}
+                    value={flow.name}
+                    onCommit={(v) => {
+                      const op = renameFlowOp(flow, v);
+                      if (op) submit([op]);
+                    }}
+                  />
+                ) : (
+                  <p className="truncate text-[13px] font-medium text-fg">{flow.name}</p>
+                )}
                 {/* Start, set and delete in ONE row: the chip says where the
                     flow starts, the two icons change or remove it. */}
                 <div className="flex min-h-7 items-center gap-1.5">
@@ -512,7 +521,7 @@ export function FlowPanel() {
                     <Icon name="flag" size={12} className="shrink-0" />
                     <span className="truncate">{flow.startId !== "" ? screenName(scene, flow.startId) : tt("start not set")}</span>
                   </span>
-                  <IconButton
+                  {writable && <IconButton
                     icon="flag"
                     label="Set as start"
                     isDisabled={!selectedScreen || selectedScreen.id === flow.startId}
@@ -520,15 +529,15 @@ export function FlowPanel() {
                       const op = selectedScreen ? setStartOp(flow, selectedScreen.id) : null;
                       if (op) submit([op]);
                     }}
-                  />
-                  <IconButton
+                  />}
+                  {writable && <IconButton
                     icon="trash"
                     label="Delete flow"
                     onPress={() => {
                       submit([deleteFlowOp(flow.id)]);
                       useFlowUi.getState().setCurrentFlow(null);
                     }}
-                  />
+                  />}
                 </div>
                 <SwitchRow
                   tone="flow"

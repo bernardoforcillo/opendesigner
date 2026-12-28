@@ -6,6 +6,7 @@ import { FlowReportSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { FlowReport, Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { FlowPanel } from "@/ui/FlowPanel";
 import { useScene } from "@/store/store";
+import { useAccess } from "@/rpc/access";
 import { useFlowUi } from "@/store/flowUi";
 import { setAnalysisFetcher, useAnalysis } from "@/flow/analysis";
 import { baseScene, flowOf, transition, withFlows } from "@/flow/testSupport";
@@ -68,6 +69,19 @@ describe("FlowPanel: flows", () => {
     expect(useFlowUi.getState().currentFlowId).toBe(flows[0].id);
     // and it appears in the list, marked as current
     expect(within(screen.getByRole("list", { name: "Flows" })).getByRole("button", { name: /Flow 1/ })).toHaveAttribute("aria-current", "true");
+  });
+
+  it("someone who cannot edit reads the flows without the controls that change them", () => {
+    install(populated());
+    useAccess.setState({ role: "view" });
+    try {
+      render(<FlowPanel />);
+      expect(screen.getByText("Current flow")).toBeInTheDocument();
+      for (const name of ["New flow", "Set as start", "Delete flow"]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+      expect(screen.queryByRole("textbox", { name: "Flow name" })).not.toBeInTheDocument();
+    } finally {
+      useAccess.setState({ role: null });
+    }
   });
 
   it("lists the flows with the number of transitions; by default the first by name is current", () => {
