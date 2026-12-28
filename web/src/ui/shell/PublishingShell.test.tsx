@@ -49,6 +49,19 @@ describe("ControlPanel", () => {
     expect(screen.getByRole("textbox", { name: "X" })).toBeDisabled();
   });
 
+  it("someone who cannot edit reads the geometry in fields that take no input", () => {
+    useScene.setState({ selection: ["a"] });
+    useAccess.setState({ role: "view" });
+    try {
+      render(<ControlPanel />);
+      const x = screen.getByLabelText("X");
+      expect(x).toHaveValue("10");
+      expect(x.closest("[inert]")).not.toBeNull();
+    } finally {
+      useAccess.setState({ role: null });
+    }
+  });
+
   it("shows the geometry of the selection and writes a typed value as one undo step", () => {
     useScene.setState({ selection: ["a"] });
     render(<ControlPanel />);

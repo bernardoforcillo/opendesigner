@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useScene } from "@/store/store";
+import { canWrite, useAccess } from "@/rpc/access";
 import { MIXED, selectionSummary } from "@/store/selectors";
 import { NumberField } from "@/ui/fields/NumberField";
 import { POSITION_FIELDS, SIZE_FIELDS, numericOps } from "@/ui/PropertiesPanel";
@@ -92,6 +93,7 @@ export function ControlPanel() {
   const selection = useScene((s) => s.selection);
   const summary = useMemo(() => (scene ? selectionSummary(scene, selection) : null), [scene, selection]);
   const { t, tn } = useT();
+  const writable = canWrite(useAccess((s) => s.role));
   // A group has no box of its own (store/groups.ts): W and H would be zeros that move nothing.
   const fields = summary?.kind === "group" ? POSITION_FIELDS : FIELDS;
 
@@ -121,6 +123,8 @@ export function ControlPanel() {
     // bar itself takes the focus then: a keyboard can still scroll it.
     <div role="group" aria-label={t("Control")} tabIndex={summary ? undefined : 0} className="relative flex h-10 shrink-0 items-center gap-2 overflow-x-auto border-b border-line bg-surface px-3 outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]">
       <span className="w-28 shrink-0 truncate text-[12px] font-medium text-fg-muted">{what}</span>
+      {/* A link that cannot edit reads the geometry and the text settings: the same fields, attenuated and inert. */}
+      <div className={"flex shrink-0 items-center gap-2" + (writable ? "" : " opacity-70")} {...(writable ? {} : { inert: "" })}>
       {fields.map((field) => {
         const v = summary ? summary[field.key as "x"] : NaN;
         return (
@@ -140,6 +144,7 @@ export function ControlPanel() {
         );
       })}
       {scene && summary && summary.kind === "text" && <TextControls scene={scene} ids={selection} />}
+      </div>
     </div>
   );
 }
