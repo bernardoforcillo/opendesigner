@@ -846,7 +846,8 @@ export function App() {
                   </Tab>
                 ))}
               </TabList>
-                <button
+                {/* Variables are edited in their dialog: like its entry in the document menu, only for someone who can edit. */}
+                {canWrite(role) && <button
                   type="button"
                   aria-label={t("Variables")}
                   title={t("Variables")}
@@ -854,7 +855,7 @@ export function App() {
                   className="flex h-9 w-9 items-center justify-center rounded-md text-fg-subtle outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]"
                 >
                   <Icon name="variables" size={16} />
-                </button>
+                </button>}
               </div>
               <div className="flex min-w-0 flex-1 flex-col">
                 <TabPanel id="layers" className="flex min-h-0 flex-1 flex-col outline-none">

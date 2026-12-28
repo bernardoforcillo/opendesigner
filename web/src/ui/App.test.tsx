@@ -3,7 +3,7 @@
 // toBeInTheDocument/toHaveAttribute do not exist for the compiler.
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup, within, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, within, waitFor, act } from "@testing-library/react";
 import { App, TOOLS, TOOL_LABELS, toolsForMode } from "@/ui/App";
 import { textTool } from "@/tools/textTool";
 import { penTool } from "@/tools/penTool";
@@ -407,5 +407,14 @@ describe("the role of a link, on coming back to the tab", () => {
     fireEvent.focus(window);
     expect(getAccess).toHaveBeenCalledWith({ docId: "doc-1" });
     await waitFor(() => expect(useAccess.getState().role).toBe("open"));
+  });
+
+  it("the Variables shortcut beside the panel tabs is for someone who can edit", () => {
+    render(<App />);
+    useScene.getState().setScene(emptyScene("doc-1", "Untitled"));
+    expect(screen.getByRole("button", { name: "Variables" })).toBeInTheDocument();
+    // Set after opening: opening asks the server for the role.
+    act(() => useAccess.setState({ role: "view" }));
+    expect(screen.queryByRole("button", { name: "Variables" })).toBeNull();
   });
 });
