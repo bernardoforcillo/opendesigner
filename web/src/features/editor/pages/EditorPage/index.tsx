@@ -757,11 +757,13 @@ export function App() {
     <div className="flex h-screen flex-col gap-px bg-line text-fg">
       <ContextMenuHost />
       {/* Two different notices because the two situations ask for different things: while
-          reconnecting the user can wait (changes stay queued and
-          the backlog will confirm them), with attempts exhausted they cannot. */}
+          reconnecting the user can wait (what was already sent stays queued and the backlog will confirm
+          it), with attempts exhausted they cannot. The first says to WAIT: a change made while the server
+          is away is refused and rolled back (rpc/syncClient.ts, failure policy), so promising that it
+          "stays queued" cost people the work they did while reading it. */}
       {connection === "reconnecting" && (
         <Banner tone="warn">
-          {t("Connection to the server lost ({error}). Reconnecting: changes made in the meantime stay queued and will be confirmed on return.", { error: syncError ?? "" })}
+          {t("Connection to the server lost ({error}). Reconnecting: what you already changed will be confirmed on return, but a change made now may be lost. Wait for the connection to come back.", { error: syncError ?? "" })}
         </Banner>
       )}
       {connection === "error" && (

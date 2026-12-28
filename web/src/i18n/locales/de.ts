@@ -1643,7 +1643,7 @@ export const de: Record<MessageKey, Message> = {
   "reconnecting…": "Verbindung wird wiederhergestellt…",
   "disconnected": "getrennt",
   "connecting…": "Verbindung wird hergestellt…",
-  "Connection to the server lost ({error}). Reconnecting: changes made in the meantime stay queued and will be confirmed on return.": "Verbindung zum Server verloren ({error}). Sie wird wiederhergestellt: Änderungen aus der Zwischenzeit bleiben in der Warteschlange und werden danach bestätigt.",
+  "Connection to the server lost ({error}). Reconnecting: what you already changed will be confirmed on return, but a change made now may be lost. Wait for the connection to come back.": "Verbindung zum Server verloren ({error}). Verbindung wird wiederhergestellt: Bereits vorgenommene Änderungen werden danach bestätigt, eine jetzt vorgenommene Änderung kann jedoch verloren gehen. Warten Sie, bis die Verbindung wieder besteht.",
   "Connection to the server lost ({error}). Reconnection attempts are over: changes are no longer confirmed, reload the page to resume.": "Verbindung zum Server verloren ({error}). Die Wiederverbindungsversuche sind beendet: Änderungen werden nicht mehr bestätigt. Laden Sie die Seite neu, um fortzufahren.",
   "Change not saved and rolled back: {error}": "Änderung nicht gespeichert und zurückgenommen: {error}",
   "Layers and components": "Ebenen und Komponenten",

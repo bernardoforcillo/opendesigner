@@ -1643,7 +1643,7 @@ export const es: Record<MessageKey, Message> = {
   "reconnecting…": "reconectando…",
   "disconnected": "desconectado",
   "connecting…": "conectando…",
-  "Connection to the server lost ({error}). Reconnecting: changes made in the meantime stay queued and will be confirmed on return.": "Se perdió la conexión con el servidor ({error}). Reconectando: los cambios hechos mientras tanto quedan en cola y se confirmarán al volver.",
+  "Connection to the server lost ({error}). Reconnecting: what you already changed will be confirmed on return, but a change made now may be lost. Wait for the connection to come back.": "Se perdió la conexión con el servidor ({error}). Reconectando: lo que ya cambiaste se confirmará al volver, pero un cambio hecho ahora puede perderse. Espera a que vuelva la conexión.",
   "Connection to the server lost ({error}). Reconnection attempts are over: changes are no longer confirmed, reload the page to resume.": "Se perdió la conexión con el servidor ({error}). Se agotaron los intentos de reconexión: los cambios ya no se confirman; recarga la página para continuar.",
   "Change not saved and rolled back: {error}": "Cambio no guardado y revertido: {error}",
   "Layers and components": "Capas y componentes",

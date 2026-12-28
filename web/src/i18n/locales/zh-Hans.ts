@@ -1643,7 +1643,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "reconnecting…": "正在重新连接…",
   "disconnected": "已断开",
   "connecting…": "正在连接…",
-  "Connection to the server lost ({error}). Reconnecting: changes made in the meantime stay queued and will be confirmed on return.": "与服务器的连接已断开（{error}）。正在重新连接：期间的更改会排队，恢复后确认。",
+  "Connection to the server lost ({error}). Reconnecting: what you already changed will be confirmed on return, but a change made now may be lost. Wait for the connection to come back.": "与服务器的连接已断开（{error}）。正在重新连接：您已做的更改将在恢复后得到确认，但现在做的更改可能会丢失。请等待连接恢复。",
   "Connection to the server lost ({error}). Reconnection attempts are over: changes are no longer confirmed, reload the page to resume.": "与服务器的连接已断开（{error}）。重连尝试已结束：更改不再确认，请重新加载页面以继续。",
   "Change not saved and rolled back: {error}": "更改未保存并已回滚：{error}",
   "Layers and components": "图层和组件",

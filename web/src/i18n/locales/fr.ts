@@ -1644,7 +1644,7 @@ export const fr: Record<MessageKey, Message> = {
   "reconnecting…": "reconnexion…",
   "disconnected": "déconnecté",
   "connecting…": "connexion…",
-  "Connection to the server lost ({error}). Reconnecting: changes made in the meantime stay queued and will be confirmed on return.": "Connexion au serveur perdue ({error}). Reconnexion en cours : les modifications faites entre-temps restent en file d’attente et seront confirmées au retour.",
+  "Connection to the server lost ({error}). Reconnecting: what you already changed will be confirmed on return, but a change made now may be lost. Wait for the connection to come back.": "Connexion au serveur perdue ({error}). Reconnexion en cours : ce que vous avez déjà modifié sera confirmé au retour, mais une modification faite maintenant peut être perdue. Attendez le retour de la connexion.",
   "Connection to the server lost ({error}). Reconnection attempts are over: changes are no longer confirmed, reload the page to resume.": "Connexion au serveur perdue ({error}). Les tentatives de reconnexion sont terminées : les modifications ne sont plus confirmées, rechargez la page pour reprendre.",
   "Change not saved and rolled back: {error}": "Modification non enregistrée et annulée : {error}",
   "Layers and components": "Calques et composants",

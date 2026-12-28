@@ -1643,7 +1643,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "reconnecting…": "reconectando…",
   "disconnected": "desconectado",
   "connecting…": "conectando…",
-  "Connection to the server lost ({error}). Reconnecting: changes made in the meantime stay queued and will be confirmed on return.": "Conexão com o servidor perdida ({error}). Reconectando: as alterações feitas nesse meio-tempo ficam na fila e serão confirmadas na volta.",
+  "Connection to the server lost ({error}). Reconnecting: what you already changed will be confirmed on return, but a change made now may be lost. Wait for the connection to come back.": "Conexão com o servidor perdida ({error}). Reconectando: o que você já alterou será confirmado na volta, mas uma alteração feita agora pode se perder. Aguarde a conexão voltar.",
   "Connection to the server lost ({error}). Reconnection attempts are over: changes are no longer confirmed, reload the page to resume.": "Conexão com o servidor perdida ({error}). As tentativas de reconexão acabaram: as alterações não são mais confirmadas; recarregue a página para continuar.",
   "Change not saved and rolled back: {error}": "Alteração não salva e revertida: {error}",
   "Layers and components": "Camadas e componentes",

@@ -1643,7 +1643,7 @@ export const ja: Record<MessageKey, Message> = {
   "reconnecting…": "再接続中…",
   "disconnected": "切断",
   "connecting…": "接続中…",
-  "Connection to the server lost ({error}). Reconnecting: changes made in the meantime stay queued and will be confirmed on return.": "サーバーとの接続が切れました（{error}）。再接続中：その間の変更は待機し、復帰後に確定します。",
+  "Connection to the server lost ({error}). Reconnecting: what you already changed will be confirmed on return, but a change made now may be lost. Wait for the connection to come back.": "サーバーとの接続が切れました（{error}）。再接続中：すでに行った変更は復帰後に確定されますが、今行う変更は失われる可能性があります。接続が戻るまでお待ちください。",
   "Connection to the server lost ({error}). Reconnection attempts are over: changes are no longer confirmed, reload the page to resume.": "サーバーとの接続が切れました（{error}）。再接続を終了しました：変更は確定されません。ページを再読み込みしてください。",
   "Change not saved and rolled back: {error}": "変更は保存されず、元に戻しました：{error}",
   "Layers and components": "レイヤーとコンポーネント",

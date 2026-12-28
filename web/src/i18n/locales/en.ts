@@ -1560,7 +1560,7 @@ const PLAIN = [
   "reconnecting…",
   "disconnected",
   "connecting…",
-  "Connection to the server lost ({error}). Reconnecting: changes made in the meantime stay queued and will be confirmed on return.",
+  "Connection to the server lost ({error}). Reconnecting: what you already changed will be confirmed on return, but a change made now may be lost. Wait for the connection to come back.",
   "Connection to the server lost ({error}). Reconnection attempts are over: changes are no longer confirmed, reload the page to resume.",
   "Change not saved and rolled back: {error}",
   "Layers and components",
