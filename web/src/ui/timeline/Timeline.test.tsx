@@ -82,7 +82,7 @@ describe("TimelinePanel: opening", () => {
       render(<TimelinePanel />);
       await userEvent.click(screen.getByRole("button", { name: /Entrance/ }));
       expect(screen.getByRole("button", { name: /^Play/ })).toBeInTheDocument();
-      for (const name of ["Record", "New clip"]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+      for (const name of ["Record", "New clip", "Duplicate the clip", "Delete the clip", "Clip settings"]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Property/ })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Preset/ })).not.toBeInTheDocument();
     } finally {

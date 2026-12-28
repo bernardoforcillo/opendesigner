@@ -76,7 +76,7 @@ export function ClipList() {
                   <span className="tabular-nums">{tn("{n} tracks", c.tracks.length)}</span>
                 </span>
               </RacButton>
-              {current && scene && (
+              {current && scene && writable && (
                 <span className="absolute right-1 top-1 flex items-center gap-0.5 rounded-md bg-raised/90 p-0.5">
                   <AnimIconButton icon="copy" label={t("Duplicate the clip")} size={22} onPress={() => duplicateClipOp(scene, c.id)} />
                   <AnimIconButton icon="trash" label={t("Delete the clip")} size={22} onPress={() => removeClip(c.id)} />
