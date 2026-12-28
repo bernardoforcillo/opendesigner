@@ -5,6 +5,7 @@ import { createSelectTool, pickTarget, nodesInMarquee } from "@/tools/selectTool
 import type { ToolContext } from "@/tools/types";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
+import { useAccess } from "@/rpc/access";
 import { worldBoundsOfNode } from "@/canvas/transform";
 import { emptyScene } from "@/store/types";
 import type { NodeLite } from "@/store/types";
@@ -90,6 +91,36 @@ beforeEach(() => {
   useScene.getState().setScene({
     ...emptyScene("doc-1", "u"),
     nodes: nodesOf({ a: node("a", 0, "a000000"), b: node("b", 100, "a000001") }),
+  });
+});
+
+describe("selectTool, through a link that cannot edit", () => {
+  it("a click selects, and a drag moves nothing: no preview, no op", () => {
+    useAccess.setState({ role: "view" });
+    try {
+      const tool = createSelectTool();
+      const ctx = fakeCtx();
+      tool.onPointerDown!(at(120, 10), ctx);
+      tool.onPointerMove!({ clientX: 180, clientY: 60, buttons: 1 } as PointerEvent, ctx);
+      expect(useScene.getState().gesture).toBeNull();
+      expect(useScene.getState().scene!.nodes.at("b")!.x).toBe(100);
+      tool.onPointerUp!(at(180, 60), ctx);
+      expect(useScene.getState().scene!.nodes.at("b")!.x).toBe(100);
+      expect(useScene.getState().undoStack).toHaveLength(0);
+      expect(useScene.getState().selection).toEqual(["b"]);
+    } finally {
+      useAccess.setState({ role: null });
+    }
+  });
+
+  it("no text editing session opens", () => {
+    useAccess.setState({ role: "view" });
+    try {
+      useScene.getState().beginTextEditing("a");
+      expect(useScene.getState().editingNodeId).toBeNull();
+    } finally {
+      useAccess.setState({ role: null });
+    }
   });
 });
 

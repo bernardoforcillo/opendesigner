@@ -1,4 +1,5 @@
 import { hitTest, nodesIntersecting } from "@/renderer/canvasRenderer";
+import { canWrite, useAccess } from "@/rpc/access";
 import { normalizeRect, boundsOfNode, type Bounds } from "@/canvas/geometry";
 import {
   type Transform,
@@ -868,6 +869,9 @@ export function createSelectTool(): Tool {
       // Every preview LATCHES its modifiers: it is this pair, and not
       // the pointerup's, that the final op will use (see lastMods).
       lastMods = modsOf(e);
+      // A link that cannot edit selects (click, marquee) and nothing else: a move, resize, rotate or corner drag
+      // would show a change that the server then refuses. Without a preview the release is a plain click.
+      if (e.buttons !== 0 && !marqueeAnchor && !canWrite(useAccess.getState().role)) return;
       if (portId) {
         const scene = ctx.getScene();
         const target = scene ? threadDropOps(scene, portId, ctx.toWorld(e), ctx.getCamera().zoom, useScene.getState().currentPageId) : null;

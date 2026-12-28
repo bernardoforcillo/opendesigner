@@ -1,4 +1,5 @@
 import { uuid } from "@/shared/uuid";
+import { canWrite, useAccess } from "@/rpc/access";
 import { create as createStore } from "zustand";
 import { create } from "@bufbuild/protobuf";
 import { OpSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -1661,6 +1662,8 @@ export const useScene = createStore<SceneStore>((set, get) => ({
   // would delete a still-empty node only to reopen it on an id that has
   // vanished from the scene).
   beginTextEditing: (requested) => {
+    // A link that cannot edit reads the text: no editing session opens for it.
+    if (!canWrite(useAccess.getState().role)) return;
     // Editing any frame of a threaded chain edits the story, which lives in the first frame.
     const id = headOf(get().scene, requested);
     const current = get().editingNodeId;
