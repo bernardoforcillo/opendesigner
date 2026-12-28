@@ -51,6 +51,8 @@ A change of access reaches people who already have the document open. The live s
 
 Through a link that cannot edit the editor is read-only in fact, not only by refusal: the properties, the control bar of a book, a screen's metadata in Flows and a keyframe's values show their values and take no input; a drag, the arrow keys and a double click on a text change nothing; the command palette, the document menu and the timeline list only what that role can do. A viewer reads a comment thread; replying, resolving and deleting it need the comment role.
 
+**Known limit: a rename is not live.** The document's name is kept in its identity, not in the op-log, and `RenameDocument` does not broadcast it: someone who already has the document open keeps the old name in the top bar and the tab title until they reload. Changes to the content are live as always. Making it live needs a new message on the `Subscribe` stream (a contract change in `proto/`).
+
 Who may protect a document, since there are no accounts: **the machine running the server** (a request straight from loopback), or the holder of the server's **admin token** (`opendesigner serve -admin-token …` or `$OPENDESIGNER_ADMIN_TOKEN`). Behind a reverse proxy every request looks like it comes from the proxy, so the server treats a request with `X-Forwarded-For`, `Forwarded` or `X-Real-Ip` as **not** local: there, the admin token is what manages access.
 
 ## Beyond the local network
