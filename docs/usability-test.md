@@ -137,6 +137,10 @@ someone who has never seen it. It only removes the obstacles that would have was
   commands by the words people use for them ("isbn", "margins", "history", "search", "colours", "qr code",
   "csv"). During sessions, write down every word a participant types there that falls through to "Ask the
   agent": each one is a search word to add (the `ALSO` table in `web/src/ui/shell/documentActions.ts`).
+- Keyboard pass, by script: 200 Tab presses across the Home and the editor land only on visible controls,
+  each with a focus ring. The dialogs opened from the palette and from the menu keep Tab inside, close on
+  Esc, and hand the focus back to the control that had it. This says the focus is never lost or hidden; it
+  does not say the order is the one a person expects.
 - Touch: controls that appear on hover (a document card's menu, a layer row's eye and handle) are always
   shown on a device with no hover. Checked on an emulated phone and tablet only.
 - Phone width: the Home, the editor and the prototype were checked at 390 px in an emulated browser, not
