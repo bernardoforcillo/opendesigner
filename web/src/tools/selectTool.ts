@@ -344,6 +344,9 @@ export function createSelectTool(): Tool {
   // drag proceeds exactly like any other move -- delta computed from
   // dragAnchor, so the px "spent" to exceed the threshold count too.
   let pendingTextEdit: string | null = null;
+  // The previous press, whatever it landed on (a handle included): see the double click on a small text.
+  let lastDown: { time: number; x: number; y: number } | null = null;
+  let openTextOnUp: string | null = null;
 
   // The guides live as long as the GESTURE that produced them: they turn off wherever a
   // gesture ends -- release, Esc, Delete, tool change -- because all those
@@ -663,6 +666,10 @@ export function createSelectTool(): Tool {
       // second finger, an up that never arrived) must not be able to open editing long
       // after. Before the handles, which leave the method by their own path.
       pendingTextEdit = null;
+      openTextOnUp = null;
+
+      const prevDown = lastDown;
+      lastDown = { time: e.timeStamp, x: e.clientX, y: e.clientY };
 
       // The handles have PRIORITY over nodes: a rectangle's e handle
       // falls inside (or on the edge of) the rectangle itself, and the outer ones
@@ -681,6 +688,25 @@ export function createSelectTool(): Tool {
         return;
       }
       const overlay = frameUnderPointer(ctx, world);
+      // A SMALL selected text is all handles: at a low zoom the hit zones of its resize handles cover the
+      // whole label, so both presses of a double click were taken as the start of a resize and the text
+      // never opened (a button's label at 39%, say). A second press in the same spot, on the one selected
+      // text, with a handle under it, is a double click; no resize is armed, and the text opens on release.
+      // (Away from the handles the usual path below decides, on release, as before.)
+      if (
+        overlay && prevDown && !e.shiftKey && store.selection.length === 1 && store.editingNodeId === null &&
+        e.timeStamp - prevDown.time <= DOUBLE_CLICK_MS &&
+        Math.abs(e.clientX - prevDown.x) < DOUBLE_CLICK_SLOP_PX && Math.abs(e.clientY - prevDown.y) < DOUBLE_CLICK_SLOP_PX
+      ) {
+        const only = scene.nodes.at(store.selection[0]);
+        if (only?.kind === "text" && !only.locked && hitTest(scene, world.x, world.y, ctx.getCamera().zoom, store.currentPageId) === only.id) {
+          lastDown = null;
+          lastClick = null;
+          // On RELEASE, not now: the press itself takes the focus away from the field that would open.
+          openTextOnUp = only.id;
+          return;
+        }
+      }
       if (overlay?.kind === "resize") {
         // One op per TOPMOST node with GROUPS EXPANDED into their children
         // (transformTargetsOf ∘ topmostOf, T1): a group has no box of its own
@@ -933,6 +959,12 @@ export function createSelectTool(): Tool {
     // for the reason -- reading e.altKey here makes a gesture snap at commit that
     // the user had kept free the whole time.
     onPointerUp(e, ctx) {
+      if (openTextOnUp) {
+        const id = openTextOnUp;
+        openTextOnUp = null;
+        useScene.getState().beginTextEditing(id);
+        return;
+      }
       if (portId) {
         const scene = ctx.getScene();
         const ops = scene ? threadDropOps(scene, portId, ctx.toWorld(e), ctx.getCamera().zoom, useScene.getState().currentPageId) : null;

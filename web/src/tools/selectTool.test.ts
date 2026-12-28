@@ -1332,6 +1332,42 @@ describe("selectTool", () => {
       expect(useScene.getState().editingNodeId).toBeNull();
     });
 
+    // A label a few pixels tall on screen: wherever it is pressed, a resize handle is under the pointer.
+    it("a double click on a small selected text opens it, though its handles cover it; one press still resizes", () => {
+      const small = () => useScene.getState().setScene({
+        ...emptyScene("doc-1", "u"),
+        nodes: nodesOf({
+          t: node("t", 0, "a000000", {
+            kind: "text", y: 0, width: 100, height: 6,
+            text: { content: "Sign in", style: { fontFamily: "", fontSize: 0, fontWeight: "", lineHeight: 0, align: "left" } },
+          }),
+        }),
+      });
+      small();
+      useScene.getState().setSelection(["t"]);
+      const tool = createSelectTool();
+      const ctx = fakeCtx();
+      tool.onPointerDown!(atT(50, 3, 0), ctx);
+      tool.onPointerUp!(atT(50, 3, 0), ctx);
+      expect(useScene.getState().editingNodeId).toBeNull();
+      tool.onPointerDown!(atT(50, 3, 50), ctx);
+      expect(useScene.getState().editingNodeId).toBeNull(); // on release, not on the press
+      tool.onPointerUp!(atT(50, 3, 50), ctx);
+      expect(useScene.getState().editingNodeId).toBe("t");
+      expect(useScene.getState().undoStack).toHaveLength(0); // nothing was resized on the way
+
+      // A single press and drag on the same spot is still a resize.
+      useScene.getState().endTextEditing();
+      small();
+      useScene.getState().setSelection(["t"]);
+      const again = createSelectTool();
+      again.onPointerDown!(atT(50, 3, 5000), ctx);
+      again.onPointerMove!(atT(50, 23, 5000), ctx);
+      again.onPointerUp!(atT(50, 23, 5000), ctx);
+      expect(useScene.getState().editingNodeId).toBeNull();
+      expect(useScene.getState().scene!.nodes.at("t")!.height).not.toBe(6);
+    });
+
     it("a double click on a NON-text node does nothing special", () => {
       useScene.getState().setScene({
         ...emptyScene("doc-1", "u"),
