@@ -1,7 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup, act } from "@testing-library/react";
-import { ActionsPalette } from "@/ui/shell/ActionsPalette";
+import { ActionsPalette, offeredTo } from "@/ui/shell/ActionsPalette";
+import { useAccess } from "@/rpc/access";
 import { buildPaletteActions } from "@/ui/shell/paletteActions";
 import { rankActions, useActionsPalette, type PaletteAction } from "@/store/actions";
 import { useScene } from "@/store/store";
@@ -198,5 +199,34 @@ describe("the palette in another language", () => {
     act(() => useActionsPalette.getState().setOpen(true));
     fireEvent.change(screen.getByRole("combobox", { name: "Cerca azioni" }), { target: { value: "share" } });
     expect(screen.getAllByRole("option")[0]).toHaveTextContent("Condividi…");
+  });
+});
+
+describe("the palette for a link that cannot edit", () => {
+  afterEach(() => { useAccess.setState({ role: null }); useActionsPalette.setState({ open: false }); cleanup(); });
+
+  it("offers what looks and leaves, not what changes the document", () => {
+    expect(offeredTo("view", "edit:duplicate")).toBe(false);
+    expect(offeredTo("view", "arrange:front")).toBe(false);
+    expect(offeredTo("view", "text:bold")).toBe(false);
+    expect(offeredTo("view", "doc:rename")).toBe(false);
+    expect(offeredTo("view", "doc:variables")).toBe(false);
+    expect(offeredTo("view", "menu:import-svg")).toBe(false);
+    expect(offeredTo("view", "edit:undo")).toBe(false);
+    expect(offeredTo("comment", "edit:undo")).toBe(true);
+    for (const id of ["zoom:in", "edit:selectAll", "doc:home", "doc:share", "doc:find", "export:pdf", "export-page:png", "theme:dark", "lang:it", "menu:links"]) {
+      expect(offeredTo("view", id), id).toBe(true);
+    }
+    expect(offeredTo("edit", "edit:duplicate")).toBe(true);
+    expect(offeredTo(null, "menu:import-svg")).toBe(true);
+  });
+
+  it("does not list a refused command", () => {
+    useAccess.setState({ role: "view" });
+    useActionsPalette.setState({ open: true });
+    render(<ActionsPalette actions={[{ id: "edit:duplicate", label: "Duplicate", group: "Edit", run: () => {} }, { id: "zoom:in", label: "Zoom in", group: "View", run: () => {} }]} />);
+    const rows = screen.getAllByRole("option").map((o) => o.textContent);
+    expect(rows.some((r) => r?.includes("Zoom in"))).toBe(true);
+    expect(rows.some((r) => r?.includes("Duplicate"))).toBe(false);
   });
 });

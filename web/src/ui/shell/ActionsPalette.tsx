@@ -7,7 +7,8 @@ import { useScene } from "@/store/store";
 import { agentNames, usePresence } from "@/store/presence";
 import { useFlowUi } from "@/store/flowUi";
 import { useDocumentActions } from "@/ui/shell/documentActions";
-import { useAccess, canWrite } from "@/rpc/access";
+import { useAccess, canWrite, canComment, type Role } from "@/rpc/access";
+import { EDIT_ONLY } from "@/features/editor/components/organisms/DocMenu";
 import { IntentsClient, postIntent, cancelIntent } from "@/rpc/intents";
 import { isOpenIntent, useIntents, type IntentLite } from "@/store/intents";
 import { buildIntentPrompt, intentContextOf } from "@features/agent";
@@ -25,11 +26,24 @@ import { modKey } from "@/ui/modKey";
 // is going. Without edit access, or when the server cannot be reached, the prompt is copied instead.
 const AGENT_ID = "agent:ask";
 
+// What the palette offers to a link that cannot edit: what the menu and the toolbar offer it. A command that
+// changes the document would only be refused, so it is not listed (undo and redo stay for a comment link, which
+// can take a comment back).
+export function offeredTo(role: Role | null, id: string): boolean {
+  if (canWrite(role)) return true;
+  if (id === "edit:undo" || id === "edit:redo") return canComment(role);
+  if (id === "edit:selectAll") return true;
+  if (/^(edit|text|arrange):/.test(id) || id === "doc:rename") return false;
+  const entry = /^(?:doc|menu):(.+)$/.exec(id)?.[1];
+  return entry === undefined || !EDIT_ONLY.includes(entry);
+}
+
 export function ActionsPalette({ actions: given }: { actions: readonly PaletteAction[] }) {
   const { t } = useT();
   // The editor's tools and views come from the caller; the document's own commands are added here.
   const docActions = useDocumentActions();
-  const actions = useMemo(() => [...given, ...docActions], [given, docActions]);
+  const role0 = useAccess((s) => s.role);
+  const actions = useMemo(() => [...given, ...docActions].filter((a) => offeredTo(role0, a.id)), [given, docActions, role0]);
   const open = useActionsPalette((s) => s.open);
   const setOpen = useActionsPalette((s) => s.setOpen);
   const [query, setQuery] = useState("");

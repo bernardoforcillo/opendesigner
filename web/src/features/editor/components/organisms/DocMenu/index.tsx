@@ -444,7 +444,7 @@ function generateContents(kind: "toc" | "index" | "endnotes"): void {
 // What only someone who can edit has a use for: each of these changes the document, and through a view or comment
 // link the server refuses the change. The menu of a viewer is what is left: go home, export, find, share, the
 // view settings. (Disabled, and `ITEM` hides a disabled entry: a third of the menu greyed out is noise.)
-const EDIT_ONLY = [
+export const EDIT_ONLY: readonly string[] = [
   "import-svg", "import-fig", "import-pdf", "import-pdf-image", "import-idml", "place-document", "page-setup", "diagram",
   "board", "variables", "fonts", "styles", "swatches", "object-styles", "layers", "ink-manager", "object-tools",
   "long-document", "book-metadata", "data-merge", "table", "contents", "index", "endnotes", "plugins",
