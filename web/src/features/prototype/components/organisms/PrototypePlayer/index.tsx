@@ -67,6 +67,8 @@ function optionLabel(t: Translator["t"], scene: Parameters<typeof screenName>[0]
   return tr.label.trim() !== "" ? tr.label : t("Go to {name}", { name: screenName(scene, tr.toId) });
 }
 
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function PrototypePlayer({ onClose }: { onClose: () => void }) {
   // `tx` is this component's running transition, so the run-time lookup goes under another name.
   const { t, tx: translate } = useT();
@@ -132,6 +134,37 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [onClose]);
+
+  // The prototype covers the whole editor, so the keyboard stays inside it: focus moves in when it
+  // opens and goes back where it was when it closes, and Tab turns around at its edges instead of
+  // walking into the toolbars underneath.
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    root.current?.focus();
+    return () => before?.focus();
+  }, []);
+  useEffect(() => {
+    const onTab = (e: KeyboardEvent) => {
+      const el = root.current;
+      if (e.key !== "Tab" || !el) return;
+      const stops = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)];
+      const at = document.activeElement instanceof HTMLElement ? stops.indexOf(document.activeElement) : -1;
+      const inside = el.contains(document.activeElement);
+      if (stops.length === 0) { e.preventDefault(); el.focus(); return; }
+      if (!inside || (e.shiftKey ? at <= 0 : at === stops.length - 1)) {
+        e.preventDefault();
+        stops[e.shiftKey ? stops.length - 1 : 0].focus();
+      }
+    };
+    window.addEventListener("keydown", onTab, true);
+    return () => window.removeEventListener("keydown", onTab, true);
+  }, []);
+  // The hotspot just used is gone with its screen: without this the focus would fall to the page behind.
+  const onScreen = state?.screenId;
+  useEffect(() => {
+    if (!root.current?.contains(document.activeElement)) root.current?.focus();
+  }, [onScreen]);
 
   // The area's measure: ResizeObserver where available (not in jsdom).
   useEffect(() => {
@@ -319,10 +352,12 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
 
   return (
     <div
+      ref={root}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={t("Prototype")}
-      className="od-island-dark fixed inset-0 z-50 overflow-hidden bg-[radial-gradient(ellipse_at_50%_38%,var(--surface-2),var(--canvas)_72%)] text-[13px] text-fg"
+      className="od-island-dark outline-none focus-visible:shadow-none! fixed inset-0 z-50 overflow-hidden bg-[radial-gradient(ellipse_at_50%_38%,var(--surface-2),var(--canvas)_72%)] text-[13px] text-fg"
     >
       {/* The stage: the screen at the center of the area above the dock. */}
       <div ref={stage} className="absolute inset-x-0 top-0" style={{ bottom: DOCK_RESERVE }} {...anim.handlers}>

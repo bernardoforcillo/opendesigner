@@ -69,6 +69,32 @@ describe("PrototypePlayer", () => {
     expect(vi.mocked(renderer.drawScene).mock.calls.at(-1)![3]).toBe("__prototype__");
   });
 
+  it("keeps the keyboard inside: focus moves in on open, Tab turns around, and it goes back on close", () => {
+    const opener = document.createElement("button");
+    document.body.append(opener);
+    opener.focus();
+    const { unmount } = render(<PrototypePlayer onClose={() => {}} />);
+    const dialog = screen.getByRole("dialog", { name: "Prototype" });
+    expect(document.activeElement).toBe(dialog);
+
+    // From outside (or from the dialog itself, which is no Tab stop) Tab lands on a control of the prototype.
+    opener.focus();
+    fireEvent.keyDown(window, { key: "Tab" });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(dialog);
+    const first = document.activeElement;
+    // Shift+Tab from the first control wraps to the last one, and Tab from there comes back to the first.
+    fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(first);
+    fireEvent.keyDown(window, { key: "Tab" });
+    expect(document.activeElement).toBe(first);
+
+    unmount();
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
+
   it("without an entry in the flow it falls back to the first top-level frame", () => {
     install(withFlows(baseScene(), [flowOf("f1", "")], [transition("t", "f1", "A", "B")]));
     render(<PrototypePlayer onClose={() => {}} />);
