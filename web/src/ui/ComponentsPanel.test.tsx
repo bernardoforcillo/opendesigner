@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { ComponentsPanel } from "@/ui/ComponentsPanel";
 import { useScene } from "@/store/store";
+import { useAccess } from "@/rpc/access";
 import { emptyScene } from "@/store/types";
 import type { NodeLite } from "@/store/types";
 
@@ -55,6 +56,18 @@ describe("empty state", () => {
     render(<ComponentsPanel />);
     expect(screen.getByText("No components")).toBeInTheDocument();
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("someone who cannot edit is not told how to make a component", () => {
+    useScene.getState().setScene(emptyScene("doc-1", "Untitled"));
+    useAccess.setState({ role: "view" });
+    try {
+      render(<ComponentsPanel />);
+      expect(screen.getByText("This document has no reusable components yet.")).toBeInTheDocument();
+      expect(screen.queryByText(/Ctrl\+Alt\+K/)).toBeNull();
+    } finally {
+      useAccess.setState({ role: null });
+    }
   });
 });
 

@@ -139,6 +139,8 @@ export const de: Record<MessageKey, Message> = {
   "You no longer have access to this document": "Du hast keinen Zugriff mehr auf dieses Dokument",
   "Its owner changed who can open it. Ask them for a new link.": "Der Eigentümer hat geändert, wer es öffnen darf. Bitte ihn um einen neuen Link.",
   "You can edit this document now. Try again.": "Du kannst dieses Dokument jetzt bearbeiten. Versuch es noch einmal.",
+  "This document has no reusable components yet.": "Dieses Dokument hat noch keine wiederverwendbaren Komponenten.",
+  "Nobody has commented on this document yet.": "Dieses Dokument hat noch niemand kommentiert.",
   "Export page as PNG": "Seite als PNG exportieren",
   "Export page as SVG": "Seite als SVG exportieren",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Gesendet. Noch ist kein Agent verbunden: Die Anfrage wartet hier, bis einer beitritt.",

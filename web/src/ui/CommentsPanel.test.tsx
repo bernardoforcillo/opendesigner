@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useScene } from "@/store/store";
+import { useAccess } from "@/rpc/access";
 import { useCommentsUi } from "@/store/commentsUi";
 import { nodesOf } from "@/store/nodeMap";
 import { emptyScene } from "@/store/types";
@@ -33,6 +34,20 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("CommentsPanel", () => {
+  it("the empty panel points to the comment tool only for someone who has it", () => {
+    render(<CommentsPanel />);
+    expect(screen.getByText(/Pick the comment tool/)).toBeInTheDocument();
+    cleanup();
+    useAccess.setState({ role: "view" });
+    try {
+      render(<CommentsPanel />);
+      expect(screen.getByText("Nobody has commented on this document yet.")).toBeInTheDocument();
+      expect(screen.queryByText(/Pick the comment tool/)).toBeNull();
+    } finally {
+      useAccess.setState({ role: null });
+    }
+  });
+
   it("a placed pin asks for its text; sending creates the thread and opens it", () => {
     useCommentsUi.getState().setDraft({ nodeId: "f", pageId: "", x: 10, y: 20 });
     render(<CommentsPanel />);

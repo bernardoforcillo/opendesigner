@@ -139,6 +139,8 @@ export const zhHans: Record<MessageKey, Message> = {
   "You no longer have access to this document": "你已无法访问此文档",
   "Its owner changed who can open it. Ask them for a new link.": "所有者更改了可打开它的人。请向对方索取新链接。",
   "You can edit this document now. Try again.": "你现在可以编辑此文档了。请再试一次。",
+  "This document has no reusable components yet.": "此文档还没有可复用的组件。",
+  "Nobody has commented on this document yet.": "还没有人评论此文档。",
   "Export page as PNG": "将页面导出为 PNG",
   "Export page as SVG": "将页面导出为 SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "已发送。尚无代理连接：请求会在此等待，直到有代理加入。",

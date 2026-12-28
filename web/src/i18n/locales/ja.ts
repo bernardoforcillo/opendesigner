@@ -139,6 +139,8 @@ export const ja: Record<MessageKey, Message> = {
   "You no longer have access to this document": "このドキュメントにアクセスできなくなりました",
   "Its owner changed who can open it. Ask them for a new link.": "オーナーが、開ける人の設定を変更しました。新しいリンクを依頼してください。",
   "You can edit this document now. Try again.": "このドキュメントを編集できるようになりました。もう一度お試しください。",
+  "This document has no reusable components yet.": "このドキュメントには再利用できるコンポーネントがまだありません。",
+  "Nobody has commented on this document yet.": "このドキュメントにはまだコメントがありません。",
   "Export page as PNG": "ページを PNG として書き出す",
   "Export page as SVG": "ページを SVG として書き出す",
   "Sent. No agent is connected yet: the request waits here until one joins.": "送信しました。まだエージェントが接続されていません。接続されるまでリクエストはここで待機します。",

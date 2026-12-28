@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button as RacButton } from "react-aria-components";
 import { Button, EmptyState, Icon, IconButton, cls } from "@/ui/ds";
 import { useScene } from "@/store/store";
+import { canWrite, useAccess } from "@/rpc/access";
 import { useT } from "@/i18n";
 import { contentWorldBounds } from "@/store/groups";
 import { nextOrderKey } from "@/store/orderKey";
@@ -27,6 +28,7 @@ const PLACE_OFFSET = 20;
 
 export function ComponentsPanel() {
   const { t } = useT();
+  const role = useAccess((s) => s.role);
   const scene = useScene((s) => s.scene);
   const entries = scene ? Object.entries(scene.components) : [];
   // The component whose variants and properties are being edited (ComponentDialog).
@@ -110,7 +112,7 @@ export function ComponentsPanel() {
         <EmptyState
           icon="components"
           title={t("No components")}
-          hint={t("Select a layer and press Ctrl+Alt+K to turn it into a reusable component.")}
+          hint={canWrite(role) ? t("Select a layer and press Ctrl+Alt+K to turn it into a reusable component.") : t("This document has no reusable components yet.")}
           action={
             canCreate ? (
               <Button variant="secondary" icon="plus" onPress={createFromSelection}>

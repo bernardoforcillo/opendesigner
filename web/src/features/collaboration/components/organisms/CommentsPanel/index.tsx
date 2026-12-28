@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useT } from "@/i18n";
 import { formatDate } from "@/i18n/format";
 import { useScene } from "@/store/store";
+import { canComment, useAccess } from "@/rpc/access";
 import { useCommentsUi } from "@/store/commentsUi";
 import { loadNickname } from "@/store/presence";
 import { threadsOf } from "@/store/comments";
@@ -89,6 +90,7 @@ function targetName(scene: SceneState, root: CommentLite, orphan: boolean, t: Re
 
 export function CommentsPanel() {
   const { t, tn } = useT();
+  const role = useAccess((s) => s.role);
   const scene = useScene((s) => s.scene);
   const pageId = useScene((s) => s.currentPageId);
   const draft = useCommentsUi((c) => c.draft);
@@ -130,7 +132,7 @@ export function CommentsPanel() {
           </div>
         )}
         {visible.length === 0 && !draft && (
-          <EmptyState icon="comment" title={t("No comments")} hint={t("Pick the comment tool (C) and click on the canvas to start a thread.")} />
+          <EmptyState icon="comment" title={t("No comments")} hint={canComment(role) ? t("Pick the comment tool (C) and click on the canvas to start a thread.") : t("Nobody has commented on this document yet.")} />
         )}
         {visible.map(({ root, replies, orphan }) => {
           const open = root.id === activeId;
