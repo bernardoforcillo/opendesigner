@@ -3,7 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
-import { PagesPanel } from "@/ui/PagesPanel";
+import { PageThumb, PagesPanel } from "@/ui/PagesPanel";
 import { useScene } from "@/store/store";
 import { emptyScene, type SceneState } from "@/store/types";
 
@@ -127,5 +127,25 @@ describe("PagesPanel for someone who cannot edit", () => {
     render(<PagesPanel />);
     expect(screen.getAllByRole("button", { name: /^Open / }).length).toBeGreaterThan(0);
     for (const name of ["Page", "Master", "Setup…", "Duplicate", "Move page later"]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+  });
+});
+
+describe("PageThumb", () => {
+  const frame = (content: string) => ({
+    id: "t", parentId: "p", orderKey: "a0", name: "t", visible: true, opacity: 1, x: 50, y: 50, width: 400, height: 720, rotation: 0,
+    fills: [{ r: 0, g: 0, b: 0, a: 1 }], strokes: [], kind: "text" as const, cornerRadius: 0, clipsContent: false,
+    text: { content, style: { fontFamily: "", fontSize: 12, fontWeight: "", lineHeight: 1.4, align: "left" as const } },
+  });
+  const bars = (content: string) => {
+    const { container } = render(<PageThumb page={{ id: "p", name: "1", width: 500, height: 820 }} nodes={[frame(content)]} />);
+    return container.querySelectorAll('rect[fill="rgb(0 0 0)"]').length;
+  };
+
+  it("draws a full page of text as full, and a few lines as a few bars", () => {
+    const paragraph = "A paragraph that is long enough to take two lines of the frame, more or less so.";
+    // 720 / (12 * 1.5) = 40 lines fit: a long text fills them all (it stopped at 24, half the sheet).
+    expect(bars(Array.from({ length: 60 }, () => paragraph).join("\n"))).toBe(40);
+    cleanup();
+    expect(bars(`${paragraph}\n${paragraph}`)).toBe(4);
   });
 });

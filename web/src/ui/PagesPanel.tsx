@@ -24,7 +24,10 @@ export function PageThumb({ page, nodes }: { page: PageLite; nodes: readonly Nod
   const w = page.width ?? 400, h = page.height ?? 560;
   const bar = (n: NodeLite) => {
     const size = n.text?.style.fontSize ?? 12;
-    const rows = Math.max(1, Math.min(Math.round(n.height / (size * 1.5)), 24));
+    // As many bars as the text has lines (roughly), never more than the frame holds: a full page of a book reads
+    // as full, and the last page of a chapter as partly empty. It used to stop at 24 bars, half a sheet.
+    const lines = (n.text?.content ?? "").split("\n").reduce((sum, p) => sum + Math.max(1, Math.ceil((p.length * size * 0.5) / Math.max(1, n.width))), 0);
+    const rows = Math.max(1, Math.min(lines, Math.round(n.height / (size * 1.5)), 80));
     const first = n.text?.content.split("\n")[0].length ?? 4;
     return Array.from({ length: rows }, (_, i) => (
       <rect key={`${n.id}-${i}`} x={n.x} y={n.y + i * size * 1.5} width={i === 0 && rows === 1 ? Math.min(n.width, first * size * 0.52) : n.width * (i % 4 === 3 ? 0.6 : 1)} height={Math.max(size * 0.5, 3)} rx={2} fill={css(n.fills[0])} opacity={0.4} />
