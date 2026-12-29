@@ -82,3 +82,13 @@ Case, super/subscript, small caps, OpenType features, horizontal scale, lists, i
 - Keeps inside one frame with columns (a frame has no columns yet), optical kerning and pair-kerning values, language-specific hyphenation dictionaries, tab characters inside plain (unformatted) text.
 - Small caps use a fixed 80% scale and super/subscript fixed offsets rather than the font's own tables.
 - The editing field shows plain text (the canvas shows the result once you leave it), and generated code (`opendesigner export`) exports the text's own style.
+
+## The height of a text box
+
+Outside a book, a text box that fits its text keeps fitting it: when typing ends, and when its style, its width, its
+container, a shared style or a variable it reads changes (`web/src/ui/textBox.ts`). A box with room to spare keeps its
+height until the text needs more. The height is part of the same edit, so one undo takes both back.
+
+The height stays as it is in a Publishing document (the page decides it), in a table cell, in a threaded story, on a
+path, in vertical writing, in a text that fills its container's height, and when a corner or the bottom edge is dragged.
+A turned text follows its style but not its width. The rule runs in the editor: changes made over MCP set the height themselves.

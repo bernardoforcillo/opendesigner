@@ -48,6 +48,18 @@ function textsStyled(base: SceneState, op: Op): string[] {
     .map((n) => n.id);
 }
 
+/** The texts whose size or words come from a variable, when `op` can give that variable another value there. */
+function textsBound(base: SceneState, op: Op): string[] {
+  const k = op.kind;
+  const changes = k.case === "setVariable" || k.case === "deleteVariable" || k.case === "setCollection" || k.case === "deleteCollection" ||
+    (k.case === "setProps" && (k.value.mask?.paths ?? []).some((p) => p === "bindings" || p === "modes"));
+  if (!changes) return [];
+  const after = applyOp(base, op);
+  return [...after.nodes.values()]
+    .filter((n) => n.kind === "text" && [n, base.nodes.at(n.id)].some((m) => m?.bindings?.["font_size"] || m?.bindings?.["text"]))
+    .map((n) => n.id);
+}
+
 const WIDTH_PATHS = ["width", "auto_layout", "layout_sizing_x", "min_width", "max_width"];
 /** Whether `op` can change the width of a node, or of what it lays out. */
 function setsWidth(op: Op): boolean {
@@ -98,7 +110,7 @@ function withHeight(ops: Op[], id: string, height: number): Op[] {
  */
 export function withTextBoxes(base: SceneState, ops: Op[], { measure = measurer(), preview = false }: { measure?: MeasureText; preview?: boolean } = {}): Op[] {
   if (!measure || verticalOf(base) === "publishing") return ops;
-  const own = ops.flatMap((op) => textOf(base, op) ?? textsStyled(base, op));
+  const own = ops.flatMap((op) => textOf(base, op) ?? [...textsStyled(base, op), ...textsBound(base, op)]);
   if (own.length === 0 && !ops.some(setsWidth)) return ops;
   const after = ops.reduce(applyOp, base);
   // A text whose own height was chosen in the same gesture is not in `own`: its container's rule must not undo that.
@@ -116,7 +128,8 @@ export function withTextBoxes(base: SceneState, ops: Op[], { measure = measurer(
     if (was === null || needs === null || before === undefined || height === undefined || cellOf(base, id) || isThreaded(base, id)) continue;
     // A height the resize itself changed (a text pinned top and bottom) is not one that fitted the words.
     const fitted = Math.abs(was - before) <= HUG && Math.abs(height - before) <= 0.5;
-    if (Math.abs(needs - height) > 0.5 && (needs > height || fitted)) out = withHeight(out, id, Math.round(needs * 10) / 10);
+    // Text that takes the same room as before asks for nothing: a colour changed must not touch a box left too small.
+    if (Math.abs(needs - was) > 0.5 && Math.abs(needs - height) > 0.5 && (needs > height || fitted)) out = withHeight(out, id, Math.round(needs * 10) / 10);
     else if (preview) out = withHeight(out, id, height);
   }
   return out;

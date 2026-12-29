@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { applyOp } from "@/store/applyOp";
 import { emptyScene, type NodeLite, type SceneState } from "@/store/types";
 import { withTextBoxes } from "@/ui/textBox";
-import { makeSetPropsOp, makeSetTextStyleDefOp } from "@/tools/ops";
+import { makeSetPropsOp, makeSetTextStyleDefOp, makeSetVariableOp } from "@/tools/ops";
 import { sizingOps } from "@/ui/layoutRelationOps";
+import { bindingOps, modeOps } from "@/ui/variableOps";
 import { styleOps } from "@/ui/typographyOps";
 
 // Every character is half its size wide: "Ciao mondo" takes one line of 200 at 16 and two at 48.
@@ -113,5 +114,27 @@ describe("the box of a text whose style changes", () => {
     const next = withTextBoxes(scene, sizingOps(scene, ["t"], "x", "fill"), { measure }).reduce(applyOp, scene);
     expect(next.nodes.get("t")!.width).toBe(200);
     expect(height(next)).toBeCloseTo(19.2);
+  });
+
+  it("follows a size that comes from a variable: bound, given another value, read in another mode", () => {
+    const scene = sceneWith();
+    scene.collections = { c: { id: "c", name: "Type", modes: [{ id: "small", name: "Small" }, { id: "big", name: "Big" }] } };
+    const size = { id: "v", collectionId: "c", name: "body", type: "number" as const, values: { small: 16, big: 48 } };
+    scene.variables = { v: size };
+    const after = (from: SceneState, ops: Parameters<typeof withTextBoxes>[1]) => withTextBoxes(from, ops, { measure }).reduce(applyOp, from);
+    const bound = after(scene, bindingOps(scene, ["t"], "font_size", "v"));
+    expect(height(bound)).toBeCloseTo(19.2);
+    expect(height(after(bound, [makeSetVariableOp({ ...size, values: { small: 48, big: 48 } })]))).toBeCloseTo(115.2);
+    const big = after(bound, modeOps(bound, ["t"], "c", "big"));
+    expect(height(big)).toBeCloseTo(115.2);
+    expect(height(after(big, modeOps(big, ["t"], "c", null)))).toBeCloseTo(19.2);
+  });
+
+  it("a variable that does not change the size leaves a box that was already too small", () => {
+    const scene = sceneWith({ height: 5, bindings: { font_size: "v" } });
+    scene.collections = { c: { id: "c", name: "Type", modes: [{ id: "m", name: "M" }] } };
+    const size = { id: "v", collectionId: "c", name: "body", type: "number" as const, values: { m: 16 } };
+    scene.variables = { v: size };
+    expect(withTextBoxes(scene, [makeSetVariableOp({ ...size, name: "text" })], { measure })).toHaveLength(1);
   });
 });

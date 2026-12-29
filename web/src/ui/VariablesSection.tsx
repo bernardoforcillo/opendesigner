@@ -1,3 +1,4 @@
+import { withTextBoxes } from "@/ui/textBox";
 import { useScene } from "@/store/store";
 import { useT, type MessageKey } from "@/i18n";
 import type { NodeLite, SceneState, VariableTypeLite } from "@/store/types";
@@ -37,8 +38,9 @@ const ROWS: Row[] = [
 function commit(ops: ReturnType<typeof bindingOps>) {
   if (ops.length === 0) return;
   const store = useScene.getState();
+  const all = store.scene ? withTextBoxes(store.scene, ops) : ops;
   store.beginGesture();
-  store.endGesture(ops);
+  store.endGesture(all);
 }
 
 // `label` arrives already in the reader's language (a translated property name) or is a collection's own name,

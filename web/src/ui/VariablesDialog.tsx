@@ -1,3 +1,4 @@
+import { withTextBoxes } from "@/ui/textBox";
 import { shownError } from "@/i18n/errors";
 import { useRef, useState } from "react";
 import { useT } from "@/i18n";
@@ -24,8 +25,9 @@ type Ops = Parameters<ReturnType<typeof useScene.getState>["endGesture"]>[0];
 function run(ops: Ops) {
   if (ops.length === 0) return;
   const store = useScene.getState();
+  const all = store.scene ? withTextBoxes(store.scene, ops) : ops;
   store.beginGesture();
-  store.endGesture(ops);
+  store.endGesture(all);
 }
 
 export function VariablesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
