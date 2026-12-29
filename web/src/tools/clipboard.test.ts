@@ -20,6 +20,8 @@ import {
   cutSelection,
   clipboardMemory,
   tabularRows,
+  toBase64,
+  fromBase64,
 } from "@/tools/clipboard";
 import { readTable } from "@/tools/tableOps";
 import { viewportCenter } from "@/tools/svgImport";
@@ -735,6 +737,11 @@ describe("pasteClipboard", () => {
     const short = JSON.parse(text);
     short.pb.pop();
     expect(parseClipboard(JSON.stringify(short))).toEqual({ ok: false, reason: "unsupported" });
+  });
+
+  it("a large copy survives the trip through the HTML flavour, accents included", () => {
+    const big = "é€ " + "a".repeat(600_000);
+    expect(fromBase64(toBase64(big))).toBe(big);
   });
 
   it("cells too many for one table are pasted as text, and it says so", async () => {

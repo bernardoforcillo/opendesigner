@@ -557,8 +557,14 @@ function systemClipboard(): Clipboard | undefined {
 // words: pasted into a mail or a sheet, a copied heading used to arrive as a screen of JSON.
 const HTML_MARK = "data-opendesigner";
 const escapeHtml = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const toBase64 = (v: string) => btoa(String.fromCharCode(...new TextEncoder().encode(v)));
-const fromBase64 = (v: string) => new TextDecoder().decode(Uint8Array.from(atob(v), (c) => c.charCodeAt(0)));
+// In pieces: one call with every byte as an argument overflows the stack for a large copy (a whole screen).
+export const toBase64 = (v: string) => {
+  const bytes = new TextEncoder().encode(v);
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) out += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(out);
+};
+export const fromBase64 = (v: string) => new TextDecoder().decode(Uint8Array.from(atob(v), (c) => c.charCodeAt(0)));
 
 /** The words of the copied nodes, for another application: a table as rows of tab-separated cells. */
 export function plainOf(scene: SceneState, nodes: readonly NodeLite[]): { plain: string; html: string } {
