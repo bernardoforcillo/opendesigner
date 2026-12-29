@@ -5,7 +5,10 @@ import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { applyOp } from "@/store/applyOp";
 import { emptyScene } from "@/store/types";
 import { headingsOf } from "@/store/textTokens";
-import { parseDocx, parseRtf, parseXlsx, placeTableOps, placeTextOps, PlaceError } from "@/tools/placeDocument";
+import { parseDocx, parseRtf, parseXlsx, placeTableOps, placeTextOps, runOnOps, PlaceError } from "@/tools/placeDocument";
+import { setThreadMeasure } from "@/store/threads";
+import { resolveScene } from "@/store/variables";
+import type { NodeLite } from "@/store/types";
 import { readTable } from "@/tools/tableOps";
 
 const fx = (n: string) => new Uint8Array(readFileSync(join(process.cwd(), "src/tools/__fixtures__", n)));
@@ -51,5 +54,44 @@ describe("place Excel", () => {
     const t = readTable(after, made.tableId)!;
     expect(t.cells.get("1,0")!.text!.text!.content).toBe("Apples");
     expect(t.cells.get("2,2")!.text!.text!.content).toBe("a & b");
+  });
+});
+
+describe("run on over new pages", () => {
+  it("facing pages: each new frame sits on its own page's text area, mirrored on left-hand pages", () => {
+    setThreadMeasure(() => (t) => t.length * 10);
+    try {
+      let scene = emptyScene("doc-1", "Untitled");
+      scene.settings = { vertical: "publishing", facingPages: true };
+      // 150 x 60 with a wide inside margin: 30 inside, 20 outside, 10 above and below. Text area 100 x 40.
+      scene.pages = scene.pages.map((p) => ({ ...p, width: 150, height: 60, marginLeft: 30, marginRight: 20, marginTop: 10, marginBottom: 10 }));
+      const page = scene.pages[0]!;
+      const words = Array.from({ length: 10 }, (_, i) => `word${String(i).padStart(5, "0")}`).join(" ");
+      const head: NodeLite = {
+        id: "a", parentId: page.id, orderKey: "a0", name: "a", visible: true, opacity: 1, x: 30, y: 10, width: 100, height: 40, rotation: 0,
+        fills: [{ r: 0, g: 0, b: 0, a: 1 }], strokes: [], kind: "text", cornerRadius: 0, clipsContent: false,
+        text: { content: words, style: { fontFamily: "", fontSize: 16, fontWeight: "", lineHeight: 1.25, align: "left" } },
+      };
+      scene.nodes = scene.nodes.set("a", head);
+      const { ops, pages } = runOnOps(scene, "a");
+      // 10 lines, 2 a frame: 4 more pages.
+      expect(pages).toBe(4);
+      const after = resolveScene(ops.reduce(applyOp, scene));
+      const added = after.pages.filter((p) => !p.isMaster).slice(1);
+      expect(added).toHaveLength(4);
+      const frames = added.map((p) => [...after.nodes.values()].find((n) => n.parentId === p.id)!);
+      // Page 1 is a right-hand page: 2 and 4 are left-hand (inside margin on the right), 3 and 5 right-hand.
+      expect(frames.map((f) => f.x)).toEqual([20, 30, 20, 30]);
+      expect(frames.every((f) => f.y === 10 && f.width === 100 && f.height === 40)).toBe(true);
+      expect(frames.at(-1)!.overset).toBeFalsy();
+      expect(["a", ...frames.map((f) => f.id)].map((id) => after.nodes.get(id)!.text!.content).join(" ").replace(/\s+/g, " ")).toBe(words);
+    } finally { setThreadMeasure(null); }
+  });
+
+  it("adds nothing when the frame already flows into another, or its page has no sheet", () => {
+    const scene = emptyScene("doc-1", "Untitled");
+    const head = { id: "a", parentId: scene.pages[0]!.id, orderKey: "a0", name: "a", visible: true, opacity: 1, x: 0, y: 0, width: 100, height: 40, rotation: 0, fills: [], strokes: [], kind: "text", cornerRadius: 0, clipsContent: false, text: { content: "x", style: { fontFamily: "", fontSize: 16, fontWeight: "", lineHeight: 1.25, align: "left" } } } as NodeLite;
+    scene.nodes = scene.nodes.set("a", head);
+    expect(runOnOps(scene, "a")).toEqual({ ops: [], pages: 0 });
   });
 });
