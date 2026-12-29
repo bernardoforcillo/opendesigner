@@ -5,6 +5,8 @@ import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router"
 import type { ReactNode } from "react";
 import { ConnectError, Code } from "@connectrpc/connect";
 import { Root, documentTitleFor } from "@/home/Root";
+import { useLocale } from "react-aria-components";
+import { useLanguage } from "@/i18n";
 import { useScene } from "@/store/store";
 import { useFlowUi } from "@/store/flowUi";
 import { useRenderer } from "@/store/rendererChoice";
@@ -27,6 +29,19 @@ const go = (history: RouterHistory, path: string) => act(() => { history.push(pa
 describe("Root", () => {
   beforeEach(() => { useScene.getState().setScene(null); });
   afterEach(() => { cleanup(); });
+
+  it("tells the components the language in force, so what a screen reader hears follows it", async () => {
+    function Probe() { return <span data-testid="loc">{useLocale().locale}</span>; }
+    act(() => { useLanguage.getState().set("de"); });
+    try {
+      mount("/", { home: <Probe /> });
+      expect((await screen.findByTestId("loc")).textContent).toBe("de");
+      act(() => { useLanguage.getState().set("zh-Hans"); });
+      await waitFor(() => expect(screen.getByTestId("loc").textContent).toBe("zh-CN"));
+    } finally {
+      act(() => { useLanguage.getState().set("system"); });
+    }
+  });
 
   it("at / it shows the Home; at /doc/<id> the editor", async () => {
     const history = mount("/");
