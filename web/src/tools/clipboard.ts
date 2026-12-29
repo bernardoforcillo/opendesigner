@@ -25,7 +25,7 @@ import { drawTarget } from "@/tools/drawParent";
 import { placeTableOps } from "@/tools/placeDocument";
 import { MAX_TABLE_SIDE, META_TABLE_SPAN, META_TABLE_TEXT, addRowOps, cellOf, cellTextNeed, resizeTableOps, readTable, removeOps, tableIdOf } from "@/tools/tableOps";
 import { importSvgAt, looksLikeSvg, viewportCenter } from "@/tools/svgImport";
-import { topmostOf } from "@/store/tree";
+import { childrenOf, topmostOf } from "@/store/tree";
 import { currentT } from "@/i18n";
 
 // COPY / PASTE / DUPLICATE (track 3, task 1).
@@ -398,6 +398,8 @@ export interface PasteOps {
   // The NEW ids, in the order the nodes are created: the selection to
   // install after the paste.
   ids: string[];
+  // Those of `ids` whose parent is not itself pasted: what a person pasted, as against what came inside it.
+  roots: string[];
 }
 
 /**
@@ -417,7 +419,19 @@ export function pasteOps(
   nodes: readonly NodeLite[],
   offset: number = PASTE_OFFSET,
 ): PasteOps {
-  const sorted = [...nodes].sort(byOrderKey);
+  // In sibling order, and a PARENT BEFORE ITS CHILDREN: a child created first would name a parent that is not
+  // there yet, and the server refuses it.
+  const inPayload = new Set(nodes.map((n) => n.id));
+  const depth = (n: NodeLite): number => {
+    let d = 0;
+    for (let cur: NodeLite | undefined = n, guard = 0; cur && guard < 1000 && cur.parentId !== cur.id && inPayload.has(cur.parentId); guard++) {
+      d++;
+      cur = nodes.find((o) => o.id === cur!.parentId);
+    }
+    return d;
+  };
+  const depths = new Map(nodes.map((n) => [n, depth(n)] as const));
+  const sorted = [...nodes].sort((a, b) => (depths.get(a)! - depths.get(b)!) || byOrderKey(a, b));
   // A new id per POSITION in the list, not per source id. The
   // difference matters because the payload ids are not guaranteed: parseClipboard
   // tolerates a node without `id` (it reads it as "") and nothing prevents a
@@ -447,6 +461,7 @@ export function pasteOps(
   let key = nextOrderKey(scene);
   const ops: Op[] = [];
   const ids: string[] = [];
+  const roots: string[] = [];
 
   for (const [i, n] of sorted.entries()) {
     const id = freshIds[i];
@@ -473,9 +488,10 @@ export function pasteOps(
     // model field survive the copy, including those added later.
     ops.push(makeCreateNodeOp(toPbNode({ ...n, id, parentId, orderKey: key, ...moved })));
     ids.push(id);
+    if (mapped === null) roots.push(id);
     key = orderKeyBetween(key, null);
   }
-  return { ops, ids };
+  return { ops, ids, roots };
 }
 
 // --- the system clipboard ---------------------------------------------------
@@ -494,8 +510,10 @@ export function pasteOps(
 // buffer is the ONLY copy that exists": only in the second case is falling back on it
 // legitimate when the clipboard reads fine but contains someone else's stuff
 // (see pasteClipboard).
-export const clipboardMemory: { text: string | null; onSystem: boolean } = {
+export const clipboardMemory: { text: string | null; onSystem: boolean; plain?: string | null; nodes?: { doc: string; list: NodeLite[] } | null } = {
   text: null,
+  plain: null,
+  nodes: null,
   onSystem: false,
 };
 
@@ -513,8 +531,44 @@ function systemClipboard(): Clipboard | undefined {
   return globalThis.navigator?.clipboard as Clipboard | undefined;
 }
 
-async function writeSystem(text: string): Promise<boolean> {
+// The payload travels INSIDE the HTML flavour when the copy has words in it, so that the plain flavour can be those
+// words: pasted into a mail or a sheet, a copied heading used to arrive as a screen of JSON.
+const HTML_MARK = "data-opendesigner";
+const escapeHtml = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const toBase64 = (v: string) => btoa(String.fromCharCode(...new TextEncoder().encode(v)));
+const fromBase64 = (v: string) => new TextDecoder().decode(Uint8Array.from(atob(v), (c) => c.charCodeAt(0)));
+
+/** The words of the copied nodes, for another application: a table as rows of tab-separated cells. */
+export function plainOf(scene: SceneState, nodes: readonly NodeLite[]): { plain: string; html: string } {
+  const lines: string[] = [], html: string[] = [];
+  const walk = (n: NodeLite) => {
+    const table = n.kind === "group" ? readTable(scene, n.id) : null;
+    if (table) {
+      const grid = table.rows.map((_, r) => table.cols.map((_, c) => table.cells.get(`${r},${c}`)?.text?.text?.content ?? ""));
+      for (const row of grid) lines.push(row.map((v) => v.replace(/[\t\n]+/g, " ")).join("\t"));
+      html.push("<table>" + grid.map((row) => "<tr>" + row.map((v) => `<td>${escapeHtml(v)}</td>`).join("") + "</tr>").join("") + "</table>");
+    } else if (n.kind === "text") {
+      if (n.text && n.text.content !== "") { lines.push(n.text.content); html.push(`<p>${escapeHtml(n.text.content).replace(/\n/g, "<br>")}</p>`); }
+    } else for (const child of childrenOf(scene, n.id)) walk(child);
+  };
+  // From the roots only: a container's children come with it in `nodes`, and are walked through it.
+  const ids = new Set(nodes.map((n) => n.id));
+  nodes.filter((n) => !ids.has(n.parentId)).forEach(walk);
+  return { plain: lines.join("\n"), html: html.join("") };
+}
+
+async function writeSystem(text: string, words?: { plain: string; html: string }): Promise<boolean> {
   const cb = systemClipboard();
+  // Two flavours, where the browser can: the words as plain text, the payload inside the HTML.
+  if (words && words.plain !== "" && typeof cb?.write === "function" && typeof ClipboardItem === "function") {
+    try {
+      const html = `<meta charset="utf-8"><div ${HTML_MARK}="${toBase64(text)}">${words.html}</div>`;
+      await cb.write([new ClipboardItem({ "text/plain": new Blob([words.plain], { type: "text/plain" }), "text/html": new Blob([html], { type: "text/html" }) })]);
+      return true;
+    } catch {
+      // Falls through to the single flavour below.
+    }
+  }
   if (typeof cb?.writeText !== "function") return false;
   try {
     await cb.writeText(text);
@@ -533,6 +587,22 @@ async function readSystem(): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+/** Our own copy with words in it: its payload is in the HTML flavour (see writeSystem). null when there is none. */
+async function readSystemPayload(): Promise<string | null> {
+  const cb = systemClipboard() as (Clipboard & { read?: () => Promise<ClipboardItem[]> }) | undefined;
+  if (typeof cb?.read !== "function") return null;
+  try {
+    for (const item of await cb.read()) {
+      if (!item.types.includes("text/html")) continue;
+      const found = new RegExp(`${HTML_MARK}="([A-Za-z0-9+/=]+)"`).exec(await (await item.getType("text/html")).text());
+      if (found) return fromBase64(found[1]!);
+    }
+  } catch {
+    // No permission for read(), or nothing readable.
+  }
+  return null;
 }
 
 /**
@@ -563,8 +633,22 @@ function selectedNodes(): NodeLite[] {
   // Goes through the SELECTION and not [...scene.nodes.values()]: it is the same
   // reason pasteOps talks about the passed nodes and not the document --
   // surviving nesting without rewrites.
-  return selection.map((id) => scene.nodes.at(id)).filter((n): n is NodeLite => n !== undefined)
+  const picked = selection.map((id) => scene.nodes.at(id)).filter((n): n is NodeLite => n !== undefined)
     .map((n) => outOfTable(scene, n)).filter((n): n is NodeLite => n !== null);
+  // A CONTAINER GOES WITH WHAT IS IN IT. Only the selected nodes were copied, so a group, a frame or a table
+  // was pasted as an empty box: its children stayed with the original. pasteOps re-parents them onto the copy.
+  const out = [...picked];
+  const seen = new Set(picked.map((n) => n.id));
+  const add = (parentId: string) => {
+    for (const child of childrenOf(scene, parentId)) {
+      if (seen.has(child.id)) continue;
+      seen.add(child.id);
+      out.push(child);
+      add(child.id);
+    }
+  };
+  for (const n of picked) if (cellOf(scene, n.id) === null) add(n.id);
+  return out;
 }
 
 /**
@@ -599,7 +683,11 @@ export async function copySelection(): Promise<boolean> {
   // is available: if the system write fails halfway (permission, lost
   // focus) paste inside this window must still work.
   clipboardMemory.text = text;
-  clipboardMemory.onSystem = await writeSystem(text);
+  const scene = useScene.getState().scene;
+  const words = scene ? plainOf(scene, nodes) : undefined;
+  clipboardMemory.plain = words?.plain ?? null;
+  clipboardMemory.nodes = scene ? { doc: scene.id, list: nodes } : null;
+  clipboardMemory.onSystem = await writeSystem(text, words);
   return true;
 }
 
@@ -615,7 +703,8 @@ function pasteNodes(nodes: readonly NodeLite[]): string[] {
   // started from.
   if (store.gesture) return [];
 
-  const { ops, ids } = pasteOps(scene, nodes);
+  // The selection is the pasted ROOTS: a container, not each thing inside it.
+  const { ops, roots: ids } = pasteOps(scene, nodes);
   store.beginGesture();
   // The selection goes on the NEW nodes, as in every editor: it is the pasted stuff that
   // gets moved right after. Set before endGesture, which reconciles it against
@@ -720,8 +809,21 @@ export async function pasteClipboard(): Promise<string[]> {
   if (pasting) return [];
   pasting = true;
   try {
-    const fromSystem = await readSystem();
-    let parsed: ClipboardParse | null = fromSystem === null ? null : parseClipboard(fromSystem);
+    let fromSystem = await readSystem();
+    // The clipboard gave back only the WORDS of our last copy (its HTML flavour could not be read): that copy
+    // is what is meant, not its words as a new text.
+    if (fromSystem !== null && clipboardMemory.text !== null && clipboardMemory.plain && fromSystem.trim() === clipboardMemory.plain.trim()) fromSystem = clipboardMemory.text;
+    // Words that are not that copy may still be ours, copied in another tab: the HTML flavour says. Only read
+    // for text that is not already a payload, so a plain copy of layers never asks for more than its text.
+    else if (fromSystem !== null && fromSystem.trim() !== "" && fromSystem !== clipboardMemory.text && !parseClipboard(fromSystem).ok) fromSystem = (await readSystemPayload()) ?? fromSystem;
+    // THE COPY MADE IN THIS WINDOW, as it was: the text form does not carry a group, a frame, a pen path or an
+    // instance (parseClipboard refuses them), so until now none of those could be copied and pasted at all.
+    // Inside the document they were copied from, the layers themselves are pasted; elsewhere the text form rules.
+    const read = (text: string): ClipboardParse => {
+      const own = clipboardMemory.nodes;
+      return own && text === clipboardMemory.text && own.doc === useScene.getState().scene?.id ? { ok: true, nodes: own.list } : parseClipboard(text);
+    };
+    let parsed: ClipboardParse | null = fromSystem === null ? null : read(fromSystem);
     // A clipboard with no text may hold a PICTURE (a screenshot is the commonest thing a person pastes
     // into a design tool): it goes on the canvas like a dropped file, in the middle of the view. Only
     // when there is no text, so layers copied here, which are text, always win.
@@ -762,7 +864,7 @@ export async function pasteClipboard(): Promise<string[]> {
     const foreignText = fromSystem !== null && fromSystem.trim() !== "" && parsed !== null && !parsed.ok && parsed.reason === "foreign";
     const mayFallBack = fromSystem === null || !clipboardMemory.onSystem;
     if (mayFallBack && (parsed === null || (!parsed.ok && parsed.reason === "foreign"))) {
-      parsed = clipboardMemory.text === null ? null : parseClipboard(clipboardMemory.text);
+      parsed = clipboardMemory.text === null ? null : read(clipboardMemory.text);
     }
     // Text copied in another application, with nothing of ours to fall back on: it becomes a text layer in
     // the middle of the view. A paste that did nothing, with no word about it, read as a broken shortcut.

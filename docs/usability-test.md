@@ -302,6 +302,12 @@ Typing into a table, and what becomes of it outside the page.
   Grouping a cell or wrapping it in a frame is refused with a sentence in the banner, and the panel's
   "Add auto layout" button is not offered. A table that is ungrouped gives back ordinary layers, free to
   move and delete. The duplicated text lands just past the table's right edge, at the cell's height.
+- **Copying a table, a group or a frame.** Copy and paste of a table, a group, a frame, a pen path or an
+  instance used to answer "the clipboard holds something this version cannot read", and Duplicate made an
+  empty container: only the selected layer was copied, not what was in it. Both now give a whole copy,
+  selected as one thing, inside the document it was copied in. Pasted into ANOTHER document or another
+  tab, a container is still refused with that sentence. Outside the product, a copy with words in it now
+  arrives as those words (a table as rows and columns, in a sheet or a mail) and no longer as JSON.
 - **Pasting into a table.** With one cell selected, pasted text goes into the table from that cell on: one
   value into the cell, copied cells over those to its right and below, with rows added at the bottom for a
   longer block. It used to land as a loose text, or as a second table, in the middle of the view. A block

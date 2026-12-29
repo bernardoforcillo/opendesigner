@@ -111,6 +111,8 @@ beforeEach(() => {
   // The fallback buffer is MODULE state: without resetting it, a copy made by
   // a previous test would remain pasteable in the next one.
   clipboardMemory.text = null;
+  clipboardMemory.plain = null;
+  clipboardMemory.nodes = null;
   clipboardMemory.onSystem = false;
 });
 
@@ -628,6 +630,79 @@ describe("pasteClipboard", () => {
     const [other] = await pasteClipboard();
     expect(other).not.toBe(tableId);
     expect(text("1,1")).toBe("1");
+  });
+
+  it("a copy with words in it gives another application the words, and comes back here as the layers", async () => {
+    // A clipboard with both flavours, as a browser has: what is written is what is read back.
+    let items: { types: string[]; getType: (t: string) => Promise<Blob> }[] = [];
+    let plain = "";
+    class Item { constructor(public parts: Record<string, Blob>) {} }
+    vi.stubGlobal("ClipboardItem", Item);
+    const cb = {
+      ...clipboardStub(),
+      write: vi.fn(async (list: Item[]) => {
+        items = list.map((i) => ({ types: Object.keys(i.parts), getType: async (t: string) => i.parts[t]! }));
+        plain = await list[0]!.parts["text/plain"]!.text();
+      }),
+      read: vi.fn(async () => items),
+    };
+    cb.readText.mockImplementation(async () => plain);
+    setClipboard(cb as unknown as ClipboardStub);
+    try {
+      installScene([]);
+      cb.readText.mockResolvedValueOnce("Title\tPrice\nBook 1\t10\n");
+      const [tableId] = await pasteClipboard();
+      const count = () => [...useScene.getState().scene!.nodes.ids()].length;
+      const before = count();
+      useScene.getState().setSelection([tableId!]);
+      expect(await copySelection()).toBe(true);
+      // Outside: rows of tab-separated cells, and an HTML table. No JSON in the plain flavour.
+      expect(plain).toBe("Title\tPrice\nBook 1\t10");
+      expect(await items[0]!.getType("text/html").then((b) => b.text())).toContain("<td>Book 1</td>");
+      expect(cb.writeText).not.toHaveBeenCalled();
+      // Here: the table again, as layers.
+      const [pasted] = await pasteClipboard();
+      expect(readTable(useScene.getState().scene!, pasted!)!.cells.get("1,1")!.text!.text!.content).toBe("10");
+      expect(count()).toBe(before * 2);
+      // The HTML flavour unreadable (no permission for read()): the words alone still mean that copy.
+      cb.read.mockRejectedValue(new Error("denied"));
+      const [again] = await pasteClipboard();
+      expect(readTable(useScene.getState().scene!, again!)).not.toBeNull();
+      expect(count()).toBe(before * 3);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("a group is duplicated, and copied and pasted, with what is in it", async () => {
+    const cb = clipboardStub();
+    setClipboard(cb);
+    installScene([]);
+    cb.readText.mockResolvedValue("Title\tPrice\nBook 1\t10\n");
+    const [tableId] = await pasteClipboard();
+    const count = () => [...useScene.getState().scene!.nodes.ids()].length;
+    const one = count();
+
+    // Duplicate: the whole table, selected as ONE thing, its cells its own.
+    useScene.getState().setSelection([tableId!]);
+    const [copy] = duplicateSelection();
+    expect(useScene.getState().selection).toEqual([copy]);
+    expect(count()).toBe(one * 2);
+    const dup = readTable(useScene.getState().scene!, copy!)!;
+    expect(dup.cells.get("1,0")!.text!.text!.content).toBe("Book 1");
+    expect(dup.cells.get("1,0")!.text!.id).not.toBe(readTable(useScene.getState().scene!, tableId!)!.cells.get("1,0")!.text!.id);
+
+    // Copy and paste, in the document it was copied in: the same. It used to say "cannot read".
+    useScene.getState().setSelection([tableId!]);
+    expect(await copySelection()).toBe(true);
+    const [pasted] = await pasteClipboard();
+    expect(useScene.getState().notice).toBeNull();
+    expect(readTable(useScene.getState().scene!, pasted!)!.cells.size).toBe(4);
+    expect(count()).toBe(one * 3);
+
+    // One undo takes the paste back whole.
+    useScene.getState().undo();
+    expect(count()).toBe(one * 2);
   });
 
   it("cells too many for one table are pasted as text, and it says so", async () => {
