@@ -844,6 +844,35 @@ describe("pasteClipboard", () => {
     expect(Object.keys(undone.flows)).toEqual(["own"]);
   });
 
+  it("damaged links in a payload cost the links, never the paste", async () => {
+    const clip = clipboardStub();
+    setClipboard(clip);
+    installScene([
+      rect("s1", { kind: "frame", x: 0, y: 0, width: 390, height: 844, name: "Home" }),
+      rect("s2", { kind: "frame", x: 430, y: 0, width: 390, height: 844, name: "Done" }),
+    ]);
+    const link = { id: "t1", flowId: "flow1", fromId: "s1", toId: "s2", label: "", trigger: "click", elementId: "", guard: "", effect: "" };
+    useScene.getState().setScene({ ...useScene.getState().scene!, transitions: { t1: link }, flows: { flow1: { id: "flow1", name: "Flow", description: "", startId: "s1" } } });
+    useScene.getState().setSelection(["s1", "s2"]);
+    expect(await copySelection()).toBe(true);
+    const payload = JSON.parse(clip.writeText.mock.calls.at(-1)?.[0] ?? clipboardMemory.text);
+    for (const carried of [
+      "nonsense",
+      { links: [{ ...link, animation: "explode" }, { ...link, durationMs: -5 }, { ...link, flowId: "nowhere" }, null, 7], flows: payload.carried.flows },
+      { links: [{ ...link, fromId: "ghost" }, { ...link, elementId: "ghost" }], flows: "x" },
+    ]) {
+      useScene.getState().setScene(emptyScene("doc-2", "Other"));
+      clipboardMemory.nodes = null;
+      clip.readText.mockResolvedValue(JSON.stringify({ ...payload, carried }));
+      expect(await pasteClipboard()).toHaveLength(2);
+      const scene = useScene.getState().scene!;
+      expect(scene.nodes.size).toBe(2);
+      expect(Object.keys(scene.transitions)).toHaveLength(0);
+      // ...and no empty flow is left behind for links that could not be made.
+      expect(Object.keys(scene.flows)).toHaveLength(0);
+    }
+  });
+
   it("a screen that is cut and pasted comes back with the links it had", async () => {
     setClipboard(clipboardStub());
     installScene([

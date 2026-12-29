@@ -848,6 +848,7 @@ function pasteNodes(nodes: readonly NodeLite[], links?: readonly TransitionLite[
       return true;
     };
     const flowOf = new Map<string, string>();
+    const used = new Set<string>();
     for (const t of carried.links) {
       const from = copyOf.get(t.fromId), to = copyOf.get(t.toId);
       // Not when the originals are here (the same document in another tab): their links were copied above.
@@ -862,7 +863,13 @@ function pasteNodes(nodes: readonly NodeLite[], links?: readonly TransitionLite[
         if (!flow || !tryOp(makeSetFlowOp({ id, name, description: flow.description, startId: copyOf.get(flow.startId) ?? "" }))) continue;
         flowOf.set(t.flowId, id);
       }
-      tryOp(makeSetTransitionOp({ ...t, id: uuid(), flowId: flowOf.get(t.flowId)!, fromId: from, toId: to, elementId: t.elementId === "" ? "" : (copyOf.get(t.elementId) ?? "") }));
+      if (tryOp(makeSetTransitionOp({ ...t, id: uuid(), flowId: flowOf.get(t.flowId)!, fromId: from, toId: to, elementId: t.elementId === "" ? "" : (copyOf.get(t.elementId) ?? "") }))) used.add(flowOf.get(t.flowId)!);
+    }
+    // A flow none of whose links could be made is not left behind, empty.
+    for (const id of flowOf.values()) {
+      if (used.has(id)) continue;
+      const at = ops.findIndex((op) => op.kind.case === "setFlow" && op.kind.value.flow?.id === id);
+      if (at >= 0) ops.splice(at, 1);
     }
   }
   store.beginGesture();
