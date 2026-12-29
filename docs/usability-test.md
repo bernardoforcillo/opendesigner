@@ -330,7 +330,10 @@ Typing into a table, and what becomes of it outside the page.
   "Frame 2" beside it), "Connect screens", a drag from one to the other. The flow and its first
   transition are made and the guide moves on to "Present". At that same moment the Flows panel raises
   its first problem in red: 'Screen "Frame 2" is a dead end'. Correct, and it arrives just as a beginner
-  has done the right thing: note what the participant says or does on seeing it. A screen that is CUT and pasted
+  has done the right thing: note what the participant says or does on seeing it. In Present, a click on
+  the screen follows a link drawn from screen to screen ("the whole screen") when it is the only one;
+  with two, the pills under the device choose. Before, the click did nothing and the pill was the only
+  way on. A screen that is CUT and pasted
   comes back as it was: in its place, under its name, with the links that left it and the ones that led
   to it, and as the start of its flow if it was. Delete followed by Undo did this already. Pasted into
   another document, screens bring the links between them and their flow, named apart ("Onboarding 2")

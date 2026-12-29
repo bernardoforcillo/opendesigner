@@ -405,6 +405,19 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
                     return;
                   }
                 }
+                // A CLICK ON THE SCREEN FOLLOWS ITS WHOLE-SCREEN LINK. A transition drawn from one screen to
+                // another has no element: the editor calls it "the whole screen", and the first thing anyone
+                // does in Present is click the screen. That did nothing; the way on was a pill under the
+                // device. Only when the screen has exactly ONE such click to follow: with two, the pills choose.
+                if (frame) {
+                  const r = e.currentTarget.getBoundingClientRect();
+                  const px = e.clientX - r.left, py = e.clientY - r.top;
+                  const whole = bar.filter((o) => o.enabled && o.transition.trigger === "click");
+                  if (whole.length === 1 && px >= frame.x && py >= frame.y && px <= frame.x + frame.w && py <= frame.y + frame.h) {
+                    go(whole[0]!);
+                    return;
+                  }
+                }
                 setFlashes((n) => n + 1);
               }}
               onWheel={(e) => screenGesture("scroll", e.deltaY)}

@@ -125,6 +125,28 @@ describe("PrototypePlayer", () => {
     expect(within(bar).queryByRole("button", { name: "Log in" })).not.toBeInTheDocument();
   });
 
+  it("a click on the screen follows its one whole-screen link", () => {
+    install(withFlows(baseScene(), [flowOf("f1", "A", "Main")], [transition("t1", "f1", "A", "B")]));
+    render(<PrototypePlayer onClose={() => {}} />);
+    const canvas = document.querySelector("canvas[aria-label]")!;
+    const first = canvas.getAttribute("aria-label");
+    // Outside the device (the area is 800x600, the screen sits in its middle): nothing to follow there.
+    fireEvent.click(canvas, { clientX: 5, clientY: 5 });
+    expect(document.querySelector("canvas[aria-label]")!.getAttribute("aria-label")).toBe(first);
+    // On the screen: the link is followed, as its pill under the device would.
+    fireEvent.click(canvas, { clientX: 400, clientY: 300 });
+    expect(document.querySelector("canvas[aria-label]")!.getAttribute("aria-label")).not.toBe(first);
+  });
+
+  it("with two whole-screen links a click on the screen does not choose between them", () => {
+    install(withFlows(baseScene(), [flowOf("f1", "A", "Main")], [transition("t1", "f1", "A", "B", { label: "One" }), transition("t2", "f1", "A", "C", { label: "Two" })]));
+    render(<PrototypePlayer onClose={() => {}} />);
+    const canvas = document.querySelector("canvas[aria-label]")!;
+    const first = canvas.getAttribute("aria-label");
+    fireEvent.click(canvas, { clientX: 400, clientY: 300 });
+    expect(document.querySelector("canvas[aria-label]")!.getAttribute("aria-label")).toBe(first);
+  });
+
   it("the hotspot sits over the element, in screen coordinates scaled to fit the area", () => {
     render(<PrototypePlayer onClose={() => {}} />);
     const hot = screen.getByRole("button", { name: "Log in" });
