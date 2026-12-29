@@ -739,6 +739,20 @@ describe("pasteClipboard", () => {
     expect(parseClipboard(JSON.stringify(short))).toEqual({ ok: false, reason: "unsupported" });
   });
 
+  it("a pen path survives the clipboard with its anchors, a frame with what clips and names it", () => {
+    const path = rect("v1", {
+      kind: "vector", width: 100, height: 40,
+      vector: { subpaths: [{ closed: false, anchors: [{ x: 0, y: 0, inX: 0, inY: 0, outX: 20, outY: 10 }, { x: 100, y: 40, inX: -20, inY: -10, outX: 0, outY: 0 }] }] },
+    });
+    const frame = rect("f1", { kind: "frame", clipsContent: true, name: "Screen", meta: { role: "screen" } });
+    const child = rect("c1", { parentId: "f1" });
+    const parsed = parseClipboard(serializeNodes([path, frame, child]));
+    if (!parsed.ok) throw new Error("refused");
+    expect(parsed.nodes.find((n) => n.id === "v1")!.vector!.subpaths[0]!.anchors).toEqual(path.vector!.subpaths[0]!.anchors);
+    expect(parsed.nodes.find((n) => n.id === "f1")).toMatchObject({ kind: "frame", clipsContent: true, name: "Screen", meta: { role: "screen" } });
+    expect(parsed.nodes.find((n) => n.id === "c1")!.parentId).toBe("f1");
+  });
+
   it("a large copy survives the trip through the HTML flavour, accents included", () => {
     const big = "é€ " + "a".repeat(600_000);
     expect(fromBase64(toBase64(big))).toBe(big);
