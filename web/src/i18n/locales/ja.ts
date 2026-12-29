@@ -977,6 +977,7 @@ export const ja: Record<MessageKey, Message> = {
   "Snippet": "スニペット",
   "Snippet made from the selection.": "選択範囲からスニペットを作成しました。",
   "Select something first.": "先に何かを選択してください。",
+  "Nothing changed: this command has no effect on the selection.": "変更はありません。このコマンドは選択範囲に効果がありません。",
   "From selection": "選択範囲から",
   "Snippet placed.": "スニペットを配置しました。",
   "Place": "配置",

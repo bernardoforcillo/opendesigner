@@ -977,6 +977,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Snippet": "Trecho",
   "Snippet made from the selection.": "Trecho criado a partir da seleção.",
   "Select something first.": "Selecione algo primeiro.",
+  "Nothing changed: this command has no effect on the selection.": "Nada mudou: este comando não tem efeito na seleção.",
   "From selection": "Da seleção",
   "Snippet placed.": "Trecho colocado.",
   "Place": "Colocar",

@@ -977,6 +977,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Snippet": "片段",
   "Snippet made from the selection.": "已根据选区生成片段。",
   "Select something first.": "请先选择内容。",
+  "Nothing changed: this command has no effect on the selection.": "没有更改：此命令对所选内容无效。",
   "From selection": "从选区",
   "Snippet placed.": "已放置片段。",
   "Place": "放置",

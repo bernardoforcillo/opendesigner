@@ -7,7 +7,8 @@ import { buildPaletteActions } from "@/ui/shell/paletteActions";
 import { rankActions, useActionsPalette, type PaletteAction } from "@/store/actions";
 import { useScene } from "@/store/store";
 import { useFlowUi } from "@/store/flowUi";
-import { emptyScene } from "@/store/types";
+import { emptyScene, type NodeLite } from "@/store/types";
+import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { translator, useLanguage } from "@/i18n";
 
 const act1 = (id: string, label: string, group = "Tools", run: () => void = () => {}): PaletteAction => ({ id, label, group, run });
@@ -118,6 +119,31 @@ describe("buildPaletteActions", () => {
     for (const [q, id] of [["deseleziona", "select:none"], ["dimensioni reali", "zoom:100"], ["anteprima", "flow:present"], ["rimuovi", "edit:delete"], ["unione", "edit:union"]]) expect(rankActions(it, q)[0]?.id, q).toBe(id);
     // With nothing selected none of them does anything, and none throws.
     for (const a of en.filter((x) => x.id.startsWith("edit:"))) if (!["edit:undo", "edit:redo", "edit:paste"].includes(a.id)) expect(() => a.run(), a.id).not.toThrow();
+  });
+
+  it("a command that cannot act on the selection says so", () => {
+    const actions = buildPaletteActions({ ...base, publishing: false });
+    const run = (id: string) => { useScene.setState({ notice: null }); actions.find((x) => x.id === id)!.run(); return useScene.getState().notice; };
+    const scene = emptyScene("d", "Doc");
+    const node = (id: string, kind: "rect" | "text", x: number): NodeLite => ({
+      id, parentId: "p1", orderKey: id, name: id, visible: true, opacity: 1, x, y: 0, width: 10, height: 10, rotation: 0,
+      fills: [], strokes: [], cornerRadius: 0, clipsContent: false, kind,
+    });
+    scene.pages = [{ id: "p1", name: "One" }];
+    scene.nodes = scene.nodes.set("a", node("a", "rect", 0)).set("b", node("b", "rect", 40));
+    const sync = { submit: (op: Op) => { useScene.getState().applyPending(op); useScene.getState().apply(op); } };
+    useScene.getState().setSync(sync);
+    useScene.getState().setScene(scene);
+    useScene.setState({ currentPageId: "p1", selection: [], gesture: null });
+    for (const id of ["edit:union", "align:left", "arrange:front", "edit:copy", "text:bold"]) expect(run(id), id).toBe("Select something first.");
+    // a rectangle is not an instance, and has no stroke
+    useScene.setState({ selection: ["a"] });
+    for (const id of ["edit:detach", "edit:outline", "edit:ungroup"]) expect(run(id), id).toBe("Nothing changed: this command has no effect on the selection.");
+    // one that acts stays quiet
+    useScene.setState({ selection: ["a", "b"] });
+    expect(run("align:left")).toBeNull();
+    expect(useScene.getState().scene!.nodes.at("b")!.x).toBe(0);
+    useScene.setState({ scene: null, selection: [], notice: null });
   });
 
   it("lists every command while nothing is typed: the last ones are not cut off", () => {

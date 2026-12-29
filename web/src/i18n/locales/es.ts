@@ -977,6 +977,7 @@ export const es: Record<MessageKey, Message> = {
   "Snippet": "Fragmento",
   "Snippet made from the selection.": "Fragmento creado a partir de la selección.",
   "Select something first.": "Seleccione algo primero.",
+  "Nothing changed: this command has no effect on the selection.": "No ha cambiado nada: este comando no tiene efecto en la selección.",
   "From selection": "Desde la selección",
   "Snippet placed.": "Fragmento colocado.",
   "Place": "Colocar",

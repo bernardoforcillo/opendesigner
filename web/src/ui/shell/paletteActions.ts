@@ -33,6 +33,28 @@ import { runBoolean, runFlatten, runOutlineStroke, toggleMask } from "@features/
 const EN = translator("en");
 const MODE_LABEL: Record<EditorMode, MessageKey> = { board: "Board", design: "Design", flows: "Flows", dev: "Develop" };
 
+// The commands that act on what is selected. A panel hides the button that cannot act; the palette lists them
+// all, so one that did nothing has to say so: silence reads as a broken command.
+const ACTS_ON_SELECTION = /^(align|arrange):|^text:(bold|italic)$|^edit:(?!undo$|redo$|selectAll$|paste$)/;
+// Their effect is not in the document when they return: the clipboard, or an answer from the server.
+const NOT_SEEN_AT_ONCE = new Set(["edit:copy", "edit:cut", "edit:component"]);
+
+function saysWhenIdle(run: () => void, tr: Translator, seenAtOnce: boolean): () => void {
+  return () => {
+    const before = useScene.getState();
+    if (before.scene && before.selection.length === 0) {
+      useScene.setState({ notice: tr.t("Select something first.") });
+      return;
+    }
+    run();
+    const after = useScene.getState();
+    // A command that explained itself (a table cell that stays in its grid) keeps its own words.
+    if (seenAtOnce && after.scene === before.scene && after.notice === before.notice) {
+      useScene.setState({ notice: tr.t("Nothing changed: this command has no effect on the selection.") });
+    }
+  };
+}
+
 export function buildPaletteActions(o: {
   tools: readonly { id: ToolId; label: string }[];
   chooseTool: (id: ToolId) => void;
@@ -168,5 +190,6 @@ export function buildPaletteActions(o: {
   };
   add("export-page:png", plain("Export page as PNG", "Export"), exportPage("png"));
   add("export-page:svg", plain("Export page as SVG", "Export"), exportPage("svg"));
+  for (const a of out) if (ACTS_ON_SELECTION.test(a.id)) a.run = saysWhenIdle(a.run, tr, !NOT_SEEN_AT_ONCE.has(a.id));
   return out;
 }
