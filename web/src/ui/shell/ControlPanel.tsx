@@ -65,10 +65,10 @@ function TextControls({ scene, ids }: { scene: SceneState; ids: readonly string[
       <span className="mx-1 h-5 w-px shrink-0 bg-line" aria-hidden="true" />
       {styleSelect(t("Paragraph style"), para, "paragraph")}
       {styleSelect(t("Character style"), char, "character")}
-      <div className="w-[104px] shrink-0">
+      {/* As wide as its label needs: at a fixed width "Dimensione" and "Schriftgröße" ran over the number. */}
+      <div className="grid shrink-0 grid-cols-[minmax(104px,max-content)] [&_input]:!w-14">
         <NumberField
           label="Size"
-          labelWidth="w-8"
           minValue={1}
           isDisabled={styled !== undefined}
           value={sizes.size === 1 ? (sizes.values().next().value as number) : NaN}
