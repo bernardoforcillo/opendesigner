@@ -16,7 +16,7 @@ import {
 import type { FillLite, NodeLite, SceneState, TextRunLite } from "@/store/types";
 import { bySiblingOrder, childrenOf } from "@/store/tree";
 import { applyParagraphRange, applyRun, paragraphsTouched, reconcileRich } from "@/store/richText";
-import { isThreaded } from "@/store/threads";
+import { META_NEXT, isThreaded } from "@/store/threads";
 import { cls } from "@/ui/ds";
 import { useT } from "@/i18n";
 
@@ -244,12 +244,26 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
   // grows beyond the node's box, it grows too. `height: 0` before
   // reading scrollHeight, otherwise the height can only go up.
   const minHeight = (node?.height ?? 0) * camera.zoom;
+  // A STORY THAT FLOWS ON into other frames is the exception: its field holds the whole story, and grown to
+  // cover it, it ran down the canvas for the length of the book (124,000 px for a novel), over the other pages
+  // and with the cursor far out of sight; measuring it laid the whole story out twice at every key. The field
+  // stays on the first frame and scrolls, so the line being written is always in view.
+  const flowsOn = node?.meta?.[META_NEXT] !== undefined;
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    if (flowsOn) {
+      if (el.style.height !== `${minHeight}px`) el.style.height = `${minHeight}px`;
+      return;
+    }
     el.style.height = "0px";
     el.style.height = `${Math.max(minHeight, el.scrollHeight)}px`;
   });
+  // The cursor starts at the end of the text: so does the view of a field that scrolls.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el && flowsOn) el.scrollTop = el.scrollHeight;
+  }, [nodeId, flowsOn]);
 
   // LIVE preview on the canvas (and in everything that reads the scene: panels,
   // handles). It does not go on the wire: it is the gesture that sends the final op, a single one.
@@ -391,7 +405,7 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
           finish(true);
         }
       }}
-      className="absolute m-0 block resize-none overflow-hidden border-0 p-0"
+      className={`absolute m-0 block resize-none border-0 p-0 ${flowsOn ? "overflow-y-auto overflow-x-hidden" : "overflow-hidden"}`}
       style={{
         left: `${origin.x}px`,
         top: `${origin.y}px`,

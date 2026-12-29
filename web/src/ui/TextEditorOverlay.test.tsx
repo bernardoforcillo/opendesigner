@@ -109,6 +109,28 @@ afterEach(cleanup);
 // --- Step 1: positioning -------------------------------------------------
 
 describe("positioning", () => {
+  it("a story that flows on into another frame: the field stays on the first frame and scrolls", () => {
+    // jsdom lays nothing out: a text taller than the box is given by hand.
+    const tall = vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockReturnValue(5000);
+    try {
+      installScene(textNode("t1", "a long story", { meta: { "text.next": "t2" } }), textNode("t2", "", { x: 300 }));
+      useScene.setState({ editingNodeId: "t1" });
+      render(<TextEditorOverlay nodeId="t1" />);
+      const ta = field();
+      expect(ta.style.height).toBe("24px");
+      expect(ta.className).toContain("overflow-y-auto");
+      // The cursor is at the end: so is the view.
+      expect(ta.scrollTop).toBe(5000);
+      cleanup();
+      // A frame on its own still grows to cover its text.
+      installScene(textNode("t1", "a long label"));
+      useScene.setState({ editingNodeId: "t1" });
+      render(<TextEditorOverlay nodeId="t1" />);
+      expect(field().style.height).toBe("5000px");
+      expect(field().className).toContain("overflow-hidden");
+    } finally { tall.mockRestore(); }
+  });
+
   it("sits on the node: origin from worldToScreen, measures in SCREEN px", () => {
     useScene.setState({ camera: { x: 5, y: 7, zoom: 2 } });
     render(<TextEditorOverlay nodeId="t1" />);
