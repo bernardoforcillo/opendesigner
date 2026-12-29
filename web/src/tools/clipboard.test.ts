@@ -800,6 +800,50 @@ describe("pasteClipboard", () => {
     expect(Object.keys(useScene.getState().scene!.transitions)).toEqual(["t1"]);
   });
 
+  it("screens pasted into another document bring the links between them, and their flow", async () => {
+    const clip = clipboardStub();
+    setClipboard(clip);
+    installScene([
+      rect("s1", { kind: "frame", x: 0, y: 0, width: 390, height: 844, name: "Home" }),
+      rect("btn", { parentId: "s1", x: 10, y: 700, width: 100, height: 40 }),
+      rect("s2", { kind: "frame", x: 430, y: 0, width: 390, height: 844, name: "Done" }),
+      rect("s3", { kind: "frame", x: 860, y: 0, width: 390, height: 844, name: "Left behind" }),
+    ]);
+    const link = { id: "t1", flowId: "flow1", fromId: "s1", toId: "s2", label: "Go", trigger: "click", elementId: "btn", guard: "", effect: "" };
+    const out = { ...link, id: "t2", fromId: "s2", toId: "s3", elementId: "" };
+    useScene.getState().setScene({ ...useScene.getState().scene!, transitions: { t1: link, t2: out }, flows: { flow1: { id: "flow1", name: "Sign up", description: "", startId: "s1" } } });
+    useScene.getState().setSelection(["s1", "s2"]);
+    expect(await copySelection()).toBe(true);
+    const text = clip.writeText.mock.calls.at(-1)?.[0] ?? clipboardMemory.text;
+
+    // Another document: nothing of the first is here.
+    const other = emptyScene("doc-2", "Other");
+    useScene.getState().setScene(other);
+    useScene.getState().setScene({ ...other, flows: { own: { id: "own", name: "Sign up", description: "", startId: "" } } });
+    clipboardMemory.nodes = null;
+    clip.readText.mockResolvedValue(text);
+    const pasted = await pasteClipboard();
+    expect(pasted).toHaveLength(2);
+    const scene = useScene.getState().scene!;
+    const flows = Object.values(scene.flows);
+    expect(flows).toHaveLength(2);
+    const home = [...scene.nodes.values()].find((n) => n.name === "Home")!;
+    const done = [...scene.nodes.values()].find((n) => n.name === "Done")!;
+    // This document had a "Sign up" of its own: the one that came is told apart.
+    const came = flows.find((f) => f.id !== "own")!;
+    expect(came).toMatchObject({ name: "Sign up 2", startId: home.id });
+    // Only the link BETWEEN the two: the one to the screen left behind has nowhere to go.
+    const links = Object.values(scene.transitions);
+    expect(links).toHaveLength(1);
+    const button = [...scene.nodes.values()].find((n) => n.parentId === home.id)!;
+    expect(links[0]).toMatchObject({ flowId: came.id, fromId: home.id, toId: done.id, elementId: button.id, label: "Go" });
+    // One undo takes screens, flow and link away together.
+    useScene.getState().undo();
+    const undone = useScene.getState().scene!;
+    expect(undone.nodes.size).toBe(0);
+    expect(Object.keys(undone.flows)).toEqual(["own"]);
+  });
+
   it("a screen that is cut and pasted comes back with the links it had", async () => {
     setClipboard(clipboardStub());
     installScene([

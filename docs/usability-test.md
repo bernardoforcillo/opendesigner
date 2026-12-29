@@ -318,7 +318,8 @@ Typing into a table, and what becomes of it outside the page.
   The copy is named "Choose 2", so the Flows panel can tell the two apart. A screen that is CUT and pasted
   comes back as it was: in its place, under its name, with the links that left it and the ones that led
   to it, and as the start of its flow if it was. Delete followed by Undo did this already. Pasted into
-  another document, a screen comes without links.
+  another document, screens bring the links between them and their flow, named apart ("Onboarding 2")
+  when that document has one of the same name; a link to a screen left behind does not come.
 - **Pasting into a table.** With one cell selected, pasted text goes into the table from that cell on: one
   value into the cell, copied cells over those to its right and below, with rows added at the bottom for a
   longer block. It used to land as a loose text, or as a second table, in the middle of the view. A block

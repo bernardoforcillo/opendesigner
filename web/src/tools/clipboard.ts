@@ -10,6 +10,7 @@ import {
   toPbNode,
   toTextStyleLite,
   type EffectLite,
+  type FlowLite,
   type FillLite,
   type GradientLite,
   type NodeLite,
@@ -122,16 +123,38 @@ function isKnownKind(kind: unknown): kind is NodeLite["kind"] {
 //    that this build cannot reconstruct. Here the fallback would be WRONG
 //    (the user copied THAT), and degrading the node would be even more so: it is
 //    rejected and reported.
+/** The prototype that travels with copied screens: the links between them, and the flows those belong to. */
+export interface ClipboardLinks { links: TransitionLite[]; flows: FlowLite[] }
+
 export type ClipboardParse =
-  | { ok: true; nodes: NodeLite[] }
+  | { ok: true; nodes: NodeLite[]; carried?: ClipboardLinks }
   | { ok: false; reason: "foreign" }
   | { ok: false; reason: "unsupported" };
 
-export function serializeNodes(nodes: readonly NodeLite[]): string {
+export function serializeNodes(nodes: readonly NodeLite[], carried?: ClipboardLinks): string {
   // `pb`: every node again, as the model's own JSON. `nodes` is read field by field and carries only the plain
   // shapes; `pb` is read by the model's parser, whole or not at all, and so carries a frame, a group, a pen path
   // and everything set on them. A build that does not know `pb` reads `nodes` as before.
-  return JSON.stringify({ format: CLIPBOARD_FORMAT, version: CLIPBOARD_VERSION, nodes, pb: nodes.map((n) => toJson(NodeSchema, toPbNode(n))) });
+  return JSON.stringify({ format: CLIPBOARD_FORMAT, version: CLIPBOARD_VERSION, nodes, pb: nodes.map((n) => toJson(NodeSchema, toPbNode(n))), ...(carried && carried.links.length > 0 ? { carried } : {}) });
+}
+
+// The links and flows of a payload, read leniently: only text and numbers are taken, and each link is tried
+// against the scene before it is sent (pasteNodes), so a damaged one is dropped and never refuses the paste.
+function toCarried(raw: unknown): ClipboardLinks | undefined {
+  if (typeof raw !== "object" || raw === null) return undefined;
+  const r = raw as Record<string, unknown>;
+  const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => typeof x === "object" && x !== null).slice(0, 2000) : []);
+  const links = list(r.links).map((t): TransitionLite => ({
+    id: str(t.id, ""), flowId: str(t.flowId, ""), fromId: str(t.fromId, ""), toId: str(t.toId, ""),
+    label: str(t.label, ""), trigger: str(t.trigger, ""), elementId: str(t.elementId, ""), guard: str(t.guard, ""), effect: str(t.effect, ""),
+    ...(typeof t.animation === "string" ? { animation: t.animation } : {}),
+    ...(typeof t.durationMs === "number" ? { durationMs: t.durationMs } : {}),
+    ...(typeof t.easing === "string" ? { easing: t.easing } : {}),
+    ...(typeof t.delayMs === "number" ? { delayMs: t.delayMs } : {}),
+    ...(typeof t.order === "number" ? { order: t.order } : {}),
+  }));
+  const flows = list(r.flows).map((f): FlowLite => ({ id: str(f.id, ""), name: str(f.name, ""), description: str(f.description, ""), startId: str(f.startId, "") }));
+  return links.length > 0 ? { links, flows } : undefined;
 }
 
 // What the model's JSON may bring in from another document. An instance names a component by id, which that
@@ -342,7 +365,7 @@ export function parseClipboard(text: string): ClipboardParse {
     if (!isKnownKind(n.kind)) {
       // A container, a pen path: the model's own JSON carries them, when the payload has it and it reads whole.
       const whole = fromModelJson(p.pb, p.nodes.length);
-      return whole ? { ok: true, nodes: whole } : { ok: false, reason: "unsupported" };
+      return whole ? { ok: true, nodes: whole, carried: toCarried(p.carried) } : { ok: false, reason: "unsupported" };
     }
     const kind = n.kind;
     nodes.push({
@@ -713,7 +736,13 @@ function outOfTable(scene: SceneState, n: NodeLite): NodeLite | null {
 export async function copySelection(): Promise<boolean> {
   const nodes = selectedNodes();
   if (nodes.length === 0) return false;
-  const text = serializeNodes(nodes);
+  // The links BETWEEN the copied screens go with them, and their flows: pasted into another document, a set
+  // of screens is still a prototype.
+  const sceneNow = useScene.getState().scene;
+  const idsNow = new Set(nodes.map((n) => n.id));
+  const between = sceneNow ? Object.values(sceneNow.transitions).filter((t) => idsNow.has(t.fromId) && idsNow.has(t.toId) && (t.elementId === "" || idsNow.has(t.elementId))) : [];
+  const flowIds = new Set(between.map((t) => t.flowId));
+  const text = serializeNodes(nodes, { links: between, flows: sceneNow ? Object.values(sceneNow.flows).filter((f) => flowIds.has(f.id)) : [] });
   // The in-memory buffer is ALWAYS written, even when the system clipboard
   // is available: if the system write fails halfway (permission, lost
   // focus) paste inside this window must still work.
@@ -767,7 +796,7 @@ function besideScreens(scene: SceneState, nodes: readonly NodeLite[]): NodeLite[
   return nodes.map((n) => (roots.includes(n) ? { ...n, x: n.x + dx, name: named(n.name) } : n));
 }
 
-function pasteNodes(nodes: readonly NodeLite[], links?: readonly TransitionLite[], starts?: readonly { flowId: string; nodeId: string }[]): string[] {
+function pasteNodes(nodes: readonly NodeLite[], links?: readonly TransitionLite[], starts?: readonly { flowId: string; nodeId: string }[], carried?: ClipboardLinks): string[] {
   const store = useScene.getState();
   const scene = store.scene;
   if (!scene || nodes.length === 0) return [];
@@ -805,6 +834,36 @@ function pasteNodes(nodes: readonly NodeLite[], links?: readonly TransitionLite[
       from = t.fromId;
     }
     ops.push(makeSetTransitionOp({ ...t, id: uuid(), fromId: from, toId: copyOf.get(t.toId) ?? t.toId, elementId: copyOf.get(t.elementId) ?? t.elementId }));
+  }
+  // FROM ANOTHER DOCUMENT: the links between the pasted screens, which nothing here knows. A flow of theirs
+  // that this document does not have is made, under its name, starting where it started if that screen came.
+  // Each op is tried on the scene first, and one the model would refuse is left out: the paste still happens.
+  if (carried && !links) {
+    let trial = ops.reduce(applyOp, scene);
+    const tryOp = (op: Op) => {
+      const next = applyOp(trial, op);
+      if (next === trial) return false;
+      trial = next;
+      ops.push(op);
+      return true;
+    };
+    const flowOf = new Map<string, string>();
+    for (const t of carried.links) {
+      const from = copyOf.get(t.fromId), to = copyOf.get(t.toId);
+      // Not when the originals are here (the same document in another tab): their links were copied above.
+      if (!from || !to || scene.nodes.has(t.fromId)) continue;
+      if (!flowOf.has(t.flowId)) {
+        const flow = carried.flows.find((f) => f.id === t.flowId);
+        const id = uuid();
+        // Under a name no flow here has: two flows called "Onboarding" could not be told apart in the list.
+        const names = new Set(Object.values(trial.flows).map((f) => f.name));
+        let name = flow?.name ?? "";
+        for (let i = 2; names.has(name) && i < 10000; i++) name = `${flow!.name} ${i}`;
+        if (!flow || !tryOp(makeSetFlowOp({ id, name, description: flow.description, startId: copyOf.get(flow.startId) ?? "" }))) continue;
+        flowOf.set(t.flowId, id);
+      }
+      tryOp(makeSetTransitionOp({ ...t, id: uuid(), flowId: flowOf.get(t.flowId)!, fromId: from, toId: to, elementId: t.elementId === "" ? "" : (copyOf.get(t.elementId) ?? "") }));
+    }
   }
   store.beginGesture();
   // The selection goes on the NEW nodes, as in every editor: it is the pasted stuff that
@@ -1011,7 +1070,7 @@ export async function pasteClipboard(): Promise<string[]> {
     // Our own copy, pasted as it was: with the links it had then.
     const own = clipboardMemory.nodes;
     const mine = own && parsed.nodes === own.list ? own : null;
-    return pasteNodes(parsed.nodes, mine?.links, mine?.starts);
+    return pasteNodes(parsed.nodes, mine?.links, mine?.starts, mine ? undefined : parsed.carried);
   } finally {
     pasting = false;
   }
