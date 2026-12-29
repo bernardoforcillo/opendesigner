@@ -611,10 +611,19 @@ describe("SyncClient: confirmed/pending model", () => {
     expect(useScene.getState().pending).toHaveLength(MAX_OUTBOX * 3);
     expect(useScene.getState().lastError).toBeNull();
 
-    // The next turn is another gesture: with the queue this full and the head not moving, it is refused.
+    // The import was ONE gesture: an edit made while it is still going out is taken too (typing right after
+    // placing a long chapter used to be rolled back with "the server is not responding").
     sync.submit(moveOp("later", "n1", 999, 0));
     await flush();
-    expect(useScene.getState().pending.some((p) => p.opId === "later")).toBe(false);
+    expect(useScene.getState().pending.some((p) => p.opId === "later")).toBe(true);
+    expect(useScene.getState().lastError).toBeNull();
+
+    // The head still has not moved: after MAX_OUTBOX gestures behind it, the next one is refused.
+    for (let i = 2; i < MAX_OUTBOX; i++) { sync.submit(moveOp(`g-${i}`, "n1", i, 0)); await Promise.resolve(); }
+    expect(useScene.getState().lastError).toBeNull();
+    sync.submit(moveOp("over", "n1", 1000, 0));
+    await flush();
+    expect(useScene.getState().pending.some((p) => p.opId === "over")).toBe(false);
     expect(useScene.getState().lastError).toContain("too many pending changes");
 
     stream.close();
@@ -629,7 +638,8 @@ describe("SyncClient: confirmed/pending model", () => {
     rpc.submitOp.mockReset();
     rpc.submitOp.mockImplementation(() => new Promise(() => {}));
 
-    for (let i = 0; i < MAX_OUTBOX; i++) sync.submit(moveOp(`op-${i}`, "n1", i + 1, 0));
+    // Each one its own gesture (its own turn): the cap counts gestures waiting behind a head that does not move.
+    for (let i = 0; i < MAX_OUTBOX; i++) { sync.submit(moveOp(`op-${i}`, "n1", i + 1, 0)); await Promise.resolve(); }
     await flush();
     expect(useScene.getState().pending).toHaveLength(MAX_OUTBOX);
     expect(useScene.getState().lastError).toBeNull();

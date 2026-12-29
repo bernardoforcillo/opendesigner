@@ -108,6 +108,8 @@ export class SyncClient {
   private draining = false;
   /** True for the rest of the synchronous run in which a gesture started queueing its ops (see `submit`). */
   private burst = false;
+  /** Gestures admitted since the head of the queue last moved (see `submit`). */
+  private waiting = 0;
 
   // --- lifecycle -------------------------------------------------------------
   // `started` makes start() idempotent: React in StrictMode invokes the bootstrap
@@ -205,11 +207,16 @@ export class SyncClient {
     // gesture are submitted in one synchronous run (endGesture) and are admitted together or not at all.
     // Counted one by one, an import of more than 64 objects (an SVG, a PDF page, a chapter flowed over
     // many pages) had its 65th op onwards rejected: half a drawing, and a banner about the server.
-    if (!this.burst && this.outbox.length < MAX_OUTBOX) {
+    //
+    // And the cap is about a head that DOES NOT MOVE: it counts the gestures admitted since the last op
+    // went out. A long import being confirmed op after op is a queue that moves; an edit made meanwhile is
+    // not "the server is not responding" (typing right after placing a long chapter was rolled back).
+    if (!this.burst && this.waiting < MAX_OUTBOX) {
       this.burst = true;
+      this.waiting++;
       queueMicrotask(() => { this.burst = false; });
     }
-    if (this.outbox.length >= (this.burst ? MAX_BURST : MAX_OUTBOX)) {
+    if (!this.burst || this.outbox.length >= MAX_BURST) {
       // Queue saturated: the head has not moved for a while. We reject the NEW op
       // instead of throwing away those already queued -- they are the oldest
       // intent, and might go out at any moment. The rejection goes through the
@@ -274,6 +281,7 @@ export class SyncClient {
           // document. A shift() here would throw away the wrong one.
           if (this.epoch !== epoch) continue;
           this.outbox.shift();
+          this.waiting = 0;
         } catch (err) {
           // FAILURE POLICY: the queue STOPS and is emptied.
           // The failed op leaves the view (rollback, as the previous .catch
@@ -314,7 +322,7 @@ export class SyncClient {
             // is therefore TRUE and stopping it would throw away valid work while showing an
             // error for a successful op. We proceed: no rollback, no
             // banner, only the log line.
-            this.outbox.shift();
+            this.outbox.shift(); this.waiting = 0;
             continue;
           }
           const dropped = this.outbox.splice(0, this.outbox.length);
@@ -412,6 +420,7 @@ export class SyncClient {
       // on a document that the snapshot has just replaced. setScene removes them
       // from the view (and shows why); here their sending is removed.
       this.outbox.length = 0;
+      this.waiting = 0;
     }
     if (open.snapshot) {
       useScene.getState().setScene(fromDocument(open.snapshot), resync ? RESYNCED : undefined);
