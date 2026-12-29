@@ -480,7 +480,6 @@ export const it: Record<MessageKey, Message> = {
   "Total ink over 300% in: {names}.": "Inchiostro totale oltre il 300% in: {names}.",
   "Spot colours become separations: {names}.": "I colori spot diventano separazioni: {names}.",
   "An image on \"{page}\" prints at {ppi} ppi (under 150).": "Un’immagine in «{page}» viene stampata a {ppi} ppi (meno di 150).",
-  "Font lacks a glyph: {glyph}.": "Al font manca un glifo: {glyph}.",
   "{mode} does not allow transparency (opacity, blend modes); this file uses it. Use PDF/X-4 or flatten.": "{mode} non consente la trasparenza (opacità, metodi di fusione); questo file la usa. Usa PDF/X-4 o appiattisci.",
   "Opacity was flattened onto white paper for {mode}: translucent areas print lighter than on screen.": "L’opacità è stata appiattita su carta bianca per {mode}: le aree traslucide si stampano più chiare che a schermo.",
   "RGB content remains (images); PDF/X-1a is CMYK only.": "Rimane contenuto RGB (immagini); PDF/X-1a è solo CMYK.",

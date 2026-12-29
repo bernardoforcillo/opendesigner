@@ -481,7 +481,6 @@ export const fr: Record<MessageKey, Message> = {
   "Total ink over 300% in: {names}.": "Encrage total supérieur à 300 % dans : {names}.",
   "Spot colours become separations: {names}.": "Les tons directs deviennent des séparations : {names}.",
   "An image on \"{page}\" prints at {ppi} ppi (under 150).": "Une image de « {page} » s’imprime à {ppi} ppp (moins de 150).",
-  "Font lacks a glyph: {glyph}.": "La police n’a pas de glyphe : {glyph}.",
   "{mode} does not allow transparency (opacity, blend modes); this file uses it. Use PDF/X-4 or flatten.": "{mode} n’autorise pas la transparence (opacité, modes de fusion) ; ce fichier l’utilise. Utilisez PDF/X-4 ou aplatissez.",
   "Opacity was flattened onto white paper for {mode}: translucent areas print lighter than on screen.": "L’opacité a été aplatie sur du papier blanc pour {mode} : les zones translucides s’impriment plus claires qu’à l’écran.",
   "RGB content remains (images); PDF/X-1a is CMYK only.": "Du contenu RVB subsiste (images) ; PDF/X-1a est exclusivement CMJN.",

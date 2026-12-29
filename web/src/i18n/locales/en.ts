@@ -467,7 +467,6 @@ const PLAIN = [
   "Total ink over 300% in: {names}.",
   "Spot colours become separations: {names}.",
   "An image on \"{page}\" prints at {ppi} ppi (under 150).",
-  "Font lacks a glyph: {glyph}.",
   "{mode} does not allow transparency (opacity, blend modes); this file uses it. Use PDF/X-4 or flatten.",
   "Opacity was flattened onto white paper for {mode}: translucent areas print lighter than on screen.",
   "RGB content remains (images); PDF/X-1a is CMYK only.",
