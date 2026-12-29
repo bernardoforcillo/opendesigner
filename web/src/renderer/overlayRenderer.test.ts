@@ -321,6 +321,20 @@ describe("drawOverlay smoke test", () => {
     expect(calls.filter((c) => c === "fillRect")).toHaveLength(1);
   });
 
+  it("on a low box the two side handles are not drawn, on a narrow one the top and bottom ones", () => {
+    const handles = (w: number, h: number) => {
+      const s = emptyScene("d", "n");
+      s.nodes = s.nodes.set("a", rect("a", 0, 0, w, h));
+      const { ctx, calls } = fakeCtx(800, 600);
+      drawOverlay(ctx, s, identityCam, ["a"], null);
+      return calls.filter((c) => c === "fillRect").length;
+    };
+    expect(handles(100, 100)).toBe(8);
+    expect(handles(100, 24)).toBe(6); // a line of text: nothing sits on its first letter
+    expect(handles(24, 100)).toBe(6);
+    expect(handles(24, 24)).toBe(4);
+  });
+
   it("draws both the selection bbox/handles and the marquee together", () => {
     const s = emptyScene("d", "n");
     s.nodes = s.nodes.set("a", rect("a", 0, 0));
