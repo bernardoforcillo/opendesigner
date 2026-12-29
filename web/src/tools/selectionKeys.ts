@@ -6,7 +6,7 @@ import type { SceneState } from "@/store/types";
 import { arrangeSelection } from "@/tools/arrange";
 import { effectiveStyle, styleOps } from "@/ui/typographyOps";
 import { makeSetPropsOp } from "@/tools/ops";
-import { readTable } from "@/tools/tableOps";
+import { cellOf, readTable } from "@/tools/tableOps";
 
 // THE KEYS EVERY DESIGN EDITOR ANSWERS on a selection: the arrows nudge it, Ctrl/Cmd+A selects what is on the
 // page, Escape lets it go. Pure functions for what changes, and one handler the select tool calls first.
@@ -28,7 +28,7 @@ export function nudgeOps(scene: SceneState, selection: readonly string[], dx: nu
   const ops: Op[] = [];
   for (const id of selection) {
     const n = scene.nodes.at(id);
-    if (!n || n.locked) continue;
+    if (!n || n.locked || cellOf(scene, id) !== null) continue; // a table's cell stays in its table
     let up = n.parentId, inside = false;
     while (up && scene.nodes.has(up)) {
       if (chosen.has(up)) { inside = true; break; }

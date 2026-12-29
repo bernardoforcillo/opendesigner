@@ -1,5 +1,6 @@
 import { applyOp } from "@/store/applyOp";
 import { createTableOps, readTable } from "@/tools/tableOps";
+import { makeSetTextOp } from "@/tools/ops";
 import { nodesOf } from "@/store/nodeMap";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { useViewPrefs } from "@/store/viewPrefs";
@@ -1255,6 +1256,32 @@ describe("selectTool", () => {
       }
       expect(useScene.getState().editingNodeId).toBe(cell.id);
       expect(useScene.getState().selection).toEqual([cell.id]);
+    });
+
+    it("a table's cell stays in its table: dragging does not move it, and Delete empties it", () => {
+      const base = emptyScene("doc-1", "u");
+      const made = createTableOps(base, "page1", 0, 0, 2, 2, 100, 30, 1)!;
+      useScene.getState().setScene(made.ops.reduce(applyOp, base));
+      const cell = () => readTable(useScene.getState().scene!, made.selection[0]!)!.cells.get("1,1")!;
+      const id = cell().text!.id;
+      useScene.getState().beginGesture();
+      useScene.getState().endGesture([makeSetTextOp(id, "12.50")]);
+      const { x, y } = cell().text!;
+      useScene.getState().setSelection([id]);
+      const tool = createSelectTool();
+      const ctx = fakeCtx();
+      tool.onPointerDown!(atT(150, 45, 0), ctx);
+      tool.onPointerMove!(atT(190, 95, 50), ctx);
+      tool.onPointerUp!(atT(190, 95, 100), ctx);
+      expect([cell().text!.x, cell().text!.y]).toEqual([x, y]);
+
+      useScene.getState().setSelection([id]);
+      tool.onKeyDown!({ key: "Delete" } as KeyboardEvent, ctx);
+      expect(cell().text!.text!.content).toBe("");
+      // The box alone: nothing to empty, and it is not deleted either.
+      useScene.getState().setSelection([cell().rect!.id]);
+      tool.onKeyDown!({ key: "Delete" } as KeyboardEvent, ctx);
+      expect(cell().rect).toBeDefined();
     });
 
     it("enters editing on the RELEASE of the second click, not on its pointerdown", () => {

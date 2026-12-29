@@ -41,7 +41,7 @@ import { wrapSelectionInFrame } from "@/tools/wrapFrame";
 import { detachSelectedInstances } from "@/tools/instanceActions";
 import { screenDropOps } from "@/tools/drawParent";
 import { computeLayoutDrop, layoutDropOps, reorderableParent, type LayoutDrop } from "@/tools/layoutDrop";
-import { makeCreateComponentOp, makeDeleteOp, makeSetPropsOp, makeSetVectorPathOp, uuid } from "@/tools/ops";
+import { makeCreateComponentOp, makeDeleteOp, makeSetPropsOp, makeSetTextOp, makeSetVectorPathOp, uuid } from "@/tools/ops";
 import type { SceneState } from "@/store/types";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { Tool, ToolContext } from "@/tools/types";
@@ -723,7 +723,7 @@ export function createSelectTool(): Tool {
         const startVectors: Record<string, SubPathLite[]> = {};
         for (const sid of transformTargetsOf(scene, topmostOf(scene, store.selection))) {
           const n = scene.nodes.at(sid);
-          if (!n) continue;
+          if (!n || cellOf(scene, sid) !== null) continue; // a table's cell: see the drag below
           // bounds in WORLD (like the frame and the pointer) + toLocal to go back
           // to parent-local when writing the op -- see resizeStartNodes.
           start[sid] = {
@@ -863,7 +863,9 @@ export function createSelectTool(): Tool {
       const start: Record<string, { x: number; y: number; toLocal: Transform }> = {};
       for (const sid of topmostOf(scene, selection)) {
         const n = scene.nodes.at(sid);
-        if (n) start[sid] = { x: n.x, y: n.y, toLocal: parentToLocal(scene, n.parentId) };
+        // A table's CELL stays where its table puts it: dragged, its text left its box and the table was broken
+        // for good. (The table as a whole moves; a cell is sized from the panel.)
+        if (n && cellOf(scene, sid) === null) start[sid] = { x: n.x, y: n.y, toLocal: parentToLocal(scene, n.parentId) };
       }
       dragAnchor = world;
       dragStart = start;
@@ -1177,8 +1179,16 @@ export function createSelectTool(): Tool {
         // is left without an undo entry.
         const ids = topmostOf(scene, store.selection);
         if (ids.length === 0) return;
+        // In a table Delete EMPTIES a cell, as in every sheet: deleting the cell's text layer left a cell nothing
+        // could be typed in again, and deleting its box a hole in the grid.
+        const ops = ids.flatMap((id) => {
+          if (cellOf(scene, id) === null) return [makeDeleteOp(id)];
+          const n = scene.nodes.at(id);
+          return n?.kind === "text" && n.text && n.text.content !== "" ? [makeSetTextOp(id, "")] : [];
+        });
+        if (ops.length === 0) return;
         store.beginGesture();
-        store.endGesture(ids.map((id) => makeDeleteOp(id)));
+        store.endGesture(ops);
       }
     },
 

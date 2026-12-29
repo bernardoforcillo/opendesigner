@@ -162,6 +162,16 @@ describe("handleSelectionKey", () => {
     expect(press("KeyB")).toBe(false);
   });
 
+  it("the arrows do not nudge a table's cell out of its table", () => {
+    install([]);
+    const made = createTableOps(useScene.getState().scene!, "page1", 0, 0, 2, 2, 100, 28, 1)!;
+    const scene = made.ops.reduce(applyOp, useScene.getState().scene!);
+    const cell = readTable(scene, made.selection[0]!)!.cells.get("1,1")!;
+    expect(nudgeOps(scene, [cell.text!.id, cell.rect!.id], 1, 0)).toEqual([]);
+    // The table as a whole still moves.
+    expect(nudgeOps(scene, made.selection, 1, 0)).toHaveLength(1);
+  });
+
   it("Enter on a table opens its first cell for typing", () => {
     install([]);
     const made = createTableOps(useScene.getState().scene!, "page1", 0, 0, 2, 2, 100, 28, 1)!;
