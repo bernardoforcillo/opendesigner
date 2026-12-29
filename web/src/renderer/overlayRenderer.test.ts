@@ -212,7 +212,7 @@ describe("selectionFrame", () => {
     s.nodes = s.nodes.set("mr", { ...rect("mr", 10, 10, 50, 50), parentId: "components" });
     s.components["comp"] = { rootNodeId: "mr", name: "Comp" };
     s.nodes = s.nodes.set("i", { ...rect("i", 100, 100, 50, 50), kind: "instance", instance: { componentId: "comp", overrides: [] } });
-    expect(selectionFrame(s, ["i"])).toEqual({ bounds: { x: 100, y: 100, width: 50, height: 50 }, rotation: 0 });
+    expect(selectionFrame(s, ["i"])).toEqual({ bounds: { x: 100, y: 100, width: 50, height: 50 }, rotation: 0, fixedSize: true });
   });
 });
 

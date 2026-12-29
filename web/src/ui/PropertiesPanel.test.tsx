@@ -1626,6 +1626,16 @@ describe("instance overrides", () => {
     expect(screen.getByRole("textbox", { name: "Label" })).toHaveValue("Hello");
   });
 
+  // They were live fields that changed nothing on the canvas: an instance has no ink of its own.
+  it("offers only what an instance can really change", () => {
+    installInstance();
+    render(<PropertiesPanel />);
+    for (const title of ["Appearance", "Fill", "Stroke", "Effects"]) expect(screen.queryByText(title)).toBeNull();
+    expect(field("W")).toBeDisabled();
+    expect(field("H")).toBeDisabled();
+    expect(field("X")).toBeEnabled();
+  });
+
   it("editing the fill of a master node emits ONE SetInstanceOverride and updates the shown value", async () => {
     installInstance();
     render(<PropertiesPanel />);

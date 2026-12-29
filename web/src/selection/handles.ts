@@ -144,6 +144,9 @@ export interface SelectionFrame {
   bounds: Bounds;
   // Degrees, clockwise, around the CENTER of `bounds`.
   rotation: number;
+  // Only component instances inside: they are as large as their component, so there is no resize to offer.
+  // Dragging a handle moved a box nobody sees. Turning them works, and stays.
+  fixedSize?: true;
 }
 
 export type FrameHit =
@@ -211,7 +214,7 @@ function unrotateScreenPoint(f: SelectionFrame, cam: Camera, sx: number, sy: num
 export function hitTestFrame(f: SelectionFrame, cam: Camera, sx: number, sy: number): FrameHit | null {
   const p = unrotateScreenPoint(f, cam, sx, sy);
   const handle = hitTestHandle(f.bounds, cam, p.x, p.y);
-  if (handle) return { kind: "resize", handle };
+  if (handle && !f.fixedSize) return { kind: "resize", handle };
   if (pointInBounds(worldBoundsToScreen(f.bounds, cam), p.x, p.y)) return null;
   const rects = handleScreenRects(f.bounds, cam);
   const pad = (ROTATE_GRAB_SIZE - HANDLE_SIZE) / 2;

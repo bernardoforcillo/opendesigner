@@ -273,7 +273,7 @@ export function selectionFrame(state: SceneState, selection: string[]): Selectio
     // instanceContentBounds), so rotation 0 here, as for a group.
     if (isGroup(n) || isInstance(n)) {
       const b = contentWorldBounds(state, n);
-      return b ? { bounds: b, rotation: 0 } : null;
+      return b ? { bounds: b, rotation: 0, ...(isInstance(n) ? { fixedSize: true as const } : {}) } : null;
     }
     // Any other node: its UNROTATED box in WORLD (worldBoundsOfNode uses
     // the PARENT's transform), and its rotation separately -- the overlay rotates
@@ -284,7 +284,7 @@ export function selectionFrame(state: SceneState, selection: string[]): Selectio
     return { bounds: worldBoundsOfNode(state, undividedOf(n)), rotation: n.rotation };
   }
   const bounds = selectionWorldBounds(state, selection);
-  return bounds ? { bounds, rotation: 0 } : null;
+  return bounds ? { bounds, rotation: 0, ...(nodes.every((n) => isInstance(n)) ? { fixedSize: true as const } : {}) } : null;
 }
 
 // Draws the selection bbox, its 8 handles, the marquee rectangle
@@ -588,7 +588,7 @@ export function drawOverlay(
       // a one-line label, with the corners a few px away saying the same thing. The edges still resize.
       const small = box.height < SIDE_HANDLE_MIN_PX || box.width < SIDE_HANDLE_MIN_PX;
       for (const [id, p] of Object.entries(handlePositions(box))) {
-        if (small && id.length === 1) continue;
+        if (frame.fixedSize || (small && id.length === 1)) continue;
         // WHITE square with an accent border and 2px corners, on both themes:
         // the handles sit above the design (which is light even in dark), not
         // above the interface.

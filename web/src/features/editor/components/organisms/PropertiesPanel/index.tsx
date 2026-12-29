@@ -811,6 +811,13 @@ function PropertiesPanelBody() {
   // selectionSummary and positionValueFor).
   const geometryFields = nodes.some((n) => n.kind === "group") ? POSITION_FIELDS : GEOMETRY_FIELDS;
 
+  // A group and an instance have no ink of their own: what is seen is their children, or the component. Opacity,
+  // fill, stroke and effects written on them are drawn by nobody, so when nothing else is selected the panel
+  // does not offer them. An instance's colours are changed in "Override".
+  const hasInk = nodes.some((n) => n.kind !== "group" && n.kind !== "instance");
+  // An instance is as large as its component: a size typed here moved its box and not the drawing.
+  const hasInstance = nodes.some((n) => n.kind === "instance");
+
   // The Override section appears only for a SINGLE selected instance. Its
   // rows are the MASTER's nodes (subtree from the component's root, in
   // pre-order) that are a text or have a fill -- the only
@@ -902,7 +909,7 @@ function PropertiesPanelBody() {
             <NumberField
               key={field.key}
               // A table's cell is placed and sized by its table (column width and row height, above).
-              isDisabled={!!scene && nodes.every((n) => cellOf(scene, n.id) !== null)}
+              isDisabled={(hasInstance && (field.key === "width" || field.key === "height")) || (!!scene && nodes.every((n) => cellOf(scene, n.id) !== null))}
               label={field.label}
               glyph={field.glyph}
               minValue={field.minValue}
@@ -949,7 +956,7 @@ function PropertiesPanelBody() {
       {/* CONSTRAINTS (in a plain frame) or SIZING (in an auto layout frame): the relation to the parent. */}
       <LayoutRelationControls />
 
-      <Section title="Appearance">
+      {hasInk && <Section title="Appearance">
         <Slider
           // On MIXED the number below is only the keyboard and drag
           // STARTING POINT: it is not drawn (the slider shows
@@ -1003,7 +1010,7 @@ function PropertiesPanelBody() {
             className="w-10 shrink-0 text-right text-[12px] tabular-nums text-fg-muted"
           />
         </Slider>
-      </Section>
+      </Section>}
 
       {/* For text nodes the panel shows the style controls: they are
           the equivalent of the radius for a rectangle -- the properties that kind of
@@ -1043,7 +1050,7 @@ function PropertiesPanelBody() {
 
       {/* THE FILL: the type (solid / linear / radial) and below the color,
           or the gradient preview with its ends. */}
-      <Section title="Fill">
+      {hasInk && <Section title="Fill">
         <PaintStyleControls target="fill" />
         {fillStyled ? null : summary.fills !== MIXED ? (
           <GradientControls
@@ -1078,7 +1085,7 @@ function PropertiesPanelBody() {
             onCommit={(rgb) => runGesture((ids) => fillOps(ids, rgb))}
           />
         )}
-      </Section>
+      </Section>}
 
       {/* THE STROKE. Its own section and not inside "Appearance": they are three controls
           describing a SINGLE thing (the node's stroke), and mixing them with the
@@ -1086,7 +1093,7 @@ function PropertiesPanelBody() {
           It applies to EVERY shape -- `strokes` is a top-level field of the Node,
           not a field inside the `shape` oneof like corner_radius -- so the
           section is always there, text included. */}
-      <Section title="Stroke">
+      {hasInk && <Section title="Stroke">
         <div className="flex flex-col gap-2">
           <PaintStyleControls target="stroke" />
           <div className="grid grid-cols-[1fr_7.5rem] gap-1.5">
@@ -1136,15 +1143,15 @@ function PropertiesPanelBody() {
           <WidthControls run={runGesture} />
           <BrushControls run={runGesture} />
         </div>
-      </Section>
+      </Section>}
 
       {/* LAYOUT GRIDS of a single selected frame (renders nothing otherwise). */}
       <LayoutGridControls run={runGesture} />
 
       {/* THE EFFECTS: shadow and blur. Its own section like the stroke: they are
           controls of a different nature than the basic appearance. */}
-      <EffectStyleControls />
-      <EffectsControls run={runGesture} />
+      {hasInk && <EffectStyleControls />}
+      {hasInk && <EffectsControls run={runGesture} />}
 
       {/* VARIANTS and PROPERTIES of a single selected instance (renders nothing otherwise). */}
       <InstanceActions />

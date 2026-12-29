@@ -606,3 +606,13 @@ describe("cursorForHandle", () => {
     expect(cursorForHandle("e")).toBe("ew-resize");
   });
 });
+
+describe("a frame of instances alone", () => {
+  const frame = { bounds: { x: 100, y: 100, width: 200, height: 100 }, rotation: 0 };
+  const cam = { x: 0, y: 0, zoom: 1 };
+  it("cannot be resized, but it still turns from its corners", () => {
+    expect(hitTestFrame(frame, cam, 300, 150)).toEqual({ kind: "resize", handle: "e" });
+    expect(hitTestFrame({ ...frame, fixedSize: true }, cam, 300, 150)).toBeNull();
+    expect(hitTestFrame({ ...frame, fixedSize: true }, cam, 308, 208)).toEqual({ kind: "rotate", corner: "se" });
+  });
+});
