@@ -36,10 +36,12 @@ export function InsertTableDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
 
   return (
     <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Modal className="w-full max-w-[380px] rounded-xl glass-thick p-4 text-[13px] text-fg">
+      <Modal className="w-full max-w-[420px] rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Dialog aria-label={t("Insert table")} className="flex flex-col gap-3 outline-none">
           <h2 className="text-[14px] font-semibold">{t("Insert table")}</h2>
-          <div className="grid grid-cols-3 gap-2">
+          {/* Two per row: the label sits inside the field, and three across left no room for the number under a
+              long one ("Filas de encabezado"). */}
+          <div className="grid grid-cols-2 gap-2">
             <NumberField label="Rows" minValue={1} value={rows} onCommit={(v) => setRows(Math.round(v))} />
             <NumberField label="Columns" minValue={1} value={cols} onCommit={(v) => setCols(Math.round(v))} />
             <NumberField label="Header rows" minValue={0} value={head} onCommit={(v) => setHead(Math.round(v))} />

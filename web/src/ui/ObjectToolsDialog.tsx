@@ -61,10 +61,11 @@ function Form() {
 
       <section aria-label={t("Step and Repeat")} className="flex flex-col gap-1.5">
         <h3 className="text-[12px] font-semibold">{t("Step and Repeat")}</h3>
-        <div className="flex items-end gap-2">
-          <label className="flex flex-col">{t("Copies")}<input aria-label={t("Copies")} className={cls.input} value={count} onChange={(e) => setCount(e.target.value)} /></label>
-          <label className="flex flex-col">{t("Offset X")}<input aria-label={t("Offset X")} className={cls.input} value={dx} onChange={(e) => setDx(e.target.value)} /></label>
-          <label className="flex flex-col">{t("Offset Y")}<input aria-label={t("Offset Y")} className={cls.input} value={dy} onChange={(e) => setDy(e.target.value)} /></label>
+        {/* Wraps: "Desplazamiento X" and "Y" beside "Copias" pushed the button out of the dialog on a phone. */}
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="flex min-w-[5rem] flex-1 flex-col">{t("Copies")}<input aria-label={t("Copies")} className={cls.input} value={count} onChange={(e) => setCount(e.target.value)} /></label>
+          <label className="flex min-w-[5rem] flex-1 flex-col">{t("Offset X")}<input aria-label={t("Offset X")} className={cls.input} value={dx} onChange={(e) => setDx(e.target.value)} /></label>
+          <label className="flex min-w-[5rem] flex-1 flex-col">{t("Offset Y")}<input aria-label={t("Offset Y")} className={cls.input} value={dy} onChange={(e) => setDy(e.target.value)} /></label>
           <Button onPress={() => {
             const made = stepRepeatOps(scene(), selection(), { count: num(count), dx: num(dx), dy: num(dy) });
             if (typeof made !== "string") { run(made.ops); useScene.getState().setSelection(made.ids); }

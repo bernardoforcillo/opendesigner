@@ -223,7 +223,7 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
                 onPress={() => createGradient(createGradientSwatchOps(scene, { name: `${scene.variables[gradStart]?.name ?? ""} → ${scene.variables[gradEnd]?.name ?? ""}`, stops: [{ swatchId: gradStart }, { swatchId: gradEnd }] }))}>
                 {t("New gradient")}
               </Button>
-              <Button isDisabled={!selectedGradientNode} onPress={() => selectedGradientNode && createGradient(gradientSwatchFromNodeOps(selectedGradientNode, `${t("New gradient")} ${gradients.length + 1}`))}>
+              <Button className="!h-auto min-h-7 max-w-full !shrink whitespace-normal py-1 text-left" isDisabled={!selectedGradientNode} onPress={() => selectedGradientNode && createGradient(gradientSwatchFromNodeOps(selectedGradientNode, `${t("New gradient")} ${gradients.length + 1}`))}>
                 {t("New gradient from the selected fill")}
               </Button>
             </div>
