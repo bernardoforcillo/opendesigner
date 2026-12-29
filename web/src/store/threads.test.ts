@@ -209,6 +209,25 @@ describe("formatted stories", () => {
     expect(calls).toBeGreaterThan(before);
   });
 
+  it("typing in a long story lays out the frames around the change, not all of them", () => {
+    let calls = 0;
+    setThreadMeasure(() => (t) => { calls++; return t.length * 10; });
+    const paragraphs = Array.from({ length: 400 }, (_, i) => `p${String(i).padStart(3, "0")}`);
+    const build = (ps: string[]) => withStyles(scene(...Array.from({ length: 70 }, (_, i) =>
+      frame(`F${i}`, { x: i * 200, height: 90, ...(i < 69 ? { meta: { [META_NEXT]: `F${i + 1}` } } : {}), text: i === 0 ? { content: ps.join("\n"), style: base10, paragraphStyles: ps.map(() => "body") } as never : { content: "", style: base10 } }))));
+    const before = build(paragraphs);
+    resolveScene(before);
+    const whole = calls;
+    // One paragraph in the middle gets a letter (it still fits its line): frame 33 holds it.
+    const typed = paragraphs.map((p, i) => (i === 200 ? `${p}x` : p));
+    calls = 0;
+    const head = before.nodes.get("F0")!;
+    const s = resolveScene({ ...before, nodes: before.nodes.set("F0", { ...head, text: { ...head.text!, content: typed.join("\n") } }) });
+    expect(text(s, "F33")).toContain("p200x");
+    expect(Array.from({ length: 70 }, (_, i) => text(s, `F${i}`)).filter((t) => t !== "").join("\n")).toBe(typed.join("\n"));
+    expect(calls).toBeLessThan(whole / 5);
+  });
+
   it("carries character styles to the frame where their text lands, shifted", () => {
     // "eeee" is at 20..24 of the story: it lands at 0..4 in frame B.
     const s = resolveScene(withStyles(scene(story({ runs: [{ start: 20, end: 24, styleId: "em" }] }), frame("B", { x: 200, height: 40, text: { content: "", style: base10 } }))));

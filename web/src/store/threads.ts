@@ -97,6 +97,10 @@ export const derivedMeasureFor = (): MeasureFor => injected ?? defaultMeasureFor
 export function setThreadMeasure(m: MeasureFor | null): void { injected = m; }
 
 let canvasCtx: CanvasRenderingContext2D | null | undefined;
+/** Widths already measured, per canvas font string, and the font the canvas is set to (see defaultMeasureFor). */
+const measured = new Map<string, Map<string, number>>();
+const MAX_MEASURED = 50_000;
+let canvasFont = "";
 export function defaultMeasureFor(style: TextStyleLite): (s: string) => number {
   if (canvasCtx === undefined) {
     canvasCtx = null;
@@ -107,7 +111,21 @@ export function defaultMeasureFor(style: TextStyleLite): (s: string) => number {
   }
   const ctx = canvasCtx;
   if (!ctx) return (s) => s.length * fontSizeOf(style) * 0.55;
-  return (s) => { ctx.font = fontString(style); return ctx.measureText(s).width; };
+  // A story is measured word by word, again at every change, and the same words in the same font come back
+  // all the time: their widths are remembered (per font), and the canvas font is set only when it changes.
+  const font = fontString(style);
+  let widths = measured.get(font);
+  if (!widths) measured.set(font, (widths = new Map()));
+  const known = widths;
+  return (s) => {
+    const hit = known.get(s);
+    if (hit !== undefined) return hit;
+    if (canvasFont !== font) { ctx.font = font; canvasFont = font; }
+    const w = ctx.measureText(s).width;
+    if (known.size >= MAX_MEASURED) known.clear();
+    known.set(s, w);
+    return w;
+  };
 }
 
 /**
@@ -175,9 +193,15 @@ interface FlowInputs {
   frames: string; wraps: string; textStyles: SceneState["textStyles"]; settings: string;
   variables: SceneState["variables"]; fonts: SceneState["fonts"]; measure: MeasureFor;
 }
-const flows = new Map<string, { inputs: FlowInputs; result: RichFlow | null }>();
+/**
+ * What ONE FRAME of a story was laid out from, and what it took. Typing in a long story changes one frame's piece
+ * of it: the frames before hold what they held, and those after start from the same words as long as the break
+ * before them did not move. A frame whose piece and box are what they were keeps its text without a layout.
+ */
+interface FrameFlow { geom: string; take: number; all: boolean; piece: string; paras: readonly string[]; runs: readonly TextRunLite[]; end: number; text: TextLite }
+const flows = new Map<string, { inputs: FlowInputs; result: RichFlow | null; frames: (FrameFlow | undefined)[] }>();
 /** Forgets the remembered flows (a font that finished loading measures differently with the same inputs). */
-export function forgetFlows(): void { flows.clear(); }
+export function forgetFlows(): void { flows.clear(); for (const m of measured.values()) m.clear(); canvasFont = ""; }
 if (typeof document !== "undefined") (document as { fonts?: EventTarget }).fonts?.addEventListener?.("loadingdone", forgetFlows);
 
 const sameRuns = (a: readonly TextRunLite[], b: readonly TextRunLite[]) =>
@@ -207,13 +231,18 @@ function flowRich(scene: SceneState, chain: NodeLite[]): RichFlow | null {
       return was.result;
     }
   }
-  const result = flowRichNow(scene, chain);
+  // The same styles, settings and measure: frame by frame, what did not change is kept.
+  const kept = was && was.inputs.style === inputs.style && was.inputs.settings === inputs.settings && was.inputs.variables === inputs.variables
+    && was.inputs.fonts === inputs.fonts && was.inputs.measure === inputs.measure
+    && (was.inputs.textStyles === inputs.textStyles || JSON.stringify(was.inputs.textStyles) === JSON.stringify(inputs.textStyles)) ? was.frames : [];
+  const frames: (FrameFlow | undefined)[] = [];
+  const result = flowRichNow(scene, chain, kept, frames);
   if (flows.size > 64) flows.clear();
-  flows.set(chain[0].id, { inputs, result });
+  flows.set(chain[0].id, { inputs, result, frames });
   return result;
 }
 
-function flowRichNow(scene: SceneState, chain: NodeLite[]): RichFlow | null {
+function flowRichNow(scene: SceneState, chain: NodeLite[], kept: readonly (FrameFlow | undefined)[] = [], made: (FrameFlow | undefined)[] = []): RichFlow | null {
   const head = chain[0].text!;
   const wrapRects = chain.map((f) => wrapRectsOf(scene, f));
   if ((!head.rich && wrapRects.every((r) => r.length === 0)) || head.content.includes("\r")) return null;
@@ -230,17 +259,29 @@ function flowRichNow(scene: SceneState, chain: NodeLite[]): RichFlow | null {
     if (content === "") { texts.push({ content: "", style: base }); continue; }
     const boxY = frame.y + worldTransformOf(scene, frame.parentId).f;
     let end = 0;
+    const clip = (cut: number) => runs.filter((r) => r.start < cut).map((r) => ({ ...r, end: Math.min(r.end, cut) }));
+    const geom = `${frame.width}:${frame.height}:${boxY}:${wrapRects[fi].length > 0 ? JSON.stringify(wrapRects[fi]) : ""}`;
+    const was = kept[fi];
+    let same: FrameFlow | undefined;
+    if (was && was.geom === geom && frame.width > 0) {
+      const cut = paragraphsEnd(content, was.take);
+      const all = cut >= content.length;
+      if (all === was.all && (all ? content === was.piece : cut === was.piece.length && content.startsWith(was.piece))
+        && sameIds(all ? paras : paras.slice(0, was.take), was.paras) && sameRuns(all ? runs : clip(cut), was.runs)) same = was;
+    }
+    let from: Pick<FrameFlow, "take" | "all" | "piece" | "paras" | "runs"> | undefined;
     // A frame is laid out from the FIRST PARAGRAPHS of what is left, not from all of it: laying out the whole rest
     // for every frame made a long story cost frames x text (a novel over 230 pages took a minute, on every change).
     // The piece grows until it runs past the frame by a few whole paragraphs, which is all the keep rules look at.
-    for (let take = Math.max(8, used + 6); frame.width > 0; take *= 4) {
+    if (same) end = same.end;
+    else for (let take = Math.max(8, used + 6); frame.width > 0; take *= 4) {
       const cut = paragraphsEnd(content, take);
       const all = cut >= content.length;
       const piece: TextLite = all
         ? { content, style: base, paragraphStyles: paras, runs, ...(inl.length > 0 ? { inlineObjects: inl } : {}) }
         : {
             content: content.slice(0, cut), style: base, paragraphStyles: paras.slice(0, take),
-            runs: runs.filter((r) => r.start < cut).map((r) => ({ ...r, end: Math.min(r.end, cut) })),
+            runs: clip(cut),
             ...(inl.some((o) => o.at < cut) ? { inlineObjects: inl.filter((o) => o.at < cut) } : {}),
           };
       const rich = resolveRich(scene, piece, base, boxY, wrapRects[fi]);
@@ -252,21 +293,26 @@ function flowRichNow(scene: SceneState, chain: NodeLite[]): RichFlow | null {
       // Keep rules (widows, orphans, keep with next) may move the break up.
       const k = fit === lay.lines.length ? fit : keepBreak(lay.lines, fit, rich.paragraphs);
       end = k === lay.lines.length ? content.length : k > 0 ? lay.lines[k - 1].end : 0;
+      from = { take, all, piece: piece.content, paras: piece.paragraphStyles ?? [], runs: piece.runs ?? [] };
       break;
     }
     const slice = content.slice(0, end);
     if (end > 0) used = paragraphCount(slice);
-    const sliceParas = paras.slice(0, paragraphCount(slice));
-    const sliceRuns = runs.filter((r) => r.start < end).map((r) => ({ ...r, end: Math.min(r.end, end) }));
-    const sliceInl = inl.filter((o) => o.at < end);
-    const sliceRich = resolveRich(scene, { content: slice, style: base, paragraphStyles: sliceParas, runs: sliceRuns, ...(sliceInl.length > 0 ? { inlineObjects: sliceInl } : {}) }, base, boxY, wrapRects[fi]);
-    texts.push({
-      content: slice, style: base,
-      ...(sliceParas.some((p) => p !== "") ? { paragraphStyles: sliceParas } : {}),
-      ...(sliceRuns.length > 0 ? { runs: sliceRuns } : {}),
-      ...(sliceInl.length > 0 ? { inlineObjects: sliceInl } : {}),
-      ...(sliceRich ? { rich: sliceRich } : {}),
-    });
+    if (same) { texts.push(same.text); made[fi] = same; }
+    else {
+      const sliceParas = paras.slice(0, paragraphCount(slice));
+      const sliceRuns = runs.filter((r) => r.start < end).map((r) => ({ ...r, end: Math.min(r.end, end) }));
+      const sliceInl = inl.filter((o) => o.at < end);
+      const sliceRich = resolveRich(scene, { content: slice, style: base, paragraphStyles: sliceParas, runs: sliceRuns, ...(sliceInl.length > 0 ? { inlineObjects: sliceInl } : {}) }, base, boxY, wrapRects[fi]);
+      texts.push({
+        content: slice, style: base,
+        ...(sliceParas.some((p) => p !== "") ? { paragraphStyles: sliceParas } : {}),
+        ...(sliceRuns.length > 0 ? { runs: sliceRuns } : {}),
+        ...(sliceInl.length > 0 ? { inlineObjects: sliceInl } : {}),
+        ...(sliceRich ? { rich: sliceRich } : {}),
+      });
+      made[fi] = from ? { geom, ...from, end, text: texts[texts.length - 1] } : undefined;
+    }
     // The rest: past the line break (one space, or the newline that ended the paragraph).
     let cursor = end;
     if (end > 0 && end < content.length && (content[cursor] === " " || content[cursor] === "\n")) cursor++;
