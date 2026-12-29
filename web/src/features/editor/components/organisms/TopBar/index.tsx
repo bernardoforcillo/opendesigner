@@ -122,7 +122,8 @@ export function TopBar({
         <span className="flex items-center gap-2 px-2 font-mono text-[11px] text-fg-muted tabular-nums" aria-live="polite">
           <span title={shown} className="flex items-center gap-1.5">
             <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
-            <span className={saving ? "" : "max-[1600px]:hidden"}>{shown}</span>
+            {/* On a phone the amber dot says it alone: the words pushed the document's name off the bar. */}
+            <span className={saving ? "max-md:sr-only" : "max-[1600px]:hidden"}>{shown}</span>
           </span>
         </span>
         <IconButton icon="panelRight" label={right ? t("Close right panel") : t("Open right panel")} shortcut="]" size={32} onPress={() => usePanels.getState().toggle("right")} />
