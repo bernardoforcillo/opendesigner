@@ -33,7 +33,7 @@ import { useScene } from "@/store/store";
 import { cellOf, readTable, removeOps, tableIdOf } from "@/tools/tableOps";
 import { enterTargetOf, selectionTargetOf, selectionTargetsOf, transformTargetsOf } from "@/store/groups";
 import { subtreeOf, topmostOf } from "@/store/tree";
-import { groupOps, ungroupOps } from "@/tools/grouping";
+import { groupOps, noteCellStays, ungroupOps } from "@/tools/grouping";
 import { creatingId, masterItemAt, overrideMasterItemOps } from "@/tools/pageOps";
 import { cornerHandleHit, cornerHandleOf, cornerRadiusAt, cornerRadiusOp } from "@/selection/cornerHandle";
 import { threadDropOps, threadPortHit, threadPortOf } from "@/selection/threadPort";
@@ -1119,7 +1119,10 @@ export function createSelectTool(): Tool {
         const res = e.shiftKey ? ungroupOps(scene, store.selection) : groupOps(scene, store.selection);
         // Nothing to group (empty selection) or nothing to ungroup (no
         // group selected): no gesture, no op, no undo entry.
-        if (!res) return;
+        if (!res) {
+          if (!e.shiftKey) noteCellStays(scene, store.selection);
+          return;
+        }
         store.beginGesture();
         // The intended selection BEFORE closing: endGesture reconciles it
         // against the final scene, so it can already name the group the ops

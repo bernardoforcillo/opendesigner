@@ -224,6 +224,7 @@ export const fr: Record<MessageKey, Message> = {
   "Table \"{name}\" runs past the bottom of its page; the rows below the edge are not printed.": "Le tableau « {name} » dépasse le bas de sa page ; les lignes sous le bord ne sont pas imprimées.",
   "The copied cells are too many for one table (at most {n} rows and {n} columns): they were pasted as text.": "Les cellules copiées sont trop nombreuses pour un tableau (au plus {n} lignes et {n} colonnes) : elles ont été collées comme texte.",
   "A cell is placed by its table: size it here, by column width and row height.": "Une cellule est placée par son tableau : sa taille se règle ici, par la largeur de colonne et la hauteur de ligne.",
+  "A table cell stays in its table: it cannot be grouped or wrapped in a frame.": "Une cellule reste dans son tableau : elle ne peut être ni groupée ni placée dans un cadre.",
   "Export page as PNG": "Exporter la page en PNG",
   "Export page as SVG": "Exporter la page en SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Envoyé. Aucun agent n'est encore connecté : la demande attend ici qu'un agent rejoigne le document.",

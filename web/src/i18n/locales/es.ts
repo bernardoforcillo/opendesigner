@@ -223,6 +223,7 @@ export const es: Record<MessageKey, Message> = {
   "Table \"{name}\" runs past the bottom of its page; the rows below the edge are not printed.": "La tabla «{name}» sobrepasa el borde inferior de su página; las filas por debajo del borde no se imprimen.",
   "The copied cells are too many for one table (at most {n} rows and {n} columns): they were pasted as text.": "Las celdas copiadas son demasiadas para una tabla (como máximo {n} filas y {n} columnas): se pegaron como texto.",
   "A cell is placed by its table: size it here, by column width and row height.": "La tabla coloca cada celda: su tamaño se define aquí, con el ancho de columna y el alto de fila.",
+  "A table cell stays in its table: it cannot be grouped or wrapped in a frame.": "Una celda permanece en su tabla: no se puede agrupar ni envolver en un marco.",
   "Export page as PNG": "Exportar la página como PNG",
   "Export page as SVG": "Exportar la página como SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Enviado. Aún no hay ningún agente conectado: la solicitud espera aquí hasta que se una uno.",

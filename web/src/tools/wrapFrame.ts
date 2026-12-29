@@ -1,5 +1,5 @@
 import { useScene } from "@/store/store";
-import { wrapInFrameOps } from "@/tools/grouping";
+import { noteCellStays, wrapInFrameOps } from "@/tools/grouping";
 
 /**
  * Wraps the current selection in a frame, with or without auto layout, as ONE
@@ -12,7 +12,10 @@ export function wrapSelectionInFrame(withAutoLayout: boolean): boolean {
   const scene = store.scene;
   if (!scene) return false;
   const res = wrapInFrameOps(scene, store.selection, withAutoLayout);
-  if (!res) return false;
+  if (!res) {
+    noteCellStays(scene, store.selection);
+    return false;
+  }
   store.beginGesture();
   // The intended selection BEFORE closing: endGesture reconciles it against the
   // final scene, so it can already name the frame the ops are about to create.

@@ -3,7 +3,8 @@ import { applyOp } from "@/store/applyOp";
 import { emptyScene, type SceneState } from "@/store/types";
 import { childrenOf } from "@/store/tree";
 import { makeSetTextOp } from "@/tools/ops";
-import { groupOps, ungroupOps } from "@/tools/grouping";
+import { groupOps, noteCellStays, ungroupOps } from "@/tools/grouping";
+import { useScene } from "@/store/store";
 import { addColumnOps, addRowOps, cellOf, coverage, createTableOps, deleteColumnOps, deleteRowOps, mergeCellsOps, readTable, removeOps, resizeTableOps, selectionCellRange, spanOf, splitCellOps, tableIdOf } from "@/tools/tableOps";
 
 const run = (s: SceneState, ops: { length: number }[] | ReturnType<typeof addRowOps>) => (ops as ReturnType<typeof addRowOps>).reduce(applyOp, s);
@@ -199,6 +200,12 @@ describe("cells and the table they are in", () => {
     const cell = readTable(scene, id)!.cells.get("1,1")!;
     expect(cellOf(scene, cell.text!.id)).toEqual([1, 1]);
     expect(groupOps(scene, [cell.text!.id, cell.rect!.id])).toBeNull();
+    // ...and the refusal is said, not silent.
+    useScene.setState({ notice: null });
+    expect(noteCellStays(scene, [id])).toBe(false);
+    expect(noteCellStays(scene, [cell.text!.id])).toBe(true);
+    expect(useScene.getState().notice).toMatch(/stays in its table/);
+    useScene.setState({ notice: null });
     const loose = run(scene, ungroupOps(scene, [id])!.ops);
     expect(cellOf(loose, cell.text!.id)).toBeNull();
     expect(removeOps(loose, [cell.text!.id]).map((o) => o.kind.case)).toEqual(["deleteNode"]);

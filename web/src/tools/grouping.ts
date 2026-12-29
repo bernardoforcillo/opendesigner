@@ -1,3 +1,5 @@
+import { useScene } from "@/store/store";
+import { currentT } from "@/i18n";
 import { cellOf } from "@/tools/tableOps";
 import { create } from "@bufbuild/protobuf";
 import { NodeSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -301,4 +303,14 @@ export function wrapInFrameOps(
     }
   }
   return { ops, selection: [frameId] };
+}
+
+/**
+ * Says why grouping or wrapping did nothing when the selection holds a table's cell. Called by the shortcuts
+ * and the buttons after a refused groupOps / wrapInFrameOps; true when that was the reason.
+ */
+export function noteCellStays(scene: SceneState, selection: readonly string[]): boolean {
+  if (!selection.some((id) => cellOf(scene, id) !== null)) return false;
+  useScene.setState({ notice: currentT().t("A table cell stays in its table: it cannot be grouped or wrapped in a frame.") });
+  return true;
 }

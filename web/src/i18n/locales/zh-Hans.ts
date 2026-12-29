@@ -223,6 +223,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Table \"{name}\" runs past the bottom of its page; the rows below the edge are not printed.": "表格“{name}”超出页面底部;边缘以下的行不会打印。",
   "The copied cells are too many for one table (at most {n} rows and {n} columns): they were pasted as text.": "复制的单元格太多,无法放入一个表格(最多 {n} 行 {n} 列):已作为文本粘贴。",
   "A cell is placed by its table: size it here, by column width and row height.": "单元格的位置由表格决定：请在此处通过列宽和行高调整其大小。",
+  "A table cell stays in its table: it cannot be grouped or wrapped in a frame.": "单元格只能留在表格中：无法编组，也无法放入画框。",
   "Export page as PNG": "将页面导出为 PNG",
   "Export page as SVG": "将页面导出为 SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "已发送。尚无代理连接：请求会在此等待，直到有代理加入。",
