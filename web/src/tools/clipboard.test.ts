@@ -574,10 +574,17 @@ describe("pasteClipboard", () => {
     // The table still has its four cells, each once.
     expect(readTable(useScene.getState().scene!, tableId!)!.cells.size).toBe(4);
 
+    // A second copy of the same cell stands beside the first.
+    useScene.getState().setSelection([cell().text!.id]);
+    duplicateSelection();
+    const second = useScene.getState().scene!.nodes.at(useScene.getState().selection[0]!)!;
+    expect(second.y).toBe(copy.y);
+    expect(second.x).toBeGreaterThanOrEqual(copy.x + copy.width);
+
     useScene.getState().setSelection([cell().text!.id]);
     expect(await cutSelection()).toBe(true);
     expect(cell().text!.text!.content).toBe("");
-    expect(count()).toBe(before + 1);
+    expect(count()).toBe(before + 2);
   });
 
   it("cells too many for one table are pasted as text, and it says so", async () => {
