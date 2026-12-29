@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { en } from "@/i18n/locales/en";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -181,5 +182,15 @@ describe("run on over new pages", () => {
     const head = { id: "a", parentId: scene.pages[0]!.id, orderKey: "a0", name: "a", visible: true, opacity: 1, x: 0, y: 0, width: 100, height: 40, rotation: 0, fills: [], strokes: [], kind: "text", cornerRadius: 0, clipsContent: false, text: { content: "x", style: { fontFamily: "", fontSize: 16, fontWeight: "", lineHeight: 1.25, align: "left" } } } as NodeLite;
     scene.nodes = scene.nodes.set("a", head);
     expect(runOnOps(scene, "a")).toEqual({ ops: [], pages: 0 });
+  });
+});
+
+// What a failed placement says is shown to the person who chose the file: each sentence is in the catalog.
+describe("place messages are translatable", () => {
+  it("each refusal is a key of the English catalog", () => {
+    const src = readFileSync(join(process.cwd(), "src/tools/placeDocument.ts"), "utf8") + readFileSync(join(process.cwd(), "src/jobs/commands.ts"), "utf8").split("place_document")[1]!.split("register_font")[0]!;
+    const said = [...src.matchAll(/(?:new PlaceError\(|return fail\(|return |: )"((?:the |that |there )[^"]*)"/g)].map((m) => m[1]!);
+    expect(said.length).toBeGreaterThan(12);
+    for (const k of said) expect(Object.keys(en), k).toContain(k);
   });
 });

@@ -132,7 +132,7 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
               const r = await runCommand({ name: k === "import-idml" ? "import_idml" : "place_document" }, f);
               const data = r.ok && r.text ? (JSON.parse(r.text) as { message?: string; pagesAdded?: number; rows?: number; columns?: number }) : null;
               const ran = data?.pagesAdded ? ` ${data.rows ? tn("The table continues over {n} new pages.", data.pagesAdded) : tn("The text runs on over {n} new pages.", data.pagesAdded)}` : "";
-              useScene.setState({ notice: r.ok ? (data?.message ? tx(data.message) + ran : data?.rows ? t("The first sheet was placed as a table of {rows} × {columns} cells; formulas are placed as their values.", { rows: data.rows, columns: data.columns ?? 0 }) + ran : t("Done.")) : `${f.name}: ${r.message}` });
+              useScene.setState({ notice: r.ok ? (data?.message ? tx(data.message) + ran : data?.rows ? t("The first sheet was placed as a table of {rows} × {columns} cells; formulas are placed as their values.", { rows: data.rows, columns: data.columns ?? 0 }) + ran : t("Done.")) : `${f.name}: ${tx(r.message ?? "")}` });
             });
           }
           else if (k === "export-html") void runDocumentExport("html");
