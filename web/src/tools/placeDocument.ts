@@ -8,7 +8,7 @@ import { makeCreateNodeOp, makeCreatePageWithMasterOp, makeSetPropsOp, makeSetTe
 import { withMeta } from "@/flow/meta";
 import { pageTextArea, setupOf } from "@/store/docSettings";
 import { isLeftPage } from "@/store/masters";
-import { META_NEXT } from "@/store/threads";
+import { META_NEXT, chainFrom, headOf } from "@/store/threads";
 import { resolveScene } from "@/store/variables";
 import { createTableOps, readTable } from "@/tools/tableOps";
 
@@ -225,10 +225,23 @@ export function flowAcrossPagesOps(scene: SceneState, placed: PlacedText, pageId
   const first = page ? pageTextArea(page, isLeftPage(scene, page)) : null;
   if (!page || !first || first.height <= 0) return { ops: [], pages: 0 };
   const fit = makeSetPropsOp(placed.nodeId, { height: first.height }, ["height"]);
-  let s = [...placed.ops, fit].reduce(applyOp, scene);
-  const head = s.nodes.get(placed.nodeId)!;
+  // A first guess from the estimated height: the pages are then counted on the text as it is laid out.
+  const more = runOnOps([...placed.ops, fit].reduce(applyOp, scene), placed.nodeId, Math.ceil(placed.estimatedHeight / first.height) - 1);
+  return { ops: [fit, ...more.ops], pages: more.pages };
+}
+
+/**
+ * The text left over after frame `fromId` (the last of its story, on a page that has a sheet) given PAGES TO RUN ON:
+ * while text is left over a page with that page's setup is added at the end, with a frame on its text area that
+ * the previous one flows into. `guess`: how many pages to try first. Pages the text does not reach are not added.
+ */
+export function runOnOps(scene: SceneState, fromId: string, guess = 1): { ops: Op[]; pages: number } {
+  const from = scene.nodes.get(fromId);
+  const page = from ? scene.pages.find((p) => p.id === from.parentId) : undefined;
+  if (!from || from.kind !== "text" || !from.text || from.meta?.[META_NEXT] || !page || (page.width ?? 0) <= 0 || (page.height ?? 0) <= 0) return { ops: [], pages: 0 };
+  let s = scene;
   const groups: { id: string; ops: Op[] }[] = [];
-  let prev = head.id;
+  let prev = from.id;
   const add = () => {
     const newPage = uuid(), frame = uuid();
     const count = s.pages.filter((p) => !p.isMaster).length;
@@ -236,30 +249,32 @@ export function flowAcrossPagesOps(scene: SceneState, placed: PlacedText, pageId
     s = applyOp(s, ops[0]!);
     const made = s.pages.find((p) => p.id === newPage)!;
     const area = pageTextArea(made, isLeftPage(s, made));
-    const node: NodeLite = { ...head, id: frame, parentId: newPage, orderKey: orderKeyBetween(null, null), meta: undefined, x: area.x, y: area.y, width: area.width, height: area.height, text: { content: "", style: head.text!.style } };
+    const node: NodeLite = { ...from, id: frame, parentId: newPage, orderKey: orderKeyBetween(null, null), meta: undefined, x: area.x, y: area.y, width: area.width, height: area.height, text: { content: "", style: from.text!.style } };
     ops.push(makeCreateNodeOp(toPbNode(node)), makeSetPropsOp(prev, { meta: withMeta(s.nodes.get(prev)!, META_NEXT, frame) }, ["meta"]));
     s = ops.slice(1).reduce(applyOp, s);
     groups.push({ id: frame, ops });
     prev = frame;
   };
-  // A first guess from the estimated height, then one page at a time while the story still has text left.
-  const guess = Math.min(MAX_FLOW_PAGES, Math.max(1, Math.ceil(placed.estimatedHeight / first.height) - 1));
-  for (let i = 0; i < guess; i++) add();
+  const chain = () => {
+    const flowed = resolveScene(s);
+    return { flowed, frames: chainFrom(flowed, flowed.nodes.get(headOf(flowed, from.id))!) };
+  };
+  for (let i = 0, n = Math.min(MAX_FLOW_PAGES, Math.max(1, guess)); i < n; i++) add();
   // The scene as it is drawn (resolveScene): the story is laid out with its paragraph styles only there.
-  let flowed = resolveScene(s);
-  // Laying the story out is the costly part (the whole text, every time): while text is left over, add as many pages
-  // as the rest needs at the rate the pages so far took it, not one page per layout.
-  const total = s.nodes.get(head.id)!.text!.content.length;
-  while (flowed.nodes.get(prev)?.overset && groups.length < MAX_FLOW_PAGES) {
-    const held = [head.id, ...groups.map((g) => g.id)].reduce((n, id) => n + (flowed.nodes.get(id)?.text?.content.length ?? 0), 0);
-    const perFrame = Math.max(1, held / (groups.length + 1));
+  let now = chain();
+  // Laying the story out is the costly part: while text is left over, add as many pages as the rest needs at
+  // the rate the frames so far took it, not one page per layout.
+  const total = s.nodes.get(headOf(s, from.id))!.text!.content.length;
+  while (now.flowed.nodes.get(prev)?.overset && groups.length < MAX_FLOW_PAGES) {
+    const held = now.frames.reduce((n, f) => n + (f.text?.content.length ?? 0), 0);
+    const perFrame = Math.max(1, held / now.frames.length);
     const more = Math.min(MAX_FLOW_PAGES - groups.length, Math.max(1, Math.ceil((total - held) / perFrame)));
     for (let i = 0; i < more; i++) add();
-    flowed = resolveScene(s);
+    now = chain();
   }
   // Pages the text did not reach are not added.
-  while (groups.length > 0 && (flowed.nodes.get(groups[groups.length - 1]!.id)?.text?.content ?? "").trim() === "") groups.pop();
-  return { ops: [fit, ...groups.flatMap((g) => g.ops)], pages: groups.length };
+  while (groups.length > 0 && (now.flowed.nodes.get(groups[groups.length - 1]!.id)?.text?.content ?? "").trim() === "") groups.pop();
+  return { ops: groups.flatMap((g) => g.ops), pages: groups.length };
 }
 
 /** A table with the rows of a sheet (the first row is the header). */

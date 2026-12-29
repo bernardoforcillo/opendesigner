@@ -74,6 +74,7 @@ const PLAIN = [
   "New link",
   "Copy",
   "Export page as PNG",
+  "Add pages for the rest of the text",
   "Nothing to export: the document has no text or images yet.",
   "external paint reference ignored",
   "unsupported pattern: replaced by a gray",

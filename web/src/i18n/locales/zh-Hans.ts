@@ -194,6 +194,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "external image (not a data URI) ignored": "已忽略外部图片(非数据 URI)",
   "{name} not supported: ignored": "不支持 {name}:已忽略",
   "Nothing to export: the document has no text or images yet.": "没有可导出的内容:文档还没有文本或图片。",
+  "Add pages for the rest of the text": "为剩余文本添加页面",
   "Export page as PNG": "将页面导出为 PNG",
   "Export page as SVG": "将页面导出为 SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "已发送。尚无代理连接：请求会在此等待，直到有代理加入。",

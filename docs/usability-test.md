@@ -248,8 +248,9 @@ of 20 chapters and 3,000 paragraphs, placed in a blank publication):
 - **The files.** PDF and both EPUBs (fixed layout from the panel, reflowable from the menu) of every publishing
   template and of the novel pass EPUBCheck 5.1 with no message. The contents of an EPUB are the chapter titles;
   the Book and Report templates' titles are now real headings. Not opened in a reading app.
-- **Still to expect.** Text typed past the last page does not add a page: Preflight says the story has text
-  left over, and the participant has to add a page and link it. The panel's EPUB button gives the fixed layout;
+- **Still to expect.** Text typed past the last page does not add a page by itself: Preflight says the story
+  has text left over, and with a frame of the story selected the Text section offers "Add pages for the rest of
+  the text" (one step, one undo). Watch whether participants find it. The panel's EPUB button gives the fixed layout;
   the reflowable one, the right one for a novel, is only in the menu.
 
 ## After the round

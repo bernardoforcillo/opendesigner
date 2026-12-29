@@ -194,6 +194,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "external image (not a data URI) ignored": "imagem externa (não é um URI de dados) ignorada",
   "{name} not supported: ignored": "{name} não compatível: ignorado",
   "Nothing to export: the document has no text or images yet.": "Nada para exportar: o documento ainda não tem texto nem imagens.",
+  "Add pages for the rest of the text": "Adicionar páginas para o restante do texto",
   "Export page as PNG": "Exportar a página como PNG",
   "Export page as SVG": "Exportar a página como SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Enviado. Nenhum agente está conectado ainda: o pedido aguarda aqui até que um entre.",

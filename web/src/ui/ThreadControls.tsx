@@ -10,6 +10,7 @@ import { toPbNode, type NodeLite } from "@/store/types";
 import { withMeta } from "@/flow/meta";
 import { makeCreateNodeOp, makeSetPropsOp, uuid } from "@/tools/ops";
 import { resolveScene } from "@/store/variables";
+import { runOnOps } from "@/tools/placeDocument";
 import { Button } from "@/ui/ds";
 import { MAX_COLUMNS, columnsOf, gutterOf, setColumnsOps } from "@/store/columns";
 
@@ -36,7 +37,7 @@ export function ThreadControls() {
   const [storyOpen, setStoryOpen] = useState(false);
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
-  const { t } = useT();
+  const { t, tn } = useT();
   if (!scene || selection.length === 0) return null;
   const nodes = selection.map((id) => scene.nodes.at(id)).filter((n): n is NodeLite => n !== undefined);
   if (nodes.length !== selection.length || nodes.some((n) => n.kind !== "text" || !n.text)) return null;
@@ -81,6 +82,16 @@ export function ThreadControls() {
   }
 
   const n = nodes[0];
+  // Text left over at the end of the story, on a page that has a sheet: pages for it can be added in one step.
+  const last = isThreaded(scene, n.id) ? chainsOf(resolveScene(scene)).find((c) => c.some((f) => f.id === n.id))?.at(-1) : undefined;
+  const lastPage = last?.overset ? scene.pages.find((p) => p.id === last.parentId) : undefined;
+  const canRunOn = !!last && !!lastPage && (lastPage.width ?? 0) > 0 && (lastPage.height ?? 0) > 0;
+  function runOn() {
+    const more = runOnOps(scene!, last!.id);
+    if (more.pages === 0) return;
+    run(more.ops);
+    useScene.setState({ notice: tn("The text runs on over {n} new pages.", more.pages) });
+  }
   const hasNext = nextOf(scene, n) !== null;
   const info = status(n);
   const cols = columnsOf(n);
@@ -109,6 +120,7 @@ export function ThreadControls() {
       <Button onPress={() => setStoryOpen(true)} className="h-7 w-full">Edit story…</Button>
       <StoryDialog id={n.id} isOpen={storyOpen} onOpenChange={setStoryOpen} />
       {info && <p className="text-[11px] text-fg-subtle">{info}{headOf(scene, n.id) !== n.id ? ` · ${t("edit the text in the first frame")}` : ""}</p>}
+      {canRunOn && <Button variant="primary" onPress={runOn} className="h-7 w-full">Add pages for the rest of the text</Button>}
       {!hasNext && <Button onPress={() => addNext(n)} className="h-7 w-full">Add next frame</Button>}
       {hasNext && <Button onPress={() => run(unlinkOps(scene, n.id))} className="h-7 w-full">Unlink after this frame</Button>}
     </div>

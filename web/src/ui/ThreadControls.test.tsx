@@ -80,6 +80,34 @@ describe("ThreadControls", () => {
     expect(screen.getByText(/Frame 2 of 2 · text left over · edit the text in the first frame/)).toBeInTheDocument();
   });
 
+  it("text left over on a sheet: one button adds the pages it needs, linked", async () => {
+    // Frames of 100 x 40 hold 2 lines of 10 characters; the story has 12 words of 9.
+    const words = Array.from({ length: 12 }, (_, i) => `word${String(i).padStart(5, "0")}`).join(" ");
+    install(["b"], frame("a", { meta: { [META_NEXT]: "b" } }, words), frame("b", { x: 200 }));
+    const sc = useScene.getState().scene!;
+    useScene.getState().setScene({ ...sc, pages: sc.pages.map((p) => ({ ...p, width: 120, height: 60, marginTop: 10, marginBottom: 10, marginLeft: 10, marginRight: 10 })) });
+    useScene.setState({ selection: ["b"] });
+    render(<ThreadControls />);
+    expect(screen.getByText(/text left over/)).toBeInTheDocument();
+    const pagesBefore = useScene.getState().scene!.pages.length;
+    fireEvent.click(screen.getByRole("button", { name: "Add pages for the rest of the text" }));
+    const after = useScene.getState().scene!;
+    // 12 lines, 2 a frame: a and b hold 4, the 8 left take 4 new pages (their text area is 100 x 40 too).
+    expect(after.pages.length).toBe(pagesBefore + 4);
+    expect(useScene.getState().notice).toBe("The text runs on over 4 new pages.");
+    const { chainFrom } = await import("@/store/threads");
+    const { resolveScene } = await import("@/store/variables");
+    const flowed = resolveScene(after);
+    const chain = chainFrom(flowed, flowed.nodes.get("a")!);
+    expect(chain).toHaveLength(6);
+    expect(chain.at(-1)!.overset).toBeFalsy();
+    expect(chain.map((f) => f.text!.content).join(" ").replace(/\s+/g, " ")).toBe(words);
+    // Nothing left over: the button is gone.
+    cleanup();
+    render(<ThreadControls />);
+    expect(screen.queryByRole("button", { name: "Add pages for the rest of the text" })).toBeNull();
+  });
+
   it("renders nothing for a non-text selection", () => {
     install(["R"], frame("R", { kind: "rect", text: undefined }));
     const { container } = render(<ThreadControls />);

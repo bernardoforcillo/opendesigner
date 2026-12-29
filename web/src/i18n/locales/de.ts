@@ -194,6 +194,7 @@ export const de: Record<MessageKey, Message> = {
   "external image (not a data URI) ignored": "externes Bild (kein Daten-URI) ignoriert",
   "{name} not supported: ignored": "{name} nicht unterstützt: ignoriert",
   "Nothing to export: the document has no text or images yet.": "Nichts zu exportieren: Das Dokument enthält noch keinen Text und keine Bilder.",
+  "Add pages for the rest of the text": "Seiten für den restlichen Text hinzufügen",
   "Export page as PNG": "Seite als PNG exportieren",
   "Export page as SVG": "Seite als SVG exportieren",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Gesendet. Noch ist kein Agent verbunden: Die Anfrage wartet hier, bis einer beitritt.",
