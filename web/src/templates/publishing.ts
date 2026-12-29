@@ -66,10 +66,14 @@ export class Pager {
 }
 
 /** The styles every publishing template shares. */
-function styles(newId: IdGen, o: { bodySize: number; bodyLeading: number; headSize: number }) {
+/**
+ * `outline`: the heading is a level-1 heading of the document, so the chapter titles are what a table of contents, a
+ * PDF's bookmarks and an EPUB's contents list. Not for a headline set as two paragraphs (the magazine's).
+ */
+function styles(newId: IdGen, o: { bodySize: number; bodyLeading: number; headSize: number; outline?: boolean }) {
   const heading: TextStyleDefLite = {
     id: newId(), name: "Heading", style: { fontFamily: SERIF, fontSize: o.headSize, fontWeight: "700", lineHeight: 1.15, align: "left" },
-    spaceAfter: o.bodyLeading, nextStyleId: "",
+    spaceAfter: o.bodyLeading, nextStyleId: "", ...(o.outline ? { outlineLevel: 1 } : {}),
   };
   const body: TextStyleDefLite = {
     id: newId(), name: "Body", style: { fontFamily: SERIF, fontSize: o.bodySize, fontWeight: "400", lineHeight: o.bodyLeading / o.bodySize, align: "left" },
@@ -109,7 +113,7 @@ function story(st: ReturnType<typeof styles>, paragraphs: number) {
 export function buildBook(pageId: string, newId: IdGen): PublishingBuilt {
   const W = 432, H = 648;
   const sheet = { width: W, height: H, marginTop: 54, marginBottom: 72, marginLeft: 54, marginRight: 54, bleed: 9 };
-  const st = styles(newId, { bodySize: 11, bodyLeading: 16, headSize: 30 });
+  const st = styles(newId, { bodySize: 11, bodyLeading: 16, headSize: 30, outline: true });
   const p = new Pager(pageId, newId);
 
   const cover = p.page({ name: "Cover", ...sheet, marginTop: 0, marginBottom: 0, marginLeft: 0, marginRight: 0 });
@@ -192,7 +196,7 @@ export function buildMagazine(pageId: string, newId: IdGen): PublishingBuilt {
 export function buildReport(pageId: string, newId: IdGen): PublishingBuilt {
   const W = 612, H = 792;
   const sheet = { width: W, height: H, marginTop: 72, marginBottom: 72, marginLeft: 72, marginRight: 72 };
-  const st = styles(newId, { bodySize: 11, bodyLeading: 18, headSize: 26 });
+  const st = styles(newId, { bodySize: 11, bodyLeading: 18, headSize: 26, outline: true });
   const p = new Pager(pageId, newId);
 
   const title = p.page({ name: "Title page", ...sheet });
