@@ -74,6 +74,7 @@ const PLAIN = [
   "New link",
   "Copy",
   "Export page as PNG",
+  "The copied cells are too many for one table (at most {n} rows and {n} columns): they were pasted as text.",
   "Table \"{name}\" runs past the bottom of its page; the rows below the edge are not printed.",
   "A table holds at most {n} rows: continue in a new table.",
   "an XML part of the file is damaged",

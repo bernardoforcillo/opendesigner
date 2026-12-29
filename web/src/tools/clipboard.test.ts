@@ -544,6 +544,17 @@ describe("pasteClipboard", () => {
     expect([at(again[0]!).x - at(pasted[0]!).x, at(again[0]!).y - at(pasted[0]!).y]).toEqual([16, 16]);
   });
 
+  it("cells too many for one table are pasted as text, and it says so", async () => {
+    const cb = clipboardStub();
+    setClipboard(cb);
+    installScene([]);
+    useScene.setState({ notice: null });
+    cb.readText.mockResolvedValue(Array.from({ length: 101 }, (_, i) => `a${i}\tb${i}`).join("\n"));
+    const pasted = await pasteClipboard();
+    expect(useScene.getState().scene!.nodes.at(pasted[0]!)).toMatchObject({ kind: "text" });
+    expect(useScene.getState().notice).toBe("The copied cells are too many for one table (at most 100 rows and 100 columns): they were pasted as text.");
+  });
+
   it("only a regular grid is a table: a paragraph with a tab in it stays text", () => {
     expect(tabularRows("a\tb\nc\td")).toEqual([["a", "b"], ["c", "d"]]);
     expect(tabularRows("one line\twith a tab")).toBeNull();

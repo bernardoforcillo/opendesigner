@@ -620,7 +620,7 @@ export function tabularRows(text: string): string[][] | null {
   const lines = text.replace(/\r\n?/g, "\n").replace(/\n+$/, "").split("\n");
   const rows = lines.map((l) => l.split("\t"));
   const cols = rows[0]!.length;
-  if (rows.length < 2 || cols < 2 || rows.length > MAX_TABLE_SIDE || cols > MAX_TABLE_SIDE || rows.some((r) => r.length !== cols)) return null;
+  if (rows.length < 2 || cols < 2 || rows.some((r) => r.length !== cols)) return null;
   return rows.map((r) => r.map((c) => c.trim()));
 }
 
@@ -696,7 +696,10 @@ export async function pasteClipboard(): Promise<string[]> {
     if (foreignText && (parsed === null || (!parsed.ok && parsed.reason === "foreign"))) {
       // Cells copied from a sheet are a table, not a paragraph with tabs in it.
       const rows = tabularRows(fromSystem!);
-      const tableId = rows ? pasteTableAt(rows, viewportCenter()) : null;
+      const tooLarge = rows !== null && (rows.length > MAX_TABLE_SIDE || rows[0]!.length > MAX_TABLE_SIDE);
+      // Said, or a long sheet pasted as one block of text looks like the paste went wrong.
+      if (tooLarge) useScene.setState({ notice: currentT().t("The copied cells are too many for one table (at most {n} rows and {n} columns): they were pasted as text.", { n: MAX_TABLE_SIDE }) });
+      const tableId = rows && !tooLarge ? pasteTableAt(rows, viewportCenter()) : null;
       if (tableId) return [tableId];
       const id = pasteTextAt(fromSystem!, viewportCenter());
       return id ? [id] : [];

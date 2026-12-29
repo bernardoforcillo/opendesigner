@@ -221,6 +221,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "the file has no pages": "文件没有页面",
   "A table holds at most {n} rows: continue in a new table.": "表格最多 {n} 行：请在新表格中继续。",
   "Table \"{name}\" runs past the bottom of its page; the rows below the edge are not printed.": "表格“{name}”超出页面底部;边缘以下的行不会打印。",
+  "The copied cells are too many for one table (at most {n} rows and {n} columns): they were pasted as text.": "复制的单元格太多,无法放入一个表格(最多 {n} 行 {n} 列):已作为文本粘贴。",
   "Export page as PNG": "将页面导出为 PNG",
   "Export page as SVG": "将页面导出为 SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "已发送。尚无代理连接：请求会在此等待，直到有代理加入。",

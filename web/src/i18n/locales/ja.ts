@@ -221,6 +221,7 @@ export const ja: Record<MessageKey, Message> = {
   "the file has no pages": "ファイルにページがありません",
   "A table holds at most {n} rows: continue in a new table.": "表は最大 {n} 行です。新しい表で続けてください。",
   "Table \"{name}\" runs past the bottom of its page; the rows below the edge are not printed.": "表「{name}」がページの下端を超えています。端より下の行は印刷されません。",
+  "The copied cells are too many for one table (at most {n} rows and {n} columns): they were pasted as text.": "コピーしたセルが多すぎて 1 つの表にできません(最大 {n} 行 {n} 列)。テキストとして貼り付けました。",
   "Export page as PNG": "ページを PNG として書き出す",
   "Export page as SVG": "ページを SVG として書き出す",
   "Sent. No agent is connected yet: the request waits here until one joins.": "送信しました。まだエージェントが接続されていません。接続されるまでリクエストはここで待機します。",
