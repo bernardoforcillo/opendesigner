@@ -768,6 +768,11 @@ describe("pasteClipboard", () => {
     useScene.getState().setSelection(["f1"]);
     const [b] = duplicateSelection();
     expect(at(b!)).toMatchObject({ x: 860, y: 0 });
+    // The second copy is past the 800 px of the view: the view pulls back to hold the original and the copy.
+    const cam = useScene.getState().camera;
+    expect(cam.zoom).toBeLessThan(1);
+    expect((860 + 390) * cam.zoom + cam.x).toBeLessThanOrEqual(800);
+    expect(0 * cam.zoom + cam.x).toBeGreaterThanOrEqual(0);
     // A plain layer keeps the small step aside.
     useScene.getState().setSelection([inside.id]);
     const [c] = duplicateSelection();

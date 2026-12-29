@@ -1,3 +1,4 @@
+import { cameraToFit, isFullyVisible } from "@/flow/camera";
 import { verticalOf } from "@/store/docSettings";
 import { fromJson, toJson, type JsonValue } from "@bufbuild/protobuf";
 import { NodeSchema, type Op } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -769,6 +770,20 @@ function pasteNodes(nodes: readonly NodeLite[]): string[] {
   // comment on `intended` in store.ts.
   useScene.getState().setSelection(ids);
   useScene.getState().endGesture(ops);
+  // A copy placed beside may be past the edge of the view: the view comes to hold the originals and the copies.
+  if (beside) {
+    const inPaste = new Set(nodes.map((n) => n.id));
+    const boxes = [...nodes, ...beside].filter((n) => !inPaste.has(n.parentId));
+    const copies = beside.filter((n) => !inPaste.has(n.parentId));
+    const bounds = (list: readonly NodeLite[]) => {
+      const x = Math.min(...list.map((n) => n.x)), y = Math.min(...list.map((n) => n.y));
+      return { x, y, width: Math.max(...list.map((n) => n.x + n.width)) - x, height: Math.max(...list.map((n) => n.y + n.height)) - y };
+    };
+    const el = typeof document !== "undefined" ? document.getElementById("scene") : null;
+    const w = el?.clientWidth || 800, h = el?.clientHeight || 600;
+    const st = useScene.getState();
+    if (!isFullyVisible(bounds(copies), st.camera, w, h)) st.setCamera(cameraToFit(bounds(boxes), w, h));
+  }
   return ids;
 }
 
