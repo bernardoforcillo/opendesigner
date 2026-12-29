@@ -6,6 +6,7 @@ import type { SceneState } from "@/store/types";
 import { arrangeSelection } from "@/tools/arrange";
 import { effectiveStyle, styleOps } from "@/ui/typographyOps";
 import { makeSetPropsOp } from "@/tools/ops";
+import { readTable } from "@/tools/tableOps";
 
 // THE KEYS EVERY DESIGN EDITOR ANSWERS on a selection: the arrows nudge it, Ctrl/Cmd+A selects what is on the
 // page, Escape lets it go. Pure functions for what changes, and one handler the select tool calls first.
@@ -137,6 +138,16 @@ export function handleSelectionKey(e: KeyboardEvent, idle: boolean): boolean {
     if (n?.kind === "text" && !n.locked) {
       e.preventDefault(); // or the Enter lands in the field that is about to open
       store.beginTextEditing(n.id);
+      return true;
+    }
+    // On a TABLE it opens the first cell: from there Tab and the arrows go through the rest. Selecting every
+    // box and text inside it, as for any other group, gave the keyboard nothing to do next.
+    const table = n ? readTable(scene, n.id) : null;
+    const first = table ? [...table.cells.values()].find((c) => c.text && !c.text.locked)?.text : undefined;
+    if (first) {
+      e.preventDefault();
+      store.setSelection([first.id]);
+      store.beginTextEditing(first.id);
       return true;
     }
     const inside = n ? childrenOf(scene, n.id).filter((c) => c.visible !== false && !c.locked) : [];

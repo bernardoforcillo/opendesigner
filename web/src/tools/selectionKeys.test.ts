@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useScene } from "@/store/store";
 import { useAccess } from "@/rpc/access";
 import { emptyScene, type NodeLite } from "@/store/types";
+import { applyOp } from "@/store/applyOp";
+import { createTableOps, readTable } from "@/tools/tableOps";
 import { BIG_NUDGE, handleSelectionKey, nudgeOps, selectAllIds } from "@/tools/selectionKeys";
 
 const node = (id: string, over: Partial<NodeLite> = {}): NodeLite => ({
@@ -158,6 +160,17 @@ describe("handleSelectionKey", () => {
     // With no text in the selection the key is left to the browser.
     useScene.getState().setSelection(["r"]);
     expect(press("KeyB")).toBe(false);
+  });
+
+  it("Enter on a table opens its first cell for typing", () => {
+    install([]);
+    const made = createTableOps(useScene.getState().scene!, "page1", 0, 0, 2, 2, 100, 28, 1)!;
+    useScene.getState().setScene(made.ops.reduce(applyOp, useScene.getState().scene!));
+    useScene.getState().setSelection(made.selection);
+    expect(handleSelectionKey(key("Enter"), true)).toBe(true);
+    const first = readTable(useScene.getState().scene!, made.selection[0]!)!.cells.get("0,0")!.text!.id;
+    expect(useScene.getState().editingNodeId).toBe(first);
+    expect(useScene.getState().selection).toEqual([first]);
   });
 
   it("Enter on a container selects what is inside it, and Shift+Enter goes back up to the container", () => {
