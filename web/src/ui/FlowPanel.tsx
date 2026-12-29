@@ -261,6 +261,9 @@ function Transitions({ scene, flow }: { scene: SceneState; flow: FlowLite }) {
           {list.map((t) => {
             const open = t.id === selected;
             const label = t.label.trim();
+            // What the row shows under the two screens is read aloud too: two transitions between the same
+            // screens differ only there.
+            const said = [label, t.trigger !== "" ? tx(TRIGGER_LABELS[t.trigger] ?? t.trigger) : "", t.guard !== "" ? `if ${t.guard}` : "", t.effect].filter(Boolean);
             return (
               <li
                 key={t.id}
@@ -270,7 +273,7 @@ function Transitions({ scene, flow }: { scene: SceneState; flow: FlowLite }) {
                 }
               >
                 <RacButton
-                  aria-label={tt("Transition {from} to {to}", { from: screenName(scene, t.fromId), to: screenName(scene, t.toId) })}
+                  aria-label={[tt("Transition {from} to {to}", { from: screenName(scene, t.fromId), to: screenName(scene, t.toId) }), ...said].join(". ")}
                   aria-expanded={open}
                   onPress={() => (open ? useFlowUi.getState().selectTransition(null) : focusTransition(scene, t.id))}
                   className={`flex w-full flex-col items-stretch gap-1 px-2.5 py-2 text-left ${ROW_FOCUS} ` + (open ? "bg-accent-soft" : "hover:bg-surface-2")}

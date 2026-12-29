@@ -177,17 +177,20 @@ describe("FlowPanel: transitions", () => {
 
   it("each row shows from -> to, label (or trigger), guard and effect", () => {
     render(<FlowPanel />);
-    const r1 = screen.getByRole("button", { name: "Transition A to B" });
+    const r1 = screen.getByRole("button", { name: /^Transition A to B\b/ });
     expect(r1).toHaveTextContent("Next");
-    const r2 = screen.getByRole("button", { name: "Transition B to C" });
+    const r2 = screen.getByRole("button", { name: /^Transition B to C\b/ });
     expect(r2).toHaveTextContent("Click");
     expect(r2).toHaveTextContent("if cart=full");
     expect(r2).toHaveTextContent("paid=true");
+    // Read aloud, the row says the same.
+    expect(r1).toHaveAccessibleName("Transition A to B. Next. Click");
+    expect(r2).toHaveAccessibleName("Transition B to C. Click. if cart=full. paid=true");
   });
 
   it("clicking a row selects it and opens the editor; again closes it", () => {
     render(<FlowPanel />);
-    const row = screen.getByRole("button", { name: "Transition A to B" });
+    const row = screen.getByRole("button", { name: /^Transition A to B\b/ });
     expect(screen.queryByRole("textbox", { name: "Label" })).not.toBeInTheDocument();
     fireEvent.click(row);
     expect(useFlowUi.getState().selectedTransitionId).toBe("t1");
@@ -203,7 +206,7 @@ describe("FlowPanel: transitions", () => {
     useScene.setState({ camera: { x: 0, y: 0, zoom: 0.5 } });
     render(<FlowPanel />);
     // jsdom: no "scene" canvas, the view measures 800x600 as a fallback; A->B (x 200..400) at zoom .5 fits inside
-    fireEvent.click(screen.getByRole("button", { name: "Transition A to B" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Transition A to B\b/ }));
     expect(setCamera).not.toHaveBeenCalled();
     setCamera.mockRestore();
   });
@@ -211,7 +214,7 @@ describe("FlowPanel: transitions", () => {
   it("the camera frames the arrow if it is out of view", () => {
     useScene.setState({ camera: { x: -5000, y: 0, zoom: 1 } });
     render(<FlowPanel />);
-    fireEvent.click(screen.getByRole("button", { name: "Transition A to B" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Transition A to B\b/ }));
     const cam = useScene.getState().camera;
     expect(cam.x).not.toBe(-5000);
     // now the A->B arc (world x 200..400) falls within the 800x600 view
@@ -221,7 +224,7 @@ describe("FlowPanel: transitions", () => {
 
   it("a condition in plain words is flagged where it is written; one the prototype reads is not", () => {
     render(<FlowPanel />);
-    fireEvent.click(screen.getByRole("button", { name: "Transition A to B" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Transition A to B\b/ }));
     expect(screen.queryByRole("note")).toBeNull();
     const guard = screen.getByRole("textbox", { name: "Guard" });
     fireEvent.change(guard, { target: { value: "valid address" } });
@@ -234,7 +237,7 @@ describe("FlowPanel: transitions", () => {
 
   it("inline edit: label, guard, effect = one op each; unchanged = no op", () => {
     render(<FlowPanel />);
-    fireEvent.click(screen.getByRole("button", { name: "Transition A to B" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Transition A to B\b/ }));
     const label = screen.getByRole("textbox", { name: "Label" });
     fireEvent.keyDown(label, { key: "Enter" }); // unchanged
     expect(sync.sent).toHaveLength(0);
@@ -253,7 +256,7 @@ describe("FlowPanel: transitions", () => {
 
   it("Escape in the field discards the draft", () => {
     render(<FlowPanel />);
-    fireEvent.click(screen.getByRole("button", { name: "Transition A to B" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Transition A to B\b/ }));
     const label = screen.getByRole("textbox", { name: "Label" });
     fireEvent.change(label, { target: { value: "draft" } });
     fireEvent.keyDown(label, { key: "Escape" });
@@ -264,7 +267,7 @@ describe("FlowPanel: transitions", () => {
 
   it("keys typed in the fields do not reach the global shortcuts", () => {
     render(<FlowPanel />);
-    fireEvent.click(screen.getByRole("button", { name: "Transition A to B" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Transition A to B\b/ }));
     const onWindow = vi.fn();
     window.addEventListener("keydown", onWindow);
     fireEvent.keyDown(screen.getByRole("textbox", { name: "Label" }), { key: "k" });
@@ -274,7 +277,7 @@ describe("FlowPanel: transitions", () => {
 
   it("the trigger is a select with click/hover/press/drag/scroll/submit/auto/key/back", () => {
     render(<FlowPanel />);
-    fireEvent.click(screen.getByRole("button", { name: "Transition B to C" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Transition B to C\b/ }));
     const sel = screen.getByRole("combobox", { name: "Trigger" });
     expect(within(sel).getAllByRole("option").map((o) => (o as HTMLOptionElement).value)).toEqual(["click", "hover", "press", "drag", "scroll", "submit", "auto", "key", "back"]);
     fireEvent.change(sel, { target: { value: "submit" } });
@@ -285,14 +288,14 @@ describe("FlowPanel: transitions", () => {
     const s = useScene.getState().scene!;
     install({ ...s, transitions: { ...s.transitions, t2: { ...s.transitions.t2, trigger: "swipe" } } });
     render(<FlowPanel />);
-    fireEvent.click(screen.getByRole("button", { name: "Transition B to C" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Transition B to C\b/ }));
     const sel = screen.getByRole("combobox", { name: "Trigger" }) as HTMLSelectElement;
     expect(sel.value).toBe("swipe");
   });
 
   it("the hotspot element is chosen among the descendants of the source screen", () => {
     render(<FlowPanel />);
-    fireEvent.click(screen.getByRole("button", { name: "Transition A to B" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Transition A to B\b/ }));
     const sel = screen.getByRole("combobox", { name: "Element" }) as HTMLSelectElement;
     expect(sel.value).toBe("btn");
     expect(within(sel).getAllByRole("option").map((o) => (o as HTMLOptionElement).value)).toEqual(["", "btn"]);
@@ -302,7 +305,7 @@ describe("FlowPanel: transitions", () => {
 
   it("«Delete transition» deletes it (one op, undoable) and closes the editor", () => {
     render(<FlowPanel />);
-    fireEvent.click(screen.getByRole("button", { name: "Transition B to C" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Transition B to C\b/ }));
     fireEvent.click(screen.getByRole("button", { name: "Delete transition" }));
     expect(sync.sent.map((o) => o.kind.case)).toEqual(["deleteTransition"]);
     expect(useScene.getState().scene!.transitions.t2).toBeUndefined();
@@ -317,12 +320,12 @@ describe("FlowPanel: transitions", () => {
       transition("p2", "f1", "A", "C", { label: "Mid", elementId: "btn", guard: "total > 50" }),
     ]));
     render(<FlowPanel />);
-    fireEvent.click(screen.getByRole("button", { name: "Transition A to B" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Transition A to B\b/ }));
     fireEvent.click(screen.getByRole("button", { name: "Add to if / else chain" }));
     expect(useScene.getState().scene!.transitions.p1.order).toBe(1);
     expect(screen.getByLabelText("Chain position")).toHaveTextContent("if, 1 of 1");
     // The second transition joins after the first.
-    fireEvent.click(screen.getByRole("button", { name: "Transition A to C" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Transition A to C\b/ }));
     fireEvent.click(screen.getByRole("button", { name: "Add to if / else chain" }));
     expect(useScene.getState().scene!.transitions.p2.order).toBe(2);
     expect(screen.getByLabelText("Chain position")).toHaveTextContent("else if, 2 of 2");
@@ -434,7 +437,7 @@ describe("FlowPanel: problems and paths (AnalyzeFlows)", () => {
     render(<FlowPanel />);
     await screen.findByText("No problems found.");
     expect(fetcher).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("button", { name: "Transition A to B" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Transition A to B\b/ }));
     const label = screen.getByRole("textbox", { name: "Label" });
     fireEvent.change(label, { target: { value: "Other" } });
     fireEvent.keyDown(label, { key: "Enter" });
@@ -471,7 +474,7 @@ describe("FlowPanel: in another language", () => {
     expect(screen.getByLabelText("Riepilogo dei problemi")).toHaveTextContent("vicoli ciechi: 1");
     expect(screen.getByRole("list", { name: "Percorsi dei flussi" })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Transizione da A a B" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Transizione da A a B\. Next\. Clic/ }));
     const trigger = screen.getByLabelText("Attivazione") as HTMLSelectElement;
     expect([...trigger.options].map((o) => o.textContent)).toEqual(["Clic", "Passaggio del mouse", "Pressione", "Trascinamento", "Scorrimento", "Invio del modulo", "Automatico", "Tasto", "Indietro"]);
     // The values on the wire do not change with the language.
