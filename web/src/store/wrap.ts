@@ -25,12 +25,25 @@ export function wrapOffsetOf(n: NodeLite): number {
   return Number.isFinite(v) && v >= 0 ? v : DEFAULT_WRAP_OFFSET;
 }
 
+// The objects that wrap text, per set of nodes. A story asks for each of its frames: looked for among all the
+// nodes every time, a novel of 233 frames walked the whole document 466 times at every keystroke.
+const wrappers = new WeakMap<object, NodeLite[]>();
+function wrappersOf(scene: SceneState): NodeLite[] {
+  let list = wrappers.get(scene.nodes);
+  if (!list) {
+    list = [];
+    for (const o of scene.nodes.values()) if (o.meta?.[META_WRAP] !== undefined && isWrapper(o)) list.push(o);
+    wrappers.set(scene.nodes, list);
+  }
+  return list;
+}
+
 /** The boxes the text of frame `text` must avoid, relative to the frame's top-left corner. */
 export function wrapRectsOf(scene: SceneState, text: NodeLite): Bounds[] {
   if (text.kind !== "text" || text.rotation % 360 !== 0) return [];
   const out: Bounds[] = [];
-  for (const o of scene.nodes.values()) {
-    if (o.id === text.id || o.parentId !== text.parentId || !o.visible || !isWrapper(o)) continue;
+  for (const o of wrappersOf(scene)) {
+    if (o.id === text.id || o.parentId !== text.parentId || !o.visible) continue;
     // Above the text in the stacking order only: the text keeps its place under an object that does not wrap it.
     if (!(o.orderKey > text.orderKey || (o.orderKey === text.orderKey && o.id > text.id))) continue;
     const b = worldAabbOfNode(o);
@@ -47,9 +60,7 @@ const derived = new WeakMap<SceneState, SceneState>();
 export function deriveWrap(scene: SceneState): SceneState {
   const hit = derived.get(scene);
   if (hit) return hit;
-  let any = false;
-  for (const n of scene.nodes.values()) if (n.meta?.[META_WRAP] !== undefined && isWrapper(n)) { any = true; break; }
-  if (!any) { derived.set(scene, scene); return scene; }
+  if (wrappersOf(scene).length === 0) { derived.set(scene, scene); return scene; }
   let edit: ReturnType<SceneState["nodes"]["edit"]> | null = null;
   const changed: string[] = [];
   for (const n of scene.nodes.values()) {
