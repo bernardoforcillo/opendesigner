@@ -94,7 +94,16 @@ export interface PdfFontRef {
   embedded: boolean;
   /** The text as a content-stream string operand. */
   encode(text: string): string;
+  /**
+   * How far the glyphs lean (the tangent of the angle), when the text is italic and the font that draws it is
+   * not: the family has no italic face loaded. Slanted upright letters, as a browser does on the canvas -- left
+   * upright, the italics of a manuscript simply vanished from the PDF.
+   */
+  slant?: number;
 }
+
+/** A synthesized italic leans 12 degrees, like the ItalicAngle written for a real one. */
+export const SYNTHETIC_SLANT = Math.tan((12 * Math.PI) / 180);
 
 interface Embedded {
   face: FontLite; data: Uint8Array; m: FontMetrics; res: string;
@@ -145,6 +154,7 @@ export class PdfFonts {
         for (const [tag, val] of parseFeatures(style.fontFeatures)) features.set(tag, val);
         return {
           res: emb.res, embedded: true,
+          ...(style.italic === true && hit.face.style !== "italic" ? { slant: SYNTHETIC_SLANT } : {}),
           encode: (text) => {
             let glyphs: Glyph[] = [];
             for (const ch of text) {

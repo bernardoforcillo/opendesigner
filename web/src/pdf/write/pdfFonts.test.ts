@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { loadFixtureFonts } from "@/pdf/testFonts";
 import { sfntKind } from "@/pdf/sfnt";
-import { PdfFonts, readFontMetrics, standardFontName, toUnicodeCMap } from "@/pdf/write/pdfFonts";
+import { PdfFonts, SYNTHETIC_SLANT, readFontMetrics, standardFontName, toUnicodeCMap } from "@/pdf/write/pdfFonts";
 import { buildPdf } from "@/pdf/write/pdfDocument";
 import type { NodeLite, TextStyleLite } from "@/store/types";
 
@@ -59,6 +59,29 @@ describe("an uploaded font", () => {
     const doc = await pdfjs.getDocument({ data: bytes.slice(), useWorkerFetch: false, isEvalSupported: false, verbosity: 0 }).promise;
     const items = (await (await doc.getPage(1)).getTextContent()).items.map((i) => ("str" in i ? i.str : "")).join("");
     expect(items).toContain(word);
+  });
+
+  it("an italic with no italic face in the family leans, instead of coming out upright", async () => {
+    const fixtures = await loadFixtureFonts();
+    const f = fixtures.find((x) => sfntKind(x.data) && readFontMetrics(x.data))!;
+    const upright = { id: "f1", family: "Fixture", weight: "400", style: "normal" as const, assetHash: "x" };
+    const slanted = { id: "f2", family: "Fixture", weight: "400", style: "italic" as const, assetHash: "y" };
+    const only = new PdfFonts([{ face: upright, data: f.data }]);
+    expect(only.fontFor(style({ fontFamily: "Fixture" })).slant).toBeUndefined();
+    expect(only.fontFor(style({ fontFamily: "Fixture", italic: true })).slant).toBeCloseTo(SYNTHETIC_SLANT);
+    // With a real italic in the family, that one draws it: no shear on top.
+    const both = new PdfFonts([{ face: upright, data: f.data }, { face: slanted, data: f.data }]);
+    expect(both.fontFor(style({ fontFamily: "Fixture", italic: true })).slant).toBeUndefined();
+
+    const n = { id: "t", parentId: "p", orderKey: "a", name: "t", visible: true, opacity: 1, x: 0, y: 0, width: 100, height: 30, rotation: 0, fills: [{ r: 0, g: 0, b: 0, a: 1 }], strokes: [], kind: "text", cornerRadius: 0, clipsContent: false, text: { content: "ab", style: style({ fontFamily: "Fixture", italic: true }) } } as NodeLite;
+    const page = (faces: { face: typeof upright | typeof slanted; data: Uint8Array }[]) => buildPdf({
+      pages: [{ name: "p", media: { x: 0, y: 0, width: 100, height: 30 }, trim: { x: 0, y: 0, width: 100, height: 30 }, bleed: 0, nodes: [n] }],
+      images: new Map(), faces, scene: { variables: {}, collections: {} }, measure: (t) => t.length * 8, title: "t", created: new Date(0),
+    });
+    const lean = Buffer.from((await page([{ face: upright, data: f.data }])).bytes).toString("latin1");
+    expect(lean).toMatch(/1 0 0\.2126 -1 [\d.]+ [\d.]+ Tm/);
+    const real = Buffer.from((await page([{ face: upright, data: f.data }, { face: slanted, data: f.data }])).bytes).toString("latin1");
+    expect(real).toMatch(/1 0 0 -1 [\d.]+ [\d.]+ Tm/);
   });
 
   it("garbage is not a font", () => {

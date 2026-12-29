@@ -448,10 +448,12 @@ function drawText(pg: Page, n: NodeLite): void {
       const paint = st.color ? pg.d.colors.paintOf({ ...n, bindings: undefined }, "", st.color) : pg.d.colors.paintOf(n, "fills.0", base);
       const a = seg.angle ?? 0;
       const c = Math.cos(a), s = Math.sin(a);
+      // An italic drawn with an upright font leans (PdfFontRef.slant): a shear of the glyphs along the line.
+      const k = font.slant ?? 0;
       pg.out.push(
         `${pg.gs(color.a, color.a)}${pg.d.colors.ops(paint, false)}${pdfName(font.res)} ${num(fontSizeOf(st))} Tf\n` +
         `${num(st.letterSpacing ?? 0)} Tc ${num((st.horizontalScale ?? 1) * 100)} Tz\n` +
-        `${num(c)} ${num(s)} ${num(s)} ${num(-c)} ${num(seg.x)} ${num(y)} Tm\n${font.encode(forPdf(seg.text, st.direction ? st.direction === "rtl" : undefined))} Tj\n`,
+        `${num(c)} ${num(s)} ${num(s + k * c)} ${num(-c + k * s)} ${num(seg.x)} ${num(y)} Tm\n${font.encode(forPdf(seg.text, st.direction ? st.direction === "rtl" : undefined))} Tj\n`,
       );
     }
   }
