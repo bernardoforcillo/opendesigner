@@ -206,6 +206,18 @@ describe("positioning", () => {
     expect(useScene.getState().editingNodeId).toBeNull();
   });
 
+  it("says a table is full when Tab cannot add another row", () => {
+    const base = emptyScene("d", "d");
+    const made = createTableOps(base, "page1", 0, 0, 100, 1, 100, 28, 1)!;
+    useScene.getState().setScene(made.ops.reduce(applyOp, base));
+    const last = readTable(useScene.getState().scene!, made.selection[0]!)!.cells.get("99,0")!.text!.id;
+    useScene.setState({ editingNodeId: last, notice: null });
+    render(<TextEditorOverlay nodeId={last} />);
+    fireEvent.keyDown(field(), { key: "Tab" });
+    expect(readTable(useScene.getState().scene!, made.selection[0]!)!.rows).toHaveLength(100);
+    expect(useScene.getState().notice).toBe("A table holds at most 100 rows: continue in a new table.");
+  });
+
   it("a story that flows on into another frame: the field stays on the first frame and scrolls", () => {
     // jsdom lays nothing out: a text taller than the box is given by hand.
     const tall = vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockReturnValue(5000);

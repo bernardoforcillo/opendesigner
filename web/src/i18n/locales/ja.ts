@@ -219,6 +219,7 @@ export const ja: Record<MessageKey, Message> = {
   "that is not an IDML file (not a zip)": "IDML ファイルではありません (zip ではありません)",
   "that is not an IDML file": "IDML ファイルではありません",
   "the file has no pages": "ファイルにページがありません",
+  "A table holds at most {n} rows: continue in a new table.": "表は最大 {n} 行です。新しい表で続けてください。",
   "Export page as PNG": "ページを PNG として書き出す",
   "Export page as SVG": "ページを SVG として書き出す",
   "Sent. No agent is connected yet: the request waits here until one joins.": "送信しました。まだエージェントが接続されていません。接続されるまでリクエストはここで待機します。",

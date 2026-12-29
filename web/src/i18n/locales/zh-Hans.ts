@@ -219,6 +219,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "that is not an IDML file (not a zip)": "这不是 IDML 文件（不是 zip）",
   "that is not an IDML file": "这不是 IDML 文件",
   "the file has no pages": "文件没有页面",
+  "A table holds at most {n} rows: continue in a new table.": "表格最多 {n} 行：请在新表格中继续。",
   "Export page as PNG": "将页面导出为 PNG",
   "Export page as SVG": "将页面导出为 SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "已发送。尚无代理连接：请求会在此等待，直到有代理加入。",

@@ -4,7 +4,7 @@ import { useScene } from "@/store/store";
 import { worldToScreen } from "@/canvas/camera";
 import { applyTransform, worldTransformOf } from "@/canvas/transform";
 import { applyOp } from "@/store/applyOp";
-import { addRowOps, cellOf, readTable, resizeTableOps, tableIdOf } from "@/tools/tableOps";
+import { MAX_TABLE_SIDE, addRowOps, cellOf, readTable, resizeTableOps, tableIdOf } from "@/tools/tableOps";
 import { makeSetPropsOp, makeSetTextOp, trimEmpty } from "@/tools/ops";
 import { cssColor } from "@/renderer/canvasRenderer";
 import {
@@ -21,7 +21,7 @@ import { applyParagraphRange, applyRun, paragraphsTouched, reconcileRich } from 
 import { META_NEXT, headOf, isThreaded, storyFrameEnds } from "@/store/threads";
 import { resolveScene } from "@/store/variables";
 import { cls } from "@/ui/ds";
-import { useT } from "@/i18n";
+import { currentT, useT } from "@/i18n";
 
 // TEXT EDITING — a DOM <textarea> overlaid on the node.
 //
@@ -469,6 +469,8 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
               st.endGesture(add);
               next = readTable(useScene.getState().scene!, tableId)?.cells.get(`${table.rows.length},0`)?.text?.id;
             }
+            // Full: said, since Tab otherwise seems to have stopped working at the hundredth row.
+            else if (table.rows.length >= MAX_TABLE_SIDE) useScene.setState({ notice: currentT().t("A table holds at most {n} rows: continue in a new table.", { n: MAX_TABLE_SIDE }) });
           }
           if (next) {
             useScene.getState().setSelection([next]);

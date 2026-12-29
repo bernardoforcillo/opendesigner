@@ -219,6 +219,7 @@ export const it: Record<MessageKey, Message> = {
   "that is not an IDML file (not a zip)": "non è un file IDML (non è uno zip)",
   "that is not an IDML file": "non è un file IDML",
   "the file has no pages": "il file non ha pagine",
+  "A table holds at most {n} rows: continue in a new table.": "Una tabella contiene al massimo {n} righe: continua in una nuova tabella.",
   "Export page as PNG": "Esporta la pagina come PNG",
   "Export page as SVG": "Esporta la pagina come SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Inviato. Nessun agente è ancora collegato: la richiesta resta qui in attesa finché non se ne collega uno.",
