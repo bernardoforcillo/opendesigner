@@ -16,8 +16,11 @@ import { setColumnsOps } from "@/store/columns";
 import { headOf } from "@/store/threads";
 import { deleteSelection, groupSelection } from "@/ui/contextMenuItems";
 import { createComponentFromSelection } from "@/tools/createComponent";
+import { wrapSelectionInFrame } from "@/tools/wrapFrame";
+import { detachSelectedInstances } from "@/tools/instanceActions";
+import { BOOLEAN_NAMES } from "@/vector/boolean";
 import { ALIGN_COMMANDS, alignSelection } from "@/selection/align";
-import { toggleMask } from "@features/editor/components/molecules/BooleanControls";
+import { runBoolean, runFlatten, runOutlineStroke, toggleMask } from "@features/editor/components/molecules/BooleanControls";
 
 // WHAT THE PALETTE CAN DO, built from what the editor has right now: the tools of the mode on screen, the
 // modes this kind of document offers, the zoom commands, the panels, the history. Each is one line that calls
@@ -55,7 +58,7 @@ export function buildPaletteActions(o: {
   // tool or only an agent, "connect" and "link" only an agent.
   // The ordinary words are catalog keys, searched in the user's language and in English; the names of the
   // targets are the same everywhere.
-  const MODE_ALSO: Partial<Record<EditorMode, [MessageKey, string]>> = { flows: ["connect, link, transition, route", ""], dev: ["code, download, handoff", "zip, react, html, swiftui, compose"] };
+  const MODE_ALSO: Partial<Record<EditorMode, [MessageKey, string]>> = { flows: ["connect, link, transition, route", ""], dev: ["code, download, handoff", "inspect, zip, react, html, swiftui, compose"] };
   for (const a of out) {
     const also = a.id.startsWith("mode:") ? MODE_ALSO[a.id.slice(5) as EditorMode] : undefined;
     if (also) a.also = [...new Set([tr.t(also[0]), EN.t(also[0]), also[1]].filter(Boolean))].join(", ");
@@ -72,7 +75,7 @@ export function buildPaletteActions(o: {
       else useScene.setState({ notice: tr.t("Connect two screens first: then the prototype can be tried.") });
     });
     // The button in Flows says "Present": that word finds it too.
-    out[out.length - 1]!.also = tr.lang === "en" ? EN.t("Present") : `${tr.t("Present")}, ${EN.t("Present")}`;
+    out[out.length - 1]!.also = [...new Set([tr, EN].flatMap((x) => [x.t("Present"), x.t("play, preview")]))].join(", ");
   }
   add("zoom:in", plain("Zoom in", "View"), () => runZoom("in"), modKey("+"));
   add("zoom:out", plain("Zoom out", "View"), () => runZoom("out"), modKey("−"));
@@ -136,13 +139,25 @@ export function buildPaletteActions(o: {
   add("edit:mask", plain("Use as mask", "Edit"), () => { toggleMask(); });
   add("edit:component", plain("Create component", "Edit"), () => { createComponentFromSelection(); }, modKey("Alt+K"));
   for (const c of ALIGN_COMMANDS) add(`align:${c.id}`, (x) => ({ label: x.tx(c.label), group: x.t("Edit") }), () => { alignSelection(c.id); });
-  // The names other design tools give the four commands that are called something else here.
-  const ALIGN_ALSO: Record<string, MessageKey> = {
+  // The rest of what the panels and the keys do to a selection: reachable by name too.
+  add("edit:frame", plain("Frame selection", "Edit"), () => { wrapSelectionInFrame(false); }, modKey("Alt+G"));
+  add("edit:autolayout", plain("Add auto layout", "Edit"), () => { wrapSelectionInFrame(true); }, "⇧A");
+  add("edit:detach", plain("Detach instance", "Edit"), () => { detachSelectedInstances(); }, modKey("Alt+B"));
+  for (const op of ["union", "subtract", "intersect", "exclude"] as const) add(`edit:${op}`, (x) => ({ label: x.tx(BOOLEAN_NAMES[op]), group: x.t("Edit") }), () => runBoolean(op));
+  add("edit:flatten", plain("Flatten", "Edit"), runFlatten);
+  add("edit:outline", plain("Outline stroke", "Edit"), runOutlineStroke);
+  add("select:none", plain("Deselect", "Edit"), press("Escape"), "Esc");
+  // The names other design tools give to what is called something else here.
+  const OTHER_NAMES: Record<string, MessageKey> = {
     "align:hcenter": "align horizontal centers, align center", "align:middle": "align vertical centers, align middle",
     "align:distribute-h": "distribute horizontal spacing, space evenly", "align:distribute-v": "distribute vertical spacing, space evenly",
+    "zoom:100": "actual size", "zoom:fit": "fit page, fit window", "tool:select": "move tool, pointer",
+    "select:parent": "select parent", "select:children": "select child", "select:none": "select none",
+    "edit:frame": "wrap in frame", "edit:delete": "remove, clear", "arrange:front": "move to front", "arrange:back": "move to back",
+    "edit:union": "boolean, merge shapes",
   };
   for (const a of out) {
-    const also = ALIGN_ALSO[a.id];
+    const also = OTHER_NAMES[a.id];
     if (also) a.also = [...new Set([tr.t(also), EN.t(also)])].join(", ");
   }
   // Export, so that "png" or "pdf" typed here finds the command instead of becoming a request to an agent.

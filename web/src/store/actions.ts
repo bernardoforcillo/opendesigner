@@ -45,15 +45,15 @@ function everyWordBegins(q: string, texts: readonly (string | undefined)[]): boo
 /**
  * The actions that match `query`, best first: a label that starts with it, then one with a word that does,
  * then one that contains it, then one whose group does; shorter labels first within a tier. An empty query
- * lists everything in the order given. At most 60. The label and group on screen (the user's language) are
+ * lists everything in the order given, the document's commands at the end included; a search gives at most 60. The label and group on screen (the user's language) are
  * tried first; an action that carries its English text in `alt` is found by that too, in the same tiers.
  * Then an action whose `also` has a term, or a word of one, that starts with the query (a term typed whole
  * comes before a label that has the query only inside a word); last, one where
  * every word of a several-word query begins a word of any of those texts.
  */
-export function rankActions(actions: readonly PaletteAction[], query: string, limit = MAX_RESULTS): PaletteAction[] {
+export function rankActions(actions: readonly PaletteAction[], query: string, limit?: number): PaletteAction[] {
   const q = fold(query.trim());
-  if (q === "") return actions.slice(0, limit);
+  if (q === "") return actions.slice(0, limit ?? actions.length);
   const scored: { a: PaletteAction; tier: number; i: number }[] = [];
   actions.forEach((a, i) => {
     const shown = tierOf(a.label, a.group, q);
@@ -70,5 +70,5 @@ export function rankActions(actions: readonly PaletteAction[], query: string, li
     if (tier >= 0) scored.push({ a, tier, i });
   });
   scored.sort((x, y) => x.tier - y.tier || x.a.label.length - y.a.label.length || x.i - y.i);
-  return scored.slice(0, limit).map((s) => s.a);
+  return scored.slice(0, limit ?? MAX_RESULTS).map((s) => s.a);
 }

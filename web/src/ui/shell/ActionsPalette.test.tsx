@@ -104,6 +104,28 @@ describe("buildPaletteActions", () => {
     expect(first("spaziatura orizzontale", "it")).toBe("align:distribute-h");
   });
 
+  it("finds what a selection can become, and the names other design tools use", () => {
+    const o = { tools: [{ id: "select" as const, label: "Select" }], chooseTool: () => {}, modes: ["design" as const, "flows" as const, "dev" as const], publishing: false };
+    const en = buildPaletteActions(o);
+    const want: [string, string][] = [
+      ["frame selection", "edit:frame"], ["wrap in frame", "edit:frame"], ["auto layout", "edit:autolayout"], ["detach", "edit:detach"],
+      ["union", "edit:union"], ["subtract", "edit:subtract"], ["flatten", "edit:flatten"], ["outline stroke", "edit:outline"], ["deselect", "select:none"],
+      ["select parent", "select:parent"], ["select child", "select:children"], ["actual size", "zoom:100"], ["fit page", "zoom:fit"], ["remove", "edit:delete"],
+      ["move tool", "tool:select"], ["move to front", "arrange:front"], ["preview", "flow:present"], ["inspect", "mode:dev"],
+    ];
+    for (const [q, id] of want) expect(rankActions(en, q)[0]?.id, q).toBe(id);
+    const it = buildPaletteActions(o, translator("it"));
+    for (const [q, id] of [["deseleziona", "select:none"], ["dimensioni reali", "zoom:100"], ["anteprima", "flow:present"], ["rimuovi", "edit:delete"], ["unione", "edit:union"]]) expect(rankActions(it, q)[0]?.id, q).toBe(id);
+    // With nothing selected none of them does anything, and none throws.
+    for (const a of en.filter((x) => x.id.startsWith("edit:"))) if (!["edit:undo", "edit:redo", "edit:paste"].includes(a.id)) expect(() => a.run(), a.id).not.toThrow();
+  });
+
+  it("lists every command while nothing is typed: the last ones are not cut off", () => {
+    const many = Array.from({ length: 80 }, (_, i) => act1(`a${i}`, `Command ${i}`, "Edit"));
+    expect(rankActions(many, "")).toHaveLength(80);
+    expect(rankActions(many, "command")).toHaveLength(60);
+  });
+
   it("offers align, distribute, group, delete and mask by name", () => {
     const actions = buildPaletteActions({ ...base, publishing: false });
     expect(rankActions(actions, "align").map((x) => x.id)).toEqual(expect.arrayContaining(["align:left", "align:right", "align:top", "align:bottom"]));

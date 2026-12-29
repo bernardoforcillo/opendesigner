@@ -35,6 +35,8 @@ const ALSO: Record<string, MessageKey | readonly MessageKey[]> = {
   "menu:place-document": "docx, xlsx, import",
   "menu:contents": "toc, chapters, summary",
   "menu:endnotes": "footnotes, notes",
+  "theme:dark": "dark mode",
+  "theme:light": "light mode",
 };
 
 const alsoWords = (keys: MessageKey | readonly MessageKey[], ts: readonly { t: (k: MessageKey) => string }[]) =>
