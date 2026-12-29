@@ -1,3 +1,4 @@
+import { shownError } from "@/i18n/errors";
 import { useRef, useState } from "react";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
@@ -65,7 +66,7 @@ export function VariablesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
       const done = tr("imported {variables} in {collections}", { variables: tn("{n} variables", t.variables.length), collections: tn("{n} collections", t.collections.length) });
       setNotice(t.skipped.length ? tr("{text}; skipped {n}", { text: done, n: t.skipped.length }) : done);
     } catch (e) {
-      setNotice(e instanceof Error ? tr("could not import: {message}", { message: e.message }) : tr("could not import that file"));
+      setNotice(e instanceof Error && !(e instanceof SyntaxError) ? tr("could not import: {message}", { message: shownError(e) }) : tr("could not import that file"));
     }
   };
 

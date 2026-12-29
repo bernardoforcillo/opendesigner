@@ -8,6 +8,7 @@ import { uploadAsset, type AssetRef } from "@/rpc/assets";
 import { makeCreateNodeOp, uuid } from "@/tools/ops";
 import { importSvgFile, isSvgFile } from "@/tools/svgImport";
 import { currentT } from "@/i18n";
+import { shownError } from "@/i18n/errors";
 
 // DROP AN IMAGE ONTO THE CANVAS (track 3, task 3).
 //
@@ -185,7 +186,7 @@ export async function dropImages(
       try {
         return { ref: await deps.upload(docId, file), size, index };
       } catch (err) {
-        return `${file.name || "the file"}: ${err instanceof Error ? err.message : String(err)}`;
+        return `${file.name || "the file"}: ${shownError(err)}`;
       }
     }),
   );

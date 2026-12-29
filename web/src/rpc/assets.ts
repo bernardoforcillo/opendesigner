@@ -10,6 +10,7 @@
 // mount by hand. The asset path therefore sits entirely behind
 // internal/server/assets.go.
 
+import { MessageError } from "@/i18n/errors";
 import { tokenFor } from "@/rpc/access";
 
 // The prefix is /assets-api/ and NOT /assets/: `opendesigner serve` serves the compiled
@@ -77,7 +78,7 @@ export async function uploadAsset(
     body: file,
   });
   if (!res.ok) {
-    throw new Error(uploadErrorMessage(res.status));
+    throw uploadError(res.status);
   }
   const body = (await res.json()) as Partial<AssetRef>;
   if (typeof body?.hash !== "string" || !isAssetHash(body.hash)) {
@@ -93,17 +94,17 @@ export async function uploadAsset(
 // The message the user reads. The statuses the server really produces
 // have a sentence of their own, because they say WHAT TO DO; for everything else
 // the code remains, which is more useful than an "unknown error".
-export function uploadErrorMessage(status: number): string {
+export function uploadError(status: number): Error {
   switch (status) {
     case 415:
-      return "this format is not supported: use PNG, JPEG, GIF or WebP (fonts: TTF, OTF, WOFF or WOFF2)";
+      return new MessageError("this format is not supported: use PNG, JPEG, GIF or WebP (fonts: TTF, OTF, WOFF or WOFF2)");
     case 413:
-      return "the image is too large (the limit is 32 MB)";
+      return new MessageError("the file is too large (the limit is 32 MB)");
     case 403:
-      return "your link does not allow uploading to this document";
+      return new MessageError("your link does not allow uploading to this document");
     case 404:
-      return "the document no longer exists on the server";
+      return new MessageError("the document no longer exists on the server");
     default:
-      return `the server responded ${status}`;
+      return new MessageError("the server responded {status}", { status });
   }
 }

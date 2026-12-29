@@ -1,4 +1,5 @@
 import { currentT } from "@/i18n";
+import { shownError } from "@/i18n/errors";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { defaultDeps, type ImageDropDeps } from "@/tools/imageDrop";
 import { makeSetImageOp, makeSetPropsOp } from "@/tools/ops";
@@ -90,7 +91,7 @@ export async function relinkImage(nodeId: string, file: File, deps: ImageDropDep
     ]);
     return true;
   } catch (err) {
-    useScene.setState({ notice: currentT().t("Relink failed: {message}", { message: err instanceof Error ? err.message : String(err) }) });
+    useScene.setState({ notice: currentT().t("Relink failed: {message}", { message: shownError(err) }) });
     return false;
   }
 }

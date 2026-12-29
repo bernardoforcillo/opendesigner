@@ -103,7 +103,7 @@ export function DiagramDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
       }
       onOpenChange(false);
     } catch (err) {
-      setError(err instanceof DiagramError ? err.message : t("the diagram is not readable"));
+      setError(err instanceof DiagramError ? tx(err.message) : t("the diagram is not readable"));
     } finally {
       setBusy(false);
     }

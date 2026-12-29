@@ -1,3 +1,5 @@
+import type { MessageKey, Vars } from "@/i18n";
+import { MessageError } from "@/i18n/errors";
 import { uuid } from "@/shared/uuid";
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { NodeSchema, OpSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -50,9 +52,9 @@ import {
 // errors are those that make importing impossible: not an SVG,
 // too large, too many nodes.
 
-export class SvgImportError extends Error {
-  constructor(message: string) {
-    super(message);
+export class SvgImportError extends MessageError {
+  constructor(key: MessageKey, args?: Vars) {
+    super(key, args);
     this.name = "SvgImportError";
   }
 }
@@ -198,7 +200,7 @@ function byteLength(s: string): number {
 function parseDocument(source: string, maxBytes: number): Document {
   if (typeof source !== "string" || source.trim() === "") throw new SvgImportError("the SVG file is empty");
   if (byteLength(source) > maxBytes) {
-    throw new SvgImportError(`the SVG file exceeds ${Math.round(maxBytes / 1024 / 1024)} MB: too large to be imported`);
+    throw new SvgImportError("the SVG file exceeds {n} MB: too large to be imported", { n: Math.round(maxBytes / 1024 / 1024) });
   }
   // XML entities defined by the document are the classic attack on parsers
   // (billion laughs, XXE): a design SVG does not need them, they are rejected.
@@ -270,7 +272,7 @@ function nextKey(env: Env, parentId: string): string {
 
 function pushNode(env: Env, node: Node): number {
   if (env.nodeCount >= env.maxNodes) {
-    throw new SvgImportError(`the SVG has too many elements (over ${env.maxNodes}): not imported`);
+    throw new SvgImportError("the SVG has too many elements (over {n}): not imported", { n: env.maxNodes });
   }
   env.nodeCount++;
   env.ops.push(create(OpSchema, {

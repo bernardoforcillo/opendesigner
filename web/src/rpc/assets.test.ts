@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { ASSET_PREFIX, assetUrl, isAssetHash, uploadAsset, uploadErrorMessage } from "@/rpc/assets";
+import { ASSET_PREFIX, assetUrl, isAssetHash, uploadAsset, uploadError } from "@/rpc/assets";
 
 const HASH = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
@@ -85,6 +85,6 @@ describe("uploadAsset", () => {
   });
 
   it("for an unexpected status it reports the code instead of an 'unknown error'", () => {
-    expect(uploadErrorMessage(500)).toContain("500");
+    expect(uploadError(500).message).toContain("500");
   });
 });

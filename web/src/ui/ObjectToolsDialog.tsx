@@ -3,7 +3,8 @@ import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useScene } from "@/store/store";
 import { changeObjectsOps, clipWithShapeOps, exportSnippet, findObjects, fitOps, gapOps, placeSnippetOps, qrOps, releaseClipOps, stepRepeatOps, type FitMode } from "@/tools/objectTools";
-import { QR_LEVELS, type QrLevel } from "@/tools/qrcode";
+import { shownError } from "@/i18n/errors";
+import { QR_LEVELS, qrMatrix, type QrLevel } from "@/tools/qrcode";
 import { Button, cls } from "@/ui/ds";
 
 // OBJECT TOOLS (object menu): Step and Repeat, the Gap tool, frame fitting, clipping paths, QR codes, find/change on objects and
@@ -42,7 +43,7 @@ function Form() {
   const [status, setStatus] = useState("");
   const scene = () => useScene.getState().scene!;
   const selection = () => useScene.getState().selection;
-  const reply = (r: string | unknown, ok: string) => setStatus(typeof r === "string" ? r : ok);
+  const reply = (r: string | unknown, ok: string) => setStatus(typeof r === "string" ? tx(r) : ok);
   const num = (v: string) => (v.trim() === "" ? NaN : Number(v));
 
   const pageId = () => useScene.getState().currentPageId ?? scene().pages.find((p) => !p.isMaster)?.id ?? scene().pages[0]!.id;
@@ -135,6 +136,7 @@ function Form() {
           </select>
           <label className="flex w-20 flex-col">{t("Size")}<input aria-label={t("QR size")} className={cls.input} value={qrSize} onChange={(e) => setQrSize(e.target.value)} /></label>
           <Button isDisabled={qrText === ""} onPress={() => {
+            try { qrMatrix(qrText, qrLevel); } catch (e) { return setStatus(shownError(e)); }
             const made = qrOps(scene(), { text: qrText, level: qrLevel, size: num(qrSize), x: 40, y: 40, parentId: pageId() });
             if (typeof made !== "string") { run(made.ops); useScene.getState().setSelection([made.groupId]); }
             reply(made, t("QR code added."));
@@ -164,7 +166,7 @@ function Form() {
             const q = query();
             const to = hex(toFill);
             const found = typeof q === "string" ? q : findObjects(scene(), q);
-            if (typeof found === "string") return setStatus(found);
+            if (typeof found === "string") return setStatus(tx(found));
             if (!to) return setStatus(t("New fill must be like #00aa44."));
             run(changeObjectsOps(scene(), found, { fill: to }, q as Parameters<typeof changeObjectsOps>[3]));
             setStatus(tn("{n} changed.", found.length));

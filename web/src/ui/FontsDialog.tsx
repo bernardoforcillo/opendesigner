@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { errorText } from "@/rpc/errorText";
+import { shownError } from "@/i18n/errors";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { uploadAsset } from "@/rpc/assets";
@@ -64,7 +64,7 @@ export function FontsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
         setFamily("");
       }
     } catch (e) {
-      setError(errorText(e, t("could not upload the font")));
+      setError(shownError(e, t("could not upload the font")));
     } finally {
       setBusy(false);
     }

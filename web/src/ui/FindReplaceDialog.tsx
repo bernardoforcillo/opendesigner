@@ -36,7 +36,7 @@ export function FindReplaceDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
   const opts: FindOptions = { query, matchCase, wholeWord, regex, grep };
   const found = useMemo(() => (isOpen && scene ? findAll(scene, { query, matchCase, wholeWord, regex, grep }) : []), [isOpen, scene, query, matchCase, wholeWord, regex, grep]);
   if (!scene) return null;
-  const error = Array.isArray(found) ? null : found.error;
+  const error = Array.isArray(found) ? null : found.shown;
   const matches = Array.isArray(found) ? found : [];
   const current = matches[Math.min(at, matches.length - 1)];
 

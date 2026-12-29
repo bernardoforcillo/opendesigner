@@ -1,4 +1,5 @@
 import { currentT } from "@/i18n";
+import { shownError } from "@/i18n/errors";
 import { screenToWorld } from "@/canvas/camera";
 import { nextOrderKey } from "@/store/orderKey";
 import { useScene } from "@/store/store";
@@ -133,7 +134,7 @@ export async function importSvgAt(
       measureText: deps.measureText ?? canvasTextMeasure(),
     });
   } catch (err) {
-    failNotice(err instanceof SvgImportError ? err.message : "the file is not readable");
+    failNotice(err instanceof SvgImportError ? shownError(err) : currentT().t("the file is not readable"));
     return null;
   }
   const warnings = [...result.warnings];

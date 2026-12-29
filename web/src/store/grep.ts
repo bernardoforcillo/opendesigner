@@ -15,6 +15,8 @@
 //
 // In the replacement: $0 (the whole match), $1..$9, \$ for a dollar, the same ~ and \ characters.
 
+import { MessageError } from "@/i18n/errors";
+
 const TILDE: Record<string, string> = {
   m: " ", ">": " ", "<": " ", s: " ", _: "—", "=": "–", ".": "…", "-": "­", "~": "~",
 };
@@ -42,7 +44,7 @@ export function translateGrep(pattern: string): GrepResult {
     const c = pattern[i];
     if (c === "\\") {
       const d = pattern[i + 1];
-      if (d === undefined) throw new Error("A pattern cannot end with a backslash");
+      if (d === undefined) throw new MessageError("A pattern cannot end with a backslash");
       i += 2;
       switch (d) {
         case "r": case "n": out += "\\n"; break;
@@ -53,18 +55,18 @@ export function translateGrep(pattern: string): GrepResult {
         case "u": out += "\\p{Lu}"; break;
         case "l": out += "\\p{Ll}"; break;
         case "h": out += inClass ? H_SPACE : `[${H_SPACE}]`; break;
-        case "<": if (inClass) throw new Error("\\< is not allowed in a set"); out += "\\b(?=[\\p{L}\\p{N}_])"; break;
-        case ">": if (inClass) throw new Error("\\> is not allowed in a set"); out += "\\b(?<=[\\p{L}\\p{N}_])"; break;
+        case "<": if (inClass) throw new MessageError("{sign} is not allowed in a set", { sign: "\\<" }); out += "\\b(?=[\\p{L}\\p{N}_])"; break;
+        case ">": if (inClass) throw new MessageError("{sign} is not allowed in a set", { sign: "\\>" }); out += "\\b(?<=[\\p{L}\\p{N}_])"; break;
         case "x": {
           const m = /^\{([0-9a-fA-F]{1,6})\}/.exec(pattern.slice(i));
-          if (!m) throw new Error("\\x needs a code point: \\x{00A0}");
-          if (parseInt(m[1], 16) > 0x10ffff) throw new Error("Code point out of range");
+          if (!m) throw new MessageError("{sign} needs a code point: {example}", { sign: "\\x", example: "\\x{00A0}" });
+          if (parseInt(m[1], 16) > 0x10ffff) throw new MessageError("Code point out of range");
           out += `\\u{${m[1]}}`;
           i += m[0].length;
           break;
         }
         case "b": case "B": case "D": case "S": case "W":
-          if (inClass && d !== "D" && d !== "S") throw new Error(`\\${d} is not allowed in a set`);
+          if (inClass && d !== "D" && d !== "S") throw new MessageError("{sign} is not allowed in a set", { sign: `\\${d}` });
           out += "\\" + d;
           break;
         case "~": out += "~"; break;
@@ -72,14 +74,14 @@ export function translateGrep(pattern: string): GrepResult {
           if (d === "-") out += inClass ? "\\-" : "-";
           else if (SYNTAX.includes(d)) out += "\\" + d;
           else if (/[1-9]/.test(d)) out += "\\" + d; // a backreference
-          else throw new Error(`Unsupported escape \\${d}`);
+          else throw new MessageError("Unsupported escape {sign}", { sign: `\\${d}` });
       }
       continue;
     }
     if (c === "~") {
       const d = pattern[i + 1];
       const rep = d === undefined ? undefined : TILDE[d];
-      if (rep === undefined) throw new Error(`Unknown special character ~${d ?? ""}`);
+      if (rep === undefined) throw new MessageError("Unknown special character {sign}", { sign: `~${d ?? ""}` });
       out += lit(rep);
       i += 2;
       continue;
@@ -87,10 +89,10 @@ export function translateGrep(pattern: string): GrepResult {
     if (c === "[") {
       if (inClass && pattern[i + 1] === ":") {
         const m = /^\[:(\^?)([a-z]+):\]/.exec(pattern.slice(i));
-        if (!m) throw new Error("Unterminated [: :] class");
-        if (m[1]) throw new Error("Negated [:^name:] classes are not supported");
+        if (!m) throw new MessageError("Unterminated [: :] class");
+        if (m[1]) throw new MessageError("Negated [:^name:] classes are not supported");
         const set = POSIX[m[2]];
-        if (!set) throw new Error(`Unknown class [:${m[2]}:]`);
+        if (!set) throw new MessageError("Unknown class {sign}", { sign: `[:${m[2]}:]` });
         out += set;
         i += m[0].length;
         continue;
@@ -103,15 +105,15 @@ export function translateGrep(pattern: string): GrepResult {
     }
     if (c === "]" && inClass) { inClass = false; out += c; i++; continue; }
     // `a++`, `a*+`, `a?+`: possessive quantifiers exist in InDesign but not in JavaScript's engine.
-    if (c === "+" && !inClass && "+*?}".includes(pattern[i - 1] ?? "x") && pattern[i - 2] !== "\\") throw new Error("Possessive quantifiers are not supported");
+    if (c === "+" && !inClass && "+*?}".includes(pattern[i - 1] ?? "x") && pattern[i - 2] !== "\\") throw new MessageError("Possessive quantifiers are not supported");
     if (c === "(" && pattern[i + 1] === "?" && !inClass) {
       const rest = pattern.slice(i + 2);
-      if (!/^(:|=|!|<=|<!|<[A-Za-z_])/.test(rest)) throw new Error("Unsupported group syntax (?" + rest.slice(0, 2) + ")");
+      if (!/^(:|=|!|<=|<!|<[A-Za-z_])/.test(rest)) throw new MessageError("Unsupported group syntax {sign}", { sign: `(?${rest.slice(0, 2)})` });
     }
     out += c;
     i++;
   }
-  if (inClass) throw new Error("Unterminated [ set");
+  if (inClass) throw new MessageError("Unterminated [ set");
   return { source: out, ignoreCase };
 }
 
@@ -130,7 +132,7 @@ export function translateReplacement(rep: string): string {
       else if (d === "~") out += "~";
       else if (d === "x") {
         const m = /^\{([0-9a-fA-F]{1,6})\}/.exec(rep.slice(i + 1));
-        if (!m) throw new Error("\\x needs a code point: \\x{00A0}");
+        if (!m) throw new MessageError("{sign} needs a code point: {example}", { sign: "\\x", example: "\\x{00A0}" });
         out += String.fromCodePoint(Math.min(0x10ffff, parseInt(m[1], 16)));
         i += m[0].length;
       } else out += (d ?? "\\");

@@ -29,7 +29,7 @@ export function BoardDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
       }
       onOpenChange(false);
     } catch (e) {
-      setError(e instanceof BoardError ? e.message : t("could not draw it"));
+      setError(e instanceof BoardError ? tx(e.message) : t("could not draw it"));
     } finally {
       setBusy(false);
     }

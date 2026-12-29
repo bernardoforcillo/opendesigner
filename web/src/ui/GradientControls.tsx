@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { errorText } from "@/rpc/errorText";
+import { shownError } from "@/i18n/errors";
 import { useT, type MessageKey } from "@/i18n";
 import { useRef, useState } from "react";
 import { useScene } from "@/store/store";
@@ -77,7 +77,7 @@ export function GradientControls({
       setUploadError(null);
       run((ids) => imagePaintOps(ids, lookup, { assetHash: ref.hash }, target));
     } catch (e) {
-      setUploadError(errorText(e, t("could not upload the image")));
+      setUploadError(shownError(e, t("could not upload the image")));
     }
   };
   const g = fill?.gradient;

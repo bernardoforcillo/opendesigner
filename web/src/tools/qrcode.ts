@@ -1,6 +1,8 @@
 // QR CODE (ISO/IEC 18004), byte mode, versions 1-10, all four error-correction levels. The result is a matrix of modules; the
 // editor draws it as a vector (tools/objectTools.ts), so it prints sharp at any size and needs no image asset.
 
+import { MessageError } from "@/i18n/errors";
+
 export type QrLevel = "L" | "M" | "Q" | "H";
 export const QR_LEVELS: readonly QrLevel[] = ["L", "M", "Q", "H"];
 
@@ -64,7 +66,7 @@ function bch(value: number, poly: number, polyLen: number, shift: number): numbe
 export function qrMatrix(text: string, level: QrLevel = "M"): boolean[][] {
   const bytes = [...new TextEncoder().encode(text)];
   const version = qrVersionFor(bytes.length, level);
-  if (version === 0) throw new Error(`the text is too long for a QR code here (${bytes.length} bytes; the limit at level ${level} is ${qrCapacity(level)})`);
+  if (version === 0) throw new MessageError("the text is too long for a QR code here ({n} bytes; the limit at level {level} is {limit})", { n: bytes.length, level, limit: qrCapacity(level) });
   const size = 17 + 4 * version;
   const total = dataCodewords(level, version);
 

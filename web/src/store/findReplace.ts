@@ -1,3 +1,5 @@
+import { currentT } from "@/i18n";
+import { shownError } from "@/i18n/errors";
 import { worldTransformOf } from "@/canvas/transform";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { makeSetTextOp } from "@/tools/ops";
@@ -21,8 +23,10 @@ export const MAX_MATCHES = 5000;
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** The regular expression of the options, or an error message (an invalid pattern); null for an empty query. */
-export function compile(opts: FindOptions): RegExp | { error: string } | null {
+export interface PatternError { error: string; shown: string }
+
+/** The regular expression of the options, or an error message (an invalid pattern; `shown` is the same for the interface, in its language); null for an empty query. */
+export function compile(opts: FindOptions): RegExp | PatternError | null {
   if (opts.query === "") return null;
   let source = opts.regex || opts.grep ? opts.query : escape(opts.query);
   let ignoreCase = !opts.matchCase;
@@ -32,14 +36,15 @@ export function compile(opts: FindOptions): RegExp | { error: string } | null {
       source = g.source;
       if (g.ignoreCase !== undefined) ignoreCase = g.ignoreCase;
     } catch (e) {
-      return { error: e instanceof Error ? e.message : "Invalid pattern" };
+      return { error: e instanceof Error ? e.message : "Invalid pattern", shown: shownError(e) };
     }
   }
   if (opts.wholeWord) source = `(?<![\\p{L}\\p{N}_])(?:${source})(?![\\p{L}\\p{N}_])`;
   try {
     return new RegExp(source, "gu" + (opts.grep ? "m" : "") + (ignoreCase ? "i" : ""));
   } catch (e) {
-    return { error: e instanceof Error ? e.message : "Invalid pattern" };
+    // The engine's own sentence is English and quotes the pattern as rewritten above: the interface has its own.
+    return { error: e instanceof Error ? e.message : "Invalid pattern", shown: currentT().t("This pattern is not valid: check its brackets, parentheses and repeats.") };
   }
 }
 
@@ -53,7 +58,7 @@ function pageIdOf(scene: SceneState, n: NodeLite, ids: ReadonlySet<string>): str
 }
 
 /** Every match in the document, in reading order (pages in order, then top to bottom, then left to right). */
-export function findAll(scene: SceneState, opts: FindOptions): Match[] | { error: string } {
+export function findAll(scene: SceneState, opts: FindOptions): Match[] | PatternError {
   const re = compile(opts);
   if (re === null) return [];
   if ("error" in re) return re;
