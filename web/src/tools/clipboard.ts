@@ -17,13 +17,13 @@ import {
   type TextStyleLite,
 } from "@/store/types";
 import { isValidFontFeatures } from "@/store/typography";
-import { makeCreateNodeOp, makeDeleteOp, uuid } from "@/tools/ops";
+import { makeCreateNodeOp, makeDeleteOp, makeSetTextOp, uuid } from "@/tools/ops";
 import { isTextField } from "@/tools/toolManager";
 import { dropImages } from "@/tools/imageDrop";
 import { pasteTextAt } from "@/tools/textTool";
 import { drawTarget } from "@/tools/drawParent";
 import { placeTableOps } from "@/tools/placeDocument";
-import { MAX_TABLE_SIDE, readTable } from "@/tools/tableOps";
+import { MAX_TABLE_SIDE, META_TABLE_SPAN, META_TABLE_TEXT, cellOf, readTable } from "@/tools/tableOps";
 import { importSvgAt, looksLikeSvg, viewportCenter } from "@/tools/svgImport";
 import { topmostOf } from "@/store/tree";
 import { currentT } from "@/i18n";
@@ -563,7 +563,19 @@ function selectedNodes(): NodeLite[] {
   // Goes through the SELECTION and not [...scene.nodes.values()]: it is the same
   // reason pasteOps talks about the passed nodes and not the document --
   // surviving nesting without rewrites.
-  return selection.map((id) => scene.nodes.at(id)).filter((n): n is NodeLite => n !== undefined);
+  return selection.map((id) => scene.nodes.at(id)).filter((n): n is NodeLite => n !== undefined)
+    .map((n) => outOfTable(scene, n)).filter((n): n is NodeLite => n !== null);
+}
+
+/**
+ * A table's CELL is copied as what it says: its text, as an ordinary text beside the table. Copied as it is, the
+ * copy was a second "row 2, column 1" inside the same table -- and a cell's box alone is nothing to paste.
+ */
+function outOfTable(scene: SceneState, n: NodeLite): NodeLite | null {
+  if (cellOf(scene, n.id) === null) return n;
+  if (n.kind !== "text") return null;
+  const meta = Object.fromEntries(Object.entries(n.meta ?? {}).filter(([k]) => k !== META_TABLE_TEXT && k !== META_TABLE_SPAN));
+  return { ...n, parentId: scene.nodes.at(n.parentId)?.parentId ?? n.parentId, meta: Object.keys(meta).length > 0 ? meta : undefined };
 }
 
 /**
@@ -757,8 +769,16 @@ export async function cutSelection(): Promise<boolean> {
   if (!store.scene || store.gesture) return false;
   const ids = topmostOf(store.scene, store.selection);
   if (ids.length === 0) return false;
+  // A cut cell is EMPTIED, not removed (as Delete does: tools/selectTool.ts).
+  const scene = store.scene;
+  const ops = ids.flatMap((id) => {
+    if (cellOf(scene, id) === null) return [makeDeleteOp(id)];
+    const n = scene.nodes.at(id);
+    return n?.kind === "text" && n.text && n.text.content !== "" ? [makeSetTextOp(id, "")] : [];
+  });
+  if (ops.length === 0) return true;
   store.beginGesture();
-  store.endGesture(ids.map((id) => makeDeleteOp(id)));
+  store.endGesture(ops);
   return true;
 }
 

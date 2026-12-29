@@ -550,6 +550,32 @@ describe("pasteClipboard", () => {
     expect([at(again[0]!).x - at(pasted[0]!).x, at(again[0]!).y - at(pasted[0]!).y]).toEqual([16, 16]);
   });
 
+  it("a table's cell is copied as an ordinary text beside the table, and cut empties it", async () => {
+    const cb = clipboardStub();
+    setClipboard(cb);
+    installScene([]);
+    cb.readText.mockResolvedValue("Title\tPrice\nBook 1\t10\n");
+    const [tableId] = await pasteClipboard();
+    const cell = () => readTable(useScene.getState().scene!, tableId!)!.cells.get("1,1")!;
+    const count = () => [...useScene.getState().scene!.nodes.ids()].length;
+    const before = count();
+
+    useScene.getState().setSelection([cell().text!.id, cell().rect!.id]);
+    expect(duplicateSelection()).toHaveLength(1);
+    expect(count()).toBe(before + 1);
+    const copy = useScene.getState().scene!.nodes.at(useScene.getState().selection[0]!)!;
+    expect(copy).toMatchObject({ kind: "text", parentId: "page1" });
+    expect(copy.meta?.["table.text"]).toBeUndefined();
+    expect(copy.text!.content).toBe("10");
+    // The table still has its four cells, each once.
+    expect(readTable(useScene.getState().scene!, tableId!)!.cells.size).toBe(4);
+
+    useScene.getState().setSelection([cell().text!.id]);
+    expect(await cutSelection()).toBe(true);
+    expect(cell().text!.text!.content).toBe("");
+    expect(count()).toBe(before + 1);
+  });
+
   it("cells too many for one table are pasted as text, and it says so", async () => {
     const cb = clipboardStub();
     setClipboard(cb);
