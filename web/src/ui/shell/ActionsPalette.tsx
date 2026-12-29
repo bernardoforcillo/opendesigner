@@ -32,8 +32,8 @@ const AGENT_ID = "agent:ask";
 export function offeredTo(role: Role | null, id: string): boolean {
   if (canWrite(role)) return true;
   if (id === "edit:undo" || id === "edit:redo") return canComment(role);
-  if (id === "edit:selectAll") return true;
-  if (/^(edit|text|arrange):/.test(id) || id === "doc:rename") return false;
+  if (id === "edit:selectAll" || id === "edit:copy") return true; // Ctrl/Cmd+C copies for a reader too
+  if (/^(edit|text|arrange|align):/.test(id) || id === "doc:rename") return false;
   const entry = /^(?:doc|menu):(.+)$/.exec(id)?.[1];
   return entry === undefined || !EDIT_ONLY.includes(entry);
 }

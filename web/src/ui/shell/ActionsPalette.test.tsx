@@ -273,6 +273,16 @@ describe("the palette for a link that cannot edit", () => {
     expect(offeredTo(null, "menu:import-svg")).toBe(true);
   });
 
+  // Over every command the editor builds: a new family of ids ("align:") was once offered to a view link.
+  it("offers a view link only the commands that leave the document alone", () => {
+    for (const publishing of [false, true]) {
+      const ids = buildPaletteActions({ tools: [], chooseTool: () => {}, modes: ["design", "flows", "dev"], publishing }).map((a) => a.id);
+      const offered = ids.filter((id) => offeredTo("view", id));
+      expect(offered.filter((id) => !/^(mode|zoom|panel|view|dock|select|export-page|flow):/.test(id)).sort()).toEqual(["edit:copy", "edit:selectAll"]);
+      expect(ids.filter((id) => !offeredTo("edit", id))).toEqual([]);
+    }
+  });
+
   it("does not list a refused command", () => {
     useAccess.setState({ role: "view" });
     useActionsPalette.setState({ open: true });
