@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useScene } from "@/store/store";
 import { worldToScreen } from "@/canvas/camera";
 import { applyTransform, worldTransformOf } from "@/canvas/transform";
+import { cellOf, readTable, resizeTableOps, tableIdOf } from "@/tools/tableOps";
 import { makeSetPropsOp, makeSetTextOp, trimEmpty } from "@/tools/ops";
 import { cssColor } from "@/renderer/canvasRenderer";
 import {
@@ -209,7 +210,15 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
         const n = store.scene?.nodes.at(nodeId);
         const el = ref.current;
         const zoom = store.camera.zoom || 1;
-        if (ops.length > 0 && n && el && verticalOf(store.scene) !== "publishing" && el.scrollHeight / zoom > n.height + 0.5) {
+        // A CELL OF A TABLE: its row grows, in a book too -- the cell's box is the row's, and text longer than
+        // the cell was cut off under the next row with nothing but a preflight warning to say so.
+        const cell = store.scene && n ? cellOf(store.scene, nodeId) : null;
+        const tableId = cell && store.scene ? tableIdOf(store.scene, nodeId) : null;
+        if (ops.length > 0 && n && el && cell && tableId && store.scene) {
+          const row = readTable(store.scene, tableId)?.rows[cell[0]];
+          const over = el.scrollHeight / zoom - n.height;
+          if (row !== undefined && over > 0.5) ops.push(...resizeTableOps(store.scene, tableId, "row", cell[0], Math.ceil(row + over)));
+        } else if (ops.length > 0 && n && el && verticalOf(store.scene) !== "publishing" && el.scrollHeight / zoom > n.height + 0.5) {
           ops.push(makeSetPropsOp(nodeId, { height: Math.round((el.scrollHeight / zoom) * 10) / 10 }, ["height"]));
         }
         store.endGesture(ops);

@@ -13,6 +13,8 @@ import { App } from "@/ui/App";
 import { useScene } from "@/store/store";
 import { emptyScene } from "@/store/types";
 import type { NodeLite } from "@/store/types";
+import { applyOp } from "@/store/applyOp";
+import { createTableOps, readTable } from "@/tools/tableOps";
 
 // App talks to the network at bootstrap (createDocument + SyncClient): it is only needed
 // in the undo/redo guard test, and there an inert transport is enough.
@@ -135,6 +137,30 @@ describe("positioning", () => {
       useScene.getState().endTextEditing();
       expect(useScene.getState().editingFrameId).toBeNull();
     } finally { setThreadMeasure(null); }
+  });
+
+  it("a table cell whose text needs more lines makes its row taller, the rows below moving down", () => {
+    const base = emptyScene("d", "d");
+    base.settings = { ...base.settings, vertical: "publishing" };
+    const made = createTableOps(base, "page1", 0, 0, 3, 2, 100, 28, 1)!;
+    useScene.getState().setScene(made.ops.reduce(applyOp, base));
+    const before = readTable(useScene.getState().scene!, made.selection[0]!)!;
+    const cell = before.cells.get("1,0")!.text!;
+    // jsdom lays nothing out: the typed text is said to need 40 more than the cell's box.
+    const tall = vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockReturnValue(cell.height + 40);
+    try {
+      useScene.setState({ editingNodeId: cell.id });
+      render(<TextEditorOverlay nodeId={cell.id} />);
+      fireEvent.change(field(), { target: { value: "a title too long for one line of its cell" } });
+      fireEvent.blur(field());
+      const after = readTable(useScene.getState().scene!, made.selection[0]!)!;
+      expect(after.rows).toEqual([28, 68, 28]);
+      expect(after.cells.get("2,0")!.rect!.y).toBe(before.cells.get("2,0")!.rect!.y + 40);
+      expect(after.cells.get("1,0")!.text!.text!.content).toBe("a title too long for one line of its cell");
+      // One step back undoes the text and the row together.
+      act(() => { useScene.getState().undo(); });
+      expect(readTable(useScene.getState().scene!, made.selection[0]!)!.rows).toEqual([28, 28, 28]);
+    } finally { tall.mockRestore(); }
   });
 
   it("a story that flows on into another frame: the field stays on the first frame and scrolls", () => {
