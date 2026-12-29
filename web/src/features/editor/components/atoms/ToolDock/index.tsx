@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { useScrollFade } from "@/shared/hooks/useScrollFade";
 import { Button as RacButton, Menu, MenuItem, MenuTrigger, Popover, ToggleButton, ToggleButtonGroup, Tooltip, TooltipTrigger } from "react-aria-components";
 import type { ReactNode } from "react";
 import { Button, Icon, IconButton, Kbd, type IconName } from "@/ui/ds";
@@ -165,32 +166,13 @@ export function ToolDock({
   // The timeline of a document with no animation only offers to make one: not for someone who cannot edit.
   const hasClips = useScene((s) => Object.keys(s.scene?.clips ?? {}).length > 0);
   const showTimeline = canWrite(role) || hasClips;
-  // On a narrow canvas the dock does not fit and scrolls sideways. Nothing said so: the last tool was just cut.
-  // The side that has more fades out, which is how a strip that scrolls is usually shown.
-  const strip = useRef<HTMLDivElement>(null);
-  const [more, setMore] = useState({ before: false, after: false });
-  useEffect(() => {
-    const el = strip.current;
-    if (!el || rail) return;
-    const measure = () => {
-      const before = el.scrollLeft > 1;
-      const after = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
-      setMore((m) => (m.before === before && m.after === after ? m : { before, after }));
-    };
-    measure();
-    el.addEventListener("scroll", measure, { passive: true });
-    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-    ro?.observe(el);
-    return () => { el.removeEventListener("scroll", measure); ro?.disconnect(); };
-  }, [rail, mode, tools.length]);
-  const fade = !rail && (more.before || more.after)
-    ? `linear-gradient(to right, ${more.before ? "transparent, #000 28px" : "#000"}, ${more.after ? "#000 calc(100% - 28px), transparent" : "#000"})`
-    : undefined;
+  // On a narrow canvas the dock does not fit and scrolls sideways: the side that has more fades out.
+  const strip = useScrollFade<HTMLDivElement>([mode, tools.length], rail);
 
   return (
     <div
-      ref={strip}
-      style={fade ? { maskImage: fade, WebkitMaskImage: fade } : undefined}
+      ref={strip.ref}
+      style={strip.style}
       role="toolbar"
       aria-label={i18n.t("Tools")}
       aria-orientation={rail ? "vertical" : "horizontal"}

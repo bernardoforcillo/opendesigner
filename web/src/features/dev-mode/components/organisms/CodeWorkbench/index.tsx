@@ -1,4 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { useScrollFade } from "@/shared/hooks/useScrollFade";
 import { Button as RacButton, Radio, RadioGroup, ToggleButton } from "react-aria-components";
 import { useScene } from "@/store/store";
 import { useFlowAnalysis } from "@/flow/analysis";
@@ -270,10 +271,12 @@ export function CodeWorkbench() {
 
   const noScreens = !!readiness && readiness.screens.length === 0;
   const loading = code.status === "loading";
+  const bar = useScrollFade<HTMLDivElement>([]);
 
   return (
     <div className="absolute inset-0 z-10 flex flex-col bg-surface" data-testid="code-workbench">
-      <div className="flex h-10 shrink-0 items-center gap-3 overflow-x-auto border-b border-line px-2">
+      {/* Narrow, this row scrolls sideways and the last targets are off the edge: the side with more fades. */}
+      <div ref={bar.ref} style={bar.style} className="flex h-10 shrink-0 items-center gap-3 overflow-x-auto border-b border-line px-2">
         <PipelineStepper />
         <span className="ml-auto" />
         {loading && <span className="flex items-center gap-1.5 text-[12px] text-fg-subtle" role="status"><Icon name="rotate" size={12} className="animate-spin" />{t("Generating the code…")}</span>}
