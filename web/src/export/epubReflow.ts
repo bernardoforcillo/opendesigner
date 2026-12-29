@@ -45,7 +45,7 @@ function cssOf(s: TextStyleLite, f?: FlatStyle, sizeBase = 16): string {
   if (s.smallCaps) d.push("font-variant:small-caps");
   if (s.color) d.push(`color:rgb(${Math.round(s.color.r * 255)},${Math.round(s.color.g * 255)},${Math.round(s.color.b * 255)})`);
   if (f) {
-    if (s.lineHeight) d.push(`line-height:${s.lineHeight}`);
+    if (s.lineHeight) d.push(`line-height:${Math.round(s.lineHeight * 1000) / 1000}`);
     if (s.align) d.push(`text-align:${s.align}`);
     if (f.spaceBefore) d.push(`margin-top:${em(f.spaceBefore, own)}`);
     if (f.spaceAfter) d.push(`margin-bottom:${em(f.spaceAfter, own)}`);

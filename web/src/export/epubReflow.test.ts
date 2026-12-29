@@ -80,6 +80,9 @@ describe("buildReflowEpub", () => {
     expect(rule("p3")).not.toContain("font-size"); // the body: 1em, the reader's size
     expect(rule("p3")).toContain("margin-bottom:0.5em"); // 6 px in its own 12 px em
     expect(rule("c1")).toContain("font-size:0.75em"); // 9 inside a 12 px paragraph
+    // A line height worked out from a leading (16 / 11) is written to three places, not sixteen.
+    s.textStyles = { ...s.textStyles, body: { ...s.textStyles.body!, style: { ...s.textStyles.body!.style, lineHeight: 16 / 11 } } };
+    expect(unzip(buildReflowEpub(s, { title: "Book" }, new Map())).get("OEBPS/style.css")!).toContain("line-height:1.455;");
     // The HTML page keeps the document's own sizes (1em = 16 px there).
     expect(buildReflowHtml(s, { title: "Book" }, new Map())).toContain("font-size:0.75em");
   });
