@@ -792,6 +792,14 @@ describe("pasteClipboard", () => {
     // "Tested" was said of the original: the copy is a screen nobody has built yet.
     expect(at(a!).meta!.status).toBeUndefined();
     expect(at(b!).meta!.status).toBeUndefined();
+
+    // The same for a screen with no route written yet: its new name is what says it is a copy.
+    installScene([rect("p1", { kind: "frame", x: 0, y: 0, width: 390, height: 844, name: "Plain", meta: { status: "implemented" } })]);
+    useScene.getState().setSelection(["p1"]);
+    const [p] = duplicateSelection();
+    expect(at(p!)).toMatchObject({ name: "Plain 2" });
+    expect(at(p!).meta?.status).toBeUndefined();
+    expect(at("p1").meta!.status).toBe("implemented");
   });
 
   it("a duplicated screen keeps its links: from its own button, to the same destination", () => {

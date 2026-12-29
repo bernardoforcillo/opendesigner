@@ -817,7 +817,8 @@ function besideScreens(scene: SceneState, nodes: readonly NodeLite[]): NodeLite[
     if (c) meta[META_KEYS.component] = c;
     // A copy under a new route or component is a screen nobody has built or tested yet: "implemented" or
     // "tested" was said of the original, and on the copy it would overstate the progress shown in Develop.
-    if (r !== n.meta[META_KEYS.route] || c !== n.meta[META_KEYS.component]) delete meta[META_KEYS.status];
+    // The new NAME says "copy" as well: a screen with no route written yet is still not the one that was tested.
+    if (r !== n.meta[META_KEYS.route] || c !== n.meta[META_KEYS.component] || moved.name !== n.name) delete meta[META_KEYS.status];
     return { ...moved, meta };
   });
 }
