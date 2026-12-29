@@ -182,7 +182,7 @@ const PLAIN = [
   "Now drag from one screen to the one it leads to.",
   "System language",
   "Import",
-  "docx, xlsx, import",
+  "docx, xlsx, import", "toc, chapters, summary", "footnotes, notes",
   // Words people type for a command that its name does not contain: searched by the palette, never shown.
   "search, replace",
   "page size, margins, bleed",

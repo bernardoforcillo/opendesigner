@@ -120,6 +120,8 @@ export const ja: Record<MessageKey, Message> = {
   "csv, mail merge": "csv, 差し込み",
   "Import": "読み込み",
   "docx, xlsx, import": "docx, xlsx, 読み込み, インポート",
+  "toc, chapters, summary": "目次, 章, 概要",
+  "footnotes, notes": "脚注, 注",
   "System language": "システムの言語",
   "Now drag from one screen to the one it leads to.": "次に、画面から遷移先の画面までドラッグします。",
   "No connection: the change was not saved and has been undone. Try again once you are back online.": "接続がありません。変更は保存されず、取り消されました。オンラインに戻ってからもう一度お試しください。",

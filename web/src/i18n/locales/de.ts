@@ -120,6 +120,8 @@ export const de: Record<MessageKey, Message> = {
   "csv, mail merge": "csv, serienbrief, seriendruck",
   "Import": "Importieren",
   "docx, xlsx, import": "docx, xlsx, importieren",
+  "toc, chapters, summary": "Inhalt, Kapitel, Übersicht",
+  "footnotes, notes": "Fußnoten, Anmerkungen",
   "System language": "Systemsprache",
   "Now drag from one screen to the one it leads to.": "Ziehe jetzt von einem Bildschirm zu dem, zu dem er führt.",
   "No connection: the change was not saved and has been undone. Try again once you are back online.": "Keine Verbindung: Die Änderung wurde nicht gespeichert und rückgängig gemacht. Versuche es erneut, sobald du wieder online bist.",

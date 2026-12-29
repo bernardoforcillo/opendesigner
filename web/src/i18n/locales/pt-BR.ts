@@ -120,6 +120,8 @@ export const ptBR: Record<MessageKey, Message> = {
   "csv, mail merge": "csv, mala direta",
   "Import": "Importar",
   "docx, xlsx, import": "docx, xlsx, importar",
+  "toc, chapters, summary": "sumário, capítulos, índice",
+  "footnotes, notes": "notas de rodapé, notas",
   "System language": "Idioma do sistema",
   "Now drag from one screen to the one it leads to.": "Agora arraste de uma tela até a tela para a qual ela leva.",
   "No connection: the change was not saved and has been undone. Try again once you are back online.": "Sem conexão: a alteração não foi salva e foi desfeita. Tente de novo quando estiver online.",

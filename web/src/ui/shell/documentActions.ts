@@ -30,6 +30,8 @@ const ALSO: Record<string, MessageKey> = {
   "menu:object-tools": "qr code, repeat, clipping",
   "menu:data-merge": "csv, mail merge",
   "menu:place-document": "docx, xlsx, import",
+  "menu:contents": "toc, chapters, summary",
+  "menu:endnotes": "footnotes, notes",
 };
 
 // What a language is called in the interface's language and in English ("giapponese, japanese" for ja): the

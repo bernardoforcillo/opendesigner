@@ -120,6 +120,8 @@ export const zhHans: Record<MessageKey, Message> = {
   "csv, mail merge": "csv, 邮件合并",
   "Import": "导入",
   "docx, xlsx, import": "docx, xlsx, 导入",
+  "toc, chapters, summary": "目录, 章节, 摘要",
+  "footnotes, notes": "脚注, 注释",
   "System language": "系统语言",
   "Now drag from one screen to the one it leads to.": "现在从一个屏幕拖到它要前往的屏幕。",
   "No connection: the change was not saved and has been undone. Try again once you are back online.": "无网络连接：更改未保存，已撤销。恢复联网后请重试。",

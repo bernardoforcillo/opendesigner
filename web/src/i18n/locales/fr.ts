@@ -121,6 +121,8 @@ export const fr: Record<MessageKey, Message> = {
   "csv, mail merge": "csv, publipostage, fusion",
   "Import": "Importer",
   "docx, xlsx, import": "docx, xlsx, importer",
+  "toc, chapters, summary": "sommaire, chapitres, table",
+  "footnotes, notes": "notes de bas de page, notes",
   "System language": "Langue du système",
   "Now drag from one screen to the one it leads to.": "Faites maintenant glisser d’un écran vers celui auquel il mène.",
   "No connection: the change was not saved and has been undone. Try again once you are back online.": "Pas de connexion : la modification n’a pas été enregistrée et a été annulée. Réessayez une fois de nouveau en ligne.",
