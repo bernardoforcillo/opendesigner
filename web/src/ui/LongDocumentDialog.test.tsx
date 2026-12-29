@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen, fireEvent, act, cleanup } from "@testing-library/react";
 import { LongDocumentDialog } from "@/ui/LongDocumentDialog";
 import { useScene } from "@/store/store";
+import { useLanguage } from "@/i18n";
 import { emptyScene } from "@/store/types";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 
@@ -41,5 +42,23 @@ describe("LongDocumentDialog", () => {
     expect(screen.getByLabelText("Editorial notes").textContent).toContain("None.");
     fireEvent.click(screen.getByText("Check the text"));
     expect(screen.getByLabelText("Text checks").textContent).not.toContain("the the");
+  });
+  it("names a slip in the person's language", () => {
+    const scene = emptyScene("d", "Doc");
+    scene.nodes = scene.nodes.set("t", {
+      id: "t", parentId: "page1", orderKey: "a", name: "t", visible: true, opacity: 1, x: 0, y: 0, width: 200, height: 40, rotation: 0,
+      fills: [], strokes: [], kind: "text", cornerRadius: 0, clipsContent: false,
+      text: { content: "the the end", style: { fontFamily: "", fontSize: 12, fontWeight: "", lineHeight: 1.2, align: "left" } },
+    });
+    act(() => { useScene.getState().setScene(scene); useLanguage.getState().set("it"); });
+    try {
+      render(<LongDocumentDialog isOpen onOpenChange={() => {}} />);
+      fireEvent.click(screen.getByText("Controlla il testo"));
+      const list = screen.getByLabelText("Controlli del testo").textContent ?? "";
+      expect(list).toContain("Parola ripetuta.");
+      expect(list).not.toContain("Repeated word.");
+    } finally {
+      act(() => { useLanguage.getState().set("system"); });
+    }
   });
 });

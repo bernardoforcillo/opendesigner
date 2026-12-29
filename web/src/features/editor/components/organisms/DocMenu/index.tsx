@@ -122,7 +122,7 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
               if (!f) return;
               useScene.setState({ notice: t("Importing {name}…", { name: f.name }) });
               const r = await importPdfFile(f, undefined, k === "import-pdf" ? "editable" : "image");
-              useScene.setState({ notice: r.ok ? r.message : t("The PDF import failed: {message}", { message: r.message }) });
+              useScene.setState({ notice: r.ok ? r.message : t("The PDF import failed: {message}", { message: tx(r.message) }) });
             });
           }
           else if (k === "import-idml" || k === "place-document") {

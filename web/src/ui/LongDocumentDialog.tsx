@@ -132,7 +132,7 @@ function Form() {
         {issues && issues.length > 0 && (
           <ul aria-label={t("Slips")} className="flex max-h-48 flex-col gap-1 overflow-auto">
             {issues.map((x, i) => (
-              <li key={i}><button type="button" className="w-full rounded-md border border-line p-1.5 text-left" onClick={() => goTo(x.nodeId, x.pageId)}>{x.message} <code>{JSON.stringify(x.text)}</code></button></li>
+              <li key={i}><button type="button" className="w-full rounded-md border border-line p-1.5 text-left" onClick={() => goTo(x.nodeId, x.pageId)}>{tx(x.message)} <code>{JSON.stringify(x.text)}</code></button></li>
             ))}
           </ul>
         )}
