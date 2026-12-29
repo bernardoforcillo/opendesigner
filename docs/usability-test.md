@@ -231,7 +231,26 @@ document, at 1440 and 390 px, in English and German, then on a phone in French, 
   import banners and import warnings are translated. Every string added here is a draft: the list a native
   reader has to go through is longer than before.
 - **Importing.** A PDF of two pages and an SVG were imported from the menu. The imported PDF page now opens
-  framed (it opened at 1:1 with its corner mid-window). A .fig and a Word file were not tried: none at hand.
+  framed (it opened at 1:1 with its corner mid-window). A .fig file was not tried: none at hand.
+
+A fourth pass, on the book tasks from a manuscript to the files (a Word chapter of 120 paragraphs, then a novel
+of 20 chapters and 3,000 paragraphs, placed in a blank publication):
+
+- **Placing the manuscript.** The text goes into the page's text area and runs on over as many new pages as it
+  needs, each linked to the one before (it used to be one very tall frame at the page's corner, off the sheet).
+  The pages are added at the end of the document. The banner says how many.
+- **Large imports.** Anything of more than 64 objects (an SVG of 150 shapes as much as the novel) was cut at
+  the 65th and partly rolled back, with a banner about the server. Fixed; an edit made while a long import is
+  still being confirmed is taken too.
+- **Speed.** The novel: placed in 1 s (was 57), its PDF in 3 s (did not arrive in four minutes), a keystroke
+  about 0.15 s (was 0.9), a paragraph pasted at the top about 0.3 s. Measured here with a local server: on a
+  participant's laptop expect more, and watch for it.
+- **The files.** PDF and both EPUBs (fixed layout from the panel, reflowable from the menu) of every publishing
+  template and of the novel pass EPUBCheck 5.1 with no message. The contents of an EPUB are the chapter titles;
+  the Book and Report templates' titles are now real headings. Not opened in a reading app.
+- **Still to expect.** Text typed past the last page does not add a page: Preflight says the story has text
+  left over, and the participant has to add a page and link it. The panel's EPUB button gives the fixed layout;
+  the reflowable one, the right one for a novel, is only in the menu.
 
 ## After the round
 
