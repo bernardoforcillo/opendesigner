@@ -335,7 +335,12 @@ Typing into a table, and what becomes of it outside the page.
   with two, the pills under the device choose. Before, the click did nothing and the pill was the only
   way on. The EXPORTED app does not do this yet: there a whole-screen link is an invisible
   "Go to Frame 2" button for the tests and the keyboard, and a click on the page does nothing. The
-  prototype and the code it becomes differ on this point until the generator is changed. A screen that is CUT and pasted
+  prototype and the code it becomes differ on this point until the generator is changed.
+- **Running the exported project.** Dry run on the two hand-drawn screens: `npm install`, `npm run build`
+  and `npx playwright test` pass. Known trap: the generated Playwright configuration reuses whatever
+  already answers on port 5173. With another Vite project open there, the tests talk to that one and
+  fail with a missing button, and nothing says why. If a participant's machine has a dev server
+  running, close it before this step. A screen that is CUT and pasted
   comes back as it was: in its place, under its name, with the links that left it and the ones that led
   to it, and as the start of its flow if it was. Delete followed by Undo did this already. Pasted into
   another document, screens bring the links between them and their flow, named apart ("Onboarding 2")
