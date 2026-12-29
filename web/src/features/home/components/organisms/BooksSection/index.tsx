@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { errorText } from "@/rpc/errorText";
 import { Button as RacButton, Dialog, Heading, Modal, ModalOverlay } from "react-aria-components";
 import { Banner, Button, Icon } from "@/ui/ds";
 import { useT } from "@/i18n";
@@ -25,7 +26,7 @@ export interface BooksClient {
 
 interface DocRef { id: string; name: string }
 
-const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const errText = (e: unknown) => (errorText(e));
 
 /** The draft the editing dialog works on. */
 interface Draft { id: string; name: string; docIds: string[]; styleSourceId: string; startNumber: string }

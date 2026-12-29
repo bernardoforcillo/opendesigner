@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { errorText } from "@/rpc/errorText";
 import { Button as RacButton, Menu, MenuItem, MenuTrigger, Popover } from "react-aria-components";
 import { AnimIcon } from "@/ui/ds/anim-parts";
 import { useScene } from "@/store/store";
@@ -46,7 +47,7 @@ export function SoundMenu() {
       await attachAudioFile(file, node.id);
       setStatus(i18n.t("Sound attached to {name}.", { name: node.name.trim() !== "" ? node.name : node.kind }));
     } catch (e) {
-      setStatus(e instanceof Error ? e.message : i18n.t("Could not attach the sound."));
+      setStatus(errorText(e, i18n.t("Could not attach the sound.")));
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";

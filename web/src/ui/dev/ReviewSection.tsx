@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { errorText } from "@/rpc/errorText";
 import { create } from "@bufbuild/protobuf";
 import { ReviewDesignRequestSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { ReviewIssue } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -25,7 +26,7 @@ export function ReviewSection() {
       const r = await docClient.reviewDesign(create(ReviewDesignRequestSchema, { docId }));
       setIssues(r.issues);
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("the review failed"));
+      setError(errorText(e, t("the review failed")));
     } finally {
       setBusy(false);
     }

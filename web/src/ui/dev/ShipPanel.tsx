@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { errorText } from "@/rpc/errorText";
 import { useScene } from "@/store/store";
 import { measureNode, type Measurement } from "@/dev/measure";
 import { refreshCode, useCodegen, type CodeTarget } from "@/dev/codegen";
@@ -93,7 +94,7 @@ export function ShipPanel() {
       // The onboarding checklist (home/CanvasOnboarding) ticks "Ship" from here.
       window.dispatchEvent(new Event(SHIPPED_EVENT));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorText(e));
     } finally {
       setBusy(null);
     }

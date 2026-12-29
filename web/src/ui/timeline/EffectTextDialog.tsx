@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { errorText } from "@/rpc/errorText";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { create } from "zustand";
 import { Button, cls } from "@/ui/ds";
@@ -54,7 +55,7 @@ function Form({ target }: { target: Target }) {
       setValues((v) => ({ ...v, [id]: ref.hash }));
       setNote(file.name);
     } catch (e) {
-      setNote(e instanceof Error ? e.message : t("Could not upload the file."));
+      setNote(errorText(e, t("Could not upload the file.")));
     } finally {
       setBusy(false);
     }

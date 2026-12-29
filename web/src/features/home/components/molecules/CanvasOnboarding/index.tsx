@@ -1,4 +1,5 @@
 import { canWrite, useAccess } from "@/rpc/access";
+import { errorText } from "@/rpc/errorText";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button as RacButton } from "react-aria-components";
 import { Icon, Kbd } from "@/ui/ds";
@@ -167,7 +168,7 @@ function Live({
       }
       refit();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorText(e));
     } finally {
       setBusy(null);
     }

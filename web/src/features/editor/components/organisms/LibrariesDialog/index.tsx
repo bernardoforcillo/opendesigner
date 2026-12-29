@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { errorText } from "@/rpc/errorText";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { create } from "@bufbuild/protobuf";
 import {
@@ -44,7 +45,7 @@ export function LibrariesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
   const guard = useCallback(async (fn: () => Promise<void>) => {
     setBusy(true);
     setError(null);
-    try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : currentT().t("the request failed")); } finally { setBusy(false); }
+    try { await fn(); } catch (e) { setError(errorText(e, currentT().t("the request failed"))); } finally { setBusy(false); }
   }, []);
 
   const refresh = useCallback(() => guard(async () => {
@@ -71,7 +72,7 @@ export function LibrariesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
     let live = true;
     docClient.getLibrary(create(GetLibraryRequestSchema, { docId: libraryId })).then(
       (r) => { if (live) setItems(r.items); },
-      (e) => { if (live) setError(e instanceof Error ? e.message : currentT().t("could not read the library")); },
+      (e) => { if (live) setError(errorText(e, currentT().t("could not read the library"))); },
     );
     return () => { live = false; };
   }, [isOpen, libraryId]);

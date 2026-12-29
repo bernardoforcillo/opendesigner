@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { errorText } from "@/rpc/errorText";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { modKey } from "@/ui/modKey";
 import { Button as RacButton, Dialog, Heading, Modal, ModalOverlay } from "react-aria-components";
@@ -45,7 +46,7 @@ function saveVertical(v: Vertical): void {
   try { localStorage.setItem(VERTICAL_KEY, v); } catch { /* no storage */ }
 }
 
-const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const errText = (e: unknown) => (errorText(e));
 
 /** How many documents the Home shows before "Show all": two rows of four on a wide window. */
 export const RECENT_DOCS = 8;

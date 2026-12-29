@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { errorText } from "@/rpc/errorText";
 import { currentT, useT } from "@/i18n";
 import { formatDate } from "@/i18n/format";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
@@ -43,7 +44,7 @@ export function VersionsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
       const r = await docClient.listVersions(create(ListVersionsRequestSchema, { docId }));
       setVersions(r.versions);
     } catch (e) {
-      setError(e instanceof Error ? e.message : currentT().t("could not list the versions"));
+      setError(errorText(e, currentT().t("could not list the versions")));
     }
   }, [docId]);
 
@@ -61,7 +62,7 @@ export function VersionsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
   const guard = async (fn: () => Promise<void>) => {
     setBusy(true);
     setError(null);
-    try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : t("the request failed")); } finally { setBusy(false); }
+    try { await fn(); } catch (e) { setError(errorText(e, t("the request failed"))); } finally { setBusy(false); }
   };
 
   const save = () => guard(async () => {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { errorText } from "@/rpc/errorText";
 import { Button as RacButton, Menu, MenuItem, MenuTrigger, Popover } from "react-aria-components";
 import { Icon } from "@/ui/ds";
 import { pathForDoc, relativeTime } from "@/home/route";
@@ -101,7 +102,7 @@ export function DocCard({
       await onRename(doc.id, name);
       setRenaming(false); setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorText(e));
     }
   }
 

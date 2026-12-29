@@ -1,4 +1,5 @@
 import { canWrite, useAccess } from "@/rpc/access";
+import { errorText } from "@/rpc/errorText";
 import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import { Icon } from "@/ui/ds";
@@ -68,7 +69,7 @@ export function DocName() {
       setEditing(false);
     } catch (e) {
       done.current = false;
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorText(e));
     }
   }
 
