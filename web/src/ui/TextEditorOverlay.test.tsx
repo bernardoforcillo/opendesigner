@@ -14,7 +14,7 @@ import { useScene } from "@/store/store";
 import { emptyScene } from "@/store/types";
 import type { NodeLite } from "@/store/types";
 import { applyOp } from "@/store/applyOp";
-import { createTableOps, readTable } from "@/tools/tableOps";
+import { createTableOps, readTable, resizeTableOps } from "@/tools/tableOps";
 
 // App talks to the network at bootstrap (createDocument + SyncClient): it is only needed
 // in the undo/redo guard test, and there an inert transport is enough.
@@ -184,18 +184,21 @@ describe("positioning", () => {
     expect(useScene.getState().scene!.nodes.has(id("1,0"))).toBe(true);
     cleanup();
     // From the last cell Tab adds a row and goes on in its first cell; Shift+Tab from the first cell only leaves.
+    // (The last row has grown for a long text: the new one is still one line tall.)
+    act(() => { const sc = useScene.getState(); sc.beginGesture(); sc.endGesture(resizeTableOps(sc.scene!, made.selection[0]!, "row", 1, 90)); });
     useScene.setState({ editingNodeId: id("1,1") });
     const last = render(<TextEditorOverlay nodeId={id("1,1")} />);
     fireEvent.change(field(), { target: { value: "9" } });
     fireEvent.keyDown(field(), { key: "Tab" });
     const grown = readTable(useScene.getState().scene!, made.selection[0]!)!;
     expect(grown.rows).toHaveLength(3);
+    expect(grown.rows[2]).toBe(28);
     expect(useScene.getState().editingNodeId).toBe(grown.cells.get("2,0")!.text!.id);
     expect(useScene.getState().scene!.nodes.get(id("1,1"))!.text!.content).toBe("9");
     last.unmount();
     act(() => { useScene.getState().endTextEditing(); });
     act(() => { useScene.getState().undo(); });
-    expect(readTable(useScene.getState().scene!, made.selection[0]!)!.rows).toHaveLength(2);
+    expect(readTable(useScene.getState().scene!, made.selection[0]!)!.rows).toEqual([28, 90]);
     expect(useScene.getState().scene!.nodes.get(id("1,1"))!.text!.content).toBe("9");
     useScene.setState({ editingNodeId: id("0,0") });
     render(<TextEditorOverlay nodeId={id("0,0")} />);

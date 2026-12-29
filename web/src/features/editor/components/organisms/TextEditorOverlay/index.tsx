@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useScene } from "@/store/store";
 import { worldToScreen } from "@/canvas/camera";
 import { applyTransform, worldTransformOf } from "@/canvas/transform";
+import { applyOp } from "@/store/applyOp";
 import { addRowOps, cellOf, readTable, resizeTableOps, tableIdOf } from "@/tools/tableOps";
 import { makeSetPropsOp, makeSetTextOp, trimEmpty } from "@/tools/ops";
 import { cssColor } from "@/renderer/canvasRenderer";
@@ -462,6 +463,8 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
             const st = useScene.getState();
             const add = st.scene ? addRowOps(st.scene, tableId, table.rows.length - 1) : [];
             if (add.length > 0) {
+              // An empty row is one line tall, not as tall as a last row that grew for a long text.
+              add.push(...resizeTableOps(add.reduce(applyOp, st.scene!), tableId, "row", table.rows.length, Math.min(...table.rows)));
               st.beginGesture();
               st.endGesture(add);
               next = readTable(useScene.getState().scene!, tableId)?.cells.get(`${table.rows.length},0`)?.text?.id;
