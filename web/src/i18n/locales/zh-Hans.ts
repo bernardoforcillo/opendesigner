@@ -152,6 +152,8 @@ export const zhHans: Record<MessageKey, Message> = {
   "CPU renderer": "CPU 渲染器",
   "Delete this version? It cannot be brought back.": "删除此版本?删除后无法恢复。",
   "A gradient runs from one swatch to another: make the swatches first.": "渐变从一个色板过渡到另一个色板:请先创建色板。",
+  "Frame to children": "框架适应子项",
+  "Fit in parent": "适应父级",
   "Export page as PNG": "将页面导出为 PNG",
   "Export page as SVG": "将页面导出为 SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "已发送。尚无代理连接：请求会在此等待，直到有代理加入。",

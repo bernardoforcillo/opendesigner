@@ -152,6 +152,8 @@ export const it: Record<MessageKey, Message> = {
   "CPU renderer": "Renderer CPU",
   "Delete this version? It cannot be brought back.": "Eliminare questa versione? Non si può recuperare.",
   "A gradient runs from one swatch to another: make the swatches first.": "Una sfumatura va da un campione a un altro: crea prima i campioni.",
+  "Frame to children": "Riquadro ai figli",
+  "Fit in parent": "Adatta al contenitore",
   "Export page as PNG": "Esporta la pagina come PNG",
   "Export page as SVG": "Esporta la pagina come SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Inviato. Nessun agente è ancora collegato: la richiesta resta qui in attesa finché non se ne collega uno.",
