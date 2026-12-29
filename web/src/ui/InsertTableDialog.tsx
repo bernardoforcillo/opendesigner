@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useScene } from "@/store/store";
-import { MAX_TABLE_SIDE, createTableOps } from "@/tools/tableOps";
+import { MAX_TABLE_SIDE, createTableOps, readTable } from "@/tools/tableOps";
 import { viewportCenter } from "@/tools/svgImport";
 import { Button } from "@/ui/ds";
 import { NumberField } from "@/ui/fields/NumberField";
@@ -31,6 +31,15 @@ export function InsertTableDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
     st.endGesture(made.ops);
     st.setSelection(made.selection);
     onOpenChange(false);
+    // A table is inserted to be filled: the first cell opens, and Tab goes through the rest. Once the dialog
+    // has gone and given the focus back, or the field would lose it at once and close.
+    const first = readTable(useScene.getState().scene!, made.selection[0]!)?.cells.get("0,0")?.text?.id;
+    if (first) window.setTimeout(() => {
+      const now = useScene.getState();
+      if (now.selection.length !== 1 || now.selection[0] !== made.selection[0] || now.editingNodeId) return;
+      now.setSelection([first]);
+      now.beginTextEditing(first);
+    }, 150);
   }
   const valid = Number.isInteger(rows) && Number.isInteger(cols) && rows >= 1 && cols >= 1 && rows <= MAX_TABLE_SIDE && cols <= MAX_TABLE_SIDE;
 
