@@ -114,7 +114,7 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
               const r = await importFigFile(f);
               // The banner the SVG import uses: what came across, or why nothing did, and what was left out.
               const left = r.warnings.length > 0 ? " " + t("Not carried over: {list}.", { list: r.warnings.join("; ") }) : "";
-              useScene.setState({ notice: r.ok ? `${r.message}${left}` : t("The .fig import failed: {message}", { message: r.message }) });
+              useScene.setState({ notice: r.ok ? `${r.notice ?? r.message}${left}` : t("The .fig import failed: {message}", { message: tx(r.message) }) });
             });
           }
           else if (k === "import-pdf" || k === "import-pdf-image") {
@@ -122,7 +122,7 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
               if (!f) return;
               useScene.setState({ notice: t("Importing {name}…", { name: f.name }) });
               const r = await importPdfFile(f, undefined, k === "import-pdf" ? "editable" : "image");
-              useScene.setState({ notice: r.ok ? r.message : t("The PDF import failed: {message}", { message: tx(r.message) }) });
+              useScene.setState({ notice: r.ok ? r.notice ?? r.message : t("The PDF import failed: {message}", { message: tx(r.message) }) });
             });
           }
           else if (k === "import-idml" || k === "place-document") {
@@ -131,7 +131,7 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
               useScene.setState({ notice: t("Reading {name}…", { name: f.name }) });
               const r = await runCommand({ name: k === "import-idml" ? "import_idml" : "place_document" }, f);
               const data = r.ok && r.text ? (JSON.parse(r.text) as { message?: string }) : null;
-              useScene.setState({ notice: r.ok ? data?.message ?? t("Done.") : `${f.name}: ${r.message}` });
+              useScene.setState({ notice: r.ok ? (data?.message ? tx(data.message) : t("Done.")) : `${f.name}: ${r.message}` });
             });
           }
           else if (k === "export-html") void runDocumentExport("html");

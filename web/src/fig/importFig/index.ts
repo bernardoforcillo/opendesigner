@@ -1,3 +1,4 @@
+import { currentT } from "@/i18n";
 import { uuid } from "@/shared/uuid";
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -17,6 +18,8 @@ import { viewportCenter } from "@/tools/svgImport";
 
 export interface FigImportResult {
   ok: boolean;
+  /** On success, `message` in the language of the interface (for the banner). */
+  notice?: string;
   /** What to tell the person: what came across, or why nothing did. */
   message: string;
   warnings: string[];
@@ -55,7 +58,10 @@ export async function importFigFile(
     const nv = res.variables?.length ?? 0;
     const nc = res.collections?.length ?? 0;
     const vars = nv > 0 ? ` and ${nv} variable${nv === 1 ? "" : "s"} in ${nc} collection${nc === 1 ? "" : "s"}` : "";
-    return { ok: true, message: `Imported ${res.nodes.length - 1} layers${vars} from ${file.name}.`, warnings: res.warnings };
+    // `message` stays in English for an agent reading the result; `notice` is the same for the banner, translated.
+    const { tn } = currentT();
+    const notice = tn("Imported {n} layers from {name}.", res.nodes.length - 1, { name: file.name }) + (nv > 0 ? " " + tn("{n} variables came with them.", nv) : "");
+    return { ok: true, message: `Imported ${res.nodes.length - 1} layers${vars} from ${file.name}.`, notice, warnings: res.warnings };
   } catch (e) {
     const ce = ConnectError.from(e);
     return {

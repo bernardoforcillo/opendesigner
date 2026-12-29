@@ -1,3 +1,4 @@
+import { currentT } from "@/i18n";
 import { create } from "@bufbuild/protobuf";
 import { NodeSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -72,6 +73,8 @@ export interface PdfImportDeps {
 
 export interface PdfImportResult {
   ok: boolean;
+  /** On success, `message` in the language of the interface (for the banner). */
+  notice?: string;
   message: string;
   pages: number;
 }
@@ -344,7 +347,16 @@ export async function importPdfFile(
     const tail = left > 0 ? ` ${left} more pages were left out (limit ${MAX_PDF_PAGES}).` : "";
     const fb = fallbacks > 0 ? ` ${fallbacks} ${fallbacks === 1 ? "page was" : "pages were"} imported as a picture.` : "";
     const nt = notes.size > 0 ? ` Not carried over: ${[...notes].join("; ")}.` : "";
-    return { ok: true, message: `Imported ${count} ${count === 1 ? "page" : "pages"} from ${file.name}.${tail}${fb}${nt}`, pages: count };
+    // `message` stays in English: it is also what an agent reads as the job's result. `notice` says the same in
+    // the language of the interface, for the banner.
+    const { t, tn } = currentT();
+    const notice = [
+      tn("Imported {n} pages from {name}.", count, { name: file.name }),
+      left > 0 ? tn("{n} more pages were left out (limit {max}).", left, { max: MAX_PDF_PAGES }) : "",
+      fallbacks > 0 ? tn("{n} pages were imported as a picture.", fallbacks) : "",
+      notes.size > 0 ? t("Not carried over: {list}.", { list: [...notes].join("; ") }) : "",
+    ].filter(Boolean).join(" ");
+    return { ok: true, message: `Imported ${count} ${count === 1 ? "page" : "pages"} from ${file.name}.${tail}${fb}${nt}`, notice, pages: count };
   } catch (e) {
     const reason = e instanceof Error ? e.message : String(e);
     return { ok: false, message: /password/i.test(reason) ? "The PDF is password protected." : `Could not read the PDF: ${reason}`, pages: 0 };

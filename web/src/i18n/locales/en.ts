@@ -74,6 +74,9 @@ const PLAIN = [
   "New link",
   "Copy",
   "Export page as PNG",
+  "No document is open.",
+  "Could not insert it (another edit is in progress).",
+  "Text and headings (bold, italic) were placed; images, tables, footnotes, fonts and colours of the file were not carried over.",
   "Repeated word.",
   "More than one space in a row.",
   "A space before , . ; or :.",
@@ -1868,6 +1871,11 @@ const PLAIN = [
 
 const PLURALS = {
   "Imported {n} items.": { one: "Imported {n} item.", other: "Imported {n} items." },
+  "Imported {n} pages from {name}.": { one: "Imported {n} page from {name}.", other: "Imported {n} pages from {name}." },
+  "{n} more pages were left out (limit {max}).": { one: "{n} more page was left out (limit {max}).", other: "{n} more pages were left out (limit {max})." },
+  "{n} pages were imported as a picture.": { one: "{n} page was imported as a picture.", other: "{n} pages were imported as a picture." },
+  "Imported {n} layers from {name}.": { one: "Imported {n} layer from {name}.", other: "Imported {n} layers from {name}." },
+  "{n} variables came with them.": { one: "{n} variable came with it.", other: "{n} variables came with them." },
   "{n} components were already in the document and were left as they are.": { one: "{n} component was already in the document and was left as it is.", other: "{n} components were already in the document and were left as they are." },
   "PowerPoint file written ({n} slides). Effects, masks, auto layout and rich-text styles are not carried over; fonts are named, not embedded.": { one: "PowerPoint file written ({n} slide). Effects, masks, auto layout and rich-text styles are not carried over; fonts are named, not embedded.", other: "PowerPoint file written ({n} slides). Effects, masks, auto layout and rich-text styles are not carried over; fonts are named, not embedded." },
   "IDML written ({n} pages). Images are embedded as PNG/JPEG. Not carried over: effects, master pages' items, character styles, tables.": { one: "IDML written ({n} page). Images are embedded as PNG/JPEG. Not carried over: effects, master pages' items, character styles, tables.", other: "IDML written ({n} pages). Images are embedded as PNG/JPEG. Not carried over: effects, master pages' items, character styles, tables." },

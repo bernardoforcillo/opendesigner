@@ -15,7 +15,7 @@ describe("importFigFile", () => {
     const r = await importFigFile(file, client, insert);
     expect(client.importFig).toHaveBeenCalledWith({ docId: "doc-1", data: new Uint8Array([1, 2, 3]), name: "Design.fig" });
     expect(insert).toHaveBeenCalledTimes(1);
-    expect(r).toEqual({ ok: true, message: "Imported 2 layers from Design.fig.", warnings: ["2 instances were imported as plain frames"] });
+    expect(r).toEqual({ ok: true, message: "Imported 2 layers from Design.fig.", notice: "Imported 2 layers from Design.fig.", warnings: ["2 instances were imported as plain frames"] });
   });
 
   it("explains a file the server cannot read, and a server that does not answer", async () => {
@@ -36,6 +36,8 @@ describe("importFigFile", () => {
     expect(leading[0].kind.value.collection.id).toBe("c1");
     expect(leading[2].kind.value.variable.id).toBe("v2");
     expect(r.message).toBe("Imported 1 layers and 2 variables in 1 collection from Design.fig.");
+    // The banner's own wording, with real plurals; `message` above is what an agent reads.
+    expect(r.notice).toBe("Imported 1 layer from Design.fig. 2 variables came with them.");
   });
 
   it("says so when it cannot insert", async () => {
