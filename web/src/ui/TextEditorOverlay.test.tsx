@@ -295,13 +295,13 @@ describe("positioning", () => {
     expect(field().style.backgroundColor).toBe("rgb(31, 31, 31)");
   });
 
-  it("takes the colour painted behind the text when the text reads on it: a cover's title, a button's label", () => {
+  it("is see-through when the text reads on what is behind it: a cover's title, a button's label", () => {
     const navy = { r: 0.12, g: 0.23, b: 0.37, a: 1 };
     const cover = textNode("bg", "", { kind: "rect", orderKey: "a0", x: 0, y: 0, width: 400, height: 600, fills: [navy] });
     installScene(cover, textNode("t1", "The Title", { orderKey: "a1", fills: [{ r: 1, g: 1, b: 1, a: 1 }] }));
     useScene.setState({ editingNodeId: "t1" });
     const { unmount } = render(<TextEditorOverlay nodeId="t1" />);
-    expect(field().style.backgroundColor).toBe("rgb(31, 59, 94)");
+    expect(field().style.backgroundColor).toBe("transparent");
     unmount();
 
     // Inside a filled container, with nothing else behind: the container's colour.
@@ -309,10 +309,10 @@ describe("positioning", () => {
     installScene(button, textNode("t2", "Sign in", { parentId: "btn", x: 10, y: 10, width: 100, height: 20, fills: [{ r: 1, g: 1, b: 1, a: 1 }] }));
     useScene.setState({ editingNodeId: "t2" });
     render(<TextEditorOverlay nodeId="t2" />);
-    expect(field().style.backgroundColor).toBe("rgb(38, 99, 235)");
+    expect(field().style.backgroundColor).toBe("transparent");
   });
 
-  it("does not take a backdrop the text would vanish on, or one that is not a flat colour", () => {
+  it("keeps a ground over a colour the text would vanish on, and none over a picture", () => {
     const white = { r: 1, g: 1, b: 1, a: 1 };
     installScene(textNode("bg", "", { kind: "rect", orderKey: "a0", x: 0, y: 0, width: 400, height: 600, fills: [{ r: 0.95, g: 0.95, b: 0.95, a: 1 }] }), textNode("t1", "x", { orderKey: "a1", fills: [white] }));
     useScene.setState({ editingNodeId: "t1" });
@@ -323,7 +323,7 @@ describe("positioning", () => {
     installScene(textNode("bg", "", { kind: "rect", orderKey: "a0", x: 0, y: 0, width: 400, height: 600, fills: [gradient] }), textNode("t1", "x", { orderKey: "a1" }));
     useScene.setState({ editingNodeId: "t1" });
     render(<TextEditorOverlay nodeId="t1" />);
-    expect(field().style.backgroundColor).toBe("rgb(255, 255, 255)");
+    expect(field().style.backgroundColor).toBe("transparent");
   });
 
   it("keeps a dark or mid-tone text on white", () => {

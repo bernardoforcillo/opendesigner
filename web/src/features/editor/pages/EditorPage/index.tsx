@@ -1,3 +1,4 @@
+import { withoutTyped } from "@/canvas/typingGround";
 import { uuid } from "@/shared/uuid";
 import { effectiveGuides, isLeftPage } from "@/store/masters";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -522,7 +523,7 @@ export function App() {
         resizeCanvasToDisplaySize(canvas);
         const ctx = canvas.getContext("2d");
         if (ctx && surface) {
-          const exact = surface.draw(scene, useScene.getState().camera, useScene.getState().currentPageId, force, spread);
+          const exact = surface.draw(withoutTyped(scene, useScene.getState().scene, useScene.getState().editingNodeId), useScene.getState().camera, useScene.getState().currentPageId, force, spread);
           force = false;
           if (settle) clearTimeout(settle);
           settle = exact

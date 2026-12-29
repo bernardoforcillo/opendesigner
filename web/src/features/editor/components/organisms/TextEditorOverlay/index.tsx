@@ -6,6 +6,7 @@ import { applyTransform, worldTransformOf } from "@/canvas/transform";
 import { applyOp } from "@/store/applyOp";
 import { MAX_TABLE_SIDE, addRowOps, cellOf, readTable, resizeTableOps, tableIdOf } from "@/tools/tableOps";
 import { makeSetPropsOp, makeSetTextOp, trimEmpty } from "@/tools/ops";
+import { fieldGround, typingGround } from "@/canvas/typingGround";
 import { cssColor } from "@/renderer/canvasRenderer";
 import {
   DEFAULT_FONT_FAMILY,
@@ -15,8 +16,7 @@ import {
   fontSizeOf,
   lineHeightOf,
 } from "@/renderer/text";
-import type { FillLite, NodeLite, SceneState, TextRunLite } from "@/store/types";
-import { bySiblingOrder, childrenOf } from "@/store/tree";
+import type { NodeLite, SceneState, TextRunLite } from "@/store/types";
 import { applyParagraphRange, applyRun, paragraphsTouched, reconcileRich } from "@/store/richText";
 import { META_NEXT, headOf, isThreaded, storyFrameEnds } from "@/store/threads";
 import { resolveScene } from "@/store/variables";
@@ -31,23 +31,15 @@ import { currentT, useT } from "@/i18n";
 // badly. The canvas stays the place where the text LIVES; the field is only the way
 // it is written.
 //
-// THE CHOICE (the brief offers two, see the report): the field is OPAQUE and covers
-// the node, instead of being transparent over the glyphs drawn by the canvas.
-// The transparent variant gives a pixel-aligned cursor only if font,
-// wrapping AND baseline coincide exactly between ctx.measureText and the CSS
-// layout -- and they do not: renderer/text.ts places the baseline with
-// a declared approximation (ASCENT_RATIO = 0.8em) while the browser uses the
-// font's real metrics. With a transparent field that gap would show
-// as a cursor off-axis from the glyphs, which is exactly the flaw the
-// choice was meant to avoid. By covering, the text one reads while writing is
-// the field's: the misalignment becomes a small jump at the moment of
-// confirmation, invisible during typing.
+// THE CHOICE: what one reads while writing is the FIELD's text, never the canvas's under a see-through field.
+// The two do not coincide: renderer/text.ts places the baseline with a declared approximation (ASCENT_RATIO =
+// 0.8em) while the browser uses the font's real metrics, so the cursor would sit off-axis from the glyphs.
+// The misalignment is then a small jump at the moment of confirmation, invisible during typing.
 //
-// "Covering" instead of "hiding the node in the renderer" is the same thing seen
-// from the right side: drawScene stays a pure function of (scene, camera), without
-// an "except this node" parameter that someone has to remember to pass --
-// and without which the text would be seen TWICE. The cost is that, for the duration of
-// editing, the field's rectangle also covers what sits under it.
+// The canvas's own text must therefore not be seen, and there are two ways (canvas/typingGround.ts decides, for
+// the field and for the draw loop alike). Where the text reads on what is painted behind it, the field has no
+// ground and the canvas draws the scene without that text: a title over a picture is typed over the picture.
+// Elsewhere (white on a white page) the field gets an opaque ground, which covers the text by itself.
 //
 // The coverage is therefore an INVARIANT, not an aesthetic detail: everything that
 // moves the glyphs on the canvas must also move the field. ROTATION is
@@ -65,53 +57,6 @@ export interface TextEditorOverlayProps {
 
 function contentOf(n: NodeLite | undefined): string {
   return n?.text?.content ?? "";
-}
-
-const luminance = (r: number, g: number, b: number) => {
-  const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-};
-
-// What is PAINTED BEHIND the text, when that is one flat colour: the nearest layer under the text's centre
-// with a solid opaque fill -- an earlier sibling, else the container, and so on up. null when nothing is
-// (bare page), or when the nearest thing there is a gradient or an image, which one colour cannot stand for.
-// Rotation is ignored: this is a colour for a field, not a hit test.
-function backdropOf(scene: SceneState, node: NodeLite): FillLite | null {
-  let cx = node.x + node.width / 2, cy = node.y + node.height / 2;
-  let below: NodeLite = node;
-  for (let depth = 0; depth < 32; depth++) {
-    const under = childrenOf(scene, below.parentId).filter((n) => n.id !== below.id && bySiblingOrder(n, below) < 0).reverse();
-    for (const n of under) {
-      if (n.visible === false || n.kind === "text" || (n.opacity ?? 1) < 1) continue;
-      if (cx < n.x || cx > n.x + n.width || cy < n.y || cy > n.y + n.height) continue;
-      const f = n.fills[0];
-      if (!f) continue; // an unfilled outline or an empty frame shows what is under it
-      return f.gradient || f.image || f.mesh || f.a < 1 ? null : f;
-    }
-    const parent = scene.nodes.at(below.parentId);
-    if (!parent) return null;
-    const f = parent.fills[0];
-    if (f && parent.kind !== "group") return f.gradient || f.image || f.mesh || f.a < 1 ? null : f;
-    cx += parent.x; cy += parent.y;
-    below = parent;
-  }
-  return null;
-}
-
-// The ground of the typing field. The field covers the canvas, so it needs a ground of its own, and one the
-// text can be read on: the colour painted behind the text when there is one and the text contrasts with it
-// (the field then looks like the page itself), else white, or near-black under a LIGHT text.
-export function fieldGround(css: string, backdrop: FillLite | null = null): string {
-  const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(css);
-  if (!m) return "#ffffff";
-  const l = luminance(+m[1] / 255, +m[2] / 255, +m[3] / 255);
-  if (backdrop) {
-    const lb = luminance(backdrop.r, backdrop.g, backdrop.b);
-    const contrast = (Math.max(l, lb) + 0.05) / (Math.min(l, lb) + 0.05);
-    const to255 = (v: number) => Math.round(v * 255);
-    if (contrast >= 3) return `rgb(${to255(backdrop.r)}, ${to255(backdrop.g)}, ${to255(backdrop.b)})`;
-  }
-  return l > 0.5 ? "#1f1f1f" : "#ffffff";
 }
 
 /**
@@ -520,9 +465,9 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
         fontVariationSettings: style?.fontVariations ? cssVariationSettings(style.fontVariations) : undefined,
         fontKerning: style?.noKerning ? "none" : undefined,
         color: cssColor(node),
-        // The field covers the canvas, so it needs a ground of its own -- and one the text can be read
-        // on. White under a white label (a filled button's) hid every letter being typed.
-        backgroundColor: fieldGround(cssColor(node), scene ? backdropOf(scene, node) : null),
+        // See-through where the text reads on what is behind it (the canvas then leaves this text out), else a
+        // ground it can be read on: white under a white label (a filled button's) hid every letter being typed.
+        backgroundColor: (scene ? typingGround(scene, node) : fieldGround(cssColor(node))) ?? "transparent",
         // The node's OPACITY is NOT carried over here: it would make
         // the whole field semi-transparent, background included, and the text drawn
         // underneath would show through -- two overlapping, offset texts, that is the
