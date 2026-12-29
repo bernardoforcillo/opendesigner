@@ -15,6 +15,14 @@ const act1 = (id: string, label: string, group = "Tools", run: () => void = () =
 describe("rankActions", () => {
   const list = [act1("a", "Zoom to fit", "View"), act1("b", "Fit text", "Tools"), act1("c", "Rectangle", "Tools"), act1("d", "Zoom in", "View"), act1("e", "Undo", "Edit")];
 
+  it("does not mind missing or extra accents, and keeps kana apart", () => {
+    const l = [{ ...act1("dl", "Télécharger"), also: "círculo, öffnen" }, act1("hou", "ボード"), act1("other", "Fit")];
+    for (const q of ["telecharger", "TÉLÉ", "circulo", "offnen", "öffnen"]) expect(rankActions(l, q).map((a) => a.id), q).toEqual(["dl"]);
+    expect(rankActions(l, "fít").map((a) => a.id)).toEqual(["other"]);
+    expect(rankActions(l, "ボ").map((a) => a.id)).toEqual(["hou"]);
+    expect(rankActions(l, "ホ")).toEqual([]);
+  });
+
   it("lists everything in order for an empty query, capped", () => {
     expect(rankActions(list, "").map((a) => a.id)).toEqual(["a", "b", "c", "d", "e"]);
     expect(rankActions(list, " ", 2).map((a) => a.id)).toEqual(["a", "b"]);

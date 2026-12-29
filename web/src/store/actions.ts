@@ -27,16 +27,19 @@ export const useActionsPalette = create<{ open: boolean; setOpen: (open: boolean
 
 const MAX_RESULTS = 60;
 
+/** Lower case, without the accents of Latin letters: "telecharger" finds "Télécharger". Kana marks stay. */
+const fold = (s: string): string => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase();
+
 function tierOf(labelText: string, group: string, q: string): number {
-  const label = labelText.toLowerCase();
-  return label.startsWith(q) ? 0 : label.includes(` ${q}`) ? 1 : label.includes(q) ? 2 : group.toLowerCase().includes(q) ? 3 : -1;
+  const label = fold(labelText);
+  return label.startsWith(q) ? 0 : label.includes(` ${q}`) ? 1 : label.includes(q) ? 2 : fold(group).includes(q) ? 3 : -1;
 }
 
 /** True when the query has several words and each of them begins some word of the given texts. */
 function everyWordBegins(q: string, texts: readonly (string | undefined)[]): boolean {
   const asked = q.split(/\s+/).filter(Boolean);
   if (asked.length < 2) return false;
-  const words = texts.filter(Boolean).join(" ").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const words = fold(texts.filter(Boolean).join(" ")).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   // The last letter of a longer word may differ: "oggetto" finds "oggetti", "tools" finds "tool".
   return asked.every((w) => words.some((x) => x.startsWith(w) || (w.length >= 5 && x.startsWith(w.slice(0, -1)))));
 }
@@ -51,7 +54,7 @@ function everyWordBegins(q: string, texts: readonly (string | undefined)[]): boo
  * every word of a several-word query begins a word of any of those texts.
  */
 export function rankActions(actions: readonly PaletteAction[], query: string, limit = MAX_RESULTS): PaletteAction[] {
-  const q = query.trim().toLowerCase();
+  const q = fold(query.trim());
   if (q === "") return actions.slice(0, limit);
   const scored: { a: PaletteAction; tier: number; i: number }[] = [];
   actions.forEach((a, i) => {
@@ -60,7 +63,7 @@ export function rankActions(actions: readonly PaletteAction[], query: string, li
     // Below the matches by name: a search word says what the command is about, not what it is called. Typed
     // whole, though, it beats a name that only has those letters inside a word: in Italian "linea" is the
     // pen that draws lines, not "Allinea in alto".
-    const terms = a.also ? a.also.toLowerCase().split(/,\s*/) : [];
+    const terms = a.also ? fold(a.also).split(/,\s*/) : [];
     const inName = named < 0 || named >= 2;
     const byWord = inName && terms.includes(q) ? 1.5 : named >= 0 ? named : terms.some((w) => w.startsWith(q) || w.includes(` ${q}`)) ? 4 : -1;
     // Last: several words typed loosely ("object tools" for "Tools for objects", "pdf print"). Each must begin a
