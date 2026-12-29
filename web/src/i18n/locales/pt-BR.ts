@@ -82,6 +82,8 @@ export const ptBR: Record<MessageKey, Message> = {
   "Set text in {n} columns": "Colocar o texto em {n} colunas",
   "Select a text frame first, then choose its columns.": "Selecione primeiro um quadro de texto e depois escolha as colunas.",
   "Connect two screens first: then the prototype can be tried.": "Conecte primeiro duas telas: depois será possível testar o protótipo.",
+  "connect, link, transition, route": "conectar, ligação, link, transição, rota",
+  "code, download, handoff": "código, baixar, download, entrega",
   "Select the container": "Selecionar o contêiner",
   "Select what is inside": "Selecionar o conteúdo",
   "Hide or show the selection": "Ocultar ou mostrar a seleção",

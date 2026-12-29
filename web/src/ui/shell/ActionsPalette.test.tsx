@@ -65,6 +65,9 @@ describe("buildPaletteActions", () => {
     const actions = buildPaletteActions({ ...base, modes: ["design", "flows", "dev"], publishing: false });
     for (const q of ["code", "zip", "download", "react"]) expect(rankActions(actions, q)[0]?.id).toBe("mode:dev");
     for (const q of ["connect", "link"]) expect(rankActions(actions, q)[0]?.id).toBe("mode:flows");
+    const inItalian = buildPaletteActions({ ...base, modes: ["design", "flows", "dev"], publishing: false }, translator("it"));
+    for (const q of ["codice", "scarica", "code", "zip"]) expect(rankActions(inItalian, q)[0]?.id).toBe("mode:dev");
+    for (const q of ["collega", "connect"]) expect(rankActions(inItalian, q)[0]?.id).toBe("mode:flows");
     expect(rankActions(actions, "copy")[0]?.id).toBe("edit:copy");
     expect(rankActions(actions, "cut")[0]?.id).toBe("edit:cut");
     expect(rankActions(actions, "paste")[0]?.id).toBe("edit:paste");

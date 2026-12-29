@@ -82,6 +82,8 @@ export const de: Record<MessageKey, Message> = {
   "Set text in {n} columns": "Text in {n} Spalten setzen",
   "Select a text frame first, then choose its columns.": "Wähle zuerst einen Textrahmen aus, dann seine Spalten.",
   "Connect two screens first: then the prototype can be tried.": "Verbinde zuerst zwei Bildschirme: dann lässt sich der Prototyp ausprobieren.",
+  "connect, link, transition, route": "verbinden, Verknüpfung, Link, Übergang, Route",
+  "code, download, handoff": "Code, herunterladen, Download, Übergabe",
   "Select the container": "Den Container auswählen",
   "Select what is inside": "Den Inhalt auswählen",
   "Hide or show the selection": "Auswahl aus- oder einblenden",

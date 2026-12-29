@@ -82,6 +82,8 @@ export const zhHans: Record<MessageKey, Message> = {
   "Set text in {n} columns": "将文本设为 {n} 栏",
   "Select a text frame first, then choose its columns.": "请先选择一个文本框，再选择栏数。",
   "Connect two screens first: then the prototype can be tried.": "请先连接两个屏幕，然后即可试用原型。",
+  "connect, link, transition, route": "连接, 链接, 过渡, 路由",
+  "code, download, handoff": "代码, 下载, 交付",
   "Select the container": "选择容器",
   "Select what is inside": "选择其中的内容",
   "Hide or show the selection": "隐藏或显示所选内容",

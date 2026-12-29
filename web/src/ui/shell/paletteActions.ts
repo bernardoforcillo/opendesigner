@@ -42,9 +42,14 @@ export function buildPaletteActions(o: {
   for (const t of o.tools) add(`tool:${t.id}`, (x) => ({ label: x.tx(t.label), group: x.t("Tools") }), () => o.chooseTool(t.id), TOOL_KEYS[t.id]);
   for (const m of o.modes) add(`mode:${m}`, (x) => ({ label: x.t("Go to {mode}", { mode: x.t(MODE_LABEL[m]) }), group: x.t("Modes") }), () => useFlowUi.getState().setMode(m));
   // What people come to a mode FOR finds the mode: "code", "zip" or "download" used to find an object
-  // tool or only an agent, "connect" and "link" only an agent. English words: they are product terms.
-  const MODE_ALSO: Partial<Record<EditorMode, string>> = { flows: "connect, link, transition, route", dev: "code, download, zip, react, html, swiftui, compose, handoff" };
-  for (const a of out) { const also = a.id.startsWith("mode:") ? MODE_ALSO[a.id.slice(5) as EditorMode] : undefined; if (also) a.also = also; }
+  // tool or only an agent, "connect" and "link" only an agent.
+  // The ordinary words are catalog keys, searched in the user's language and in English; the names of the
+  // targets are the same everywhere.
+  const MODE_ALSO: Partial<Record<EditorMode, [MessageKey, string]>> = { flows: ["connect, link, transition, route", ""], dev: ["code, download, handoff", "zip, react, html, swiftui, compose"] };
+  for (const a of out) {
+    const also = a.id.startsWith("mode:") ? MODE_ALSO[a.id.slice(5) as EditorMode] : undefined;
+    if (also) a.also = [...new Set([tr.t(also[0]), EN.t(also[0]), also[1]].filter(Boolean))].join(", ");
+  }
   if (o.modes.includes("flows")) {
     // "present", "prototype" or "try" typed here must open the player, not only an agent: the play button
     // lives in Flows and the pipeline step in Develop, and from Design neither is on screen.
