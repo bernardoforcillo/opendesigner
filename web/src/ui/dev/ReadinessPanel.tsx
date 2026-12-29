@@ -59,13 +59,13 @@ function ItemRow({ item }: { item: ReadinessItem }) {
                 <RacButton
                   aria-label={t("Select the screen: {name}", { name: r.label })}
                   onPress={() => selectScreen(scene, r.nodeId!)}
-                  className="group flex w-full items-center gap-1 rounded px-1.5 py-0.5 text-left text-[12px] text-fg-muted outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]"
+                  className="group flex w-full items-start gap-1 rounded px-1.5 py-0.5 text-left text-[12px] text-fg-muted outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]"
                 >
-                  <span className="min-w-0 flex-1 truncate">{r.label}</span>
-                  <Icon name="chevronRight" size={11} className="shrink-0 text-fg-subtle opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" />
+                  <span className="min-w-0 flex-1 break-words leading-snug">{r.label}</span>
+                  <Icon name="chevronRight" size={11} className="mt-[3px] shrink-0 text-fg-subtle opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" />
                 </RacButton>
               ) : (
-                <span className="block truncate px-1.5 py-0.5 text-[12px] text-fg-muted">{r.label}</span>
+                <span className="block break-words px-1.5 py-0.5 text-[12px] leading-snug text-fg-muted">{r.label}</span>
               )}
             </li>
           ))}
