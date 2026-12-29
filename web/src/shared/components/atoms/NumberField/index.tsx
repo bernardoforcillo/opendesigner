@@ -133,7 +133,12 @@ export function NumberField({
   // idea here applied to scrubbing a label instead of a node.
   const drag = useRef<{ pointerId: number; startX: number; startValue: number; started: boolean } | null>(null);
 
+  // The browser follows a drag released over its own label with a click, and a click on a label focuses the
+  // field: Ctrl+Z right after a scrub went into the input and undid nothing.
+  const scrubbed = useRef(false);
+
   function onLabelPointerDown(e: ReactPointerEvent<HTMLLabelElement>) {
+    scrubbed.current = false;
     // An undefined value (NaN, mixed selection) has no sensible
     // starting point to scrub from: better no drag than one
     // starting at 0 without the user asking for it.
@@ -176,6 +181,7 @@ export function NumberField({
       /* already released */
     }
     if (!d.started) return; // simple click: no gesture to close
+    scrubbed.current = true;
     const dx = e.clientX - d.startX;
     onScrubEnd?.(clampMin(d.startValue + dx * dragSensitivity, minValue));
   }
@@ -219,6 +225,7 @@ export function NumberField({
         onPointerMove={onLabelPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
+        onClick={(e) => { if (scrubbed.current) e.preventDefault(); }}
         // touch-none: dragging the label on a touch screen must not
         // scroll the panel (same reason as the reorder handle in
         // ui/LayersPanel.tsx). select-none: a scrub must not select the

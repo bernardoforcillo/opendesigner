@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NumberField } from "@/shared/components/atoms/NumberField";
 import { ColorField, type RgbLite } from "@/shared/components/molecules/ColorField";
@@ -48,4 +48,17 @@ describe.each([["a number", Width, "W", "250", "100"], ["a colour", Fill, "Fill"
     await new Promise((r) => setTimeout(r, 20));
     expect(input).toHaveFocus();
   });
+});
+
+it("a drag on the label leaves the keyboard to the canvas, a click on it opens the field", () => {
+  render(<Width />);
+  const label = screen.getByText("W");
+  const press = (to: number) => {
+    fireEvent.pointerDown(label, { pointerId: 1, button: 0, clientX: 0 });
+    fireEvent.pointerMove(label, { pointerId: 1, clientX: to });
+    fireEvent.pointerUp(label, { pointerId: 1, clientX: to });
+    return fireEvent.click(label); // false when the browser is told not to focus the field
+  };
+  expect(press(20)).toBe(false);
+  expect(press(0)).toBe(true);
 });
