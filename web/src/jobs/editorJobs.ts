@@ -1,3 +1,4 @@
+import { errorText } from "@/rpc/errorText";
 import { runDocumentExport, runExport, runPackage, runPreflight, type DocumentExportDeps } from "@/export/exportScene";
 import type { PrintPdfOptions } from "@/export/printPdf";
 import { useScene } from "@/store/store";
@@ -112,7 +113,7 @@ export async function executeJob(kind: string, optionsJson: string, deps: Docume
         return { ok: false, message: `unknown job kind ${kind}` };
     }
   } catch (err) {
-    return { ok: false, message: err instanceof Error ? err.message : String(err) };
+    return { ok: false, message: errorText(err) };
   }
   const notice = useScene.getState().notice ?? undefined;
   const file = got as { blob: Blob; filename: string } | null;

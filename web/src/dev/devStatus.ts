@@ -1,3 +1,4 @@
+import { errorText } from "@/rpc/errorText";
 import { useEffect, useState } from "react";
 import { create } from "@bufbuild/protobuf";
 import { CompareReadyRequestSchema, type Op } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -157,7 +158,7 @@ export function useReadyComparison(nodeId: string | null, isReady: boolean, mark
       setState((s) => ({ ...s, status: "loading", error: null }));
       fetcher(scene.id, nodeId, mine.signal).then(
         (result) => { if (!mine.signal.aborted) setState({ status: "idle", error: null, result }); },
-        (err) => { if (!mine.signal.aborted) setState((s) => ({ status: "error", error: err instanceof Error ? err.message : String(err), result: s.result })); },
+        (err) => { if (!mine.signal.aborted) setState((s) => ({ status: "error", error: errorText(err), result: s.result })); },
       );
     };
     const schedule = (delay: number) => {

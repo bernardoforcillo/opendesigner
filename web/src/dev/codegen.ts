@@ -1,3 +1,4 @@
+import { errorText } from "@/rpc/errorText";
 import { useEffect } from "react";
 import { create } from "zustand";
 import { docClient } from "@/rpc/client";
@@ -98,7 +99,7 @@ export async function refreshCode(target: CodeTarget): Promise<void> {
   } catch (err) {
     if (ctl.signal.aborted) return;
     inflight.delete(target);
-    patch(target, { status: "error", error: err instanceof Error ? err.message : String(err) });
+    patch(target, { status: "error", error: errorText(err) });
   }
 }
 

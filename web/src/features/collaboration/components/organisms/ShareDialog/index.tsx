@@ -1,3 +1,4 @@
+import { errorText } from "@/rpc/errorText";
 import { useCallback, useEffect, useState } from "react";
 import { currentT, useT } from "@/i18n";
 import { formatDate } from "@/i18n/format";
@@ -43,7 +44,7 @@ export function ShareDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
       setAccess(r);
       useAccess.getState().setRole(r.role as Role);
     } catch (e) {
-      setError(e instanceof Error ? e.message : currentT().t("could not read the access settings"));
+      setError(errorText(e, currentT().t("could not read the access settings")));
     }
   }, [docId]);
 
@@ -54,7 +55,7 @@ export function ShareDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
   const guard = async (fn: () => Promise<void>) => {
     setBusy(true);
     setError(null);
-    try { await fn(); } catch (e) { setError(e instanceof Error ? e.message.replace(/^\[\w+\]\s*/, "") : t("the request failed")); } finally { setBusy(false); }
+    try { await fn(); } catch (e) { setError(errorText(e, t("the request failed"))); } finally { setBusy(false); }
   };
 
   const protect = () => guard(async () => {

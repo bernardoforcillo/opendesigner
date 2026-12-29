@@ -1,3 +1,4 @@
+import { errorText } from "@/rpc/errorText";
 import { currentT } from "@/i18n";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { templateOps } from "@/templates/catalog";
@@ -73,6 +74,6 @@ export async function startDocument(client: StartClient, t: Template, opts: Star
   } catch (err) {
     // A document created but half filled stays in the Home list (it can be
     // opened, deleted): the error carries the id so it can be reported.
-    throw new StartError(err instanceof Error ? err.message : String(err), docId);
+    throw new StartError(errorText(err), docId);
   }
 }

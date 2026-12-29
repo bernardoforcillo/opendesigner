@@ -1,3 +1,4 @@
+import { errorText } from "@/rpc/errorText";
 import { resolveScene } from "@/store/variables";
 import { useScene } from "@/store/store";
 import { fontString } from "@/renderer/text";
@@ -383,7 +384,7 @@ export async function runExport(req: ExportRequest, deps: ExportDeps = {}): Prom
     if (assets.missing > 0) useScene.setState({ notice: missingImagesNotice(assets.missing) });
     return true;
   } catch (err) {
-    const reason = err instanceof Error ? err.message : String(err);
+    const reason = errorText(err);
     useScene.setState({ notice: exportFailed(reason) });
     return false;
   }
@@ -560,7 +561,7 @@ export async function runDocumentExport(
     if (assets.missing > 0) useScene.setState({ notice: missingImagesNotice(assets.missing) });
     return true;
   } catch (err) {
-    useScene.setState({ notice: exportFailed(err instanceof Error ? err.message : String(err)) });
+    useScene.setState({ notice: exportFailed(errorText(err)) });
     return false;
   }
 }
@@ -587,7 +588,7 @@ export async function runPackage(deps: DocumentExportDeps = {}, opts: PrintPdfOp
     if (pkg.missing.length > 0) useScene.setState({ notice: currentT().t("Package written without: {items} (not reachable).", { items: pkg.missing.join(", ") }) });
     return true;
   } catch (err) {
-    useScene.setState({ notice: exportFailed(err instanceof Error ? err.message : String(err)) });
+    useScene.setState({ notice: exportFailed(errorText(err)) });
     return false;
   }
 }

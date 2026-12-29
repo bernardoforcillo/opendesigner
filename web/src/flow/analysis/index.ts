@@ -1,3 +1,4 @@
+import { errorText } from "@/rpc/errorText";
 import { useEffect } from "react";
 import { create } from "zustand";
 import type { FlowReport } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -49,7 +50,7 @@ export async function refreshAnalysis(): Promise<void> {
     publishIssueIds(byFlow);
   } catch (err) {
     if (mine !== ticket) return;
-    useAnalysis.setState({ status: "error", error: err instanceof Error ? err.message : String(err) });
+    useAnalysis.setState({ status: "error", error: errorText(err) });
   }
 }
 

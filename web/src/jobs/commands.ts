@@ -1,3 +1,4 @@
+import { errorText } from "@/rpc/errorText";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { importFigFile } from "@/fig/importFig";
 import { importPdfFile } from "@/pdf/importPdf";
@@ -203,7 +204,7 @@ async function runFileCommand(o: Record<string, unknown>, file: File): Promise<J
         if (Object.keys(useScene.getState().scene?.fonts ?? {}).length === before) return fail("a font with this family, weight and style already exists, or the family name has unsupported characters");
         return ok({ fontId: font.id, assetHash: ref.hash });
       } catch (e) {
-        return fail(e instanceof Error ? e.message : "could not upload the font");
+        return fail(errorText(e, "could not upload the font"));
       }
     }
   }
