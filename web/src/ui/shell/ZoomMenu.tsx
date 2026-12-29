@@ -23,7 +23,8 @@ export function ZoomMenu() {
   return (
     <MenuTrigger>
       <RacButton
-        aria-label={t("Zoom")}
+        // The label takes the place of the text for a screen reader: it carries the value too.
+        aria-label={`${t("Zoom")}: ${Math.round(zoom * 100)}%`}
         className="flex h-7 items-center gap-1 rounded-md px-1.5 font-mono text-[11px] tabular-nums text-fg-muted outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)] data-[pressed]:bg-surface-3"
       >
         {Math.round(zoom * 100)}%

@@ -81,7 +81,7 @@ export function DocName() {
     return (
       <button
         type="button"
-        aria-label={i18n.t("Rename document")}
+        aria-label={`${i18n.t("Rename document")}: ${docName === "" ? i18n.t("Untitled") : docName}`}
         title={i18n.t("Rename document")}
         onClick={() => setEditing(true)}
         className="group flex h-8 min-w-0 max-w-[320px] items-center gap-1.5 rounded-md px-2 text-[13px] font-semibold outline-none hover:bg-surface-3 focus-visible:shadow-[var(--ring)]"

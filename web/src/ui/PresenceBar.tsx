@@ -109,7 +109,7 @@ export function PresenceBar({
     return (
       <DialogTrigger>
         <RacButton
-          aria-label={t("People")}
+          aria-label={`${t("People")}: ${others.length + 1}`}
           className="flex h-9 items-center gap-1.5 rounded-lg px-2 text-fg-muted outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]"
         >
           <div className="flex items-center -space-x-1.5">

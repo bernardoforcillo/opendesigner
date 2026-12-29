@@ -121,7 +121,7 @@ export function StatusBar() {
       </ToggleButton>
       <button
         type="button"
-        aria-label={t("Preflight")}
+        aria-label={`${t("Preflight")}: ${verdict}`}
         onClick={() => showDockTab("preflight")}
         title={t("Open Preflight")}
         className="ml-auto flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded px-1.5 outline-none hover:bg-surface-3 focus-visible:shadow-[var(--ring)]"

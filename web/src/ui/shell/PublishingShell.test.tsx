@@ -117,7 +117,9 @@ describe("StatusBar", () => {
 
   it("reports the preflight verdict", () => {
     render(<StatusBar />);
-    expect(screen.getByLabelText("Preflight")).toBeInTheDocument();
+    const button = screen.getByRole("button", { name: /^Preflight: ./ });
+    // What is read aloud is what is on screen.
+    expect(button.getAttribute("aria-label")).toBe(`Preflight: ${button.textContent}`);
   });
 });
 

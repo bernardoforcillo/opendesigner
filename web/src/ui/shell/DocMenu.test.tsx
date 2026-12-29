@@ -71,7 +71,7 @@ describe("DocMenu", () => {
     useAccess.setState({ role: "view" });
     try {
       render(<><DocMenu onNewDocument={() => {}} /><DocName /></>);
-      expect(screen.queryByRole("button", { name: "Rename document" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^Rename document: ./ })).not.toBeInTheDocument();
       await userEvent.click(screen.getByRole("button", { name: "Document menu" }));
       expect(await screen.findByRole("menuitem", { name: "Home" })).toBeInTheDocument();
       expect(screen.queryByRole("menuitem", { name: "Rename document" })).not.toBeInTheDocument();
@@ -87,7 +87,7 @@ describe("DocMenu", () => {
 
   it("renames in place from the name in the TopBar: Enter confirms, the server and the store have the new name", async () => {
     render(<DocName />);
-    await userEvent.click(screen.getByRole("button", { name: "Rename document" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Rename document: ./ }));
     const input = await screen.findByRole("textbox", { name: "Document name" });
     await userEvent.clear(input);
     await userEvent.type(input, "Other name{Enter}");
@@ -98,7 +98,7 @@ describe("DocMenu", () => {
 
   it("Esc cancels, without calling the server", async () => {
     render(<DocName />);
-    await userEvent.click(screen.getByRole("button", { name: "Rename document" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Rename document: ./ }));
     const input = await screen.findByRole("textbox", { name: "Document name" });
     await userEvent.type(input, "zzz{Escape}");
     expect(renameDocument).not.toHaveBeenCalled();
@@ -107,7 +107,7 @@ describe("DocMenu", () => {
 
   it("an empty or unchanged name is not a rename", async () => {
     render(<DocName />);
-    await userEvent.click(screen.getByRole("button", { name: "Rename document" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Rename document: ./ }));
     const input = await screen.findByRole("textbox", { name: "Document name" });
     await userEvent.clear(input);
     await userEvent.type(input, "   {Enter}");
@@ -117,7 +117,7 @@ describe("DocMenu", () => {
   it("if the server refuses, the field stays open with the error", async () => {
     renameDocument.mockRejectedValueOnce(new Error("name too long"));
     render(<DocName />);
-    await userEvent.click(screen.getByRole("button", { name: "Rename document" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Rename document: ./ }));
     const input = await screen.findByRole("textbox", { name: "Document name" });
     await userEvent.clear(input);
     await userEvent.type(input, "New{Enter}");

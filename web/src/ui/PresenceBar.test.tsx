@@ -60,7 +60,7 @@ describe("PresenceBar", () => {
     });
     const onNickname = vi.fn();
     render(<PresenceBar compact nickname="Io" onNickname={onNickname} />);
-    const trigger = screen.getByRole("button", { name: "People" });
+    const trigger = screen.getByRole("button", { name: "People: 2" });
     expect(trigger.textContent).toContain("2"); // me + Ada
     // At rest there is neither the field nor the Share button.
     expect(screen.queryByLabelText("Your nickname")).not.toBeInTheDocument();

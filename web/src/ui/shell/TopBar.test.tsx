@@ -46,7 +46,7 @@ describe("TopBar", () => {
   it("shows the document name in the middle", () => {
     useScene.setState({ scene: { ...(useScene.getState().scene ?? ({} as never)), name: "Project" } as never });
     renderTopBar();
-    expect(screen.getByRole("button", { name: "Rename document" })).toHaveTextContent("Project");
+    expect(screen.getByRole("button", { name: "Rename document: Project" })).toHaveTextContent("Project");
   });
 
   it("the panel buttons close and reopen them", () => {

@@ -100,7 +100,7 @@ describe("runZoom and the shortcuts", () => {
 describe("ZoomMenu", () => {
   it("shows the zoom and opens the commands", () => {
     render(<><canvas id="scene" /><ZoomMenu /></>);
-    const btn = screen.getByRole("button", { name: "Zoom" });
+    const btn = screen.getByRole("button", { name: "Zoom: 100%" });
     expect(btn).toHaveTextContent("100%");
     fireEvent.click(btn);
     fireEvent.click(screen.getByRole("menuitem", { name: /Zoom in/ }));

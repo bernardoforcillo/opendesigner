@@ -160,7 +160,7 @@ describe("StatusBar preflight", () => {
   it("opens the Preflight tab of the dock", () => {
     useDock.getState().setTab("properties");
     render(<StatusBar />);
-    fireEvent.click(screen.getByRole("button", { name: "Preflight" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Preflight: ./ }));
     expect(useDock.getState().tab).toBe("preflight");
   });
 });
