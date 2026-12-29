@@ -808,7 +808,8 @@ describe("pasteClipboard", () => {
       rect("s2", { kind: "frame", x: 430, y: 0, width: 390, height: 844 }),
     ]);
     const link = { id: "t1", flowId: "flow1", fromId: "s1", toId: "s2", label: "", trigger: "click", elementId: "btn", guard: "", effect: "" };
-    useScene.getState().setScene({ ...useScene.getState().scene!, transitions: { t1: link }, flows: { flow1: { id: "flow1", name: "Flow", description: "", startId: "s2" } } });
+    const coming = { ...link, id: "t2", fromId: "s2", toId: "s1", elementId: "", trigger: "back" };
+    useScene.getState().setScene({ ...useScene.getState().scene!, transitions: { t1: link, t2: coming }, flows: { flow1: { id: "flow1", name: "Flow", description: "", startId: "s2" } } });
     useScene.getState().setSelection(["s1"]);
     expect(await cutSelection()).toBe(true);
     // The screen is gone, and its link with it (as the server does on a delete).
@@ -818,10 +819,18 @@ describe("pasteClipboard", () => {
     const [back] = await pasteClipboard();
     const scene = useScene.getState().scene!;
     const button = [...scene.nodes.values()].find((n) => n.parentId === back)!;
-    expect(Object.values(scene.transitions)).toHaveLength(1);
-    expect(Object.values(scene.transitions)[0]).toMatchObject({ fromId: back, toId: "s2", elementId: button.id });
+    const links = Object.values(scene.transitions);
+    expect(links).toHaveLength(2);
+    expect(links.find((t) => t.fromId === back)).toMatchObject({ toId: "s2", elementId: button.id });
+    // The link that CAME to it leads to it again.
+    expect(links.find((t) => t.fromId === "s2")).toMatchObject({ toId: back, trigger: "back" });
     // In its own place and under its own name: nothing else took either.
     expect(scene.nodes.at(back!)).toMatchObject({ x: 0, y: 0, name: "Home" });
+    // Pasted a second time: a second screen with its own way out, but the way in still leads to the first.
+    await pasteClipboard();
+    const twice = Object.values(useScene.getState().scene!.transitions);
+    expect(twice).toHaveLength(3);
+    expect(twice.filter((t) => t.fromId === "s2")).toHaveLength(1);
   });
 
   it("a large copy survives the trip through the HTML flavour, accents included", () => {

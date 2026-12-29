@@ -722,7 +722,7 @@ export async function copySelection(): Promise<boolean> {
   const words = scene ? plainOf(scene, nodes) : undefined;
   clipboardMemory.plain = words?.plain ?? null;
   const copied = new Set(nodes.map((n) => n.id));
-  clipboardMemory.nodes = scene ? { doc: scene.id, list: nodes, links: Object.values(scene.transitions).filter((t) => copied.has(t.fromId)) } : null;
+  clipboardMemory.nodes = scene ? { doc: scene.id, list: nodes, links: Object.values(scene.transitions).filter((t) => copied.has(t.fromId) || copied.has(t.toId)) } : null;
   clipboardMemory.onSystem = await writeSystem(text, words);
   return true;
 }
@@ -785,12 +785,19 @@ function pasteNodes(nodes: readonly NodeLite[], links?: readonly TransitionLite[
   // too. Without them a duplicated screen was a dead end in the prototype, to be wired again by hand.
   // `links`: the transitions as they were when the copy was made, for a screen that was CUT -- its own went
   // with it. Each still needs its flow, and a destination that exists.
+  const has = (id: string) => copyOf.has(id) || scene.nodes.has(id);
   for (const t of links ?? Object.values(scene.transitions)) {
-    const from = copyOf.get(t.fromId);
-    if (!from || !scene.flows[t.flowId]) continue;
-    if (!links && !scene.nodes.has(t.fromId)) continue;
-    if (!copyOf.has(t.toId) && !scene.nodes.has(t.toId)) continue;
-    if (t.elementId !== "" && !copyOf.has(t.elementId) && !scene.nodes.has(t.elementId)) continue;
+    if (!scene.flows[t.flowId] || (t.elementId !== "" && !has(t.elementId))) continue;
+    let from = copyOf.get(t.fromId);
+    if (from) {
+      if ((!links && !scene.nodes.has(t.fromId)) || !has(t.toId)) continue;
+    } else {
+      // A link that CAME to a screen that was cut: it goes to the screen that is back, unless that button
+      // already leads somewhere (the cut screen pasted a second time).
+      const lost = links && copyOf.has(t.toId) && !scene.nodes.has(t.toId) && scene.nodes.has(t.fromId);
+      if (!lost || Object.values(scene.transitions).some((o) => o.fromId === t.fromId && o.elementId === t.elementId && o.trigger === t.trigger)) continue;
+      from = t.fromId;
+    }
     ops.push(makeSetTransitionOp({ ...t, id: uuid(), fromId: from, toId: copyOf.get(t.toId) ?? t.toId, elementId: copyOf.get(t.elementId) ?? t.elementId }));
   }
   store.beginGesture();
