@@ -780,7 +780,7 @@ describe("pasteClipboard", () => {
   });
 
   it("the copy of a screen has a route and a component of its own", () => {
-    installScene([rect("s1", { kind: "frame", x: 0, y: 0, width: 390, height: 844, name: "Choose", meta: { "code.route": "/choose", "code.component": "Choose", "test.id": "choose" } })]);
+    installScene([rect("s1", { kind: "frame", x: 0, y: 0, width: 390, height: 844, name: "Choose", meta: { "code.route": "/choose", "code.component": "Choose", "test.id": "choose", status: "tested" } })]);
     useScene.getState().setSelection(["s1"]);
     const [a] = duplicateSelection();
     useScene.getState().setSelection(["s1"]);
@@ -788,7 +788,10 @@ describe("pasteClipboard", () => {
     const at = (id: string) => useScene.getState().scene!.nodes.get(id)!;
     expect(at(a!).meta).toMatchObject({ "code.route": "/choose-2", "code.component": "Choose2", "test.id": "choose" });
     expect(at(b!).meta).toMatchObject({ "code.route": "/choose-3", "code.component": "Choose3" });
-    expect(at("s1").meta).toMatchObject({ "code.route": "/choose", "code.component": "Choose" });
+    expect(at("s1").meta).toMatchObject({ "code.route": "/choose", "code.component": "Choose", status: "tested" });
+    // "Tested" was said of the original: the copy is a screen nobody has built yet.
+    expect(at(a!).meta!.status).toBeUndefined();
+    expect(at(b!).meta!.status).toBeUndefined();
   });
 
   it("a duplicated screen keeps its links: from its own button, to the same destination", () => {
