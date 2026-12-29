@@ -1,3 +1,5 @@
+import { createTableOps } from "@/tools/tableOps";
+import { applyOp } from "@/store/applyOp";
 import { registerCatalog } from "@/i18n";
 import { describe, it, expect } from "vitest";
 import { hasErrors, preflightReport, preflightScene } from "@/export/preflight";
@@ -41,6 +43,17 @@ describe("preflightScene", () => {
     s.fonts = { f: { id: "f", family: "garamond", weight: "400", style: "normal", assetHash: "h" } };
     expect(codes(preflightScene(s))).not.toContain("font-not-embedded");
   });
+  it("warns of a table that runs past the bottom of its page, and not of one that fits", () => {
+    const base = emptyScene("d", "d");
+    base.pages = base.pages.map((p) => ({ ...p, width: 400, height: 300 }));
+    const fits = createTableOps(base, "page1", 20, 20, 5, 2, 100, 28, 1)!;
+    expect(codes(preflightScene(fits.ops.reduce(applyOp, base)))).not.toContain("table-off-page");
+    const long = createTableOps(base, "page1", 20, 20, 12, 2, 100, 28, 1)!;
+    const found = preflightScene(long.ops.reduce(applyOp, base)).find((f) => f.code === "table-off-page");
+    expect(found?.nodeId).toBe(long.selection[0]);
+    expect(found?.pageId).toBe("page1");
+  });
+
   it("finds overset text with a measure", () => {
     const s = sceneWith(text("a", "x", "aaaaaaaaaa bbbbbbbbbb cccccccccc dddddddddd", { width: 100, height: 20 }));
     expect(codes(preflightScene(s, {}, (t) => t.length * 10))).toContain("overset");

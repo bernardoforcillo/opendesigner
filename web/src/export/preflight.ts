@@ -3,6 +3,7 @@ import type { NodeLite, SceneState } from "@/store/types";
 import { CATALOGS } from "@/i18n";
 import { interpolate } from "@/i18n/core";
 import { fontFamilyOf, placeTextLines, type MeasureText } from "@/renderer/text";
+import { readTable } from "@/tools/tableOps";
 import type { PdfReport, PdfXMode } from "@/pdf/write/pdfDocument";
 
 // PREFLIGHT: what a print shop's checker would flag, as far as this editor can see it. Two parts:
@@ -92,6 +93,16 @@ export function preflightScene(scene: SceneState, opts: PreflightOptions = {}, m
       if (last && last.y > n.y + n.height + n.text.style.fontSize * 0.3) {
         out.push({ severity: "warning", code: "overset", nodeId: n.id, pageId: pageIdOf(n), ...msg('Text in "{name}" does not fit its frame; it runs past the bottom.', { name: n.name }) });
       }
+    }
+  }
+
+  // A table longer than its page: rows typed or added past the bottom edge are simply not there in the PDF.
+  for (const n of scene.nodes.values()) {
+    if (n.kind !== "group" || n.fromMaster) continue;
+    const page = scene.pages.find((p) => p.id === n.parentId && !p.isMaster);
+    const t = page?.height ? readTable(scene, n.id) : null;
+    if (t && t.y + t.rows.reduce((a, b) => a + b, 0) > page!.height! + (page!.bleed ?? 0) + 0.5) {
+      out.push({ severity: "warning", code: "table-off-page", nodeId: n.id, pageId: page!.id, ...msg('Table "{name}" runs past the bottom of its page; the rows below the edge are not printed.', { name: n.name }) });
     }
   }
 

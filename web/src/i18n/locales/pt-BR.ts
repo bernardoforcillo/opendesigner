@@ -220,6 +220,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "that is not an IDML file": "não é um arquivo IDML",
   "the file has no pages": "o arquivo não tem páginas",
   "A table holds at most {n} rows: continue in a new table.": "Uma tabela comporta no máximo {n} linhas: continue em uma nova tabela.",
+  "Table \"{name}\" runs past the bottom of its page; the rows below the edge are not printed.": "A tabela “{name}” ultrapassa a parte inferior da página; as linhas abaixo da borda não são impressas.",
   "Export page as PNG": "Exportar a página como PNG",
   "Export page as SVG": "Exportar a página como SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Enviado. Nenhum agente está conectado ainda: o pedido aguarda aqui até que um entre.",

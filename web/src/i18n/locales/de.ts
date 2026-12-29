@@ -220,6 +220,7 @@ export const de: Record<MessageKey, Message> = {
   "that is not an IDML file": "das ist keine IDML-Datei",
   "the file has no pages": "die Datei hat keine Seiten",
   "A table holds at most {n} rows: continue in a new table.": "Eine Tabelle fasst höchstens {n} Zeilen: in einer neuen Tabelle fortfahren.",
+  "Table \"{name}\" runs past the bottom of its page; the rows below the edge are not printed.": "Tabelle „{name}“ reicht über den unteren Seitenrand; die Zeilen unterhalb des Rands werden nicht gedruckt.",
   "Export page as PNG": "Seite als PNG exportieren",
   "Export page as SVG": "Seite als SVG exportieren",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Gesendet. Noch ist kein Agent verbunden: Die Anfrage wartet hier, bis einer beitritt.",
