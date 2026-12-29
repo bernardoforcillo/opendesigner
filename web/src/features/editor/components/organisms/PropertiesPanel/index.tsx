@@ -883,6 +883,8 @@ function PropertiesPanelBody() {
           {geometryFields.map((field) => (
             <NumberField
               key={field.key}
+              // A table's cell is placed and sized by its table (column width and row height, above).
+              isDisabled={!!scene && nodes.every((n) => cellOf(scene, n.id) !== null)}
               label={field.label}
               glyph={field.glyph}
               minValue={field.minValue}

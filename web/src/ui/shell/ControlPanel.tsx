@@ -1,3 +1,4 @@
+import { cellOf } from "@/tools/tableOps";
 import { useMemo } from "react";
 import { useScrollFade } from "@/shared/hooks/useScrollFade";
 import { useScene } from "@/store/store";
@@ -98,6 +99,8 @@ export function ControlPanel() {
   const writable = canWrite(useAccess((s) => s.role));
   // A group has no box of its own (store/groups.ts): W and H would be zeros that move nothing.
   const fields = summary?.kind === "group" ? POSITION_FIELDS : FIELDS;
+  // A table's cell is placed and sized by its table: its numbers are read here, not typed.
+  const cellsOnly = !!scene && selection.length > 0 && selection.every((id) => cellOf(scene, id) !== null);
 
   function commit(field: (typeof FIELDS)[number], value: number) {
     const store = useScene.getState();
@@ -137,7 +140,7 @@ export function ControlPanel() {
               label={field.label}
               glyph={field.glyph}
               minValue={field.minValue}
-              isDisabled={!summary}
+              isDisabled={!summary || cellsOnly}
               value={summary && v !== MIXED ? (v as number) : NaN}
               placeholder={summary && v === MIXED ? t("Mixed") : undefined}
               onCommit={(n) => commit(field, n)}

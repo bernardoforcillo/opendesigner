@@ -6,6 +6,8 @@ import { ControlPanel } from "@/ui/shell/ControlPanel";
 import { StatusBar } from "@/ui/shell/StatusBar";
 import { ToolDock } from "@/ui/shell/ToolDock";
 import { useScene } from "@/store/store";
+import { applyOp } from "@/store/applyOp";
+import { createTableOps, readTable } from "@/tools/tableOps";
 import { useAccess } from "@/rpc/access";
 import { useSpreadView } from "@/store/spread";
 import { NodeMap } from "@/store/nodeMap";
@@ -47,6 +49,17 @@ describe("ControlPanel", () => {
     render(<ControlPanel />);
     expect(screen.getByText("Nothing selected")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "X" })).toBeDisabled();
+  });
+
+  it("a table's cell shows its numbers in fields that take no input: its table places it", () => {
+    const base = useScene.getState().scene!;
+    const made = createTableOps(base, "page1", 20, 30, 2, 2, 100, 28, 1)!;
+    useScene.getState().setScene(made.ops.reduce(applyOp, base));
+    const cell = readTable(useScene.getState().scene!, made.selection[0]!)!.cells.get("1,1")!.rect!;
+    useScene.setState({ selection: [cell.id] });
+    render(<ControlPanel />);
+    expect(screen.getByRole("textbox", { name: "X" })).toHaveValue("120");
+    for (const name of ["X", "Y", "W", "H"]) expect(screen.getByRole("textbox", { name })).toBeDisabled();
   });
 
   it("someone who cannot edit reads the geometry in fields that take no input", () => {
