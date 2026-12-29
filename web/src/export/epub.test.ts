@@ -92,6 +92,9 @@ describe("accessible EPUB (fixed layout)", () => {
     expect(opf).not.toContain("alternativeText");
     expect(opf).toContain("not checked against EPUB Accessibility conformance");
     expect(nav).toContain('role="doc-toc"');
+    // The contents are the headings, not the page names.
+    expect(nav).toContain('<li><a href="page-001.xhtml">Title &amp; more</a></li>');
+    expect(nav).not.toContain(">P1<");
     expect(nav).toContain('epub:type="landmarks"');
   });
   it("claims alternative text only when every image has some", async () => {

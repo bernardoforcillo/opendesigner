@@ -138,7 +138,12 @@ export function buildEpub(pages: readonly EpubPage[], meta: EpubMeta): Uint8Arra
     ),
   });
 
-  const toc = pages.map((p, i) => `<li><a href="${fileOf(i)}">${xmlEscape(p.name || `Page ${i + 1}`)}</a></li>`).join("");
+  // The contents a reader opens: the book's headings, each leading to the page it is on. A document with no
+  // heading lists its pages (a book's used to read "Page 1, Page 2, …" even with chapter titles in it).
+  const headings = pages.flatMap((p, i) => (p.text ?? []).filter((t) => t.level > 0 && t.text.trim() !== "").map((t) => ({ file: fileOf(i), text: t.text })));
+  const toc = headings.length > 0
+    ? headings.map((h) => `<li><a href="${h.file}">${xmlEscape(h.text)}</a></li>`).join("")
+    : pages.map((p, i) => `<li><a href="${fileOf(i)}">${xmlEscape(p.name || `Page ${i + 1}`)}</a></li>`).join("");
   entries.push({
     name: "OEBPS/nav.xhtml",
     data: bytes(
