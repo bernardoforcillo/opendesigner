@@ -41,6 +41,20 @@ export function buildPaletteActions(o: {
   const plain = (label: MessageKey, group: MessageKey) => (x: Translator) => ({ label: x.t(label), group: x.t(group) });
   for (const t of o.tools) add(`tool:${t.id}`, (x) => ({ label: x.tx(t.label), group: x.t("Tools") }), () => o.chooseTool(t.id), TOOL_KEYS[t.id]);
   for (const m of o.modes) add(`mode:${m}`, (x) => ({ label: x.t("Go to {mode}", { mode: x.t(MODE_LABEL[m]) }), group: x.t("Modes") }), () => useFlowUi.getState().setMode(m));
+  if (o.modes.includes("flows")) {
+    // "present", "prototype" or "try" typed here must open the player, not only an agent: the play button
+    // lives in Flows and the pipeline step in Develop, and from Design neither is on screen.
+    add("flow:present", plain("Try the prototype", "Modes"), () => {
+      const scene = useScene.getState().scene;
+      const ui = useFlowUi.getState();
+      ui.setMode("flows");
+      // Without a flow there is nothing to present: we stop at Flows, as the pipeline step does.
+      if (scene && Object.keys(scene.flows).length > 0) ui.setPresenting(true);
+      else useScene.setState({ notice: tr.t("Connect two screens first: then the prototype can be tried.") });
+    });
+    // The button in Flows says "Present": that word finds it too.
+    out[out.length - 1]!.also = tr.lang === "en" ? EN.t("Present") : `${tr.t("Present")}, ${EN.t("Present")}`;
+  }
   add("zoom:in", plain("Zoom in", "View"), () => runZoom("in"), modKey("+"));
   add("zoom:out", plain("Zoom out", "View"), () => runZoom("out"), modKey("−"));
   add("zoom:100", plain("Zoom to 100%", "View"), () => runZoom("100"), "⇧0");

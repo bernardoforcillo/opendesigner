@@ -6,6 +6,8 @@ import { useAccess } from "@/rpc/access";
 import { buildPaletteActions } from "@/ui/shell/paletteActions";
 import { rankActions, useActionsPalette, type PaletteAction } from "@/store/actions";
 import { useScene } from "@/store/store";
+import { useFlowUi } from "@/store/flowUi";
+import { emptyScene } from "@/store/types";
 import { translator, useLanguage } from "@/i18n";
 
 const act1 = (id: string, label: string, group = "Tools", run: () => void = () => {}): PaletteAction => ({ id, label, group, run });
@@ -57,6 +59,29 @@ describe("buildPaletteActions", () => {
     const chooseTool = vi.fn();
     buildPaletteActions({ ...base, chooseTool, publishing: false }).find((a) => a.id === "tool:text")!.run();
     expect(chooseTool).toHaveBeenCalledWith("text");
+  });
+
+  // "present" typed in the palette used to find only "Ask the agent": the player had no command.
+  it("opens the prototype by the words people type for it, and says what is missing without a flow", () => {
+    const actions = buildPaletteActions({ ...base, publishing: false });
+    for (const q of ["present", "prototype", "try"]) expect(rankActions(actions, q)[0]?.id).toBe("flow:present");
+    expect(buildPaletteActions({ ...base, modes: ["design"], publishing: true }).map((a) => a.id)).not.toContain("flow:present");
+    const it0 = translator("it");
+    expect(rankActions(buildPaletteActions({ ...base, publishing: false }, it0), "present")[0]?.id).toBe("flow:present");
+
+    const scene = emptyScene("d", "D");
+    useScene.setState({ scene, notice: null });
+    useFlowUi.setState({ mode: "design", presenting: false });
+    actions.find((a) => a.id === "flow:present")!.run();
+    expect(useFlowUi.getState().mode).toBe("flows");
+    expect(useFlowUi.getState().presenting).toBe(false);
+    expect(useScene.getState().notice).toMatch(/Connect two screens first/);
+
+    useScene.setState({ scene: { ...scene, flows: { f: { id: "f", name: "F", description: "", startId: "" } } }, notice: null });
+    useFlowUi.setState({ mode: "design", presenting: false });
+    actions.find((a) => a.id === "flow:present")!.run();
+    expect(useFlowUi.getState().presenting).toBe(true);
+    useFlowUi.setState({ mode: "design", presenting: false });
   });
 });
 

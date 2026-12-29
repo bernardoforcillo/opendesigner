@@ -81,6 +81,7 @@ export const ja: Record<MessageKey, Message> = {
   "Remove text columns": "テキストの段組みを解除",
   "Set text in {n} columns": "テキストを{n}段組みにする",
   "Select a text frame first, then choose its columns.": "先にテキストフレームを選択してから、段数を選んでください。",
+  "Connect two screens first: then the prototype can be tried.": "先に2つの画面をつないでください。その後、プロトタイプを試せます。",
   "Select the container": "コンテナを選択",
   "Select what is inside": "中身を選択",
   "Hide or show the selection": "選択項目を表示／非表示",

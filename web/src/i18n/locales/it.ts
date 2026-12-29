@@ -81,6 +81,7 @@ export const it: Record<MessageKey, Message> = {
   "Remove text columns": "Rimuovi le colonne del testo",
   "Set text in {n} columns": "Imposta il testo su {n} colonne",
   "Select a text frame first, then choose its columns.": "Seleziona prima una cornice di testo, poi scegli le colonne.",
+  "Connect two screens first: then the prototype can be tried.": "Collega prima due schermate: poi potrai provare il prototipo.",
   "Select the container": "Seleziona il contenitore",
   "Select what is inside": "Seleziona il contenuto",
   "Hide or show the selection": "Nascondi o mostra la selezione",

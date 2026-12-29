@@ -216,6 +216,7 @@ const PLAIN = [
   "Remove text columns",
   "Set text in {n} columns",
   "Select a text frame first, then choose its columns.",
+  "Connect two screens first: then the prototype can be tried.",
   "Export page as SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.",
   "No headings yet: give a paragraph style a heading level (Styles… → Heading level) and use it.",

@@ -368,7 +368,11 @@ Typing into a table, and what becomes of it outside the page.
   three verticals, search, the recent documents, Show all, the templates; Enter on a template opens the
   document; with eight recent documents the first template is the 25th stop. Editor: 60 stops in
   screen order, the layer list is one stop with arrows inside, the focus ring shows on all of them
-  and the round returns to the start. Not tried: completing each operation without a mouse. A screen that is CUT and pasted
+  and the round returns to the start. Not tried: completing each operation without a mouse.
+- **The prototype from the command palette.** "present", "prototype" or "try" typed in the palette
+  found only "Ask the agent": the player could be opened from the play button in Flows and from the
+  pipeline step, and from Design neither is on screen. "Try the prototype" is now a command: it goes
+  to Flows and opens the player, or says to connect two screens first. A screen that is CUT and pasted
   comes back as it was: in its place, under its name, with the links that left it and the ones that led
   to it, and as the start of its flow if it was. Delete followed by Undo did this already. Pasted into
   another document, screens bring the links between them and their flow, named apart ("Onboarding 2")
