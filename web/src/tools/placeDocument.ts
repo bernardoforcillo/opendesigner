@@ -14,7 +14,7 @@ import { createTableOps, readTable, resizeTableOps } from "@/tools/tableOps";
 
 // PLACE WORD, RTF AND EXCEL. A Word or RTF file becomes ONE text frame whose paragraphs carry styles (headings get an outline level, so
 // the table of contents sees them) and whose bold/italic runs carry character styles. An Excel sheet becomes a table. What is NOT
-// carried over: images, tables and footnotes inside Word files, fonts and colours, page layout, formulas (Excel gives the cached values).
+// carried over: images and footnotes inside Word files (a table's rows become lines, cells a tab apart), fonts and colours, page layout, formulas (Excel gives the cached values).
 
 export interface PlacedParagraph { text: string; level: number; runs: { start: number; end: number; bold: boolean; italic: boolean }[] }
 
@@ -48,8 +48,30 @@ export async function parseDocx(bytes: Uint8Array): Promise<PlacedParagraph[]> {
       if (el.localName === "p") {
         out.push(paragraphOf(el));
         if (out.length > MAX_PARAGRAPHS) throw new PlaceError("the document has too many paragraphs");
+      } else if (el.localName === "tr") {
+        // A ROW OF A TABLE IS ONE LINE, its cells a tab apart. Each cell used to be a paragraph of its own: a
+        // price list read "Title", "Author", "Price", "Book 1"... down the page, the rows gone.
+        const row: PlacedParagraph = { text: "", level: 0, runs: [] };
+        let first = true;
+        for (const tc of el.children) {
+          if (tc.localName !== "tc") continue;
+          if (!first) row.text += "\t";
+          first = false;
+          let inCell = false;
+          for (const p of tc.getElementsByTagName("*")) {
+            if (p.localName !== "p") continue;
+            const part = paragraphOf(p);
+            if (part.text.trim() === "") continue;
+            if (inCell) row.text += " ";
+            inCell = true;
+            const at = row.text.length;
+            row.text += part.text;
+            for (const r of part.runs) row.runs.push({ ...r, start: r.start + at, end: r.end + at });
+          }
+        }
+        if (row.text.trim() !== "") out.push(row);
+        if (out.length > MAX_PARAGRAPHS) throw new PlaceError("the document has too many paragraphs");
       } else if (el.localName === "tbl" || el.localName === "sdt" || el.localName === "sdtContent") walk(el);
-      else if (el.localName === "tr" || el.localName === "tc") walk(el);
     }
   };
   walk(body);

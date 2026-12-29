@@ -186,6 +186,16 @@ describe("run on over new pages", () => {
 });
 
 // What a failed placement says is shown to the person who chose the file: each sentence is in the catalog.
+describe("a table inside a Word file", () => {
+  it("keeps each row together, its cells a tab apart, bold where it was", async () => {
+    const ps = await parseDocx(fx("table.docx"));
+    expect(ps.map((p) => p.text)).toEqual(["Listino", "Prima della tabella.", "Titolo\tAutore\tPrezzo", "Libro 1\tAutrice 1\t10,50", "Libro 2\tAutrice 2\t11,00", "Dopo la tabella."]);
+    const head = ps[2]!;
+    expect(head.runs.filter((r) => r.bold).map((r) => head.text.slice(r.start, r.end))).toEqual(["Titolo", "Autore", "Prezzo"]);
+    expect(ps[3]!.runs.some((r) => r.bold)).toBe(false);
+  });
+});
+
 describe("place messages are translatable", () => {
   it("each refusal is a key of the English catalog", () => {
     const src = readFileSync(join(process.cwd(), "src/tools/placeDocument.ts"), "utf8") + readFileSync(join(process.cwd(), "src/jobs/commands.ts"), "utf8").split("place_document")[1]!.split("register_font")[0]!;
