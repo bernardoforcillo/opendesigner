@@ -1,3 +1,5 @@
+import { applyOp } from "@/store/applyOp";
+import { createTableOps, readTable } from "@/tools/tableOps";
 import { nodesOf } from "@/store/nodeMap";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { useViewPrefs } from "@/store/viewPrefs";
@@ -1238,6 +1240,21 @@ describe("selectTool", () => {
         }),
       });
       useScene.setState({ editingNodeId: null });
+    });
+
+    it("in a table, one double click on a cell types in that cell (no going into the group first)", () => {
+      const base = emptyScene("doc-1", "u");
+      const made = createTableOps(base, "page1", 0, 0, 2, 2, 100, 30, 1)!;
+      useScene.getState().setScene(made.ops.reduce(applyOp, base));
+      const cell = readTable(useScene.getState().scene!, made.selection[0]!)!.cells.get("1,1")!.text!;
+      const tool = createSelectTool();
+      const ctx = fakeCtx();
+      for (const t of [0, 200]) {
+        tool.onPointerDown!(atT(150, 45, t), ctx);
+        tool.onPointerUp!(atT(150, 45, t), ctx);
+      }
+      expect(useScene.getState().editingNodeId).toBe(cell.id);
+      expect(useScene.getState().selection).toEqual([cell.id]);
     });
 
     it("enters editing on the RELEASE of the second click, not on its pointerdown", () => {

@@ -30,6 +30,7 @@ import {
 import { roundToGrid, useViewPrefs } from "@/store/viewPrefs";
 import { type SnapIndex, prepareSnapTargets, snapBounds, snapMoving, snapTargets, spacingSnap, worldThreshold, type SnapGuide } from "@/selection/snap";
 import { useScene } from "@/store/store";
+import { cellOf, readTable, tableIdOf } from "@/tools/tableOps";
 import { enterTargetOf, selectionTargetOf, selectionTargetsOf, transformTargetsOf } from "@/store/groups";
 import { subtreeOf, topmostOf } from "@/store/tree";
 import { groupOps, ungroupOps } from "@/tools/grouping";
@@ -810,7 +811,15 @@ export function createSelectTool(): Tool {
           // clicks are therefore needed: the first enters, the second types -- which is also the order
           // in which the user thinks of them.
           const enter = enterTargetOf(scene, hitId, store.selection);
-          if (enter) {
+          // A TABLE IS NOT A GROUP TO ITS USER: a double click on a cell types in that cell at once, wherever in
+          // the cell it lands (its text or its box). Going in a level first meant two double clicks to write a
+          // word, and a first one that seemed to do nothing.
+          const at = cellOf(scene, hitId);
+          const cellText = at ? readTable(scene, tableIdOf(scene, hitId) ?? "")?.cells.get(`${at[0]},${at[1]}`)?.text?.id : undefined;
+          if (cellText) {
+            store.setSelection([cellText]);
+            pendingTextEdit = cellText;
+          } else if (enter) {
             // IMMEDIATELY, not at pointerup: the drag prepared below must act
             // on the node just entered (double-click and drag
             // moves the child, not the group).
