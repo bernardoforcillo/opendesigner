@@ -47,7 +47,7 @@ export function FindReplaceDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
     const m = matches[k];
     const st = useScene.getState();
     st.setCurrentPage(m.pageId);
-    st.setSelection([m.nodeId]);
+    st.setSelection([m.frameId ?? m.nodeId]);
   }
   const pageName = (id: string) => scene.pages.find((p) => p.id === id)?.name || t("Page");
 

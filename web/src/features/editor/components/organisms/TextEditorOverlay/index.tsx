@@ -16,7 +16,7 @@ import {
 import type { FillLite, NodeLite, SceneState, TextRunLite } from "@/store/types";
 import { bySiblingOrder, childrenOf } from "@/store/tree";
 import { applyParagraphRange, applyRun, paragraphsTouched, reconcileRich } from "@/store/richText";
-import { META_NEXT, chainFrom, headOf, isThreaded } from "@/store/threads";
+import { META_NEXT, headOf, isThreaded, storyFrameEnds } from "@/store/threads";
 import { resolveScene } from "@/store/variables";
 import { cls } from "@/ui/ds";
 import { useT } from "@/i18n";
@@ -117,21 +117,7 @@ export function fieldGround(css: string, backdrop: FillLite | null = null): stri
  * The frames' own texts are the story cut at the line breaks, a space or a newline dropped at each cut.
  */
 export function storyOffsetAfter(scene: SceneState, headId: string, frameId: string, content: string): number {
-  const flowed = resolveScene(scene);
-  const head = flowed.nodes.get(headId);
-  if (!head) return content.length;
-  const chain = chainFrom(flowed, head);
-  const stop = chain.findIndex((f) => f.id === frameId);
-  if (stop < 0 || stop === chain.length - 1) return content.length;
-  let pos = 0;
-  for (let i = 0; i <= stop; i++) {
-    const piece = chain[i]!.text?.content ?? "";
-    if (piece === "") continue;
-    const at = content.indexOf(piece, pos);
-    if (at < 0) return content.length;
-    pos = at + piece.length;
-  }
-  return pos;
+  return storyFrameEnds(resolveScene(scene), headId, content).find((f) => f.id === frameId)?.end ?? content.length;
 }
 
 export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {

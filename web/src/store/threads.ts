@@ -44,6 +44,33 @@ function linkedTargets(scene: SceneState): Set<string> {
 }
 
 /** The chain starting at `head`, in order (cycle-safe). */
+/**
+ * Where, in a story's text, what each of its frames holds ENDS. `flowed` is the scene as it is drawn (resolveScene),
+ * the only one in which the frames have their share of the text; `content` is the story (the first frame's text in
+ * the document). The
+ * last frame ends with the story. [] when the frames cannot be matched to the text.
+ */
+const isSpace = (c: number) => c === 32 || c === 10 || c === 13 || c === 9 || c === 160 || c === 0x2028 || c === 0x2029;
+export function storyFrameEnds(flowed: SceneState, headId: string, content: string): { id: string; end: number }[] {
+  const head = flowed.nodes.get(headId);
+  if (!head) return [];
+  const chain = chainFrom(flowed, head);
+  const out: { id: string; end: number }[] = [];
+  let pos = 0;
+  for (const f of chain) {
+    // Counted in characters that are not white space: those are the story's, in order, whatever the flow did
+    // to the spaces and line breaks between them.
+    const piece = f.text?.content ?? "";
+    let left = 0;
+    for (let i = 0; i < piece.length; i++) if (!isSpace(piece.charCodeAt(i))) left++;
+    while (left > 0 && pos < content.length) if (!isSpace(content.charCodeAt(pos++))) left--;
+    if (left > 0) return [];
+    out.push({ id: f.id, end: pos });
+  }
+  if (out.length > 0) out[out.length - 1]!.end = content.length;
+  return out;
+}
+
 export function chainFrom(scene: SceneState, head: NodeLite): NodeLite[] {
   const out: NodeLite[] = [];
   const seen = new Set<string>();

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { applyOp } from "@/store/applyOp";
 import { compile, findAll, replaceOps, replacementFor } from "@/store/findReplace";
+import { setThreadMeasure } from "@/store/threads";
 import { emptyScene, type NodeLite, type SceneState, type TextStyleLite } from "@/store/types";
 
 const STYLE: TextStyleLite = { fontFamily: "", fontSize: 12, fontWeight: "", lineHeight: 1.2, align: "left" };
@@ -63,5 +64,28 @@ describe("change", () => {
   it("can delete matches with an empty replacement", () => {
     const s = doc([text("a", "p1", "a--b--c")]);
     expect(replaceOps(s, ok(findAll(s, { query: "--" })), { query: "--" }, "").reduce(applyOp, s).nodes.get("a")!.text!.content).toBe("abc");
+  });
+});
+
+describe("find in a threaded story", () => {
+  it("tells each match by the frame and page it is shown in, not the first frame's", () => {
+    setThreadMeasure(() => (t) => t.length * 10);
+    try {
+      // Frames of 300 x 40 at 12/1.2 hold 2 lines of 30 characters: two words of 9 a line... the story is 12 words.
+      const words = ["alpha", "bravo", "cat", "delta"].flatMap((w) => [`${w}aaaaaaaaaaaaaaaaaaaaaaaaa`.slice(0, 28), `${w}bbbbbbbbbbbbbbbbbbbbbbbbb`.slice(0, 28)]);
+      const s = doc([
+        text("h", "p1", words.join(" "), 0, {}, { meta: { "text.next": "f" } }),
+        text("f", "p2", "", 0),
+      ]);
+      // Four lines fit in h (two frames of two lines: h holds 2, f the rest and is overset, which is fine here).
+      const found = ok(findAll(s, { query: "cat" }));
+      expect(found).toHaveLength(2);
+      expect(found.map((m) => [m.nodeId, m.frameId, m.pageId])).toEqual([["h", "f", "p2"], ["h", "f", "p2"]]);
+      const first = ok(findAll(s, { query: "alpha" }));
+      expect(first.map((m) => [m.frameId, m.pageId])).toEqual([["h", "p1"], ["h", "p1"]]);
+      // The change still goes to the story, in the first frame.
+      const after = replaceOps(s, found, { query: "cat" }, "dog").reduce(applyOp, s);
+      expect(after.nodes.get("h")!.text!.content).toBe(words.join(" ").replace(/cat/g, "dog"));
+    } finally { setThreadMeasure(null); }
   });
 });

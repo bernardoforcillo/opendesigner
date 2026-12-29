@@ -2,7 +2,8 @@ import { worldTransformOf } from "@/canvas/transform";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { makeSetTextOp } from "@/tools/ops";
 import { expandReplacement, translateGrep, translateReplacement } from "@/store/grep";
-import { nextOf } from "@/store/threads";
+import { META_NEXT, nextOf, storyFrameEnds } from "@/store/threads";
+import { resolveScene } from "@/store/variables";
 import { reconcileRich } from "@/store/richText";
 import type { NodeLite, SceneState, TextLite } from "@/store/types";
 
@@ -14,7 +15,7 @@ import type { NodeLite, SceneState, TextLite } from "@/store/types";
 
 export interface FindOptions { query: string; matchCase?: boolean; wholeWord?: boolean; regex?: boolean;
   /** The InDesign-style GREP dialect (store/grep.ts); takes the place of `regex`. */ grep?: boolean }
-export interface Match { nodeId: string; pageId: string; start: number; end: number; text: string; context: string; /** Capture groups, kept for GREP so the change can expand $1. */ groups?: (string | undefined)[] }
+export interface Match { nodeId: string; /** In a threaded story: the frame the match is shown in (`nodeId` is the first, where the text lives). */ frameId?: string; pageId: string; start: number; end: number; text: string; context: string; /** Capture groups, kept for GREP so the change can expand $1. */ groups?: (string | undefined)[] }
 
 export const MAX_MATCHES = 5000;
 
@@ -74,13 +75,23 @@ export function findAll(scene: SceneState, opts: FindOptions): Match[] | { error
   }
   nodes.sort((a, b) => (pageIndex.get(a.pageId)! - pageIndex.get(b.pageId)!) || a.y - b.y || a.x - b.x || (a.n.id < b.n.id ? -1 : 1));
   const out: Match[] = [];
-  for (const { n, pageId } of nodes) {
+  for (const { n, pageId: headPage } of nodes) {
     const content = n.text!.content;
     re.lastIndex = 0;
+    // A threaded story is one text over many frames and pages: each match is told by the frame it is SHOWN in
+    // (every match of a novel used to be listed, and jumped to, as "Page 1"). Worked out at the first match.
+    let frames: { end: number; id: string; pageId: string }[] | null = null;
+    let fi = 0;
     for (let m = re.exec(content); m; m = re.exec(content)) {
       if (m[0] === "") { re.lastIndex++; continue; }
       const from = Math.max(0, m.index - 20), to = Math.min(content.length, m.index + m[0].length + 20);
-      out.push({ nodeId: n.id, pageId, start: m.index, end: m.index + m[0].length, text: m[0], context: content.slice(from, to).replace(/\s+/g, " "), ...(opts.grep ? { groups: m.slice(1) } : {}) });
+      let pageId = headPage, frameId: string | undefined;
+      if (n.meta?.[META_NEXT] !== undefined) {
+        frames ??= storyFrameEnds(resolveScene(scene), n.id, content).map((f) => ({ ...f, pageId: pageIdOf(scene, scene.nodes.get(f.id) ?? n, pageIds) ?? headPage }));
+        while (fi < frames.length - 1 && frames[fi]!.end <= m.index) fi++;
+        if (frames[fi]) { frameId = frames[fi]!.id; pageId = frames[fi]!.pageId; }
+      }
+      out.push({ nodeId: n.id, ...(frameId ? { frameId } : {}), pageId, start: m.index, end: m.index + m[0].length, text: m[0], context: content.slice(from, to).replace(/\s+/g, " "), ...(opts.grep ? { groups: m.slice(1) } : {}) });
       if (out.length >= MAX_MATCHES) return out;
     }
   }
