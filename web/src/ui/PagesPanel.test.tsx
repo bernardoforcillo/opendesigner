@@ -82,8 +82,8 @@ describe("PagesPanel", () => {
     // The master's own thumbnail and each page that applies it show the red band; the cover does not.
     const red = (btn: string) => screen.getByRole("button", { name: btn }).querySelectorAll('rect[fill="rgb(255 0 0)"]').length;
     expect(red("Open A-Master")).toBe(1);
-    expect(red("Open Chapter")).toBe(1);
-    expect(red("Open Cover")).toBe(0);
+    expect(red("Open Chapter. Page: 2. Master: A-Master")).toBe(1);
+    expect(red("Open Cover. Page: 1")).toBe(0);
     expect(container.querySelectorAll('svg[viewBox="0 0 400 600"]').length).toBe(4);
   });
 
