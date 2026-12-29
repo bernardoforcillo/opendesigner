@@ -165,7 +165,7 @@ export const de: Record<MessageKey, Message> = {
   "Another edit is in progress.": "Eine andere Bearbeitung läuft gerade.",
   "The PDF has no pages.": "Das PDF hat keine Seiten.",
   "The document changed during the import: try again.": "Das Dokument hat sich während des Imports geändert: Versuche es erneut.",
-  "Text and headings (bold, italic) were placed; images, tables, footnotes, fonts and colours of the file were not carried over.": "Text und Überschriften (fett, kursiv) wurden platziert; Bilder, Tabellen, Fußnoten, Schriften und Farben der Datei wurden nicht übernommen.",
+  "Text and headings (bold, italic) were placed, a table as lines of text; images, footnotes, fonts and colours of the file were not carried over.": "Text und Überschriften (fett, kursiv) wurden platziert, Tabellen als Textzeilen; Bilder, Fußnoten, Schriften und Farben der Datei wurden nicht übernommen.",
   "No document is open.": "Kein Dokument ist geöffnet.",
   "Could not insert it (another edit is in progress).": "Einfügen nicht möglich (eine andere Bearbeitung läuft gerade).",
   "some images could not be read": "einige Bilder konnten nicht gelesen werden",

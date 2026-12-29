@@ -165,7 +165,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Another edit is in progress.": "Outra edição está em andamento.",
   "The PDF has no pages.": "O PDF não tem páginas.",
   "The document changed during the import: try again.": "O documento mudou durante a importação: tente de novo.",
-  "Text and headings (bold, italic) were placed; images, tables, footnotes, fonts and colours of the file were not carried over.": "O texto e os títulos (negrito, itálico) foram colocados; imagens, tabelas, notas de rodapé, fontes e cores do arquivo não foram trazidos.",
+  "Text and headings (bold, italic) were placed, a table as lines of text; images, footnotes, fonts and colours of the file were not carried over.": "O texto e os títulos (negrito, itálico) foram colocados, as tabelas como linhas de texto; imagens, notas de rodapé, fontes e cores do arquivo não foram trazidos.",
   "No document is open.": "Nenhum documento está aberto.",
   "Could not insert it (another edit is in progress).": "Não foi possível inserir (outra edição está em andamento).",
   "some images could not be read": "algumas imagens não puderam ser lidas",
