@@ -185,7 +185,9 @@ export function DevStatusSection() {
           <div className="flex gap-1.5">
             <Button
               variant="primary"
-              className="h-7 flex-1 text-[12px]"
+              // As tall as its label needs: in German, Italian, Spanish and Portuguese it takes two lines,
+              // which a fixed height cut top and bottom.
+              className="!h-auto min-h-7 flex-1 py-1 text-[12px] leading-tight"
               onPress={() => { submit(markReadyOps(frameId, note, loadNickname())); setNote(""); }}
             >
               {ready ? t("Mark ready again") : t("Mark ready for dev")}
