@@ -183,7 +183,7 @@ describe("positioning", () => {
     // Passing through an empty cell leaves the cell there (a text left empty is otherwise removed).
     expect(useScene.getState().scene!.nodes.has(id("1,0"))).toBe(true);
     cleanup();
-    // From the last cell Tab adds a row and goes on in its first cell; Shift+Tab from the first cell only leaves.
+    // From the last cell Tab adds a row and goes on in its first cell; Shift+Tab from the first cell stays in it.
     // (The last row has grown for a long text: the new one is still one line tall.)
     act(() => { const sc = useScene.getState(); sc.beginGesture(); sc.endGesture(resizeTableOps(sc.scene!, made.selection[0]!, "row", 1, 90)); });
     useScene.setState({ editingNodeId: id("1,1") });
@@ -203,7 +203,7 @@ describe("positioning", () => {
     useScene.setState({ editingNodeId: id("0,0") });
     render(<TextEditorOverlay nodeId={id("0,0")} />);
     fireEvent.keyDown(field(), { key: "Tab", shiftKey: true });
-    expect(useScene.getState().editingNodeId).toBeNull();
+    expect(useScene.getState().editingNodeId).toBe(id("0,0"));
   });
 
   it("in a table, Down at the end of the text goes to the cell below and Up at its start to the cell above", () => {

@@ -475,6 +475,9 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
           for (let i = at[0] * cols + at[1] + (e.shiftKey ? -1 : 1); i >= 0 && i < count && !next; i += e.shiftKey ? -1 : 1) {
             next = table.cells.get(`${Math.floor(i / cols)},${i % cols}`)?.text?.id;
           }
+          // Shift+Tab in the FIRST cell stays there (as Word does): leaving the text sent the next letters typed
+          // to the tool shortcuts.
+          if (!next && e.shiftKey) return;
           finish(true);
           // From the LAST cell, Tab adds a row and goes on in it (as InDesign and Word do): a list is typed
           // without stopping to find the command for another row. One undo takes the row back.
