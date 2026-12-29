@@ -19,6 +19,14 @@ describe("page cameras", () => {
     expect(fitPage(scene(), "p1", 800, 600)).toBeNull();
   });
 
+  it("measures a container with no size of its own by what it holds (an imported page's group)", () => {
+    const group = { ...rect("g", "p1", 0, 0, 0, 0), kind: "group" as const };
+    const s = { ...scene(), nodes: nodesOf({ g: group, bg: rect("bg", "g", 0, 0, 595, 842) }) };
+    const cam = fitPage(s, "p1", 800, 600)!;
+    expect(cam.zoom).toBeLessThan(1); // the whole sheet fits, not a point at 1:1
+    expect(cam.y + 421 * cam.zoom).toBeCloseTo(300);
+  });
+
   it("remembers the camera a page was left with, and falls back for an empty one", () => {
     const pc = new PageCameras();
     const fallback = { x: 1, y: 2, zoom: 3 };

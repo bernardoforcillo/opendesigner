@@ -1,7 +1,7 @@
 import type { Camera } from "@/canvas/camera";
 import { worldBoundsOfNode } from "@/canvas/transform";
 import { fitSpreadCamera, type Spread } from "@/store/spread";
-import type { SceneState } from "@/store/types";
+import type { NodeLite, SceneState } from "@/store/types";
 
 // WHERE THE VIEW IS ON EACH PAGE. The camera is one number set, but a page is a different place:
 // arriving on one with the other page's camera would show empty canvas (or the wrong part). Each
@@ -13,12 +13,23 @@ const FIT_MARGIN = 72;
 export function fitPage(scene: SceneState, pageId: string, w: number, h: number): Camera | null {
   if (w <= 0 || h <= 0) return null;
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  // A container with no size of its own (the group an imported PDF or SVG page arrives in) is measured by what
+  // it holds: taken as a point, the page opened at 1:1 with its corner in the middle of the window.
+  const kids = new Map<string, NodeLite[]>();
   for (const n of scene.nodes.values()) {
-    if (n.parentId !== pageId || !n.visible) continue;
-    const b = worldBoundsOfNode(scene, n);
-    minX = Math.min(minX, b.x); minY = Math.min(minY, b.y);
-    maxX = Math.max(maxX, b.x + b.width); maxY = Math.max(maxY, b.y + b.height);
+    const list = kids.get(n.parentId);
+    if (list) list.push(n); else kids.set(n.parentId, [n]);
   }
+  const measure = (parentId: string, depth: number) => {
+    for (const n of kids.get(parentId) ?? []) {
+      if (!n.visible) continue;
+      if ((n.width <= 0 || n.height <= 0) && depth < 8 && kids.has(n.id)) { measure(n.id, depth + 1); continue; }
+      const b = worldBoundsOfNode(scene, n);
+      minX = Math.min(minX, b.x); minY = Math.min(minY, b.y);
+      maxX = Math.max(maxX, b.x + b.width); maxY = Math.max(maxY, b.y + b.height);
+    }
+  };
+  measure(pageId, 0);
   if (!Number.isFinite(minX)) return null;
   const bw = Math.max(1, maxX - minX), bh = Math.max(1, maxY - minY);
   const zoom = Math.min(1, Math.max(0.02, Math.min((w - 2 * FIT_MARGIN) / bw, (h - 2 * FIT_MARGIN) / bh)));
