@@ -238,7 +238,12 @@ func (s *DocumentService) Subscribe(ctx context.Context, req *connect.Request[op
 	// A rename is not an op (the name is the document's identity), so nothing on ch carries it. The same
 	// tick that re-checks access looks at the name, and a change is sent as its own message: an editor
 	// that is already open shows the new name within a few seconds instead of at its next reload.
+	// It is also sent once as the stream opens: a client that reconnects after a gap (its laptop slept, the
+	// server restarted) has the name it opened with, and a rename made meanwhile would otherwise never reach it.
 	name := h.Name()
+	if err := stream.Send(&opendesignerv1.ServerMsg{Kind: &opendesignerv1.ServerMsg_Renamed{Renamed: &opendesignerv1.Renamed{Name: name}}}); err != nil {
+		return err
+	}
 	renamed := func() error {
 		now := h.Name()
 		if now == name {

@@ -129,17 +129,25 @@ func subscribeAsync(t *testing.T, parent context.Context, c opendesignerv1connec
 
 // nextMsg waits for the next streamed ServerMsg, failing the test rather than
 // hanging if the broadcast never arrives.
+// nextMsg is the next message about the document's content. The stream also says the document's name (once as
+// it opens, then on a rename): that is not what these tests are about, so it is passed over here.
 func nextMsg(t *testing.T, ch <-chan *opendesignerv1.ServerMsg) *opendesignerv1.ServerMsg {
 	t.Helper()
-	select {
-	case msg, ok := <-ch:
-		if !ok {
-			t.Fatal("subscribe stream ended before the expected message")
+	deadline := time.After(10 * time.Second)
+	for {
+		select {
+		case msg, ok := <-ch:
+			if !ok {
+				t.Fatal("subscribe stream ended before the expected message")
+			}
+			if msg.GetRenamed() != nil {
+				continue
+			}
+			return msg
+		case <-deadline:
+			t.Fatal("timed out waiting for a server message")
+			return nil
 		}
-		return msg
-	case <-time.After(10 * time.Second):
-		t.Fatal("timed out waiting for a server message")
-		return nil
 	}
 }
 
@@ -255,6 +263,10 @@ func TestSubscribeCatchUpFromSinceSeq(t *testing.T) {
 		nodeID string
 	}{{2, "n2"}, {3, "n3"}} {
 		if !stream.Receive() {
+			t.Fatalf("receive seq %d: %v", want.seq, stream.Err())
+		}
+		// The stream opens by saying the document's name: not a record, passed over.
+		if stream.Msg().GetRenamed() != nil && !stream.Receive() {
 			t.Fatalf("receive seq %d: %v", want.seq, stream.Err())
 		}
 		ap := stream.Msg().GetApplied()

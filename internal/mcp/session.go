@@ -203,13 +203,21 @@ func (s *Session) subscribeOnce(ctx context.Context, since uint64) error {
 	return stream.Err()
 }
 
-// applyServerMsg folds one ServerMsg into the local doc. Only `applied` records
-// mutate it; ack/error messages are logged and ignored (they carry nothing the
-// local mirror needs).
+// applyServerMsg folds one ServerMsg into the local doc. `applied` records
+// mutate it and `renamed` sets its name; ack/error messages are logged and
+// ignored (they carry nothing the local mirror needs).
 func (s *Session) applyServerMsg(msg *opendesignerv1.ServerMsg) {
 	rec := msg.GetApplied()
 	if rec == nil {
 		switch {
+		case msg.GetRenamed() != nil:
+			// Not an op: the name is the document's identity. An agent that asks for the document's name
+			// after someone renamed it gets the new one.
+			s.mu.Lock()
+			if s.doc != nil {
+				s.doc.Name = msg.GetRenamed().GetName()
+			}
+			s.mu.Unlock()
 		case msg.GetAck() != nil:
 			s.logf("subscribe ack: op=%s seq=%d", msg.GetAck().GetOpId(), msg.GetAck().GetSeq())
 		case msg.GetError() != nil:

@@ -422,14 +422,21 @@ func TestARenameReachesAnOpenStream(t *testing.T) {
 	doc := info.Msg.GetId()
 
 	got := make(chan string, 1)
+	opened := make(chan struct{}, 1)
 	go func() {
 		stream, err := local.Subscribe(ctx, connect.NewRequest(&opendesignerv1.SubscribeRequest{DocId: doc}))
 		if err != nil {
 			got <- "error: " + err.Error()
 			return
 		}
+		// The stream opens by saying the current name (for a client that reconnects after a rename it missed),
+		// then says each new one.
 		for stream.Receive() {
 			if r := stream.Msg().GetRenamed(); r != nil {
+				if r.GetName() == "Before" {
+					opened <- struct{}{}
+					continue
+				}
 				got <- r.GetName()
 				return
 			}
@@ -437,8 +444,11 @@ func TestARenameReachesAnOpenStream(t *testing.T) {
 		got <- "ended"
 	}()
 
-	// Let the stream open and read the name it starts from.
-	time.Sleep(200 * time.Millisecond)
+	select {
+	case <-opened:
+	case <-ctx.Done():
+		t.Fatal("the stream did not open with the current name")
+	}
 	if _, err := local.RenameDocument(ctx, connect.NewRequest(&opendesignerv1.RenameDocumentRequest{DocId: doc, Name: "After"})); err != nil {
 		t.Fatal(err)
 	}
