@@ -336,7 +336,10 @@ export function computeReadiness(scene: SceneState, reports: Readonly<Record<str
         }
         const rows = found.map((i) => {
           const nodeId = issueNode(scene, i);
-          return { label: nodeId ? `${screenName(scene, nodeId)} — ${i.message}` : i.message, nodeId };
+          // The screen's name leads the row -- unless the message already names it ('Screen "Choose 2" is not
+          // reachable...'), where it only said the name twice and pushed the reason further off.
+          const name = nodeId ? screenName(scene, nodeId) : "";
+          return { label: nodeId && !i.message.includes(`"${name}"`) ? `${name} — ${i.message}` : i.message, nodeId };
         });
         // A dead end on a screen is, in a flow just drawn, simply where the flow finishes: one click says so.
         const ends = kind === "dead_end" ? [...new Set(found.filter((i) => i.nodeId && scene.nodes.has(i.nodeId)).map((i) => i.nodeId))] : [];

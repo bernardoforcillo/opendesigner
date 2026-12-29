@@ -127,6 +127,13 @@ describe("computeReadiness", () => {
       ]),
     });
     expect(item(r, "issue:unreachable")).toMatchObject({ state: "fail", blocking: true, count: 1, fix: { kind: "select", nodeId: "C" } });
+    // The row leads with the screen's name...
+    const named = item(r, "issue:unreachable")!.rows[0]!;
+    expect(named.label).toBe(`${named.label.split(" — ")[0]} — C is unreachable`);
+    expect(named.label.split(" — ")).toHaveLength(2);
+    // ...but does not say it twice when the message names the screen itself.
+    const again = computeReadiness(s, { f: rep("f", [{ kind: "unreachable", nodeId: "C", message: `Screen "${named.label.split(" — ")[0]}" is not reachable from the start screen "A".` }]) });
+    expect(item(again, "issue:unreachable")!.rows[0]!.label).toBe(`Screen "${named.label.split(" — ")[0]}" is not reachable from the start screen "A".`);
     expect(item(r, "issue:dead_end")).toMatchObject({ state: "fail", count: 2 });
     // The dead end that names a screen can be settled in one click: that screen is where the flow ends.
     expect(item(r, "issue:dead_end")!.fix).toEqual({ kind: "mark-ends", label: "Mark as end screens", nodeIds: ["B"] });
