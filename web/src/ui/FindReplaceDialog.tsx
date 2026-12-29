@@ -30,6 +30,9 @@ export function FindReplaceDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
   const [regex, setRegex] = useState(false);
   const [grep, setGrep] = useState(false);
   const [at, setAt] = useState(0);
+  // How many places the last Change or Change all rewrote. After "Change all" the list is empty and the line
+  // read "No match.", as if nothing had been found: it now says what was done. A new search clears it.
+  const [changed, setChanged] = useState<number | null>(null);
   const opts: FindOptions = { query, matchCase, wholeWord, regex, grep };
   const found = useMemo(() => (isOpen && scene ? findAll(scene, { query, matchCase, wholeWord, regex, grep }) : []), [isOpen, scene, query, matchCase, wholeWord, regex, grep]);
   if (!scene) return null;
@@ -53,7 +56,7 @@ export function FindReplaceDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
       <Modal className="max-h-[80vh] w-full max-w-[520px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Dialog aria-label={t("Find and change")} className="flex flex-col gap-3 outline-none">
           <h2 className="text-[14px] font-semibold">{t("Find and change")}</h2>
-          <input aria-label={t("Find")} autoFocus className={cls.input} value={query} placeholder={t("Find")} onChange={(e) => { setQuery(e.target.value); setAt(0); }}
+          <input aria-label={t("Find")} autoFocus className={cls.input} value={query} placeholder={t("Find")} onChange={(e) => { setQuery(e.target.value); setAt(0); setChanged(null); }}
             onKeyDown={(e) => { if (e.key === "Enter") go(e.shiftKey ? at - 1 : at + 1); }} />
           {writable && <input aria-label={t("Change to")} className={cls.input} value={replacement} placeholder={regex || grep ? t("Change to (use $1 for groups)") : t("Change to")} onChange={(e) => setReplacement(e.target.value)} />}
           <div className="flex flex-wrap gap-4">
@@ -65,7 +68,8 @@ export function FindReplaceDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
           </div>
           {error && <p role="alert" className="text-danger">{error}</p>}
           <p aria-live="polite" className="text-fg-subtle">
-            {query === "" ? t("Type what to look for.") : matches.length === 0 ? t("No match.") : `${matches.length >= 5000 ? t("More than {n} matches", { n: 5000 }) : tn("{n} matches", matches.length)}${current ? ` — ${t("{i} of {n}", { i: Math.min(at, matches.length - 1) + 1, n: matches.length })}` : ""}`}
+            {changed !== null && <>{tn("{n} changed.", changed)} </>}
+            {query === "" ? t("Type what to look for.") : matches.length === 0 ? (changed !== null ? "" : t("No match.")) : `${matches.length >= 5000 ? t("More than {n} matches", { n: 5000 }) : tn("{n} matches", matches.length)}${current ? ` — ${t("{i} of {n}", { i: Math.min(at, matches.length - 1) + 1, n: matches.length })}` : ""}`}
           </p>
           <ul aria-label={t("Matches")} className="max-h-[200px] overflow-auto">
             {matches.slice(0, 200).map((m, i) => (
@@ -81,8 +85,8 @@ export function FindReplaceDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
           <div className="flex flex-wrap justify-end gap-2">
             <Button isDisabled={matches.length === 0} onPress={() => go(at - 1)}>{t("Previous")}</Button>
             <Button isDisabled={matches.length === 0} onPress={() => go(at + 1)}>{t("Next")}</Button>
-            {writable && <Button isDisabled={!current} onPress={() => { if (current) run(replaceOps(scene, [current], opts, replacement)); }}>{t("Change")}</Button>}
-            {writable && <Button variant="primary" isDisabled={matches.length === 0} onPress={() => run(replaceOps(scene, matches, opts, replacement))}>{t("Change all")}</Button>}
+            {writable && <Button isDisabled={!current} onPress={() => { if (current) { run(replaceOps(scene, [current], opts, replacement)); setChanged(1); } }}>{t("Change")}</Button>}
+            {writable && <Button variant="primary" isDisabled={matches.length === 0} onPress={() => { const n = matches.length; run(replaceOps(scene, matches, opts, replacement)); setChanged(n); }}>{t("Change all")}</Button>}
             <Button onPress={() => onOpenChange(false)}>{t("Done")}</Button>
           </div>
         </Dialog>
