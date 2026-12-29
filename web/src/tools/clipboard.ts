@@ -752,7 +752,8 @@ function besideScreens(scene: SceneState, nodes: readonly NodeLite[]): NodeLite[
   const hits = (shift: number) => others.find((o) => o.x < right + shift && o.x + o.width > left + shift && o.y < bottom && o.y + o.height > top);
   for (let i = 0, hit = hits(dx); hit && i < 200; i++, hit = hits(dx)) dx = hit.x + hit.width + SCREEN_GAP - left;
   // A NAME OF ITS OWN: "Choose 2". Two screens called "Choose" could not be told apart in the Flows panel
-  // ("Choose -> Done" twice, "Screen Choose is not reachable": which?) nor in the code exported from them.
+  // ("Choose -> Done" twice, "Screen Choose is not reachable": which?). The code export was never at risk: it
+  // gives two screens of one name two component names by itself (internal/codegen, dedupe).
   const taken = new Set(others.map((o) => o.name));
   const named = (name: string) => {
     const base = name.replace(/ \d+$/, "") || name;
