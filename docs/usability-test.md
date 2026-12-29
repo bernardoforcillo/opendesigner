@@ -361,7 +361,14 @@ Typing into a table, and what becomes of it outside the page.
   change, the document menu, Flows, Present and Develop. The exported React app (Login and sign-up,
   four routes) has no AA violation either; two best-practice notes remain on every exported page: the
   screen is not inside a `main` landmark and no text is a level-one heading. A tool like this sees
-  labels, roles and contrast; it does not replace the round with a real screen reader. A screen that is CUT and pasted
+  labels, roles and contrast; it does not replace the round with a real screen reader. Also clean in
+  dark theme and in Italian and Japanese; in the seven locales no button, tab, label or heading on
+  Home, the editor and Develop is wider than its box.
+- **Keyboard only, reach of the commands.** Home: Tab goes language, shared link, New document, the
+  three verticals, search, the recent documents, Show all, the templates; Enter on a template opens the
+  document; with eight recent documents the first template is the 25th stop. Editor: 60 stops in
+  screen order, the layer list is one stop with arrows inside, the focus ring shows on all of them
+  and the round returns to the start. Not tried: completing each operation without a mouse. A screen that is CUT and pasted
   comes back as it was: in its place, under its name, with the links that left it and the ones that led
   to it, and as the start of its flow if it was. Delete followed by Undo did this already. Pasted into
   another document, screens bring the links between them and their flow, named apart ("Onboarding 2")
