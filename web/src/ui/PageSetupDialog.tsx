@@ -131,7 +131,9 @@ export function PageSetupDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
           </div>
 
           <span className={cls.label}>{t("Margins")}</span>
-          <div className="grid grid-cols-4 gap-2">
+          {/* The label sits inside each field: four across leave no room for the number on a phone, or under a long
+              word ("Spaltenabstand"), so narrow screens get two per row. */}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <NumberField label="Top" minValue={0} value={setup.marginTop} onCommit={(v) => set({ marginTop: v })} />
             <NumberField label={facing ? "Outside" : "Right"} minValue={0} value={setup.marginRight} onCommit={(v) => set({ marginRight: v })} />
             <NumberField label="Bottom" minValue={0} value={setup.marginBottom} onCommit={(v) => set({ marginBottom: v })} />
@@ -142,7 +144,7 @@ export function PageSetupDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
           </label>
 
           <span className={cls.label}>{t("Columns and bleed")}</span>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <NumberField label="Columns" minValue={0} value={setup.columns} onCommit={(v) => set({ columns: Math.round(v) })} />
             <NumberField label="Gutter" minValue={0} value={setup.gutter} onCommit={(v) => set({ gutter: v })} />
             <NumberField label="Bleed" minValue={0} value={setup.bleed} onCommit={(v) => set({ bleed: v })} />
