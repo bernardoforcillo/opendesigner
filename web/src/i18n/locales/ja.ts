@@ -148,6 +148,8 @@ export const ja: Record<MessageKey, Message> = {
   "Connection to the server lost and not coming back by itself. Reload the page to see the document as it is now.": "サーバーとの接続が切れ、自動では復旧しません。ページを再読み込みして最新のドキュメントを表示してください。",
   "No layer matches": "一致するレイヤーがありません",
   "Try fewer words, or clear the search to see every layer.": "単語を減らすか、検索をクリアしてすべてのレイヤーを表示してください。",
+  "GPU renderer": "GPU レンダラー",
+  "CPU renderer": "CPU レンダラー",
   "Export page as PNG": "ページを PNG として書き出す",
   "Export page as SVG": "ページを SVG として書き出す",
   "Sent. No agent is connected yet: the request waits here until one joins.": "送信しました。まだエージェントが接続されていません。接続されるまでリクエストはここで待機します。",

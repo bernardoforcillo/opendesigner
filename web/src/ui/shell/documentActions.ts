@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useRenderer } from "@/store/rendererChoice";
 import { LANGUAGES, translator, useLanguage, useT, type MessageKey } from "@/i18n";
 import { useAppNavigate } from "@/home/nav";
 import { HOME_TEMPLATES_PATH } from "@/home/route";
@@ -110,6 +111,9 @@ export function useDocumentActions(): PaletteAction[] {
       ...exp("epub-reflow", "Export text as EPUB (reflowable)", "epub-reflow", "export-epub"),
       ...exp("html-text", "Export text as HTML (reflowable)", "html-text", "export-epub"),
       act("view:snap", "Pixel snap", "View", () => useViewPrefs.getState().cyclePixelSnap()),
+      // The renderer switch was only in the document menu; one entry per renderer, like the themes.
+      act("renderer:gpu", "GPU renderer", "View", () => useRenderer.getState().setChoice("gpu")),
+      act("renderer:cpu", "CPU renderer", "View", () => useRenderer.getState().setChoice("cpu")),
       act("theme:light", "Light theme", "View", () => setTheme("light")),
       act("theme:dark", "Dark theme", "View", () => setTheme("dark")),
       act("theme:system", "System theme", "View", () => setTheme("system")),

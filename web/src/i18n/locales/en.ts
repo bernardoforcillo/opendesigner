@@ -74,6 +74,8 @@ const PLAIN = [
   "New link",
   "Copy",
   "Export page as PNG",
+  "GPU renderer",
+  "CPU renderer",
   "No layer matches",
   "Try fewer words, or clear the search to see every layer.",
   "Connection to the server lost. Reconnecting: what you see may be out of date until it comes back.",

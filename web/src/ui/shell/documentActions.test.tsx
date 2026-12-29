@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import { useRenderer } from "@/store/rendererChoice";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 
@@ -26,6 +27,14 @@ describe("useDocumentActions", () => {
     expect(a["export:pdf"].group).toBe("Export");
     // The same words as the document menu, so what someone read there finds the command here.
     expect(a["export:html"].label).toBe("Export all pages as HTML");
+  });
+
+  it("switches the renderer, which only the menu could do before", () => {
+    const a = get();
+    a["renderer:cpu"].run();
+    expect(useRenderer.getState().choice).toBe("cpu");
+    a["renderer:gpu"].run();
+    expect(useRenderer.getState().choice).toBe("gpu");
   });
 
   it("opens the same dialogs the menu does", () => {
