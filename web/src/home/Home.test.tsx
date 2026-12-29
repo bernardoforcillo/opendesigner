@@ -326,6 +326,9 @@ describe("Home", () => {
       fireEvent.change(screen.getByRole("searchbox", { name: "Find a document" }), { target: { value: "  invoice   old " } });
       expect(screen.getAllByRole("article")).toHaveLength(1);
       expect(screen.getByText("Old Invoice")).toBeInTheDocument();
+      // An accent too many does not hide it, nor would one missing.
+      fireEvent.change(screen.getByRole("searchbox", { name: "Find a document" }), { target: { value: "invoicé" } });
+      expect(screen.getAllByRole("article")).toHaveLength(1);
       // One word that is not in the name: no match, however many others are.
       fireEvent.change(screen.getByRole("searchbox", { name: "Find a document" }), { target: { value: "old receipt" } });
       expect(screen.queryByRole("article")).not.toBeInTheDocument();

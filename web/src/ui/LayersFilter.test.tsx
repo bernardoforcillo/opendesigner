@@ -40,6 +40,7 @@ describe("filterRows", () => {
     // The words in any order; one word that is not in the name finds nothing.
     expect(filterRows(all(), "action  call").map((r) => r.id)).toEqual(["hero", "cta"]);
     expect(filterRows(all(), "call me")).toEqual([]);
+    expect(filterRows(all(), "áction").map((r) => r.id)).toEqual(["hero", "cta"]); // accents do not count
     expect(filterRows(all(), "TITLE").map((r) => [r.id, r.depth])).toEqual([["hero", 0], ["title", 1]]);
   });
 

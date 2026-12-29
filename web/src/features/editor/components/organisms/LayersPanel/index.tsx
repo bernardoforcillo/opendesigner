@@ -1,3 +1,4 @@
+import { fold } from "@/store/fold";
 import { cellOf, readTable, removeOps } from "@/tools/tableOps";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/i18n";
@@ -96,12 +97,12 @@ export function visibleRows(
 }
 
 /**
- * The rows to show while FINDING layers: those whose name (or text) contains `query`, case-insensitively,
+ * The rows to show while FINDING layers: those whose name (or text) contains `query`, whatever the case or the accents,
  * and the containers that lead to them, so a match keeps its place in the tree. `rows` is the whole tree in
  * pre-order with every container open; an empty query keeps all of it.
  */
 export function filterRows(rows: readonly LayerRow[], query: string): LayerRow[] {
-  const q = query.trim().toLowerCase();
+  const q = fold(query.trim());
   if (q === "") return [...rows];
   const words = q.split(/\s+/);
   const keep = new Set<number>();
@@ -109,8 +110,8 @@ export function filterRows(rows: readonly LayerRow[], query: string): LayerRow[]
   rows.forEach((row, i) => {
     while (open.length > 0 && rows[open[open.length - 1]].depth >= row.depth) open.pop();
     // Every word typed, in any order: "action call" finds "Call to action", as in the Home's search.
-    const name = row.node.name.toLowerCase();
-    const shown = layerDisplayName(row.node).toLowerCase();
+    const name = fold(row.node.name);
+    const shown = fold(layerDisplayName(row.node));
     if (words.every((w) => name.includes(w)) || words.every((w) => shown.includes(w))) {
       keep.add(i);
       for (const a of open) keep.add(a);

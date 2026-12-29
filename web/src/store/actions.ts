@@ -1,3 +1,4 @@
+import { fold } from "@/store/fold";
 import { create } from "zustand";
 
 // THE ACTIONS PALETTE (Ctrl/Cmd+K): a search box over the things the editor can do -- tools, zoom,
@@ -26,9 +27,6 @@ export const useActionsPalette = create<{ open: boolean; setOpen: (open: boolean
 }));
 
 const MAX_RESULTS = 60;
-
-/** Lower case, without the accents of Latin letters: "telecharger" finds "Télécharger". Kana marks stay. */
-const fold = (s: string): string => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase();
 
 function tierOf(labelText: string, group: string, q: string): number {
   const label = fold(labelText);

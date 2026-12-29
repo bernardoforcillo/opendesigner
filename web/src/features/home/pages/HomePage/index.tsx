@@ -1,3 +1,4 @@
+import { fold } from "@/store/fold";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { errorText } from "@/rpc/errorText";
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -182,9 +183,9 @@ export function Home({
   // What is typed in "Find a document" is looked for in the names of all the documents, not only the recent ones.
   // Every word typed must be in the name, in any order: people remember a name by its words ("invoice old"),
   // not by its exact run of letters.
-  const needle = query.trim().toLocaleLowerCase();
+  const needle = fold(query.trim());
   const words = needle.split(/\s+/);
-  const found = docs && needle !== "" ? docs.filter((d) => { const name = d.name.toLocaleLowerCase(); return words.every((w) => name.includes(w)); }) : null;
+  const found = docs && needle !== "" ? docs.filter((d) => { const name = fold(d.name); return words.every((w) => name.includes(w)); }) : null;
   const templatesSection = (
 <section ref={templatesRef} aria-labelledby="home-templates" className={returning ? "mt-10" : "mt-9"}>
             <h2 id="home-templates" className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">{t("Start from a template")}</h2>
