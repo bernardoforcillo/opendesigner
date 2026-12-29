@@ -38,7 +38,7 @@ describe("executeJob", () => {
     expect(text(fixed)).toContain("pre-paginated");
     const empty = await executeJob("export_epub_reflow", "{}", deps);
     expect(empty.ok).toBe(false);
-    expect(empty.message).toMatch(/nothing to export/);
+    expect(empty.message).toMatch(/Nothing to export: the document has no text or images yet/);
   });
 
   it("exports an EPS of a page", async () => {
