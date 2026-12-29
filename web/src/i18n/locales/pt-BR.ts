@@ -723,6 +723,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Import selected": "Importar seleção",
   "Imported {n} items.": { one: "{n} item importado.", other: "{n} itens importados." },
   "The text runs on over {n} new pages.": { one: "O texto continua em {n} nova página.", other: "O texto continua em {n} novas páginas." },
+  "The table continues over {n} new pages.": { one: "A tabela continua em {n} nova página.", other: "A tabela continua em {n} novas páginas." },
   "Imported {n} pages from {name}.": { one: "{n} página importada de {name}.", other: "{n} páginas importadas de {name}." },
   "{n} more pages were left out (limit {max}).": { one: "{n} outra página ficou de fora (limite {max}).", other: "{n} outras páginas ficaram de fora (limite {max})." },
   "{n} pages were imported as a picture.": { one: "{n} página foi importada como imagem.", other: "{n} páginas foram importadas como imagem." },

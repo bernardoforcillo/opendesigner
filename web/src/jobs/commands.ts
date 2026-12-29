@@ -27,7 +27,7 @@ import { makeCreateNodeOp, makeSetVectorPathOp, uuid } from "@/tools/ops";
 import { findItem, loadLibrary, removeItem, saveItem } from "@/store/objectLibrary";
 import { changeObjectsOps, clipWithShapeOps, exportSnippet, findObjects, fitOps, gapOps, placeSnippetOps, qrOps, releaseClipOps, stepRepeatOps, type FitMode, type ObjectChange, type ObjectQuery } from "@/tools/objectTools";
 import { QR_LEVELS, type QrLevel } from "@/tools/qrcode";
-import { PlaceError, flowAcrossPagesOps, parseDocx, parseRtf, parseXlsx, placeTableOps, placeTextOps } from "@/tools/placeDocument";
+import { PlaceError, flowAcrossPagesOps, parseDocx, parseRtf, parseXlsx, placeTableAcrossPagesOps, placeTableOps, placeTextOps } from "@/tools/placeDocument";
 import { IdmlError, idmlOps, parseIdml } from "@/export/idml";
 import { convertSpotsOps, inkReport, mergeSpotsOps, overprintOps, type OverprintMode } from "@/tools/inks";
 import { applyTableStyleOps } from "@/tools/tableOps";
@@ -183,10 +183,12 @@ async function runFileCommand(o: Record<string, unknown>, file: File): Promise<J
         const area = !isNum(o.x) && !isNum(o.y) && sheet && (sheet.width ?? 0) > 0 ? pageTextArea(sheet, isLeftPage(scene, sheet)) : null;
         if (area) { point.x = area.x; point.y = area.y; }
         if (ext === "xlsx") {
-          const made = placeTableOps(scene, await parseXlsx(bytes), page, point.x, point.y, area?.width);
+          const sheetRows = await parseXlsx(bytes);
+          // On a sheet a long table continues on new pages, header and all (see placeTableAcrossPagesOps).
+          const made = area ? placeTableAcrossPagesOps(scene, sheetRows, page, area) : placeTableOps(scene, sheetRows, page, point.x, point.y);
           if (typeof made === "string") return fail(made);
           commit(made.ops);
-          return ok({ nodeId: made.tableId, kind: "table", rows: made.rows, columns: made.columns });
+          return ok({ nodeId: made.tableId, kind: "table", rows: made.rows, columns: made.columns, pagesAdded: "pages" in made ? made.pages : 0 });
         }
         const paragraphs = ext === "docx" ? await parseDocx(bytes) : parseRtf(new TextDecoder().decode(bytes));
         const made = placeTextOps(scene, paragraphs, page, point.x, point.y, isNum(o.width) ? o.width : area && area.width > 0 ? area.width : 400);

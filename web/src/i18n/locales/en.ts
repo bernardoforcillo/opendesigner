@@ -1900,6 +1900,7 @@ const PLAIN = [
 const PLURALS = {
   "Imported {n} items.": { one: "Imported {n} item.", other: "Imported {n} items." },
   "The text runs on over {n} new pages.": { one: "The text runs on over {n} new page.", other: "The text runs on over {n} new pages." },
+  "The table continues over {n} new pages.": { one: "The table continues over {n} new page.", other: "The table continues over {n} new pages." },
   "Imported {n} pages from {name}.": { one: "Imported {n} page from {name}.", other: "Imported {n} pages from {name}." },
   "{n} more pages were left out (limit {max}).": { one: "{n} more page was left out (limit {max}).", other: "{n} more pages were left out (limit {max})." },
   "{n} pages were imported as a picture.": { one: "{n} page was imported as a picture.", other: "{n} pages were imported as a picture." },

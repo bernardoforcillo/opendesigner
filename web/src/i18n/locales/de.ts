@@ -723,6 +723,7 @@ export const de: Record<MessageKey, Message> = {
   "Import selected": "Auswahl importieren",
   "Imported {n} items.": { one: "{n} Element importiert.", other: "{n} Elemente importiert." },
   "The text runs on over {n} new pages.": { one: "Der Text läuft auf {n} neuen Seite weiter.", other: "Der Text läuft auf {n} neuen Seiten weiter." },
+  "The table continues over {n} new pages.": { one: "Die Tabelle wird auf {n} neuen Seite fortgesetzt.", other: "Die Tabelle wird auf {n} neuen Seiten fortgesetzt." },
   "Imported {n} pages from {name}.": { one: "{n} Seite aus {name} importiert.", other: "{n} Seiten aus {name} importiert." },
   "{n} more pages were left out (limit {max}).": { one: "{n} weitere Seite wurde ausgelassen (Limit {max}).", other: "{n} weitere Seiten wurden ausgelassen (Limit {max})." },
   "{n} pages were imported as a picture.": { one: "{n} Seite wurde als Bild importiert.", other: "{n} Seiten wurden als Bild importiert." },

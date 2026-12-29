@@ -5,7 +5,7 @@ import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { applyOp } from "@/store/applyOp";
 import { emptyScene } from "@/store/types";
 import { headingsOf } from "@/store/textTokens";
-import { parseDocx, parseRtf, parseXlsx, placeTableOps, placeTextOps, runOnOps, PlaceError, type PlacedText } from "@/tools/placeDocument";
+import { parseDocx, parseRtf, parseXlsx, placeTableAcrossPagesOps, placeTableOps, placeTextOps, runOnOps, PlaceError, type PlacedText } from "@/tools/placeDocument";
 import { setThreadMeasure } from "@/store/threads";
 import { resolveScene } from "@/store/variables";
 import type { NodeLite } from "@/store/types";
@@ -97,6 +97,29 @@ describe("place Excel", () => {
     expect(readTable(roomy.ops.reduce(applyOp, base), roomy.tableId)!.rows).toEqual([28, 28]);
     // A plain 45000 in a cell with no date format stays the number it is.
     expect(rows[2]!.slice(0, 7)).toEqual(["Second", "1999-01-01", "", "12", "1", "FALSE", "45000"]);
+  });
+
+  it("continues a table taller than the page on new pages, the header on each", () => {
+    const base = emptyScene("d", "d");
+    base.pages = base.pages.map((p) => ({ ...p, width: 400, height: 300 }));
+    const rows = [["Title", "Price"], ...Array.from({ length: 20 }, (_, i) => [`Book ${i + 1}`, String(i)])];
+    // 28 a row: the header and 6 rows fit 200, so 20 rows take 4 pages.
+    const made = placeTableAcrossPagesOps(base, rows, "page1", { x: 20, y: 20, width: 360, height: 200 });
+    if (typeof made === "string") throw new Error(made);
+    expect(made.pages).toBe(3);
+    const after = made.ops.reduce(applyOp, base);
+    expect(after.pages.filter((p) => !p.isMaster)).toHaveLength(4);
+    const tables = [...after.nodes.values()].filter((n) => readTable(after, n.id) && n.kind !== "text" && n.kind !== "rect").map((n) => readTable(after, n.id)!);
+    expect(tables.map((t) => t.rows.length).sort()).toEqual([3, 7, 7, 7]);
+    for (const t of tables) {
+      expect(t.cells.get("0,0")!.text!.text!.content).toBe("Title");
+      expect(t.cols).toEqual(tables[0]!.cols);
+      expect(t.rows.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(200);
+    }
+    expect(tables.find((t) => t.rows.length === 3)!.cells.get("2,0")!.text!.text!.content).toBe("Book 20");
+    // One that fits is one table and no page.
+    const small = placeTableAcrossPagesOps(base, rows.slice(0, 4), "page1", { x: 20, y: 20, width: 360, height: 200 });
+    expect(typeof small !== "string" && small.pages).toBe(0);
   });
 
   it("reads the first sheet and makes a table with the values", async () => {

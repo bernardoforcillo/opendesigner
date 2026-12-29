@@ -329,8 +329,8 @@ export function runOnOps(scene: SceneState, fromId: string, guess = 1): { ops: O
  * A table with the rows of a sheet (the first row is the header). `fit`: the width it may take (a page's text
  * area) -- the columns share it when the usual 110 each would not fit: a sheet of 8 columns ran off the sheet.
  */
-export function placeTableOps(scene: SceneState, rows: readonly (readonly string[])[], parentId: string, x: number, y: number, fit?: number): { ops: Op[]; tableId: string; rows: number; columns: number } | string {
-  const cols = Math.max(...rows.map((r) => r.length));
+export function placeTableOps(scene: SceneState, rows: readonly (readonly string[])[], parentId: string, x: number, y: number, fit?: number, sizeBy: readonly (readonly string[])[] = rows): { ops: Op[]; tableId: string; rows: number; columns: number } | string {
+  const cols = Math.max(...sizeBy.map((r) => r.length), ...rows.map((r) => r.length));
   if (rows.length === 0 || cols === 0) return "the sheet is empty";
   const colWidth = fit && fit > 0 ? Math.min(110, Math.max(36, Math.floor(fit / cols))) : 110;
   const made = createTableOps(scene, parentId, x, y, rows.length, cols, colWidth, 28, 1);
@@ -357,7 +357,8 @@ export function placeTableOps(scene: SceneState, rows: readonly (readonly string
     const pad = first ? Math.max(0, colWidth - first.width) : 0;
     const ask = Array.from({ length: cols }, (_, c) => {
       let chars = 1;
-      for (const row of rows) {
+      // `sizeBy`: the whole sheet, when this table is one part of it -- every part gets the same columns.
+      for (const row of sizeBy) {
         const value = row[c] ?? "";
         chars = Math.max(chars, value.length <= 12 ? value.length : Math.max(...value.split(/\s+/).map((w) => w.length)));
       }
@@ -411,4 +412,47 @@ export function placeTableOps(scene: SceneState, rows: readonly (readonly string
     }
   });
   return { ops, tableId, rows: rows.length, columns: cols };
+}
+
+/**
+ * A sheet placed in a page's text area, CONTINUED ON NEW PAGES when it is taller than the area: a list of 60 rows
+ * ran off the bottom of the sheet and past it. Each further page gets a table of its own with the header row
+ * again and the same columns. `pages`: how many were added.
+ */
+export function placeTableAcrossPagesOps(scene: SceneState, rows: readonly (readonly string[])[], pageId: string, area: { x: number; y: number; width: number; height: number }): { ops: Op[]; tableId: string; rows: number; columns: number; pages: number } | string {
+  const whole = placeTableOps(scene, rows, pageId, area.x, area.y, area.width);
+  if (typeof whole === "string") return whole;
+  const page = scene.pages.find((p) => p.id === pageId);
+  const heights = readTable(whole.ops.reduce(applyOp, scene), whole.tableId)!.rows;
+  if (!page || area.height <= 0 || heights.reduce((a, b) => a + b, 0) <= area.height) return { ...whole, pages: 0 };
+  // The body rows each page holds under the header (one at least, however tall).
+  const parts: number[][] = [];
+  let used = Infinity;
+  for (let r = 1; r < rows.length; r++) {
+    if (used + heights[r]! > area.height && parts.length < MAX_FLOW_PAGES + 1) { parts.push([]); used = heights[0]!; }
+    parts.at(-1)!.push(r);
+    used += heights[r]!;
+  }
+  if (parts.length < 2) return { ...whole, pages: 0 };
+  let s = scene;
+  const ops: Op[] = [];
+  let tableId = "";
+  for (const [i, part] of parts.entries()) {
+    let target = pageId, at = area;
+    if (i > 0) {
+      target = uuid();
+      const count = s.pages.filter((p) => !p.isMaster).length;
+      const add = makeCreatePageWithMasterOp(target, `Page ${count + 1}`, { ...setupOf(page), masterId: page.isMaster ? undefined : page.masterId, leftMasterId: page.isMaster ? undefined : page.leftMasterId });
+      ops.push(add);
+      s = applyOp(s, add);
+      const made = s.pages.find((p) => p.id === target)!;
+      at = pageTextArea(made, isLeftPage(s, made));
+    }
+    const placed = placeTableOps(s, [rows[0]!, ...part.map((r) => rows[r]!)], target, at.x, at.y, at.width, rows);
+    if (typeof placed === "string") return placed;
+    ops.push(...placed.ops);
+    s = placed.ops.reduce(applyOp, s);
+    if (i === 0) tableId = placed.tableId;
+  }
+  return { ops, tableId, rows: whole.rows, columns: whole.columns, pages: parts.length - 1 };
 }

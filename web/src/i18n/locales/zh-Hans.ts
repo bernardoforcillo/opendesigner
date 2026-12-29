@@ -723,6 +723,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Import selected": "导入所选",
   "Imported {n} items.": { one: "已导入 {n} 项。", other: "已导入 {n} 项。" },
   "The text runs on over {n} new pages.": { one: "文本延续到 {n} 个新页面。", other: "文本延续到 {n} 个新页面。" },
+  "The table continues over {n} new pages.": { one: "表格延续到 {n} 个新页面。", other: "表格延续到 {n} 个新页面。" },
   "Imported {n} pages from {name}.": { one: "已从 {name} 导入 {n} 页。", other: "已从 {name} 导入 {n} 页。" },
   "{n} more pages were left out (limit {max}).": { one: "另有 {n} 页未导入(上限 {max})。", other: "另有 {n} 页未导入(上限 {max})。" },
   "{n} pages were imported as a picture.": { one: "{n} 页作为图片导入。", other: "{n} 页作为图片导入。" },
