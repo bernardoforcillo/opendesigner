@@ -441,6 +441,25 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
           e.preventDefault();
           finish(true);
         }
+        // IN A TABLE, Tab goes on to the next cell (Shift+Tab back), row after row, as in every sheet and word
+        // processor: it used to leave the text and put the focus nowhere. From the last cell it only leaves.
+        if (e.key === "Tab" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          const now = useScene.getState().scene;
+          const at = now ? cellOf(now, nodeId) : null;
+          const table = now && at ? readTable(now, tableIdOf(now, nodeId) ?? "") : null;
+          if (!at || !table) return;
+          e.preventDefault();
+          const cols = table.cols.length, count = table.rows.length * cols;
+          let next: string | undefined;
+          for (let i = at[0] * cols + at[1] + (e.shiftKey ? -1 : 1); i >= 0 && i < count && !next; i += e.shiftKey ? -1 : 1) {
+            next = table.cells.get(`${Math.floor(i / cols)},${i % cols}`)?.text?.id;
+          }
+          finish(true);
+          if (next) {
+            useScene.getState().setSelection([next]);
+            useScene.getState().beginTextEditing(next);
+          }
+        }
       }}
       className={`absolute m-0 block resize-none border-0 p-0 ${flowsOn ? "overflow-y-auto overflow-x-hidden" : "overflow-hidden"}`}
       style={{

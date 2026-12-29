@@ -163,6 +163,34 @@ describe("positioning", () => {
     } finally { tall.mockRestore(); }
   });
 
+  it("in a table, Tab goes on to the next cell and Shift+Tab back, keeping what was typed", () => {
+    const base = emptyScene("d", "d");
+    const made = createTableOps(base, "page1", 0, 0, 2, 2, 100, 28, 1)!;
+    useScene.getState().setScene(made.ops.reduce(applyOp, base));
+    const cells = readTable(useScene.getState().scene!, made.selection[0]!)!.cells;
+    const id = (k: string) => cells.get(k)!.text!.id;
+    useScene.setState({ editingNodeId: id("0,1") });
+    const view = render(<TextEditorOverlay nodeId={id("0,1")} />);
+    fireEvent.change(field(), { target: { value: "Price" } });
+    fireEvent.keyDown(field(), { key: "Tab" });
+    // The end of a row goes on to the start of the next.
+    expect(useScene.getState().editingNodeId).toBe(id("1,0"));
+    expect(useScene.getState().scene!.nodes.get(id("0,1"))!.text!.content).toBe("Price");
+    view.unmount();
+    render(<TextEditorOverlay nodeId={id("1,0")} />);
+    fireEvent.keyDown(field(), { key: "Tab", shiftKey: true });
+    expect(useScene.getState().editingNodeId).toBe(id("0,1"));
+    // Passing through an empty cell leaves the cell there (a text left empty is otherwise removed).
+    expect(useScene.getState().scene!.nodes.has(id("1,0"))).toBe(true);
+    cleanup();
+    // From the last cell Tab only leaves the text.
+    useScene.setState({ editingNodeId: id("1,1") });
+    render(<TextEditorOverlay nodeId={id("1,1")} />);
+    fireEvent.change(field(), { target: { value: "9" } });
+    fireEvent.keyDown(field(), { key: "Tab" });
+    expect(useScene.getState().editingNodeId).toBeNull();
+  });
+
   it("a story that flows on into another frame: the field stays on the first frame and scrolls", () => {
     // jsdom lays nothing out: a text taller than the box is given by hand.
     const tall = vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockReturnValue(5000);
