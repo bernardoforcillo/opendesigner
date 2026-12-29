@@ -315,7 +315,9 @@ Typing into a table, and what becomes of it outside the page.
   moves to the copy when it is past the edge. A duplicated screen keeps its links: each goes from the
   copy's own button to the same destination. The Flows panel then reports the copy as not reachable from
   the start screen, in red, until something leads to it: watch whether that reads as an error made.
-  The copy is named "Choose 2", so the Flows panel can tell the two apart. A screen that is CUT and pasted
+  The copy is named "Choose 2", so the Flows panel can tell the two apart. Its route and component
+  follow ("/choose-2", "Choose2"), so Develop raises no "duplicate route"; the one blocker a duplicate
+  does raise there is the unreachable screen. A screen that is CUT and pasted
   comes back as it was: in its place, under its name, with the links that left it and the ones that led
   to it, and as the start of its flow if it was. Delete followed by Undo did this already. Pasted into
   another document, screens bring the links between them and their flow, named apart ("Onboarding 2")
