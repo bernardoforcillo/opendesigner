@@ -39,15 +39,16 @@ describe("PagesPanel", () => {
     render(<PagesPanel />);
     const pages = within(screen.getByRole("list", { name: "Pages" })).getAllByRole("button");
     expect(pages.map((b) => b.textContent)).toEqual(["1Cover", "2ChapterA", "3NextA"]);
+    expect(pages.map((b) => b.getAttribute("aria-label"))).toEqual(["Open Cover. Page: 1", "Open Chapter. Page: 2. Master: A-Master", "Open Next. Page: 3. Master: A-Master"]);
     expect(within(screen.getByRole("list", { name: "Masters" })).getAllByRole("button").map((b) => b.textContent)).toEqual(["AA-Master"]);
   });
 
   it("marks the page on screen and opens another on a click", () => {
     render(<PagesPanel />);
-    expect(screen.getByRole("button", { name: "Open Cover" })).toHaveAttribute("aria-current", "page");
-    fireEvent.click(screen.getByRole("button", { name: "Open Chapter" }));
+    expect(screen.getByRole("button", { name: /^Open Cover\b/ })).toHaveAttribute("aria-current", "page");
+    fireEvent.click(screen.getByRole("button", { name: /^Open Chapter\b/ }));
     expect(useScene.getState().currentPageId).toBe("p2");
-    expect(screen.getByRole("button", { name: "Open Chapter" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: /^Open Chapter\b/ })).toHaveAttribute("aria-current", "page");
     fireEvent.click(screen.getByRole("button", { name: "Open A-Master" }));
     expect(useScene.getState().currentPageId).toBe("m1");
   });

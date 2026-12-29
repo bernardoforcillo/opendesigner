@@ -116,7 +116,8 @@ export function PagesPanel() {
       <div key={p.id}>
         <button
           type="button"
-          aria-label={t("Open {name}", { name: p.name || t("page") })}
+          // The number and the master under the thumbnail are read aloud too, in full words.
+          aria-label={[t("Open {name}", { name: p.name || t("page") }), ...(p.isMaster || label === "" ? [] : [`${t("Page")}: ${label}`]), ...(master ? [`${t("Master")}: ${master.name}`] : [])].join(". ")}
           aria-current={active ? "page" : undefined}
           onClick={() => useScene.getState().setCurrentPage(p.id)}
           className={"flex w-full flex-col items-center gap-1 rounded-md p-1.5 outline-none focus-visible:shadow-[var(--ring)] " + (active ? "bg-accent-soft" : "hover:bg-surface-3")}
