@@ -51,7 +51,8 @@ function TextControls({ scene, ids }: { scene: SceneState; ids: readonly string[
   const styleSelect = (label: string, value: string | undefined, kind: "paragraph" | "character") => (
     <select
       aria-label={label}
-      className={`${SELECT_CLS} w-36`}
+      // As wide as its longest name, within limits: at a fixed width "Nessuno stile di paragrafo" was cut short.
+      className={`${SELECT_CLS} w-auto min-w-36 max-w-52`}
       value={value ?? "__mixed"}
       onChange={(e) => applyStyle(ids, { [kind]: e.target.value })}
     >
