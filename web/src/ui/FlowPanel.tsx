@@ -14,6 +14,7 @@ import {
 } from "@/flow/commands";
 import { chainOf, evalGuard } from "@/flow/prototype";
 import { flowLayout } from "@/flow/layout";
+import { transitionsInWalkOrder } from "@/flow/order";
 import { isScreenNode, screenName, screenOf } from "@/flow/screens";
 import { worldBoundsOfNode } from "@/canvas/transform";
 import { CommitField } from "@/ui/fields/CommitField";
@@ -244,8 +245,8 @@ function Transitions({ scene, flow }: { scene: SceneState; flow: FlowLite }) {
   // Someone who cannot edit reads how a transition is set, without the fields taking input.
   const writable = canWrite(useAccess((st) => st.role));
   const list = useMemo(
-    () => Object.values(scene.transitions).filter((t) => t.flowId === flow.id).sort((a, b) => (a.id < b.id ? -1 : 1)),
-    [scene.transitions, flow.id],
+    () => transitionsInWalkOrder(scene, flow.id),
+    [scene, flow.id],
   );
   return (
     <Section title="Transitions" count={list.length} bare>
