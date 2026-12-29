@@ -144,6 +144,8 @@ export const it: Record<MessageKey, Message> = {
   "You can read these values, not change them.": "Puoi leggere questi valori, non modificarli.",
   "Select a screen to read its metadata.": "Seleziona una schermata per leggerne i metadati.",
   "This document is open in an editor. Close it there, then delete it.": "Questo documento è aperto in un editor. Chiudilo lì, poi eliminalo.",
+  "Connection to the server lost. Reconnecting: what you see may be out of date until it comes back.": "Connessione al server persa. Riconnessione in corso: quello che vedi potrebbe non essere aggiornato finché non torna.",
+  "Connection to the server lost and not coming back by itself. Reload the page to see the document as it is now.": "Connessione al server persa, e non torna da sola. Ricarica la pagina per vedere il documento com'è adesso.",
   "Export page as PNG": "Esporta la pagina come PNG",
   "Export page as SVG": "Esporta la pagina come SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Inviato. Nessun agente è ancora collegato: la richiesta resta qui in attesa finché non se ne collega uno.",

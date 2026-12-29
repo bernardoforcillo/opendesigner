@@ -784,12 +784,13 @@ export function App() {
           "stays queued" cost people the work they did while reading it. */}
       {connection === "reconnecting" && (
         <Banner tone="warn">
-          {t("Connection to the server lost ({error}). Reconnecting: what you already changed will be confirmed on return, but a change made now may be lost. Wait for the connection to come back.", { error: syncError ?? "" })}
+          {/* Someone who only looks has no changes to lose: they are told what it means for them. */}
+          {!canComment(role) ? t("Connection to the server lost. Reconnecting: what you see may be out of date until it comes back.") : t("Connection to the server lost ({error}). Reconnecting: what you already changed will be confirmed on return, but a change made now may be lost. Wait for the connection to come back.", { error: syncError ?? "" })}
         </Banner>
       )}
       {connection === "error" && (
         <Banner tone="warn">
-          {t("Connection to the server lost ({error}). Reconnection attempts are over: changes are no longer confirmed, reload the page to resume.", { error: syncError ?? "" })}
+          {!canComment(role) ? t("Connection to the server lost and not coming back by itself. Reload the page to see the document as it is now.") : t("Connection to the server lost ({error}). Reconnection attempts are over: changes are no longer confirmed, reload the page to resume.", { error: syncError ?? "" })}
         </Banner>
       )}
       {lastError && (

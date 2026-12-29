@@ -144,6 +144,8 @@ export const zhHans: Record<MessageKey, Message> = {
   "You can read these values, not change them.": "您可以查看这些值,但不能更改。",
   "Select a screen to read its metadata.": "选择一个屏幕以查看其元数据。",
   "This document is open in an editor. Close it there, then delete it.": "此文档正在编辑器中打开。请先在那里关闭,再删除。",
+  "Connection to the server lost. Reconnecting: what you see may be out of date until it comes back.": "与服务器的连接已断开。正在重新连接:在恢复之前,您看到的内容可能不是最新的。",
+  "Connection to the server lost and not coming back by itself. Reload the page to see the document as it is now.": "与服务器的连接已断开,且不会自动恢复。请重新加载页面以查看文档的当前状态。",
   "Export page as PNG": "将页面导出为 PNG",
   "Export page as SVG": "将页面导出为 SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "已发送。尚无代理连接：请求会在此等待，直到有代理加入。",

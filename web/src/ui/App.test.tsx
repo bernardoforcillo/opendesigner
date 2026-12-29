@@ -418,3 +418,17 @@ describe("the role of a link, on coming back to the tab", () => {
     expect(screen.queryByRole("button", { name: "Variables" })).toBeNull();
   });
 });
+
+describe("the connection banner", () => {
+  afterEach(() => { useAccess.setState({ role: null }); useScene.getState().setConnection("connected"); });
+
+  it("tells a viewer what a lost connection means for them, not about changes they cannot make", () => {
+    render(<App />);
+    useScene.getState().setScene(emptyScene("doc-1", "Untitled"));
+    act(() => { useScene.getState().setConnection("reconnecting"); });
+    expect(screen.getByText(/what you already changed will be confirmed/)).toBeInTheDocument();
+    act(() => useAccess.setState({ role: "view" }));
+    expect(screen.getByText("Connection to the server lost. Reconnecting: what you see may be out of date until it comes back.")).toBeInTheDocument();
+    expect(screen.queryByText(/what you already changed/)).toBeNull();
+  });
+});
