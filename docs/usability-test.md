@@ -194,6 +194,25 @@ someone who has never seen it. It only removes the obstacles that would have was
   show their values without taking input. The arrow keys, restacking, hide and bold do nothing for a
   viewer; delete, duplicate and paste are still attempted and refused with the banner.
 
+A later pass, on what a participant meets around the edges of the tasks (links, small windows, other languages):
+
+- **Getting in with a link.** A share link pasted into **Join** on the Home opens a protected document like the
+  link itself does (it used to drop the key and end on "This document is protected"). A link cut short shows
+  "Page not found" instead of the Home. A link holder does not find the document in the Home's list afterwards:
+  have them keep the link.
+- **A server that goes away.** A viewer is told that what they see may be out of date, not about changes they
+  cannot make. On return the editor reconnects by itself, presence comes back, and a rename made meanwhile
+  arrives.
+- **Small windows.** The tool dock, the row of code targets in Develop, a book's control and status bars and
+  the prototype's path all scroll sideways when they do not fit: the side with more now fades, and the
+  prototype's path keeps the current screen in view. In Board the facilitation bar no longer covers "Getting
+  started". Checked at 768 px and on an emulated iPhone 13, not on a real phone.
+- **Other languages.** The Home fits in all seven at 1440 and 390 px. In the editor two labels did not fit and
+  were fixed (Opacity; "Mark ready for dev"). The automated check finds text that overflows, not text that is
+  wrong: a native reader is still needed.
+- **Refusals.** Messages no longer start with the protocol's code in brackets; deleting a document that is open
+  says so plainly. The server's own sentences are still English in every language.
+
 ## After the round
 
 List the problems by how many participants hit them. Fix the ones that stopped a task first, then the ones
