@@ -344,10 +344,48 @@ export function placeTableOps(scene: SceneState, rows: readonly (readonly string
   // cut off (a date in a narrow column, any sentence). Each row grows to the lines its fullest cell needs, by an
   // estimate of the width of the letters -- generous, so that the text is not clipped.
   cur = ops.slice(made.ops.length).reduce(applyOp, cur);
+  // COLUMNS AS WIDE AS THEIR WORDS, on a page. Equal shares gave "Title" the room "Published" lacked, which then
+  // broke inside the word ("Publis-hed"). Each column asks for its longest word (a short value whole), and the
+  // widest give way first when the sheet cannot fit anyway.
+  if (fit && fit > 0) {
+    const first = t.cells.get("0,0")?.text;
+    const size = first?.text?.style.fontSize || 12;
+    const pad = first ? Math.max(0, colWidth - first.width) : 0;
+    const ask = Array.from({ length: cols }, (_, c) => {
+      let chars = 1;
+      for (const row of rows) {
+        const value = row[c] ?? "";
+        chars = Math.max(chars, value.length <= 12 ? value.length : Math.max(...value.split(/\s+/).map((w) => w.length)));
+      }
+      return Math.min(220, Math.max(36, Math.ceil(chars * size * 0.6) + pad));
+    });
+    const total = ask.reduce((a, b) => a + b, 0);
+    // Too many columns for the page: the widest give way first (down to one common width), so the short words
+    // stay whole and only the long values wrap.
+    let cap = Math.max(...ask);
+    if (total > fit) {
+      const sorted = [...ask].sort((a, b) => a - b);
+      let left = fit;
+      cap = 36;
+      for (let i = 0; i < sorted.length; i++) {
+        const share = Math.floor(left / (sorted.length - i));
+        if (sorted[i]! > share) { cap = Math.max(36, share); break; }
+        left -= sorted[i]!;
+        cap = sorted[i]!;
+      }
+    }
+    const widths = ask.map((w) => Math.min(w, cap));
+    widths.forEach((w, c) => {
+      const grow = resizeTableOps(cur, tableId, "col", c, w);
+      ops.push(...grow);
+      cur = grow.reduce(applyOp, cur);
+    });
+  }
+  const sized = readTable(cur, tableId)!;
   rows.forEach((row, r) => {
     let need = 0;
     row.forEach((value, c) => {
-      const cell = t.cells.get(`${r},${c}`)?.text;
+      const cell = sized.cells.get(`${r},${c}`)?.text;
       if (!cell?.text || value === "") return;
       const size = cell.text.style.fontSize || 12;
       const perLine = Math.max(1, Math.floor(cell.width / (size * 0.62)));

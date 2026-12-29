@@ -77,6 +77,12 @@ describe("place Excel", () => {
     if (typeof fitted === "string") throw new Error(fitted);
     const table = readTable(fitted.ops.reduce(applyOp, base), fitted.tableId)!;
     expect(table.cells.get("0,7")!.text!.x + table.cells.get("0,7")!.text!.width).toBeLessThanOrEqual(400);
+    // The room goes where the words are: "Published" is wider than "Price".
+    const two = placeTableOps(base, [["Id", "Description"], ["1", "Encyclopaedia"]], "page1", 0, 0, 400);
+    if (typeof two === "string") throw new Error(two);
+    const twoCols = readTable(two.ops.reduce(applyOp, base), two.tableId)!.cols;
+    expect(twoCols[1]!).toBeGreaterThan(twoCols[0]! * 2);
+    expect(table.cols.reduce((x, y) => x + y, 0)).toBeLessThanOrEqual(400);
     // The narrow columns wrap "2025-12-31 18:45": its row is taller than the 28 of a one-line row, and the rows
     // still sit one under the other.
     expect(table.rows[1]!).toBeGreaterThan(28);
