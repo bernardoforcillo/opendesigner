@@ -258,6 +258,29 @@ of 20 chapters and 3,000 paragraphs, placed in a blank publication):
   the text" (one step, one undo). Watch whether participants find it. The panel's EPUB button gives the fixed layout;
   the reflowable one, the right one for a novel, is only in the menu.
 
+### A fifth pass: a spreadsheet, and what is still on its way
+
+Placing an Excel sheet on a page, and what happens while a large change is being saved.
+
+- **A sheet on a page.** Dates used to come out as day numbers (45360) and percentages as 0.125; they are now
+  2024-03-09 and 12.5%. The columns are as wide as their words and stay inside the margins; rows grow with
+  their text. A sheet taller than the page continues on new pages, each with the header row again, and the
+  banner says how many pages were added. Dates are always year-month-day and numbers always use the point,
+  whatever the sheet or the language: note whether a participant minds.
+- **A long sheet.** 1000 rows used to freeze the page for minutes and leave half the sheet; they are placed in
+  under 2 s, 2000 in under 4 s (local server). Each page's part is a table of its own: a row added to one does
+  not push rows onto the next. A sheet too long for one step (about 4000 rows of three columns) is refused with
+  a sentence, in English only. Only the first sheet is read.
+- **Still being saved.** A change shows at once and reaches the server after: 2000 rows take about a minute.
+  Meanwhile the dot in the top bar turns amber with a ring and reads "Saving changes…" (on a phone, the dot
+  alone), and the browser asks before the tab is closed or reloaded. Before this, a reload 15 seconds after
+  the import kept 25 pages of 80, with no word. Watch whether participants notice the dot, and what they do at
+  the browser's question -- its wording is the browser's, not ours.
+- **A character the font does not have.** The book templates' Georgia is not embedded, so the PDF uses
+  Times, which has no Polish, Greek or Cyrillic letters: they print as "?". The export now says which
+  characters, once per font, in the interface language. The cure is a serif that is loaded with the document,
+  which is still to be chosen.
+
 ## After the round
 
 List the problems by how many participants hit them. Fix the ones that stopped a task first, then the ones
