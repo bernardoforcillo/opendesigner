@@ -1,5 +1,5 @@
 import { deleteTransitionOp, submit } from "@/flow/commands";
-import { flowLayout, hitArrow, LABEL_HIT, type Arrow } from "@/flow/layout";
+import { flowLayout, hitArrow, labelCentres, LABEL_HIT, type Arrow } from "@/flow/layout";
 import { resolveFlow, useFlowUi } from "@/store/flowUi";
 import { useScene } from "@/store/store";
 import type { Tool, ToolContext } from "@/tools/types";
@@ -25,6 +25,7 @@ export function pickArrow(ctx: ToolContext, x: number, y: number): Arrow | null 
   return hitArrow(
     flowLayout(scene), x, y, ARROW_HIT_PX / z, { w: LABEL_HIT.w / z, h: LABEL_HIT.h / z },
     (a) => ui.showAllFlows || a.flowId === flow?.id,
+    labelCentres(flowLayout(scene), z, flow?.id),
   );
 }
 

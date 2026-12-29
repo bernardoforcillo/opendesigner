@@ -111,6 +111,41 @@ export function flowLayout(scene: SceneState): FlowLayout {
   return layout;
 }
 
+/**
+ * Where each label pill of one flow is DRAWN (world): the arrow's midpoint, moved down when another pill
+ * already stands there.
+ *
+ * The midpoints are staggered along the curves, but in world units: zoomed out to see a whole flow, two
+ * arrows between the same screens ("Get started" one way, "Back" the other) put their pills on top of
+ * each other and only one could be read -- on the Onboarding template as it opens. A pill has a fixed size
+ * on SCREEN, so whether two collide depends on the zoom: each one that would cover another steps down by
+ * its own height until it is free. Drawing and picking both read this, so a pill is grabbed where it shows.
+ */
+export function labelCentres(layout: FlowLayout, zoom: number, flowId: string | null | undefined): Map<string, { x: number; y: number }> {
+  const out = new Map<string, { x: number; y: number }>();
+  const z = zoom > 0 ? zoom : 1;
+  const mine = layout.arrows.filter((a) => a.flowId === flowId && a.label !== "");
+  if (mine.length > 400) return out; // a huge flow: the plain midpoints, not a quadratic pass per frame
+  const placed: { x: number; y: number; w: number }[] = [];
+  const halfH = (LABEL_PILL_H / 2 + 1) / z;
+  for (const a of mine) {
+    // Half the pill's width, from its text: close enough to tell a collision without a canvas to measure on.
+    const w = (Math.min(140, a.label.length * 6.2) / 2 + 9) / z;
+    let y = a.mid.y;
+    for (let tries = 0; tries < 8; tries++) {
+      const hit = placed.find((p) => Math.abs(p.x - a.mid.x) < p.w + w && Math.abs(p.y - y) < halfH * 2);
+      if (!hit) break;
+      y = hit.y + halfH * 2;
+    }
+    placed.push({ x: a.mid.x, y, w });
+    out.set(a.id, { x: a.mid.x, y });
+  }
+  return out;
+}
+
+/** The height of a label pill on screen, px (the renderer draws it this tall). */
+export const LABEL_PILL_H = 18;
+
 /** The arrows that touch the view (world): culling for large documents. */
 export function arrowsInView(layout: FlowLayout, view: Bounds, pad: number): Arrow[] {
   const v = inflate(view, pad);
@@ -130,6 +165,7 @@ export function hitArrow(
   tol: number,
   labelHalf: { w: number; h: number },
   allowed?: (a: Arrow) => boolean,
+  centres?: Map<string, { x: number; y: number }>,
 ): Arrow | null {
   let best: Arrow | null = null;
   let bestD = Infinity;
@@ -140,10 +176,14 @@ export function hitArrow(
     const px = Math.max(tol, labelHalf.w);
     const py = Math.max(tol, labelHalf.h);
     if (x < a.bounds.x - px || x > a.bounds.x + a.bounds.width + px) continue;
-    if (y < a.bounds.y - py || y > a.bounds.y + a.bounds.height + py) continue;
+    // A pill moved off its curve is still part of what can be grabbed.
+    const moved = centres?.get(a.id);
+    const onPill = moved !== undefined && Math.abs(x - moved.x) <= labelHalf.w && Math.abs(y - moved.y) <= labelHalf.h;
+    if (!onPill && (y < a.bounds.y - py || y > a.bounds.y + a.bounds.height + py)) continue;
     let d = distanceToBezier(a.curve, x, y);
     // Inside the label pill it counts as a full hit.
-    if (Math.abs(x - a.mid.x) <= labelHalf.w && Math.abs(y - a.mid.y) <= labelHalf.h) d = 0;
+    const mid = centres?.get(a.id) ?? a.mid;
+    if (Math.abs(x - mid.x) <= labelHalf.w && Math.abs(y - mid.y) <= labelHalf.h) d = 0;
     if (d <= tol && d < bestD) {
       best = a;
       bestD = d;

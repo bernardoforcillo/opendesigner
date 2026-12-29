@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { arrowLabel, arrowsInView, flowLayout, hitArrow, LABEL_HIT } from "@/flow/layout";
+import { arrowLabel, arrowsInView, flowLayout, hitArrow, labelCentres, LABEL_HIT, LABEL_PILL_H } from "@/flow/layout";
 import { baseScene, flowOf, transition, withFlows } from "@/flow/testSupport";
 
 const f1 = flowOf("f1", "A");
@@ -99,5 +99,38 @@ describe("hitArrow", () => {
   it("the filter excludes the arrows of other flows", () => {
     expect(hitArrow(l, 700, 150, 6, pill)?.id).toBe("t2");
     expect(hitArrow(l, 700, 150, 6, pill, (a) => a.flowId === "f1")).toBeNull();
+  });
+});
+
+describe("labelCentres", () => {
+  const s = withFlows(baseScene(), [f1], [
+    transition("t1", "f1", "A", "B", { label: "Get started" }),
+    transition("t2", "f1", "B", "A", { label: "Back" }),
+  ]);
+  const l = flowLayout(s);
+  const a = l.byId.get("t1")!, b = l.byId.get("t2")!;
+
+  it("zoomed in, the pills are apart and stay on their curves", () => {
+    const c = labelCentres(l, 4, "f1");
+    expect(c.get("t1")).toEqual(a.mid);
+    expect(c.get("t2")).toEqual(b.mid);
+  });
+
+  it("zoomed out, a pill that would cover another steps below it", () => {
+    const zoom = 0.2;
+    const c = labelCentres(l, zoom, "f1");
+    const first = c.get("t1")!, second = c.get("t2")!;
+    expect(first).toEqual(a.mid);
+    expect(second.x).toBe(b.mid.x);
+    // On screen: at least a pill's height between the two centres.
+    expect(Math.abs(second.y - first.y) * zoom).toBeGreaterThanOrEqual(LABEL_PILL_H);
+    // And the pill is picked where it is drawn, not where it would have been.
+    const half = { w: LABEL_HIT.w / zoom, h: LABEL_HIT.h / zoom };
+    expect(hitArrow(l, second.x, second.y, 6 / zoom, half, undefined, c)?.id).toBe("t2");
+  });
+
+  it("only the labelled arrows of the flow asked for are placed", () => {
+    expect(labelCentres(l, 0.2, "other").size).toBe(0);
+    expect(labelCentres(l, 0.2, null).size).toBe(0);
   });
 });
