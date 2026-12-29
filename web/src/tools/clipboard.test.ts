@@ -753,6 +753,27 @@ describe("pasteClipboard", () => {
     expect(parsed.nodes.find((n) => n.id === "c1")!.parentId).toBe("f1");
   });
 
+  it("a screen is duplicated beside the original, and again beside the copy", () => {
+    installScene([
+      rect("f1", { kind: "frame", x: 0, y: 0, width: 390, height: 844 }),
+      rect("c1", { parentId: "f1", x: 10, y: 10, width: 50, height: 50 }),
+    ]);
+    useScene.getState().setSelection(["f1"]);
+    const at = (id: string) => useScene.getState().scene!.nodes.at(id)!;
+    const [a] = duplicateSelection();
+    expect(at(a!)).toMatchObject({ x: 430, y: 0 });
+    // What is in it comes along, where it was inside the screen.
+    const inside = [...useScene.getState().scene!.nodes.values()].find((n) => n.parentId === a)!;
+    expect(inside).toMatchObject({ x: 10, y: 10 });
+    useScene.getState().setSelection(["f1"]);
+    const [b] = duplicateSelection();
+    expect(at(b!)).toMatchObject({ x: 860, y: 0 });
+    // A plain layer keeps the small step aside.
+    useScene.getState().setSelection([inside.id]);
+    const [c] = duplicateSelection();
+    expect(at(c!)).toMatchObject({ x: 10 + PASTE_OFFSET, y: 10 + PASTE_OFFSET });
+  });
+
   it("a large copy survives the trip through the HTML flavour, accents included", () => {
     const big = "é€ " + "a".repeat(600_000);
     expect(fromBase64(toBase64(big))).toBe(big);

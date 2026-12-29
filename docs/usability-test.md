@@ -308,6 +308,10 @@ Typing into a table, and what becomes of it outside the page.
   selected as one thing, in the document it was copied in and in another document or tab. Only an
   instance of a component is still refused in another document, which may not have that component. Outside the product, a copy with words in it now
   arrives as those words (a table as rows and columns, in a sheet or a mail) and no longer as JSON.
+- **Duplicating a screen.** A screen copied or duplicated landed 16 px down and right of the original and
+  covered it almost whole. Outside a book, a frame standing on the page is now copied to the right of the
+  original, past whatever already stands there. A layer inside a screen keeps the small step aside. Watch
+  whether a participant finds the copy when it lands past the last screen of a long row.
 - **Pasting into a table.** With one cell selected, pasted text goes into the table from that cell on: one
   value into the cell, copied cells over those to its right and below, with rows added at the bottom for a
   longer block. It used to land as a loose text, or as a second table, in the middle of the view. A block

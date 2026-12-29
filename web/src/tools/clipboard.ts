@@ -1,3 +1,4 @@
+import { verticalOf } from "@/store/docSettings";
 import { fromJson, toJson, type JsonValue } from "@bufbuild/protobuf";
 import { NodeSchema, type Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
@@ -721,6 +722,33 @@ export async function copySelection(): Promise<boolean> {
 
 // The common part of paste and duplicate: ONE gesture, hence ONE undo entry --
 // one Ctrl+Z removes everything pasted together, not one node at a time.
+// The room left between a screen and its copy.
+const SCREEN_GAP = 40;
+
+/**
+ * SCREENS ARE PASTED SIDE BY SIDE. A frame standing on the page copied 16 px down and right covered the original
+ * almost whole: nothing seemed to have happened, and the copy had to be dragged off to be seen. When everything
+ * pasted is such a frame, the copies go to the right of the originals, past whatever already stands there.
+ * null for anything else, which keeps the small step aside.
+ */
+function besideScreens(scene: SceneState, nodes: readonly NodeLite[]): NodeLite[] | null {
+  // Not in a book, where a frame on the page is a box of the layout and "beside" may be off the sheet.
+  if (verticalOf(scene) === "publishing") return null;
+  const ids = new Set(nodes.map((n) => n.id));
+  const roots = nodes.filter((n) => !ids.has(n.parentId));
+  const onPage = (id: string) => scene.pages.some((p) => p.id === id);
+  if (roots.length === 0 || !roots.every((n) => n.kind === "frame" && n.rotation === 0 && onPage(n.parentId))) return null;
+  const pageId = roots[0]!.parentId;
+  if (!roots.every((n) => n.parentId === pageId)) return null;
+  const left = Math.min(...roots.map((n) => n.x)), right = Math.max(...roots.map((n) => n.x + n.width));
+  const top = Math.min(...roots.map((n) => n.y)), bottom = Math.max(...roots.map((n) => n.y + n.height));
+  const others = [...scene.nodes.values()].filter((o) => o.parentId === pageId);
+  let dx = right - left + SCREEN_GAP;
+  const hits = (shift: number) => others.find((o) => o.x < right + shift && o.x + o.width > left + shift && o.y < bottom && o.y + o.height > top);
+  for (let i = 0, hit = hits(dx); hit && i < 200; i++, hit = hits(dx)) dx = hit.x + hit.width + SCREEN_GAP - left;
+  return nodes.map((n) => (roots.includes(n) ? { ...n, x: n.x + dx } : n));
+}
+
 function pasteNodes(nodes: readonly NodeLite[]): string[] {
   const store = useScene.getState();
   const scene = store.scene;
@@ -732,7 +760,8 @@ function pasteNodes(nodes: readonly NodeLite[]): string[] {
   if (store.gesture) return [];
 
   // The selection is the pasted ROOTS: a container, not each thing inside it.
-  const { ops, roots: ids } = pasteOps(scene, nodes);
+  const beside = besideScreens(scene, nodes);
+  const { ops, roots: ids } = beside ? pasteOps(scene, beside, 0) : pasteOps(scene, nodes);
   store.beginGesture();
   // The selection goes on the NEW nodes, as in every editor: it is the pasted stuff that
   // gets moved right after. Set before endGesture, which reconciles it against
