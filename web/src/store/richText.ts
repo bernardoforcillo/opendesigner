@@ -216,12 +216,21 @@ export function resolveRich(state: SceneState, t: TextLite, base: TextStyleLite,
   const count = paragraphCount(t.content);
   const paragraphs: ResolvedParagraph[] = [];
   const flats: (FlatStyle | null)[] = [];
+  // A long text has a few styles and thousands of paragraphs: each style is flattened, and laid over the base,
+  // once per call (it was once per paragraph, at every keystroke in a book).
+  const flatOf = new Map<string, FlatStyle | null>();
+  const overOf = new Map<string, TextStyleLite>();
   let any = false;
   // List numbers count consecutive paragraphs of the same numbered style.
   let counter = 0, counting = "";
   for (let i = 0; i < count; i++) {
     const def = ids[i] ? state.textStyles[ids[i]] : undefined;
-    const flat = def && def.kind !== "character" ? flattenStyle(state.textStyles, def.id) : null;
+    let flat: FlatStyle | null = null;
+    if (def && def.kind !== "character") {
+      const hit = flatOf.get(def.id);
+      if (hit !== undefined) flat = hit;
+      else flatOf.set(def.id, (flat = flattenStyle(state.textStyles, def.id)));
+    }
     flats.push(flat);
     if (flat) {
       any = true;
@@ -234,7 +243,7 @@ export function resolveRich(state: SceneState, t: TextLite, base: TextStyleLite,
       }
       if (flat.listKind !== "number") counting = "";
       paragraphs.push({
-        style: overlay(base, flat.style), spaceBefore: flat.spaceBefore, spaceAfter: flat.spaceAfter, indentFirst: flat.indentFirst, indentLeft: flat.indentLeft,
+        style: overOf.get(ids[i]) ?? (overOf.set(ids[i], overlay(base, flat.style)), overOf.get(ids[i])!), spaceBefore: flat.spaceBefore, spaceAfter: flat.spaceAfter, indentFirst: flat.indentFirst, indentLeft: flat.indentLeft,
         ...(flat.alignToGrid ? { alignToGrid: true } : {}),
         ...(flat.hyphenate ? { hyphenate: true } : {}),
         ...(marker !== undefined ? { marker, listIndent: flat.listIndent || DEFAULT_LIST_INDENT } : {}),
