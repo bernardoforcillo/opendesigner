@@ -977,6 +977,8 @@ export const ja: Record<MessageKey, Message> = {
   "Snippet": "スニペット",
   "Snippet made from the selection.": "選択範囲からスニペットを作成しました。",
   "Select something first.": "先に何かを選択してください。",
+  "A change that looked lost was saved after all: it is back, and you can undo it.": "失われたと思われた変更は保存されていました。元に戻っており、取り消すこともできます。",
+  "Someone else changed the same elements: your earlier changes to them can no longer be undone.": "ほかの人が同じ要素を変更したため、それらに対する以前の変更は取り消せなくなりました。",
   "Nothing changed: this command has no effect on the selection.": "変更はありません。このコマンドは選択範囲に効果がありません。",
   "From selection": "選択範囲から",
   "Snippet placed.": "スニペットを配置しました。",

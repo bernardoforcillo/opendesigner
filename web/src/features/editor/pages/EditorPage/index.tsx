@@ -737,7 +737,7 @@ export function App() {
   // (next to Share) in the design workspace.
   const presenceBar = <PresenceBar compact nickname={nickname} onNickname={(n) => { nicknameRef.current = n; setNickname(n); presenceRef.current?.setNickname(n); }} />;
   // The palette's entries are built in the language in force and rebuilt on a switch (ui/shell/paletteActions.ts).
-  const { t, lang } = useT();
+  const { t, tx, lang } = useT();
   const paletteActions = useMemo(
     () => buildPaletteActions({ tools: toolsForMode(mode, role), chooseTool, modes: verticalDef(vertical).modes, publishing }, translator(lang)),
     // chooseTool is recreated every render but only writes a ref and a setState: the list is stable enough.
@@ -823,7 +823,7 @@ export function App() {
             : t("Change not saved and rolled back: {error}", { error: lastError })}
         </Banner>
       )}
-      {notice && <Banner tone="info" onClose={clearNotice}>{notice}</Banner>}
+      {notice && <Banner tone="info" onClose={clearNotice}>{tx(notice)}</Banner>}
       {/* The document bar: a full-width island above the columns. */}
       <TopBar mode={mode} presence={vertical === "publishing" ? presenceBar : null} onNewDocument={() => navigate(HOME_TEMPLATES_PATH)} connection={connection} statusLabel={statusLabel} />
       {/* THE THREE COLUMNS: left panel, canvas in the middle, properties on the right.

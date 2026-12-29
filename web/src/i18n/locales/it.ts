@@ -977,6 +977,8 @@ export const it: Record<MessageKey, Message> = {
   "Snippet": "Snippet",
   "Snippet made from the selection.": "Snippet creato dalla selezione.",
   "Select something first.": "Seleziona prima qualcosa.",
+  "A change that looked lost was saved after all: it is back, and you can undo it.": "Una modifica che sembrava persa è stata salvata: è tornata e puoi annullarla.",
+  "Someone else changed the same elements: your earlier changes to them can no longer be undone.": "Qualcun altro ha modificato gli stessi elementi: le tue modifiche precedenti su di essi non si possono più annullare.",
   "Nothing changed: this command has no effect on the selection.": "Non è cambiato nulla: questo comando non ha effetto sulla selezione.",
   "From selection": "Dalla selezione",
   "Snippet placed.": "Snippet posizionato.",

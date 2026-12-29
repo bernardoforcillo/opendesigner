@@ -8,6 +8,7 @@ import { applyOp } from "@/store/applyOp";
 import { invertOp } from "@/store/history";
 import { recordFinal, recordPreview } from "@/animation/recordHook";
 import { isReachableFrom, subtreeOf } from "@/store/tree";
+import type { MessageKey } from "@/i18n";
 import type { PageLite, SceneState } from "@/store/types";
 import type { PenPreview } from "@/store/vectorGeometry";
 
@@ -87,8 +88,9 @@ const MAX_DISOWNED = 64;
 // change given up for lost was actually saved. It goes through `notice` and not through
 // `lastError` precisely for this reason (the red banner says "not saved and
 // undone": repeating it here would be the second lie after the first).
+// Both texts are catalog keys: the editor page translates the notice as it shows it.
 const REVOKED =
-  "a change reported as lost was actually saved: it is back on the canvas, with its undo";
+  "A change that looked lost was saved after all: it is back, and you can undo it." satisfies MessageKey;
 
 // The text accompanying the invalidation of undo/redo entries made STALE by a
 // remote op (see markStale). It must be said for the same reason a
@@ -98,7 +100,7 @@ const REVOKED =
 // none of the user's changes was undone, it is their history that lost
 // some steps.
 const STALE =
-  "someone else changed these elements: the undo/redo steps that involved them are no longer valid and were removed";
+  "Someone else changed the same elements: your earlier changes to them can no longer be undone." satisfies MessageKey;
 
 // The SHAPE of a stack transition: what it pushed, what it removed, what
 // it emptied. Keeping the shape and not only the result is what allows

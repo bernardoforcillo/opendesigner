@@ -879,6 +879,8 @@ const PLAIN = [
   "Snippet",
   "Snippet made from the selection.",
   "Select something first.",
+  "A change that looked lost was saved after all: it is back, and you can undo it.",
+  "Someone else changed the same elements: your earlier changes to them can no longer be undone.",
   "Nothing changed: this command has no effect on the selection.",
   "From selection",
   "Snippet placed.",
