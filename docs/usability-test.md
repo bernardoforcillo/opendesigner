@@ -319,7 +319,10 @@ Typing into a table, and what becomes of it outside the page.
   comes back as it was: in its place, under its name, with the links that left it and the ones that led
   to it, and as the start of its flow if it was. Delete followed by Undo did this already. Pasted into
   another document, screens bring the links between them and their flow, named apart ("Onboarding 2")
-  when that document has one of the same name; a link to a screen left behind does not come.
+  when that document has one of the same name; a link to a screen left behind does not come. Pasted into
+  a book, screens come as boxes with no flow, and at the place they had in their own document: of three
+  screens in a row, two land off the sheet to the right. Not decided: where a box wider than the page
+  should go in a book. Watch whether a participant finds the two that are off the sheet.
 - **Pasting into a table.** With one cell selected, pasted text goes into the table from that cell on: one
   value into the cell, copied cells over those to its right and below, with rows added at the bottom for a
   longer block. It used to land as a loose text, or as a second table, in the middle of the view. A block
