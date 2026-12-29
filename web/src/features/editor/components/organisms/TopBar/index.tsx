@@ -121,7 +121,8 @@ export function TopBar({
         {presence}
         <span className="flex items-center gap-2 px-2 font-mono text-[11px] text-fg-muted tabular-nums" aria-live="polite">
           <span title={shown} className="flex items-center gap-1.5">
-            <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+            {/* A ring while saving, not the colour alone: on a phone the dot is all there is, and amber against green is no difference to some eyes. */}
+            <span data-saving={saving || undefined} className={`h-1.5 w-1.5 rounded-full ${dot} ${saving ? "ring-2 ring-warn/40 motion-safe:animate-pulse" : ""}`} />
             {/* On a phone the amber dot says it alone: the words pushed the document's name off the bar. */}
             <span className={saving ? "max-md:sr-only" : "max-[1600px]:hidden"}>{shown}</span>
           </span>

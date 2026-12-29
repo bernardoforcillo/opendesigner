@@ -21,9 +21,11 @@ describe("TopBar: still saving", () => {
     expect(screen.queryByText("Saving changes…")).toBeNull();
     act(() => { vi.advanceTimersByTime(1000); });
     expect(screen.getByText("Saving changes…")).toBeTruthy();
+    expect(document.querySelector("[data-saving]")!.className).toContain("ring-2");
     act(() => { useScene.getState().apply(rename(), true); });
     expect(screen.queryByText("Saving changes…")).toBeNull();
     expect(screen.getByText("Connected")).toBeTruthy();
+    expect(document.querySelector("[data-saving]")).toBeNull();
   });
 
   it("leaves the connection's own words when it is not connected", () => {
