@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useScrollFade } from "@/shared/hooks/useScrollFade";
 import { useScene } from "@/store/store";
 import { ToggleButton } from "react-aria-components";
 import { IconButton } from "@/ui/ds";
@@ -75,9 +76,10 @@ export function StatusBar() {
   const pageLabel = partnerLabel ? (partner?.partnerIsLeft ? `${partnerLabel}–${ownLabel}` : `${ownLabel}–${partnerLabel}`) : ownLabel;
   const verdict = errors > 0 ? tn("{n} errors", errors) : warnings > 0 ? tn("{n} warnings", warnings) : t("No errors");
   const dot = errors > 0 ? "bg-danger" : warnings > 0 ? "bg-warn" : "bg-ok";
+  const strip = useScrollFade<HTMLDivElement>([pages.length, verdict]);
 
   return (
-    <div role="status" aria-label={t("Status")} className="relative flex h-7 shrink-0 items-center gap-4 overflow-x-auto whitespace-nowrap border-t [&>*]:shrink-0 border-line bg-surface px-2 text-[12px] text-fg-muted max-sm:gap-1">
+    <div ref={strip.ref} style={strip.style} role="status" aria-label={t("Status")} className="relative flex h-7 shrink-0 items-center gap-4 overflow-x-auto whitespace-nowrap border-t [&>*]:shrink-0 border-line bg-surface px-2 text-[12px] text-fg-muted max-sm:gap-1">
       <div className="flex items-center gap-0.5">
         <IconButton icon="minus" label="Zoom out" size={20} onPress={() => zoomBy(1 / STEP)} />
         <input

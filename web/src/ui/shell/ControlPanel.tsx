@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useScrollFade } from "@/shared/hooks/useScrollFade";
 import { useScene } from "@/store/store";
 import { canWrite, useAccess } from "@/rpc/access";
 import { MIXED, selectionSummary } from "@/store/selectors";
@@ -117,11 +118,13 @@ export function ControlPanel() {
 
   const kind = summary ? (summary.kind === MIXED ? t("Mixed") : t(KIND_LABELS[summary.kind as NodeLite["kind"]])) : null;
   const what = !summary ? t("Nothing selected") : summary.count > 1 ? tn("{n} objects", summary.count) : kind;
+  // What is off the edge is announced by a fade on that side.
+  const strip = useScrollFade<HTMLDivElement>([summary?.kind, summary?.count]);
 
   return (
     // The bar scrolls sideways on a narrow window. With nothing selected every field in it is disabled, so the
     // bar itself takes the focus then: a keyboard can still scroll it.
-    <div role="group" aria-label={t("Control")} tabIndex={summary ? undefined : 0} className="relative flex h-10 shrink-0 items-center gap-2 overflow-x-auto border-b border-line bg-surface px-3 outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]">
+    <div ref={strip.ref} style={strip.style} role="group" aria-label={t("Control")} tabIndex={summary ? undefined : 0} className="relative flex h-10 shrink-0 items-center gap-2 overflow-x-auto border-b border-line bg-surface px-3 outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]">
       <span className="w-28 shrink-0 truncate text-[12px] font-medium text-fg-muted">{what}</span>
       {/* A link that cannot edit reads the geometry and the text settings: the same fields, attenuated and inert. */}
       <div className={"flex shrink-0 items-center gap-2" + (writable ? "" : " opacity-70")} {...(writable ? {} : { inert: "" })}>
