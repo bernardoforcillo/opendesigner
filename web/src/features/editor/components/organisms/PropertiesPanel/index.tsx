@@ -602,7 +602,7 @@ function PropertiesPanelBody() {
   // value into it. It sits here, before any early return, because it is a
   // hook.
   const opacityInputRef = useRef<HTMLInputElement>(null);
-  // The scene a text-style scrub started from: whether a box fitted its text is asked of it, not of the preview.
+  // The scene a scrub started from: whether a box fitted its text is asked of it, not of the preview.
   const scrubBase = useRef<SceneState | null>(null);
 
   // Typing + confirming (Enter or blur, inside NumberField): ONE gesture whose final
@@ -612,8 +612,9 @@ function PropertiesPanelBody() {
     const store = useScene.getState();
     const ids = store.selection;
     if (ids.length === 0) return;
+    const ops = numericOps(ids, field, value);
     store.beginGesture();
-    store.endGesture(numericOps(ids, field, value));
+    store.endGesture(store.scene ? withTextBoxes(store.scene, ops) : ops);
   }
 
   // Label drag: the FIRST call opens the gesture (lazy,
@@ -623,8 +624,12 @@ function PropertiesPanelBody() {
   function scrub(field: NumericField, value: number) {
     const store = useScene.getState();
     if (store.selection.length === 0) return;
-    if (!store.gesture) store.beginGesture();
-    for (const op of numericOps(store.selection, field, value)) store.applyLocal(op);
+    if (!store.gesture) {
+      scrubBase.current = store.scene;
+      store.beginGesture();
+    }
+    const ops = numericOps(store.selection, field, value);
+    for (const op of scrubBase.current ? withTextBoxes(scrubBase.current, ops, { preview: true }) : ops) store.applyLocal(op);
   }
 
   // Drag release: closes the SAME gesture opened by scrub with
@@ -633,7 +638,9 @@ function PropertiesPanelBody() {
   function scrubEnd(field: NumericField, value: number) {
     const store = useScene.getState();
     if (!store.gesture) return; // scrub did not start (selection emptied mid-drag)
-    store.endGesture(numericOps(store.selection, field, value));
+    const ops = numericOps(store.selection, field, value);
+    store.endGesture(scrubBase.current ? withTextBoxes(scrubBase.current, ops) : ops);
+    scrubBase.current = null;
   }
 
   // A whole gesture from a single confirmation (color, weight, alignment):
@@ -749,7 +756,7 @@ function PropertiesPanelBody() {
       store.beginGesture();
     }
     const ops = textStyleOps(store.selection, patch);
-    for (const op of scrubBase.current ? withTextBoxes(scrubBase.current, ops) : ops) store.applyLocal(op);
+    for (const op of scrubBase.current ? withTextBoxes(scrubBase.current, ops, { preview: true }) : ops) store.applyLocal(op);
   }
 
   function scrubTextStyleEnd(patch: Partial<TextStyleLite>) {

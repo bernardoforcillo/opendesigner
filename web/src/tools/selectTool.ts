@@ -13,6 +13,7 @@ import { worldToScreen } from "@/canvas/camera";
 import { angleOf, centerOf, normalizeDegrees, rotateAround, snapDegrees } from "@/canvas/transform";
 import { selectionFrame, selectionWorldBounds } from "@/renderer/overlayRenderer";
 import { resizeVector } from "@/store/vectorGeometry";
+import { withTextBoxes } from "@/ui/textBox";
 import type { SubPathLite } from "@/store/types";
 import {
   applyFrameResize,
@@ -289,6 +290,8 @@ export function createSelectTool(): Tool {
   // at pointerdown like the bounds and for the same reason: the preview ops are
   // absolute and are always recomputed from the initial state.
   let resizeStartVectors: Record<string, SubPathLite[]> | null = null;
+  /** The scene the resize started from: the height a text takes at its new width is read against it. */
+  let resizeStartScene: SceneState | null = null;
   let resizeStarted = false;
   // The snap targets for resizing, captured like those of the
   // drag (same reason).
@@ -390,6 +393,7 @@ export function createSelectTool(): Tool {
     resizeStartFrame = null;
     resizeStartNodes = null;
     resizeStartVectors = null;
+    resizeStartScene = null;
     resizeStarted = false;
     resizeTargets = null;
     clearGuides();
@@ -509,7 +513,7 @@ export function createSelectTool(): Tool {
   // The resize ops for the current pointer position, ALWAYS recomputed
   // from the initial bounds (never from the last move's delta): no
   // accumulation of errors, and the final op is identical to the last preview.
-  function resizeOps(e: PointerEvent, ctx: ToolContext, mods: Mods): { ops: Op[]; guides: SnapGuide[] } {
+  function resizeOps(e: PointerEvent, ctx: ToolContext, mods: Mods, preview = false): { ops: Op[]; guides: SnapGuide[] } {
     if (!resizeHandle || !resizeAnchor || !resizeStartFrame || !resizeStartNodes) {
       return { ops: [], guides: [] };
     }
@@ -565,7 +569,8 @@ export function createSelectTool(): Tool {
         { signed: r.transform.signedH, start: r.transform.startH },
       )));
     }
-    return { ops, guides };
+    // A side dragged on a text: it wraps elsewhere, and its box follows (ui/textBox.ts).
+    return { ops: resizeStartScene ? withTextBoxes(resizeStartScene, ops, { preview }) : ops, guides };
   }
 
   // The DRAG ops for the current pointer position. Like the
@@ -741,6 +746,7 @@ export function createSelectTool(): Tool {
         resizeStartFrame = frameOfSelection(ctx);
         resizeStartNodes = start;
         resizeStartVectors = startVectors;
+        resizeStartScene = scene;
         resizeTargets = prepareSnapTargets(snapTargets(scene, snapExclude(scene, store.selection), store.currentPageId));
         resizeStarted = false;
         setCursor(ctx, cursorForHandle(overlay.handle));
@@ -919,7 +925,7 @@ export function createSelectTool(): Tool {
           resizeStarted = true;
           useScene.getState().beginGesture();
         }
-        const step = resizeOps(e, ctx, lastMods);
+        const step = resizeOps(e, ctx, lastMods, true);
         useScene.getState().setSnapGuides(step.guides);
         for (const op of step.ops) useScene.getState().applyLocal(op);
         return;
