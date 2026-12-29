@@ -178,14 +178,14 @@ export function ToolDock({
       {!rail && mode === "design" && showTimeline && (
         <AnimIconButton icon="timeline" label={i18n.t("Animation")} shortcut="M" size={32} selected={timelineOpen} onPress={() => useTimeline.getState().toggleOpen()} />
       )}
-      {!rail && history && SEP}
+      {!rail && history && mode === "design" && showTimeline && SEP}
       {/* In the rail the history sits at the bottom, under the tools. A view-only visitor makes no change to undo. */}
       {history && <span className={rail ? "order-last mt-auto flex flex-col items-center gap-0.5" : "contents"}>
         {rail && SEP_RAIL}
         <IconButton icon="undo" label={i18n.t("Undo")} shortcut={modKey("Z")} size={32} isDisabled={!canUndo} onPress={() => useScene.getState().undo()} />
         <IconButton icon="redo" label={i18n.t("Redo")} shortcut={modKey("Z", true)} size={32} isDisabled={!canRedo} onPress={() => useScene.getState().redo()} />
       </span>}
-      {!rail && SEP}
+      {!rail && (history || (mode === "design" && showTimeline)) && SEP}
       <ToggleButtonGroup
         selectionMode="single"
         disallowEmptySelection
@@ -196,7 +196,8 @@ export function ToolDock({
       >
         {ordered}
       </ToggleButtonGroup>
-      {!rail && SEP}
+      {/* A separator only between two groups: none trailing after the tools unless Present follows. */}
+      {!rail && mode === "flows" && SEP}
       {mode === "flows" && (
         <Button variant="flow" icon="play" aria-label={i18n.t("Present")} className="mr-0.5 h-9" onPress={() => useFlowUi.getState().setPresenting(true)}>
           {i18n.t("Present")}

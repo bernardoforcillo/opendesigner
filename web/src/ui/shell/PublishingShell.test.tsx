@@ -161,6 +161,10 @@ describe("ToolDock rail", () => {
       render(<ToolDock variant="dock" mode="design" toolId="select" onChoose={() => {}} tools={[{ id: "select", label: "Select" }]} />);
       expect(screen.queryByRole("button", { name: "Animation" })).toBeNull();
       cleanup();
+      // With two tools and nothing else, the dock has no separator: one marks the gap between two groups.
+      const { container, unmount: gone } = render(<ToolDock variant="dock" mode="design" toolId="select" onChoose={() => {}} tools={[{ id: "select", label: "Select" }, { id: "hand", label: "Hand" }]} />);
+      expect(container.querySelectorAll("[role=toolbar] > span.w-px")).toHaveLength(0);
+      gone();
       // Someone who can comment can take a comment back.
       useAccess.setState({ role: "comment" });
       render(<ToolDock variant="dock" mode="design" toolId="select" onChoose={() => {}} tools={[{ id: "select", label: "Select" }]} />);
