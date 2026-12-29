@@ -270,7 +270,7 @@ Placing an Excel sheet on a page, and what happens while a large change is being
 - **A long sheet.** 1000 rows used to freeze the page for minutes and leave half the sheet; they are placed in
   under 2 s, 2000 in under 4 s (local server). Each page's part is a table of its own: a row added to one does
   not push rows onto the next. A sheet too long for one step (about 4000 rows of three columns) is refused with
-  a sentence, in English only. Only the first sheet is read.
+  a sentence, in the interface language. Only the first sheet is read.
 - **Still being saved.** A change shows at once and reaches the server after: 2000 rows take about a minute.
   Meanwhile the dot in the top bar turns amber with a ring and reads "Saving changes…" (on a phone, the dot
   alone), and the browser asks before the tab is closed or reloaded. Before this, a reload 15 seconds after
@@ -286,7 +286,7 @@ Placing an Excel sheet on a page, and what happens while a large change is being
 Typing into a table, and what becomes of it outside the page.
 
 - **Typing.** One double click on a cell edits it (it used to take two: one to enter the table, one for the
-  cell). Tab goes to the next cell and Shift+Tab back; from the last cell Tab adds a row, one line tall, and
+  cell). Enter on a selected table opens its first cell. Tab goes to the next cell and Shift+Tab back; from the last cell Tab adds a row, one line tall, and
   goes on in it. Down at the end of a cell's text goes to the cell below, Up at its start to the cell above.
   A row grows with what is typed in it; it does not shrink again. At 100 rows a table is full and Tab says so.
   None of this was asked for by a participant: watch whether they try Tab and the arrows at all, and whether
