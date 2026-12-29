@@ -1,3 +1,6 @@
+import { applyOp } from "@/store/applyOp";
+import { createTableOps, readTable } from "@/tools/tableOps";
+import { makeSetTextOp } from "@/tools/ops";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
@@ -29,6 +32,25 @@ describe("PluginSession", () => {
     expect(() => s.call("createRect", [{}])).toThrow(/"write" permission/);
     expect(() => new PluginSession([]).call("selection", [])).toThrow(/"read" permission/);
     expect(() => s.call("nope", [])).toThrow(PluginError);
+  });
+
+  it("leaves a table whole: a cell is not moved, and deleting it empties it", () => {
+    const base = useScene.getState().scene!;
+    const made = createTableOps(base, "page1", 0, 0, 2, 2, 100, 28, 1)!;
+    let scene = made.ops.reduce(applyOp, base);
+    const cell = readTable(scene, made.selection[0]!)!.cells.get("1,1")!;
+    scene = applyOp(scene, makeSetTextOp(cell.text!.id, "12"));
+    useScene.getState().setScene(scene);
+    const s = new PluginSession(["read", "write"]);
+    expect(() => s.call("setProps", [cell.text!.id, { x: 400 }])).toThrow(/table cell/);
+    s.call("setProps", [cell.text!.id, { name: "Price" }]);
+    s.call("deleteNode", [cell.text!.id]);
+    s.call("deleteNode", [cell.rect!.id]);
+    s.finish();
+    const after = readTable(useScene.getState().scene!, made.selection[0]!)!.cells.get("1,1")!;
+    expect(after.rect).toBeDefined();
+    expect(after.text).toMatchObject({ name: "Price", x: cell.text!.x });
+    expect(after.text!.text!.content).toBe("");
   });
 
   it("writes through ops, all in ONE undo step, and sees its own edits", () => {

@@ -1,3 +1,4 @@
+import { cellOf, removeOps } from "@/tools/tableOps";
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { NodeSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -145,12 +146,19 @@ export class PluginSession {
           Object.assign(patch, r.patch);
           paths.push(r.path);
         }
+        // A table's cell is placed and sized by its table: said, so a script does not leave a table broken.
+        const scene = useScene.getState().scene;
+        if (scene && cellOf(scene, n.id) !== null && paths.some((k) => k === "x" || k === "y" || k === "width" || k === "height" || k === "rotation")) {
+          throw new PluginError("setProps cannot move, size or turn a table cell: its table places it");
+        }
         if (paths.length > 0) this.emit(makeSetPropsOp(n.id, patch, paths));
         return view(useScene.getState().scene?.nodes.get(n.id) ?? n);
       }
       case "deleteNode": {
         const n = this.nodeOf(args[0]);
-        this.emit(makeDeleteOp(n.id));
+        // As Delete does: a table's cell is emptied, never removed (tools/tableOps.ts::removeOps).
+        const scene = useScene.getState().scene;
+        for (const op of scene ? removeOps(scene, [n.id]) : [makeDeleteOp(n.id)]) this.emit(op);
         return null;
       }
       case "select": {
