@@ -4,6 +4,7 @@ import { buildReflowEpub, buildReflowHtml } from "@/export/epubReflow";
 import { emptyScene } from "@/store/types";
 import { applyOp } from "@/store/applyOp";
 import { placeTableAcrossPagesOps, placeTableOps } from "@/tools/placeDocument";
+import { mergeCellsOps } from "@/tools/tableOps";
 import type { NodeLite, SceneState } from "@/store/types";
 
 const style = { fontFamily: "", fontSize: 16, fontWeight: "", lineHeight: 0, align: "left" as const };
@@ -184,6 +185,16 @@ describe("tables in the reflowable book", () => {
     expect(html.indexOf("The list")).toBeLessThan(html.indexOf("<table>"));
     const files = unzip(buildReflowEpub(scene, { title: "List" }, new Map()));
     expect([...files.values()].some((f) => f.includes("<td>Book 2</td>"))).toBe(true);
+  });
+
+  it("a merged cell spans its columns, and the cells it covers are not written", () => {
+    const base = emptyScene("d", "List");
+    const made = placeTableOps(base, [["A", "B", "C"], ["Whole", "", "x"]], "page1", 0, 0);
+    if (typeof made === "string") throw new Error(made);
+    let scene = made.ops.reduce(applyOp, base);
+    scene = mergeCellsOps(scene, { tableId: made.tableId, r0: 1, c0: 0, r1: 1, c1: 1 }).reduce(applyOp, scene);
+    const html = buildReflowHtml(scene, { title: "List" }, new Map());
+    expect(html).toContain('<tr><td colspan="2">Whole</td><td>x</td></tr>');
   });
 
   it("a table continued over pages is one table again", () => {
