@@ -230,6 +230,20 @@ describe("SyncClient: confirmed/pending model", () => {
     }
   });
 
+  it("a rename by someone else reaches the open document, and the ops after it still apply", async () => {
+    const { stream } = await boot({ n1: rectNode("n1", 0, 0) });
+    try {
+      stream.push({ kind: { case: "renamed", value: { name: "New name" } } } as never);
+      stream.push(applied(1, OTHER, moveOp("op-them-1", "n1", 50, 0)));
+      await flush();
+      expect(useScene.getState().scene!.name).toBe("New name");
+      expect(useScene.getState().confirmed!.name).toBe("New name");
+      expect(useScene.getState().scene!.nodes.at("n1")).toMatchObject({ x: 50 });
+    } finally {
+      stream.close();
+    }
+  });
+
   it("a link that is still view-only keeps its notice after the role is asked again", async () => {
     const { sync, stream } = await boot({ n1: rectNode("n1", 0, 0) });
     useAccess.setState({ role: "view" });

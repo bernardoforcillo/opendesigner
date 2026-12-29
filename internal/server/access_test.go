@@ -406,3 +406,48 @@ func TestRevokingALinkCutsAnOpenStream(t *testing.T) {
 		t.Fatal("the presence stream of a revoked link is still open")
 	}
 }
+
+// A rename is not an op: an editor that already has the document open learns of it from its Subscribe
+// stream, as a message of its own.
+func TestARenameReachesAnOpenStream(t *testing.T) {
+	old := accessRecheck
+	accessRecheck = 50 * time.Millisecond
+	t.Cleanup(func() { accessRecheck = old })
+
+	e := newAccessEnv(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	local := e.as("", false)
+	info, _ := local.CreateDocument(ctx, connect.NewRequest(&opendesignerv1.CreateDocumentRequest{Name: "Before"}))
+	doc := info.Msg.GetId()
+
+	got := make(chan string, 1)
+	go func() {
+		stream, err := local.Subscribe(ctx, connect.NewRequest(&opendesignerv1.SubscribeRequest{DocId: doc}))
+		if err != nil {
+			got <- "error: " + err.Error()
+			return
+		}
+		for stream.Receive() {
+			if r := stream.Msg().GetRenamed(); r != nil {
+				got <- r.GetName()
+				return
+			}
+		}
+		got <- "ended"
+	}()
+
+	// Let the stream open and read the name it starts from.
+	time.Sleep(200 * time.Millisecond)
+	if _, err := local.RenameDocument(ctx, connect.NewRequest(&opendesignerv1.RenameDocumentRequest{DocId: doc, Name: "After"})); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case name := <-got:
+		if name != "After" {
+			t.Fatalf("the open stream got %q, want the new name", name)
+		}
+	case <-ctx.Done():
+		t.Fatal("the open stream never heard of the rename")
+	}
+}

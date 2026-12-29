@@ -534,6 +534,16 @@ export class SyncClient {
       // A record may already be in the buffer when stop arrives: the guard
       // here is what guarantees that after stop() NOTHING enters the store anymore.
       if (this.stopped || signal.aborted) return "closed";
+      if (msg.kind.case === "renamed") {
+        // Someone renamed the document while it is open here. The name is not an op: it goes into the view
+        // and into the confirmed state alike, as a local rename does (shell/DocName).
+        const name = msg.kind.value.name;
+        useScene.setState((st) => ({
+          scene: st.scene && st.scene.name !== name ? { ...st.scene, name } : st.scene,
+          confirmed: st.confirmed && st.confirmed.name !== name ? { ...st.confirmed, name } : st.confirmed,
+        }));
+        continue;
+      }
       if (msg.kind.case !== "applied") continue;
       const rec = msg.kind.value;
       const seq = Number(rec.seq);

@@ -1680,7 +1680,10 @@ message SubscribeRequest { string doc_id = 1; string client_id = 2; uint64 since
 
 message Ack      { string op_id = 1; uint64 seq = 2; }
 message ErrorMsg { string op_id = 1; string message = 2; }
-message ServerMsg { oneof kind { OpRecord applied = 1; Ack ack = 2; ErrorMsg error = 3; } }
+// The document was renamed. Its name is part of its identity, not of the op-log, so a rename is not an
+// OpRecord: this tells an editor that already has the document open (it has no seq and is not replayed).
+message Renamed  { string name = 1; }
+message ServerMsg { oneof kind { OpRecord applied = 1; Ack ack = 2; ErrorMsg error = 3; Renamed renamed = 4; } }
 
 // ---------- presence (ephemeral, does NOT go through the op-log) ----------
 //

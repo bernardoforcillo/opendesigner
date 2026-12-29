@@ -235,6 +235,19 @@ func (s *DocumentService) Subscribe(ctx context.Context, req *connect.Request[op
 	recheck := time.NewTicker(accessRecheck)
 	defer recheck.Stop()
 
+	// A rename is not an op (the name is the document's identity), so nothing on ch carries it. The same
+	// tick that re-checks access looks at the name, and a change is sent as its own message: an editor
+	// that is already open shows the new name within a few seconds instead of at its next reload.
+	name := h.Name()
+	renamed := func() error {
+		now := h.Name()
+		if now == name {
+			return nil
+		}
+		name = now
+		return stream.Send(&opendesignerv1.ServerMsg{Kind: &opendesignerv1.ServerMsg_Renamed{Renamed: &opendesignerv1.Renamed{Name: now}}})
+	}
+
 	for {
 		select {
 		case <-ctx.Done():
@@ -242,6 +255,9 @@ func (s *DocumentService) Subscribe(ctx context.Context, req *connect.Request[op
 			return ctx.Err()
 		case <-recheck.C:
 			if err := lost(); err != nil {
+				return err
+			}
+			if err := renamed(); err != nil {
 				return err
 			}
 		case rec, ok := <-ch:

@@ -718,6 +718,13 @@ func (h *Hub) SetName(name string) error {
 	return nil
 }
 
+// Name is the document's current name.
+func (h *Hub) Name() string {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.doc.GetName()
+}
+
 // Subscribers is the number of Subscribe streams open on the document: whoever is
 // watching it right now. Used by Manager.Delete so as not to delete from under
 // someone's feet.
