@@ -349,12 +349,12 @@ export async function importPdfFile(
     const nt = notes.size > 0 ? ` Not carried over: ${[...notes].join("; ")}.` : "";
     // `message` stays in English: it is also what an agent reads as the job's result. `notice` says the same in
     // the language of the interface, for the banner.
-    const { t, tn } = currentT();
+    const { t, tn, tx } = currentT();
     const notice = [
       tn("Imported {n} pages from {name}.", count, { name: file.name }),
       left > 0 ? tn("{n} more pages were left out (limit {max}).", left, { max: MAX_PDF_PAGES }) : "",
       fallbacks > 0 ? tn("{n} pages were imported as a picture.", fallbacks) : "",
-      notes.size > 0 ? t("Not carried over: {list}.", { list: [...notes].join("; ") }) : "",
+      notes.size > 0 ? t("Not carried over: {list}.", { list: [...notes].map((n) => tx(n)).join("; ") }) : "",
     ].filter(Boolean).join(" ");
     return { ok: true, message: `Imported ${count} ${count === 1 ? "page" : "pages"} from ${file.name}.${tail}${fb}${nt}`, notice, pages: count };
   } catch (e) {
