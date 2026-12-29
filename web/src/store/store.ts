@@ -1704,6 +1704,9 @@ export const useScene = createStore<SceneStore>((set, get) => ({
     if (!node || node.kind !== "text" || (node.text?.content ?? "") !== "") return;
     // An empty story in a chain is not a phantom: its frames are still there to be filled.
     if (scene && isThreaded(scene, id)) return;
+    // Nor is the empty text of a table cell ("table.text", tools/tableOps.ts): it is where the cell is typed in.
+    // Removing it meant that clicking into an empty cell and out again left a cell nothing could be written in.
+    if (node.meta?.["table.text"] !== undefined) return;
     const op: Op = create(OpSchema, {
       opId: uuid(),
       docId: scene?.id ?? "",
