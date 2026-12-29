@@ -351,7 +351,11 @@ Typing into a table, and what becomes of it outside the page.
   "Order confirmed"; the exported app stops on the decision screen, whose two automatic exits are
   comments "to be wired", and the generated tests wait for a move that never comes. The declined branch
   cannot be shown in Present at all: variables change only through effects written as `name=value`,
-  the template's effects are sentences ("charges the card"), and the Variables panel is read-only. A screen that is CUT and pasted
+  the template's effects are sentences ("charges the card"), and the Variables panel is read-only.
+- **Contrast of the templates' own text.** The exported pages of the four product templates were checked
+  with axe (WCAG 2.2 AA): 13 small texts failed, grey labels at 4.46:1 and the green "In progress" at
+  3.06:1. The content palette's grey and green are now darker; new documents pass with no violation.
+  Documents made before keep the old colours. A screen that is CUT and pasted
   comes back as it was: in its place, under its name, with the links that left it and the ones that led
   to it, and as the start of its flow if it was. Delete followed by Undo did this already. Pasted into
   another document, screens bring the links between them and their flow, named apart ("Onboarding 2")

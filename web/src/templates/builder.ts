@@ -28,11 +28,13 @@ export const PALETTE = {
   bg: "#ffffff",
   bgSoft: "#f4f6fa",
   ink: "#111827",
-  muted: "#6b7280",
+  // muted and ok are dark enough for small text on bgSoft / okSoft (WCAG AA, 4.5:1): the lighter
+  // #6b7280 and #0f9d6a measured 4.46 and 3.06 there, and the exported pages failed a contrast check.
+  muted: "#646b78",
   line: "#d5dae3",
   accent: "#2563eb",
   accentSoft: "#e3ecff",
-  ok: "#0f9d6a",
+  ok: "#0a7a52",
   okSoft: "#dff6ec",
   warn: "#d97706",
   danger: "#dc2626",
