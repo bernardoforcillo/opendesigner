@@ -978,6 +978,7 @@ export const fr: Record<MessageKey, Message> = {
   "Snippet": "Extrait",
   "Snippet made from the selection.": "Extrait créé à partir de la sélection.",
   "Select something first.": "Sélectionnez d’abord quelque chose.",
+  "The top of the pages still prints \"{text}\", from the template. Change it on the master page.": "Le haut des pages affiche encore \"{text}\", le texte du modèle. Modifiez-le sur la maquette.",
   "It takes two screens: draw the one this leads to.": "Il faut deux écrans : dessinez celui vers lequel mène celui-ci.",
   "Draw another screen": "Dessiner un autre écran",
   "this format is not supported: use PNG, JPEG, GIF or WebP (fonts: TTF, OTF, WOFF or WOFF2)": "ce format n’est pas pris en charge : utilisez PNG, JPEG, GIF ou WebP (polices : TTF, OTF, WOFF ou WOFF2)",

@@ -86,6 +86,10 @@ someone who has never seen it. It only removes the obstacles that would have was
   Export section of the Design panel exports the selection. With nothing selected the panel now offers
   "Export the document" (PDF, and EPUB for a book), and with a layer selected the same buttons sit under
   the selection's Export section. That section starts closed: watch whether participants open it.
+- Books, task 2: the running head of the template repeats the title from the master page, so a new title on the
+  cover left the old one printed on every page, unsaid. Preflight now warns about it, and choosing the warning
+  opens the master with the running head selected. Note whether participants see the old title at all.
+- Books, task 3: two columns apply to the selected text frame only; the next page of the story keeps one.
 - Books, task 3: the Columns control is the last row of the Text section and sits at the bottom edge of a
   900 px tall window. Note whether participants scroll to it.
 - Screens, task 5: a flow just drawn opened Develop with blockers and no way to clear them from the list.

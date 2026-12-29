@@ -977,6 +977,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Snippet": "Trecho",
   "Snippet made from the selection.": "Trecho criado a partir da seleção.",
   "Select something first.": "Selecione algo primeiro.",
+  "The top of the pages still prints \"{text}\", from the template. Change it on the master page.": "O topo das páginas ainda mostra \"{text}\", o texto do modelo. Altere-o na página mestra.",
   "It takes two screens: draw the one this leads to.": "São necessárias duas telas: desenhe aquela a que esta leva.",
   "Draw another screen": "Desenhar outra tela",
   "this format is not supported: use PNG, JPEG, GIF or WebP (fonts: TTF, OTF, WOFF or WOFF2)": "este formato não é compatível: use PNG, JPEG, GIF ou WebP (fontes: TTF, OTF, WOFF ou WOFF2)",

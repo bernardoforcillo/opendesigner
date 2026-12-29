@@ -977,6 +977,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Snippet": "片段",
   "Snippet made from the selection.": "已根据选区生成片段。",
   "Select something first.": "请先选择内容。",
+  "The top of the pages still prints \"{text}\", from the template. Change it on the master page.": "页面顶部仍显示模板文字“{text}”。请在母版页中修改。",
   "It takes two screens: draw the one this leads to.": "需要两个界面：请绘制此界面通向的那个。",
   "Draw another screen": "绘制另一个界面",
   "this format is not supported: use PNG, JPEG, GIF or WebP (fonts: TTF, OTF, WOFF or WOFF2)": "不支持此格式：请使用 PNG、JPEG、GIF 或 WebP（字体：TTF、OTF、WOFF 或 WOFF2）",

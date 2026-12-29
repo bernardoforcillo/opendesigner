@@ -977,6 +977,7 @@ export const es: Record<MessageKey, Message> = {
   "Snippet": "Fragmento",
   "Snippet made from the selection.": "Fragmento creado a partir de la selección.",
   "Select something first.": "Seleccione algo primero.",
+  "The top of the pages still prints \"{text}\", from the template. Change it on the master page.": "En la cabecera de las páginas sigue \"{text}\", el texto de la plantilla. Cámbialo en la página maestra.",
   "It takes two screens: draw the one this leads to.": "Hacen falta dos pantallas: dibuja la siguiente.",
   "Draw another screen": "Dibujar otra pantalla",
   "this format is not supported: use PNG, JPEG, GIF or WebP (fonts: TTF, OTF, WOFF or WOFF2)": "este formato no es compatible: usa PNG, JPEG, GIF o WebP (fuentes: TTF, OTF, WOFF o WOFF2)",

@@ -31,6 +31,13 @@ function isTemplateName(name: string): boolean {
   return Object.values(CATALOGS).some((c) => PUBLICATION_NAMES.some((k) => c[k] === base));
 }
 
+/** What the publishing templates print at the top of every page, and the cover text it repeats (templates/publishing.ts). */
+export const TEMPLATE_RUNNING_HEADS: Readonly<Record<string, string>> = {
+  "The Title of the Book": "The Title of the Book",
+  "MAGAZINE · AUTUMN": "MAGAZINE",
+  "Annual Report 2026": "Annual Report",
+};
+
 /** The message fields of an issue: English text for exports and tests, the template and values for the panel. */
 function msg(key: string, args?: Record<string, string | number>, plural = false): Pick<PreflightIssue, "message" | "key" | "args" | "plural"> {
   const text = plural ? ((args?.n ?? 0) === 1 ? PLURAL_EN[key]![0] : PLURAL_EN[key]![1]) : key;
@@ -82,6 +89,18 @@ export function preflightScene(scene: SceneState, opts: PreflightOptions = {}, m
   // publication, and only while the name is the one the template gave it.
   if (scene.settings?.vertical === "publishing" && !scene.settings.book?.title?.trim() && isTemplateName(scene.name)) {
     out.push({ severity: "warning", code: "book-untitled", ...msg('This publication has no title of its own: an EPUB or a PDF made from it is titled "{name}". Rename the document, or give it a title in Book metadata.', { name: scene.name }) });
+  }
+
+  // The cover has its own title and the running head still prints the template's on every page: it lives on the
+  // master, so nobody meets it while writing. Said only once the cover's was changed: a fresh template is in step.
+  if (scene.settings?.vertical === "publishing") {
+    const masters = new Set(scene.pages.filter((p) => p.isMaster && scene.pages.some((q) => q.masterId === p.id)).map((p) => p.id));
+    const texts = [...scene.nodes.values()].filter((n) => n.kind === "text" && n.text);
+    for (const n of texts) {
+      const cover = masters.has(n.parentId) ? TEMPLATE_RUNNING_HEADS[n.text!.content] : undefined;
+      if (!cover || texts.some((o) => o.text!.content === cover && pageIdOf(o) !== undefined)) continue;
+      out.push({ severity: "warning", code: "running-head-template", nodeId: n.id, pageId: n.parentId, ...msg('The top of the pages still prints "{text}", from the template. Change it on the master page.', { text: n.text!.content }) });
+    }
   }
 
   // Text that does not fit its frame (threaded frames are laid out as a story, so they are not judged here).

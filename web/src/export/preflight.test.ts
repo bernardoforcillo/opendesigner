@@ -2,7 +2,8 @@ import { createTableOps } from "@/tools/tableOps";
 import { applyOp } from "@/store/applyOp";
 import { registerCatalog } from "@/i18n";
 import { describe, it, expect } from "vitest";
-import { hasErrors, preflightReport, preflightScene } from "@/export/preflight";
+import { TEMPLATE_RUNNING_HEADS, hasErrors, preflightReport, preflightScene } from "@/export/preflight";
+import { PUBLISHING_TEMPLATES, templateOps } from "@/templates/catalog";
 import { emptyScene } from "@/store/types";
 import type { NodeLite, SceneState } from "@/store/types";
 import type { PdfReport } from "@/pdf/write/pdfDocument";
@@ -37,6 +38,20 @@ describe("preflightScene", () => {
     expect(codes(preflightScene(book("Libro senza titolo 3")))).toContain("book-untitled");
     // A screen design is not a book: its name is nobody's title.
     expect(codes(preflightScene(emptyScene("d", "Untitled")))).not.toContain("book-untitled");
+  });
+  it.each(PUBLISHING_TEMPLATES.filter((t) => !t.id.startsWith("blank")).map((t) => [t.id, t] as const))("%s: says the running head is still the template's once the cover has its own title", (_, t) => {
+    const rewrite = (s: SceneState, at: (n: NodeLite) => boolean): SceneState => {
+      const n = [...s.nodes.values()].find(at)!;
+      return { ...s, nodes: s.nodes.set(n.id, { ...n, text: { ...n.text!, content: "My Own" } }) };
+    };
+    const start = templateOps(t, "d", "page1").reduce((s, op) => applyOp(s, op), emptyScene("d", "My Own"));
+    const isMaster = (s: SceneState, id: string) => !!s.pages.find((p) => p.id === id)?.isMaster;
+    const head = [...start.nodes.values()].find((n) => n.text && isMaster(start, n.parentId) && n.text.content in TEMPLATE_RUNNING_HEADS)!;
+    // Fresh from the template the two agree: nothing to say yet.
+    expect(codes(preflightScene(start))).not.toContain("running-head-template");
+    const titled = rewrite(start, (n) => n.text?.content === TEMPLATE_RUNNING_HEADS[head.text!.content] && !isMaster(start, n.parentId));
+    expect(preflightScene(titled).find((i) => i.code === "running-head-template")).toMatchObject({ severity: "warning", nodeId: head.id, pageId: head.parentId });
+    expect(codes(preflightScene(rewrite(titled, (n) => n.id === head.id)))).not.toContain("running-head-template");
   });
   it("accepts an uploaded family", () => {
     const s = sceneWith(text("a", "Garamond, serif"));

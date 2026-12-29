@@ -879,6 +879,7 @@ const PLAIN = [
   "Snippet",
   "Snippet made from the selection.",
   "Select something first.",
+  "The top of the pages still prints \"{text}\", from the template. Change it on the master page.",
   "It takes two screens: draw the one this leads to.",
   "Draw another screen",
   // Refusals written by the editor (i18n/errors.ts shows them)
