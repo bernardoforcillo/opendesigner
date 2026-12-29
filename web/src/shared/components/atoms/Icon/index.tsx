@@ -7,7 +7,9 @@ import type { SVGProps } from "react";
 // Icons are decorative (aria-hidden): the accessible NAME comes from the
 // button that contains them (aria-label), never from the icon -- so tests and
 // screen readers see the same labels as ever.
-const P: Record<string, string> = {
+// No `Record<string, string>` annotation: the names are then a closed set and a name that is not here does
+// not compile. With it, the Report template asked for an icon that did not exist and drew an empty square.
+const P = {
   select: "M3.2 2.4l9.2 4.3-4 1.3-1.4 4z",
   hand: "M5.5 8V3.8a1 1 0 012 0V7m0-3.7a1 1 0 012 0V7m0-2.2a1 1 0 012 0V9m0-2.2a1 1 0 012 0V10a4.5 4.5 0 01-4.5 4.5h-.6A4 4 0 015 12.6L3 9.6a1 1 0 011.6-1.2L5.5 9.7",
   frame: "M5.6 2v12M10.4 2v12M2 5.6h12M2 10.4h12",
@@ -25,6 +27,8 @@ const P: Record<string, string> = {
   components: "M8 2.2l2.6 2.6L8 7.4 5.4 4.8zM8 8.6l2.6 2.6L8 13.8l-2.6-2.6zM3.4 6.7L6 9.3 3.4 11.9.8 9.3zM12.6 6.7l2.6 2.6-2.6 2.6-2.6-2.6z",
   flow: "M3.6 6.2a1.9 1.9 0 100-3.8 1.9 1.9 0 000 3.8zM12.4 13.6a1.9 1.9 0 100-3.8 1.9 1.9 0 000 3.8zM5.5 4.3h2.8a2.2 2.2 0 012.2 2.2v3.4",
   page: "M4 2h5l3 3v8a1 1 0 01-1 1H4a1 1 0 01-1-1V3a1 1 0 011-1zM9 2v3h3",
+  // A written page: the sheet with two lines of text.
+  doc: "M4 2h5l3 3v8a1 1 0 01-1 1H4a1 1 0 01-1-1V3a1 1 0 011-1zM9 2v3h3M5.4 8.2h5.2M5.4 10.6h3.4",
   chevronDown: "M4.2 6.2L8 10l3.8-3.8",
   chevronRight: "M6.2 4.2L10 8l-3.8 3.8",
   chevronLeft: "M9.8 4.2L6 8l3.8 3.8",
