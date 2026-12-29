@@ -225,6 +225,16 @@ describe("CodeWorkbench", () => {
     field.remove();
   });
 
+  it("Ctrl+A on a file too long to be shown at once opens it in full and selects all of it", async () => {
+    const long = Array.from({ length: 1700 }, (_, i) => `const v${i} = ${i};`).join("\n");
+    setCodeFetcher(async () => ({ files: [f("src/screens/A.tsx", long)], warnings: [] }));
+    render(<CodeWorkbench />);
+    const code = await screen.findByTestId("code-text");
+    expect(code).not.toHaveTextContent("const v1699 =");
+    fireEvent.keyDown(document.body, { key: "a", ctrlKey: true });
+    expect(window.getSelection()?.toString().trimEnd()).toBe(long);
+  });
+
   it("the screen selected in the document selects its file, and vice versa", async () => {
     render(<CodeWorkbench />);
     await screen.findByTestId("code-text");
