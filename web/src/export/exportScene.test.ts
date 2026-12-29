@@ -1,3 +1,4 @@
+import { useLanguage } from "@/i18n";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { runExport, exportFileName, downloadBlob } from "@/export/exportScene";
 import type { ExportDeps, DocumentExportDeps } from "@/export/exportScene";
@@ -541,6 +542,19 @@ describe("runDocumentExport", () => {
     s.pages = [...s.pages, { id: "p2", name: "Second" }];
     return s;
   }
+
+  it("says what the writer found in the reader's language, the characters of a font together", async () => {
+    // Georgia is not loaded: Times stands in for it, and Times has no Polish or Greek letters.
+    install(sceneWith("Book", node({ id: "t", kind: "text", width: 200, height: 40, text: { content: "Łódź αβ", style: { fontFamily: "Georgia, serif", fontSize: 12, fontWeight: "", lineHeight: 1.2, align: "left" } } })));
+    const d = fakeDeps();
+    expect(await runDocumentExport("pdf", d)).toBe(true);
+    expect(useScene.getState().notice).toBe("PDF written with warnings: Times-Roman cannot write these characters: Ł ź α β.");
+    useLanguage.getState().set("it");
+    try {
+      expect(await runDocumentExport("pdf", fakeDeps())).toBe(true);
+      expect(useScene.getState().notice).toBe("PDF scritto con avvisi: Times-Roman non può scrivere questi caratteri: Ł ź α β.");
+    } finally { useLanguage.getState().set("en"); }
+  });
 
   it("writes every non-empty page with its own size", async () => {
     install(twoPages());
