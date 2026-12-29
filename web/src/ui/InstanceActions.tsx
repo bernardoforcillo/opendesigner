@@ -2,6 +2,9 @@ import { useScene } from "@/store/store";
 import { useT } from "@/i18n";
 import { swapInstance } from "@/store/instanceOps";
 import { detachSelectedInstances, goToMainComponent, mainComponentOf, resetSelectedInstances, swapSelectedInstances } from "@/tools/instanceActions";
+import { effectiveComponentId } from "@/store/components";
+import { subtreeOf } from "@/store/tree";
+import { layerDisplayName } from "@/ui/LayersPanel";
 import { Button, cls, Section } from "@/ui/ds";
 
 // THE COMMANDS of a selected component INSTANCE: go to its main component, swap it for another
@@ -22,7 +25,11 @@ export function InstanceActions() {
     .filter(([id]) => selection.every((sel) => swapInstance(scene, sel, id) !== null))
     .map(([id, c]) => ({ id, name: c.name || t("Unnamed") }))
     .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
-  const overrides = single?.instance?.overrides ?? [];
+  // The "Override" section below has a field and a reset for each text and each filled layer of the component:
+  // here only the changes it cannot show (a layer of a component nested inside).
+  const master = single ? scene.components[effectiveComponentId(scene, single.instance!)] : undefined;
+  const shownBelow = new Set(master ? subtreeOf(scene, master.rootNodeId).filter((n) => n.kind === "text" || n.fills.length > 0).map((n) => n.id) : []);
+  const overrides = (single?.instance?.overrides ?? []).filter((o) => !shownBelow.has(o.masterNodeId));
   const hasChanges = nodes.some((n) => n!.instance!.overrides.length > 0 || Object.keys(n!.instance!.propertyValues ?? {}).length > 0 || Object.keys(n!.instance!.variantProps ?? {}).length > 0);
   return (
     <Section title="Instance">
@@ -37,7 +44,7 @@ export function InstanceActions() {
         </label>
         {overrides.map((o) => {
           const target = scene.nodes.at(o.masterNodeId);
-          const name = target?.name || target?.kind || t("Layer");
+          const name = target ? layerDisplayName(target) : t("Layer");
           return (
             <div key={o.masterNodeId} className="flex items-center justify-between gap-2 text-[12px] text-fg-muted">
               <span className="truncate">{o.text !== undefined ? t("{name}: text", { name }) : t("{name}: fill", { name })}</span>

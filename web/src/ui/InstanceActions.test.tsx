@@ -86,7 +86,7 @@ describe("InstanceActions", () => {
     expect(useScene.getState().undoStack).toHaveLength(1);
     act(() => useScene.getState().undo());
     expect(useScene.getState().scene!.nodes.at("i").instance!.componentId).toBe("c1");
-    await user.click(screen.getByRole("button", { name: "Reset override on label" }));
+    await user.click(screen.getByRole("button", { name: "Reset all changes" }));
     expect(useScene.getState().scene!.nodes.at("i").instance!.overrides).toEqual([]);
     cleanup();
     useScene.setState({ selection: ["i"] });
@@ -96,6 +96,18 @@ describe("InstanceActions", () => {
     expect(after.nodes.at("i").kind).toBe("frame");
     act(() => useScene.getState().undo());
     expect(useScene.getState().scene!.nodes.at("i").kind).toBe("instance");
+  });
+
+  it("lists only the changes the Override section does not show", async () => {
+    const user = userEvent.setup();
+    const s = install();
+    const i = s.nodes.at("i");
+    s.nodes = s.nodes.set("i", { ...i, instance: { ...i.instance!, overrides: [{ masterNodeId: "label", text: "Pay" }, { masterNodeId: "label2", text: "Nested" }] } });
+    useScene.setState({ scene: { ...s }, selection: ["i"] });
+    render(<InstanceActions />);
+    // One button, not two: getByRole fails when more than one matches.
+    await user.click(screen.getByRole("button", { name: /^Reset override on / }));
+    expect(useScene.getState().scene!.nodes.at("i").instance!.overrides.map((o) => o.masterNodeId)).toEqual(["label"]);
   });
 
   it("goes to the main component, switching page", () => {
