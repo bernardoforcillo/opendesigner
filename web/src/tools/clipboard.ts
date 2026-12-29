@@ -22,7 +22,7 @@ import {
   type TransitionLite,
 } from "@/store/types";
 import { isValidFontFeatures } from "@/store/typography";
-import { makeCreateNodeOp, makeSetTextOp, makeSetTransitionOp, uuid } from "@/tools/ops";
+import { makeCreateNodeOp, makeSetFlowOp, makeSetTextOp, makeSetTransitionOp, uuid } from "@/tools/ops";
 import { isTextField } from "@/tools/toolManager";
 import { dropImages } from "@/tools/imageDrop";
 import { pasteTextAt } from "@/tools/textTool";
@@ -539,7 +539,7 @@ export function pasteOps(
 // buffer is the ONLY copy that exists": only in the second case is falling back on it
 // legitimate when the clipboard reads fine but contains someone else's stuff
 // (see pasteClipboard).
-export const clipboardMemory: { text: string | null; onSystem: boolean; plain?: string | null; nodes?: { doc: string; list: NodeLite[]; links?: TransitionLite[] } | null } = {
+export const clipboardMemory: { text: string | null; onSystem: boolean; plain?: string | null; nodes?: { doc: string; list: NodeLite[]; links?: TransitionLite[]; starts?: { flowId: string; nodeId: string }[] } | null } = {
   text: null,
   plain: null,
   nodes: null,
@@ -722,7 +722,7 @@ export async function copySelection(): Promise<boolean> {
   const words = scene ? plainOf(scene, nodes) : undefined;
   clipboardMemory.plain = words?.plain ?? null;
   const copied = new Set(nodes.map((n) => n.id));
-  clipboardMemory.nodes = scene ? { doc: scene.id, list: nodes, links: Object.values(scene.transitions).filter((t) => copied.has(t.fromId) || copied.has(t.toId)) } : null;
+  clipboardMemory.nodes = scene ? { doc: scene.id, list: nodes, links: Object.values(scene.transitions).filter((t) => copied.has(t.fromId) || copied.has(t.toId)), starts: Object.values(scene.flows).filter((f) => copied.has(f.startId)).map((f) => ({ flowId: f.id, nodeId: f.startId })) } : null;
   clipboardMemory.onSystem = await writeSystem(text, words);
   return true;
 }
@@ -767,7 +767,7 @@ function besideScreens(scene: SceneState, nodes: readonly NodeLite[]): NodeLite[
   return nodes.map((n) => (roots.includes(n) ? { ...n, x: n.x + dx, name: named(n.name) } : n));
 }
 
-function pasteNodes(nodes: readonly NodeLite[], links?: readonly TransitionLite[]): string[] {
+function pasteNodes(nodes: readonly NodeLite[], links?: readonly TransitionLite[], starts?: readonly { flowId: string; nodeId: string }[]): string[] {
   const store = useScene.getState();
   const scene = store.scene;
   if (!scene || nodes.length === 0) return [];
@@ -785,6 +785,12 @@ function pasteNodes(nodes: readonly NodeLite[], links?: readonly TransitionLite[
   // too. Without them a duplicated screen was a dead end in the prototype, to be wired again by hand.
   // `links`: the transitions as they were when the copy was made, for a screen that was CUT -- its own went
   // with it. Each still needs its flow, and a destination that exists.
+  // A flow that STARTED on a screen that was cut starts on it again -- while the flow has no start, so that a
+  // second paste, or a duplicate, never moves the start.
+  for (const st of starts ?? []) {
+    const flow = scene.flows[st.flowId], start = copyOf.get(st.nodeId);
+    if (flow && start && flow.startId === "") ops.push(makeSetFlowOp({ ...flow, startId: start }));
+  }
   const has = (id: string) => copyOf.has(id) || scene.nodes.has(id);
   for (const t of links ?? Object.values(scene.transitions)) {
     if (!scene.flows[t.flowId] || (t.elementId !== "" && !has(t.elementId))) continue;
@@ -1004,7 +1010,8 @@ export async function pasteClipboard(): Promise<string[]> {
     }
     // Our own copy, pasted as it was: with the links it had then.
     const own = clipboardMemory.nodes;
-    return pasteNodes(parsed.nodes, own && parsed.nodes === own.list ? own.links : undefined);
+    const mine = own && parsed.nodes === own.list ? own : null;
+    return pasteNodes(parsed.nodes, mine?.links, mine?.starts);
   } finally {
     pasting = false;
   }

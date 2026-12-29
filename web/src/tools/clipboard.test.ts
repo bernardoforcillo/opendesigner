@@ -809,12 +809,13 @@ describe("pasteClipboard", () => {
     ]);
     const link = { id: "t1", flowId: "flow1", fromId: "s1", toId: "s2", label: "", trigger: "click", elementId: "btn", guard: "", effect: "" };
     const coming = { ...link, id: "t2", fromId: "s2", toId: "s1", elementId: "", trigger: "back" };
-    useScene.getState().setScene({ ...useScene.getState().scene!, transitions: { t1: link, t2: coming }, flows: { flow1: { id: "flow1", name: "Flow", description: "", startId: "s2" } } });
+    useScene.getState().setScene({ ...useScene.getState().scene!, transitions: { t1: link, t2: coming }, flows: { flow1: { id: "flow1", name: "Flow", description: "", startId: "s1" } } });
     useScene.getState().setSelection(["s1"]);
     expect(await cutSelection()).toBe(true);
     // The screen is gone, and its link with it (as the server does on a delete).
     const gone = useScene.getState().scene!;
     expect(gone.nodes.has("s1")).toBe(false);
+    expect(gone.flows.flow1!.startId).toBe("");
     useScene.getState().setScene({ ...gone, transitions: {} });
     const [back] = await pasteClipboard();
     const scene = useScene.getState().scene!;
@@ -824,6 +825,8 @@ describe("pasteClipboard", () => {
     expect(links.find((t) => t.fromId === back)).toMatchObject({ toId: "s2", elementId: button.id });
     // The link that CAME to it leads to it again.
     expect(links.find((t) => t.fromId === "s2")).toMatchObject({ toId: back, trigger: "back" });
+    // The flow started on it, and starts on it again.
+    expect(scene.flows.flow1!.startId).toBe(back);
     // In its own place and under its own name: nothing else took either.
     expect(scene.nodes.at(back!)).toMatchObject({ x: 0, y: 0, name: "Home" });
     // Pasted a second time: a second screen with its own way out, but the way in still leads to the first.
@@ -831,6 +834,7 @@ describe("pasteClipboard", () => {
     const twice = Object.values(useScene.getState().scene!.transitions);
     expect(twice).toHaveLength(3);
     expect(twice.filter((t) => t.fromId === "s2")).toHaveLength(1);
+    expect(useScene.getState().scene!.flows.flow1!.startId).toBe(back);
   });
 
   it("a large copy survives the trip through the HTML flavour, accents included", () => {
