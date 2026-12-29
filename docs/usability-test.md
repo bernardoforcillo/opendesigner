@@ -346,7 +346,10 @@ Typing into a table, and what becomes of it outside the page.
   branch. Do not give Checkout to a participant for the Ship step until that is settled: the first
   `npx playwright test` would be red through no mistake of theirs. In the exported app a "Back"
   drawn on an element now works where it shows; before, the visible "Back" of every template did
-  nothing and only a hidden button of that name went back. A screen that is CUT and pasted
+  nothing and only a hidden button of that name went back. Checkout is where prototype and code part
+  most: in Present, "Pay now" passes through the "Payment successful?" decision by itself and lands on
+  "Order confirmed"; the exported app stops on the decision screen, whose two automatic exits are
+  comments "to be wired", and the generated tests wait for a move that never comes. A screen that is CUT and pasted
   comes back as it was: in its place, under its name, with the links that left it and the ones that led
   to it, and as the start of its flow if it was. Delete followed by Undo did this already. Pasted into
   another document, screens bring the links between them and their flow, named apart ("Onboarding 2")
