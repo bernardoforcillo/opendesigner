@@ -183,7 +183,7 @@ async function runFileCommand(o: Record<string, unknown>, file: File): Promise<J
         const area = !isNum(o.x) && !isNum(o.y) && sheet && (sheet.width ?? 0) > 0 ? pageTextArea(sheet, isLeftPage(scene, sheet)) : null;
         if (area) { point.x = area.x; point.y = area.y; }
         if (ext === "xlsx") {
-          const made = placeTableOps(scene, await parseXlsx(bytes), page, point.x, point.y);
+          const made = placeTableOps(scene, await parseXlsx(bytes), page, point.x, point.y, area?.width);
           if (typeof made === "string") return fail(made);
           commit(made.ops);
           return ok({ nodeId: made.tableId, kind: "table", rows: made.rows, columns: made.columns });

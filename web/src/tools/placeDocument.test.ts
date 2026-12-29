@@ -66,6 +66,29 @@ describe("place RTF", () => {
 });
 
 describe("place Excel", () => {
+  it("reads dates as dates, not day numbers, and numbers as the sheet shows them", async () => {
+    const rows = await parseXlsx(fx("dates.xlsx"));
+    expect(rows[0]).toEqual(["Title", "Published", "Updated", "Price", "Share", "In print", "Note", "Total"]);
+    // The date, the date with a time, 0.1 + 0.2, a percentage (its value), a boolean, text that looks like a day number.
+    expect(rows[1]!.slice(0, 7)).toEqual(["First", "2024-03-09", "2025-12-31 18:45", "0.3", "0.125", "TRUE", "plain 45000"]);
+    // On a page, 8 columns share the text area (400 wide here) instead of running off the sheet at 110 each.
+    const base = emptyScene("d", "d");
+    const fitted = placeTableOps(base, rows, "page1", 0, 0, 400);
+    if (typeof fitted === "string") throw new Error(fitted);
+    const table = readTable(fitted.ops.reduce(applyOp, base), fitted.tableId)!;
+    expect(table.cells.get("0,7")!.text!.x + table.cells.get("0,7")!.text!.width).toBeLessThanOrEqual(400);
+    // The narrow columns wrap "2025-12-31 18:45": its row is taller than the 28 of a one-line row, and the rows
+    // still sit one under the other.
+    expect(table.rows[1]!).toBeGreaterThan(28);
+    expect(table.cells.get("2,0")!.rect!.y).toBe(table.cells.get("1,0")!.rect!.y + table.rows[1]!);
+    // A sheet whose values fit keeps its rows as they were.
+    const roomy = placeTableOps(base, [["a", "b"], ["c", "d"]], "page1", 0, 0, 400);
+    if (typeof roomy === "string") throw new Error(roomy);
+    expect(readTable(roomy.ops.reduce(applyOp, base), roomy.tableId)!.rows).toEqual([28, 28]);
+    // A plain 45000 in a cell with no date format stays the number it is.
+    expect(rows[2]!.slice(0, 7)).toEqual(["Second", "1999-01-01", "", "12", "1", "FALSE", "45000"]);
+  });
+
   it("reads the first sheet and makes a table with the values", async () => {
     const rows = await parseXlsx(fx("sample.xlsx"));
     expect(rows).toEqual([["Name", "Qty", "Note"], ["Apples", "3", "fresh"], ["Pears", "12", "a & b"]]);

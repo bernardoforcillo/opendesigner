@@ -10,7 +10,7 @@ import { pageTextArea, setupOf } from "@/store/docSettings";
 import { isLeftPage } from "@/store/masters";
 import { META_NEXT, chainFrom, headOf } from "@/store/threads";
 import { resolveScene } from "@/store/variables";
-import { createTableOps, readTable } from "@/tools/tableOps";
+import { createTableOps, readTable, resizeTableOps } from "@/tools/tableOps";
 
 // PLACE WORD, RTF AND EXCEL. A Word or RTF file becomes ONE text frame whose paragraphs carry styles (headings get an outline level, so
 // the table of contents sees them) and whose bold/italic runs carry character styles. An Excel sheet becomes a table. What is NOT
@@ -133,7 +133,26 @@ export function parseRtf(text: string): PlacedParagraph[] {
   return out;
 }
 
-/** The first sheet of an .xlsx as rows of cell text (shared strings and cached formula values; dates stay as their serial number). */
+/** The first sheet of an .xlsx as rows of cell text (shared strings, cached formula values, dates as 2024-03-09). */
+/** A number format that shows a date or a time: it has day, month, year, hour or second letters outside quotes and brackets. */
+function isDateCode(code: string): boolean {
+  const bare = code.replace(/"[^"]*"/g, "").replace(/\[[^\]]*\]/g, "").replace(/\\./g, "");
+  return /[dmyhs]/i.test(bare) && !/general/i.test(bare);
+}
+
+/** A spreadsheet's day number as a date: 2024-03-09, with the time (18:45) when it has one. */
+function serialDate(serial: number, date1904: boolean): string {
+  // Day 0 is 30 December 1899 (the sheet's own calendar has a 29 February 1900 that never was), or 1 January 1904.
+  const ms = Math.round(serial * 86400) * 1000 + (date1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 30));
+  const d = new Date(ms);
+  if (Number.isNaN(d.getTime())) return String(serial);
+  const p2 = (n: number) => String(n).padStart(2, "0");
+  const day = `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())}`;
+  const time = `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`;
+  if (serial < 1) return time; // a time of day on its own
+  return d.getUTCHours() || d.getUTCMinutes() ? `${day} ${time}` : day;
+}
+
 export async function parseXlsx(bytes: Uint8Array): Promise<string[][]> {
   let zip;
   try { zip = openZip(bytes); } catch { throw new PlaceError("that is not an .xlsx file"); }
@@ -142,6 +161,22 @@ export async function parseXlsx(bytes: Uint8Array): Promise<string[][]> {
   const shared: string[] = [];
   const ss = await readZipText(zip, "xl/sharedStrings.xml");
   if (ss !== null) for (const si of parseXml(ss).getElementsByTagName("si")) shared.push([...si.getElementsByTagName("t")].map((t) => t.textContent ?? "").join(""));
+  // Which cell formats are dates. A date is stored as a NUMBER of days, and only the cell's format says so: read
+  // without it, a column of publication dates came out as 45360, 36161...
+  const dateFormat: boolean[] = [];
+  const st = await readZipText(zip, "xl/styles.xml");
+  if (st !== null) {
+    const styles = parseXml(st);
+    const custom = new Map<number, string>();
+    for (const f of styles.getElementsByTagName("numFmt")) custom.set(Number(f.getAttribute("numFmtId")), f.getAttribute("formatCode") ?? "");
+    const xfs = styles.getElementsByTagName("cellXfs")[0];
+    for (const xf of xfs ? xfs.getElementsByTagName("xf") : []) {
+      const id = Number(xf.getAttribute("numFmtId") ?? 0);
+      const code = custom.get(id);
+      dateFormat.push(code !== undefined ? isDateCode(code) : (id >= 14 && id <= 22) || (id >= 27 && id <= 36) || (id >= 45 && id <= 47) || (id >= 50 && id <= 58));
+    }
+  }
+  const date1904 = /<workbookPr\b[^>]*\bdate1904="(1|true)"/.test(wb);
   const sheetName = zip.names.filter((n) => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))[0];
   if (!sheetName) throw new PlaceError("the workbook has no worksheet");
   const sheet = parseXml((await readZipText(zip, sheetName))!);
@@ -156,7 +191,12 @@ export async function parseXlsx(bytes: Uint8Array): Promise<string[][]> {
       if (col < 0 || col > 999) continue;
       const t = c.getAttribute("t");
       const v = c.getElementsByTagName("v")[0]?.textContent ?? "";
-      const value = t === "s" ? shared[Number(v)] ?? "" : t === "inlineStr" ? [...c.getElementsByTagName("t")].map((e) => e.textContent ?? "").join("") : v;
+      const numeric = (t === null || t === "n") && v !== "" && Number.isFinite(Number(v));
+      const value = t === "s" ? shared[Number(v)] ?? "" : t === "inlineStr" ? [...c.getElementsByTagName("t")].map((e) => e.textContent ?? "").join("")
+        : t === "b" ? (v === "1" ? "TRUE" : "FALSE")
+        : numeric && dateFormat[Number(c.getAttribute("s") ?? -1)] ? serialDate(Number(v), date1904)
+        // A stored 0.30000000000000004 is the 0.3 the sheet shows.
+        : numeric ? String(Number(Number(v).toPrecision(12))) : v;
       cells[col] = decodeXml(value);
     }
     while (rows.length <= r) rows.push([]);
@@ -281,11 +321,15 @@ export function runOnOps(scene: SceneState, fromId: string, guess = 1): { ops: O
   return { ops: groups.flatMap((g) => g.ops), pages: groups.length };
 }
 
-/** A table with the rows of a sheet (the first row is the header). */
-export function placeTableOps(scene: SceneState, rows: readonly (readonly string[])[], parentId: string, x: number, y: number): { ops: Op[]; tableId: string; rows: number; columns: number } | string {
+/**
+ * A table with the rows of a sheet (the first row is the header). `fit`: the width it may take (a page's text
+ * area) -- the columns share it when the usual 110 each would not fit: a sheet of 8 columns ran off the sheet.
+ */
+export function placeTableOps(scene: SceneState, rows: readonly (readonly string[])[], parentId: string, x: number, y: number, fit?: number): { ops: Op[]; tableId: string; rows: number; columns: number } | string {
   const cols = Math.max(...rows.map((r) => r.length));
   if (rows.length === 0 || cols === 0) return "the sheet is empty";
-  const made = createTableOps(scene, parentId, x, y, rows.length, cols, 110, 28, 1);
+  const colWidth = fit && fit > 0 ? Math.min(110, Math.max(36, Math.floor(fit / cols))) : 110;
+  const made = createTableOps(scene, parentId, x, y, rows.length, cols, colWidth, 28, 1);
   if (!made) return "the sheet is too large for a table (at most 100 rows and 100 columns)";
   let cur = scene;
   for (const op of made.ops) cur = applyOp(cur, op);
@@ -296,5 +340,32 @@ export function placeTableOps(scene: SceneState, rows: readonly (readonly string
     const cell = t.cells.get(`${r},${c}`)?.text;
     if (cell && value !== "") ops.push(makeSetTextOp(cell.id, value, cell.text!.style));
   }));
+  // ROWS AS TALL AS THEIR TEXT. A value longer than its cell wraps, and the row kept its 28: the second line was
+  // cut off (a date in a narrow column, any sentence). Each row grows to the lines its fullest cell needs, by an
+  // estimate of the width of the letters -- generous, so that the text is not clipped.
+  cur = ops.slice(made.ops.length).reduce(applyOp, cur);
+  rows.forEach((row, r) => {
+    let need = 0;
+    row.forEach((value, c) => {
+      const cell = t.cells.get(`${r},${c}`)?.text;
+      if (!cell?.text || value === "") return;
+      const size = cell.text.style.fontSize || 12;
+      const perLine = Math.max(1, Math.floor(cell.width / (size * 0.62)));
+      // A word longer than the line breaks inside itself; otherwise words wrap whole.
+      let lines = 0, used = 0;
+      for (const word of value.split(/\s+/)) {
+        if (word.length > perLine) { lines += (used > 0 ? 1 : 0) + Math.floor(word.length / perLine); used = word.length % perLine; continue; }
+        if (used > 0 && used + 1 + word.length > perLine) { lines++; used = word.length; } else used += (used > 0 ? 1 : 0) + word.length;
+      }
+      if (used > 0) lines++;
+      const pad = Math.max(0, 28 - cell.height);
+      need = Math.max(need, Math.ceil(lines * size * (cell.text.style.lineHeight || 1.2)) + pad);
+    });
+    if (need > 28) {
+      const grow = resizeTableOps(cur, tableId, "row", r, need);
+      ops.push(...grow);
+      cur = grow.reduce(applyOp, cur);
+    }
+  });
   return { ops, tableId, rows: rows.length, columns: cols };
 }
