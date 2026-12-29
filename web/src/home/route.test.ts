@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { docIdFromHash, legacyRedirect, normalizeDocId, parseJoinLink, pathForDoc, relativeTime, sortRecent } from "@/home/route";
+import { docIdFromHash, legacyRedirect, normalizeDocId, joinLinkKey, parseJoinLink, pathForDoc, relativeTime, sortRecent } from "@/home/route";
 
 const ID = "0f8b1c3e-5a52-4c7d-9a1e-2b3c4d5e6f70";
 
@@ -32,6 +32,15 @@ describe("document ids", () => {
   it("docIdFromHash reads the legacy hash", () => {
     expect(docIdFromHash(`#doc=${ID}`)).toBe(ID);
     expect(docIdFromHash("#doc=")).toBeNull();
+  });
+});
+
+describe("joinLinkKey", () => {
+  it("reads the access key of a pasted share link, and nothing when there is none", () => {
+    expect(joinLinkKey(`http://192.168.1.5:8080/doc/${ID}?k=abc123`)).toBe("abc123");
+    expect(joinLinkKey(`  http://192.168.1.5:8080/doc/${ID}?renderer=gpu&k=abc123#x  `)).toBe("abc123");
+    expect(joinLinkKey(`http://192.168.1.5:8080/doc/${ID}`)).toBe("");
+    expect(joinLinkKey(ID)).toBe("");
   });
 });
 

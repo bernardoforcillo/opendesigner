@@ -5,6 +5,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { Home, type HomeClient } from "@/home/Home";
 import { DESIGN_TEMPLATES, PUBLISHING_TEMPLATES, TEMPLATES } from "@/templates/catalog";
 import { useLanguage } from "@/i18n";
+import { storedToken } from "@/rpc/access";
 import { VERTICAL_LIST } from "@/verticals";
 import { en } from "@/i18n/locales/en";
 
@@ -221,6 +222,16 @@ describe("Home", () => {
     expect(join).toBeDisabled();
     await userEvent.type(field, `http://192.168.1.7:8080/doc/${ID_A.toUpperCase()}{Enter}`);
     expect(navigate).toHaveBeenCalledWith(`/doc/${ID_A}`);
+  });
+
+  it("a pasted share link keeps its key, so a protected document opens", async () => {
+    const navigate = vi.fn();
+    render(<Home client={makeClient()} navigate={navigate} now={() => NOW} />);
+    const field = await screen.findByLabelText("Link to a shared document");
+    fireEvent.change(field, { target: { value: `http://192.168.1.7:8080/doc/${ID_A}?k=the-key` } });
+    await userEvent.click(screen.getByRole("button", { name: "Join" }));
+    expect(navigate).toHaveBeenCalledWith(`/doc/${ID_A}`);
+    expect(storedToken(ID_A)).toBe("the-key");
   });
 
   it("an invalid link shows the error and does not navigate", async () => {

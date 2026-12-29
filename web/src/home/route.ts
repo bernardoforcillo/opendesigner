@@ -62,6 +62,17 @@ export function parseJoinLink(input: string): string | null {
   return m && m[0].length === text.length ? m[0].toLowerCase() : null;
 }
 
+/**
+ * The access key a pasted share link carries (`?k=...`), or "". "Join" must keep it: the key is what lets
+ * the person into a protected document, and a link without it is refused.
+ */
+export function joinLinkKey(input: string): string {
+  const q = input.trim().indexOf("?");
+  if (q < 0) return "";
+  const query = input.trim().slice(q + 1).split("#")[0];
+  return new URLSearchParams(query).get("k") ?? "";
+}
+
 const MIN = 60, HOUR = 3600, DAY = 86400;
 
 /** "now", "5 min ago", "2 hours ago", "yesterday", "3 days ago", then the date. */

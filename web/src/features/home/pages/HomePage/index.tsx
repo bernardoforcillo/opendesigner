@@ -13,7 +13,8 @@ import { docClient } from "@/rpc/client";
 import { DocCard, type DocSummary } from "@features/home/components/molecules/DocCard";
 import { BooksSection, type BooksClient } from "@features/home/components/organisms/BooksSection";
 import { TemplatePreview } from "@features/home/components/molecules/TemplatePreview";
-import { pathForDoc, parseJoinLink, sortRecent } from "@/home/route";
+import { joinLinkKey, pathForDoc, parseJoinLink, sortRecent } from "@/home/route";
+import { storeToken } from "@/rpc/access";
 import { useAppNavigate } from "@/home/nav";
 import { useT } from "@/i18n";
 import { LanguageSelect } from "@/i18n/LanguageSelect";
@@ -384,6 +385,10 @@ function JoinField({ navigate }: { navigate: (path: string) => void }) {
   function join() {
     const id = parseJoinLink(text);
     if (!id) { setError(t("That is not a valid opendesigner link.")); return; }
+    // A share link carries the key that opens a protected document: kept for this document, as when the
+    // link is opened directly. Without it the person pasted a working link and was refused.
+    const key = joinLinkKey(text);
+    if (key) storeToken(id, key);
     navigate(pathForDoc(id));
   }
 
