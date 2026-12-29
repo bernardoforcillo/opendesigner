@@ -50,7 +50,7 @@ import { useRenderer } from "@/store/rendererChoice";
 import { drawOverlay, drawNodeEdit } from "@/renderer/overlayRenderer";
 import { drawBuilderPreview, drawWidthEdit } from "@/renderer/vectorToolsOverlay";
 import { screenToWorld } from "@/canvas/camera";
-import { attachTools, eventToCanvasPoint } from "@/tools/toolManager";
+import { attachTools, eventToCanvasPoint, isTypingField } from "@/tools/toolManager";
 import { attachClipboardShortcuts } from "@/tools/clipboard";
 import { attachImageDrop } from "@/tools/imageDrop";
 import { HOME_TEMPLATES_PATH, docIdFromHash } from "@/home/route";
@@ -670,7 +670,8 @@ export function App() {
   // to avoid the browser's native undo.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isTextField(e.target)) return;
+      // A radio or a checkbox is not a field one types in: undo and redo keep working after choosing an option.
+      if (isTypingField(e.target)) return;
       const mod = e.ctrlKey || e.metaKey;
       if (!mod) return;
       const key = e.key.toLowerCase();

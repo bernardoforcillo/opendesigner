@@ -1108,6 +1108,29 @@ describe("attachClipboardShortcuts", () => {
     expect([...useScene.getState().scene!.nodes.ids()]).toHaveLength(1);
   });
 
+  it("keeps working with the focus on an option just chosen: a radio or a checkbox is not typed in", () => {
+    detach = attachClipboardShortcuts();
+    installScene([rect("n1")]);
+    useScene.getState().setSelection(["n1"]);
+    let expected = 1;
+    for (const type of ["radio", "checkbox", "range"]) {
+      const input = document.createElement("input");
+      input.type = type;
+      document.body.appendChild(input);
+      useScene.getState().setSelection(["n1"]);
+      press("d", {}, input);
+      expect([...useScene.getState().scene!.nodes.ids()]).toHaveLength(++expected);
+    }
+    // A field one types in still keeps its own Ctrl+D, whatever its type.
+    for (const type of ["text", "number", "search"]) {
+      const input = document.createElement("input");
+      input.type = type;
+      document.body.appendChild(input);
+      press("d", {}, input);
+      expect([...useScene.getState().scene!.nodes.ids()]).toHaveLength(expected);
+    }
+  });
+
   it("ignores a key without the modifier, and Ctrl+Shift+D (which is another shortcut)", () => {
     detach = attachClipboardShortcuts();
     installScene([rect("n1")]);

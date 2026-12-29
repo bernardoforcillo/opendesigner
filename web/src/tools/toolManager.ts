@@ -48,6 +48,20 @@ export function isTextField(target: EventTarget | null): boolean {
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
 }
 
+/**
+ * Whether the target is a field one TYPES in. Narrower than isTextField: a radio button, a checkbox or a
+ * slider is an INPUT too, but Ctrl+C, Ctrl+V, Ctrl+D and Ctrl+Z mean nothing to it. With isTextField those
+ * shortcuts went dead after choosing an option in a side panel (a screen's status, say) and stayed dead
+ * until a click on the canvas took the focus away -- with nothing on screen to say why.
+ * Only for shortcuts that carry Ctrl/Cmd: a bare key (arrows, Delete, a letter) still belongs to the control.
+ */
+export function isTypingField(target: EventTarget | null): boolean {
+  if (!isTextField(target)) return false;
+  const el = target as { tagName?: string; type?: string };
+  if (el.tagName?.toUpperCase() !== "INPUT") return true;
+  return !["radio", "checkbox", "range", "button", "submit", "reset", "color", "file", "image"].includes((el.type ?? "").toLowerCase());
+}
+
 // Elements for which space is their own business: text fields (it must type a
 // space) and activatable controls like the toolbar buttons (space
 // presses them). Stealing it from them for the pan would give double activation or eaten text.

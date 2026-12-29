@@ -25,7 +25,7 @@ import {
 import { isValidFontFeatures } from "@/store/typography";
 import { META_KEYS } from "@/flow/meta";
 import { makeCreateNodeOp, makeSetFlowOp, makeSetTextOp, makeSetTransitionOp, uuid } from "@/tools/ops";
-import { isTextField } from "@/tools/toolManager";
+import { isTypingField } from "@/tools/toolManager";
 import { dropImages } from "@/tools/imageDrop";
 import { pasteTextAt } from "@/tools/textTool";
 import { drawTarget } from "@/tools/drawParent";
@@ -1160,7 +1160,7 @@ export function attachClipboardShortcuts(target: ShortcutTarget = window): () =>
   const onKeyDown = (e: KeyboardEvent) => {
     // Inside a text field copy belongs to the FIELD: stealing it would mean
     // copying the selected rectangle instead of the highlighted word.
-    if (isTextField(e.target)) return;
+    if (isTypingField(e.target)) return;
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
     switch (e.key.toLowerCase()) {
       case "c": {
