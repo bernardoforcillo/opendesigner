@@ -7,6 +7,7 @@ import { DEFAULT_LINE_HEIGHT } from "@/renderer/text";
 import {
   applyStyleOps, characterStyleOf, createStyleOps, effectiveStyle, familyChoices, formatOps, paragraphStyleOf, sharedStyleOf, styleOps, updateStyleOps,
 } from "@/ui/typographyOps";
+import { withTextBoxes } from "@/ui/textBox";
 import { featureValue, withFeature } from "@/ui/fontFeatures";
 import { isValidFontFeatures } from "@/store/typography";
 import { makeDeleteTextStyleDefOp } from "@/tools/ops";
@@ -23,8 +24,9 @@ type Ops = Parameters<ReturnType<typeof useScene.getState>["endGesture"]>[0];
 function run(ops: Ops) {
   if (ops.length === 0) return;
   const store = useScene.getState();
+  const all = store.scene ? withTextBoxes(store.scene, ops) : ops;
   store.beginGesture();
-  store.endGesture(ops);
+  store.endGesture(all);
 }
 
 const MIXED = "__mixed";

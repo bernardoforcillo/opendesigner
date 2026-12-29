@@ -8,6 +8,7 @@ import { NumberField } from "@/ui/fields/NumberField";
 import { POSITION_FIELDS, SIZE_FIELDS, numericOps } from "@/ui/PropertiesPanel";
 import { applyStyle } from "@/ui/shell/StylesPanel";
 import { characterStyleOf, effectiveStyle, paragraphStyleOf, styleOps } from "@/ui/typographyOps";
+import { withTextBoxes } from "@/ui/textBox";
 import type { NodeLite, SceneState, TextAlignLite } from "@/store/types";
 import { useT, type MessageKey } from "@/i18n";
 
@@ -44,7 +45,7 @@ function TextControls({ scene, ids }: { scene: SceneState; ids: readonly string[
   const patch = (p: Parameters<typeof styleOps>[2]) => {
     const store = useScene.getState();
     if (!store.scene) return;
-    const ops = styleOps(store.scene, ids, p);
+    const ops = withTextBoxes(store.scene, styleOps(store.scene, ids, p));
     if (ops.length === 0) return;
     store.beginGesture();
     store.endGesture(ops);

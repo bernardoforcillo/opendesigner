@@ -5,6 +5,7 @@ import { Button } from "@/ui/ds";
 import { useT } from "@/i18n";
 import { StylesDialog } from "@/ui/StylesDialog";
 import { characterStyleOf, formatOps, paragraphStyleOf } from "@/ui/typographyOps";
+import { withTextBoxes } from "@/ui/textBox";
 import type { TextStyleDefLite } from "@/store/types";
 
 // THE STYLES PANEL (Publishing dock): the document's paragraph styles and character styles in one place.
@@ -16,7 +17,7 @@ import type { TextStyleDefLite } from "@/store/types";
 export function applyStyle(ids: readonly string[], f: { paragraph?: string; character?: string }): void {
   const store = useScene.getState();
   if (!store.scene) return;
-  const ops = formatOps(store.scene, ids, f);
+  const ops = withTextBoxes(store.scene, formatOps(store.scene, ids, f));
   if (ops.length === 0) return;
   store.beginGesture();
   store.endGesture(ops);

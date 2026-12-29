@@ -5,6 +5,7 @@ import { useScene } from "@/store/store";
 import type { SceneState } from "@/store/types";
 import { arrangeSelection } from "@/tools/arrange";
 import { effectiveStyle, styleOps } from "@/ui/typographyOps";
+import { withTextBoxes } from "@/ui/textBox";
 import { makeSetPropsOp } from "@/tools/ops";
 import { cellOf, readTable } from "@/tools/tableOps";
 
@@ -169,7 +170,7 @@ export function handleSelectionKey(e: KeyboardEvent, idle: boolean): boolean {
       : styleOps(scene, ids, { italic: !styles.every((st) => st?.italic === true) });
     if (ops.length === 0) return true;
     store.beginGesture();
-    store.endGesture(ops);
+    store.endGesture(withTextBoxes(scene, ops));
     return true;
   }
   if (e.key === "Escape" && idle && !store.gesture && store.selection.length > 0) {

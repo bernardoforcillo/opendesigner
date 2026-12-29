@@ -30,6 +30,7 @@ import { InstanceControls } from "@/ui/InstanceControls";
 import { InstanceActions } from "@/ui/InstanceActions";
 import { LayoutRelationControls } from "@/ui/LayoutRelationControls";
 import { effectiveStyle, styleOps } from "@/ui/typographyOps";
+import { withTextBoxes } from "@/ui/textBox";
 import type { IconName } from "@/ui/ds";
 import { SegRadio, type SegOption } from "@/ui/ds/props-controls";
 import { NumberField } from "@/ui/fields/NumberField";
@@ -601,6 +602,8 @@ function PropertiesPanelBody() {
   // value into it. It sits here, before any early return, because it is a
   // hook.
   const opacityInputRef = useRef<HTMLInputElement>(null);
+  // The scene a text-style scrub started from: whether a box fitted its text is asked of it, not of the preview.
+  const scrubBase = useRef<SceneState | null>(null);
 
   // Typing + confirming (Enter or blur, inside NumberField): ONE gesture whose final
   // ops assign the same value to every selected node -- a single
@@ -642,7 +645,7 @@ function PropertiesPanelBody() {
     const ops = build(ids);
     if (ops.length === 0) return;
     store.beginGesture();
-    store.endGesture(ops);
+    store.endGesture(store.scene ? withTextBoxes(store.scene, ops) : ops);
   }
 
   // --- OVERRIDE (M4) --------------------------------------------------------
@@ -741,14 +744,20 @@ function PropertiesPanelBody() {
   function scrubTextStyle(patch: Partial<TextStyleLite>) {
     const store = useScene.getState();
     if (store.selection.length === 0) return;
-    if (!store.gesture) store.beginGesture();
-    for (const op of textStyleOps(store.selection, patch)) store.applyLocal(op);
+    if (!store.gesture) {
+      scrubBase.current = store.scene;
+      store.beginGesture();
+    }
+    const ops = textStyleOps(store.selection, patch);
+    for (const op of scrubBase.current ? withTextBoxes(scrubBase.current, ops) : ops) store.applyLocal(op);
   }
 
   function scrubTextStyleEnd(patch: Partial<TextStyleLite>) {
     const store = useScene.getState();
     if (!store.gesture) return;
-    store.endGesture(textStyleOps(store.selection, patch));
+    const ops = textStyleOps(store.selection, patch);
+    store.endGesture(scrubBase.current ? withTextBoxes(scrubBase.current, ops) : ops);
+    scrubBase.current = null;
   }
 
   if (!summary) {

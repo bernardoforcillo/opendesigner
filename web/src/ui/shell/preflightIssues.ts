@@ -11,7 +11,7 @@ import type { NodeLite, SceneState } from "@/store/types";
 // laid out as one story (store/threads.ts), which preflightScene does not judge frame by frame.
 
 let measure: MeasureText | null | undefined;
-function measurer(): MeasureText | undefined {
+export function measurer(): MeasureText | undefined {
   if (measure === undefined) {
     // No 2D canvas (a test environment): the text-fit check is skipped, the rest still runs.
     try { measure = canvasMeasure(() => document.createElement("canvas")); } catch { measure = null; }
