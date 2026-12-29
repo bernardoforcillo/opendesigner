@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { I18nProvider } from "react-aria-components";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { useLanguage } from "@/i18n";
 import { Button, IconButton, Section } from "@/ui/ds";
 import { NumberField } from "@/ui/fields/NumberField";
@@ -24,6 +25,21 @@ describe("shared controls follow the interface language", () => {
     expect(screen.getByRole("button", { name: "Añadir sombra" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Desvincular" })).toBeTruthy();
     expect(screen.getByRole("radiogroup", { name: "Alineación" })).toBeTruthy();
+  });
+
+  it("a number is written with a point in every language, and a typed point is taken", () => {
+    const got: number[] = [];
+    render(
+      <I18nProvider locale="de">
+        <NumberField label="Thickness" value={1.3} onCommit={(v) => got.push(v)} />
+      </I18nProvider>,
+    );
+    const field = screen.getByRole("textbox") as HTMLInputElement;
+    expect(field.value).toBe("1.3");
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: "12.5" } });
+    fireEvent.blur(field);
+    expect(got).toEqual([12.5]);
   });
 
   it("a label with a context shows its own translation, and the plain word in English", () => {

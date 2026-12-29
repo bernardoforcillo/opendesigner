@@ -1,6 +1,6 @@
 import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useT } from "@/i18n";
-import { NumberField as AriaNumberField, Label, Input } from "react-aria-components";
+import { NumberField as AriaNumberField, I18nProvider, Label, Input } from "react-aria-components";
 
 // GENERIC NUMERIC FIELD (Task 9): a value that is committed by typing (Enter
 // or blur, native behavior of react-aria-components) OR by dragging its
@@ -162,6 +162,10 @@ export function NumberField({
   }
 
   return (
+    // Numbers are written one way in every language, with a point, as in the code and the files the document
+    // becomes. The field's own locale would otherwise follow the interface: in German "1,3" is shown and a typed
+    // "12.5" is thrown away. With this locale both "12.5" and "12,5" are taken, whatever the keyboard.
+    <I18nProvider locale="en-US">
     <AriaNumberField
       value={value}
       minValue={minValue}
@@ -223,5 +227,6 @@ export function NumberField({
       />
       {suffix && <span aria-hidden="true" className="select-none pr-2 text-[12px] text-fg-subtle">{suffix}</span>}
     </AriaNumberField>
+    </I18nProvider>
   );
 }
