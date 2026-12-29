@@ -842,6 +842,15 @@ describe("pasteClipboard", () => {
     const undone = useScene.getState().scene!;
     expect(undone.nodes.size).toBe(0);
     expect(Object.keys(undone.flows)).toEqual(["own"]);
+
+    // Into a BOOK the screens come as boxes of the layout: no flow, no links.
+    const book = emptyScene("doc-3", "Book");
+    useScene.getState().setScene({ ...book, settings: { ...book.settings, vertical: "publishing" } as typeof book.settings });
+    clipboardMemory.nodes = null;
+    expect(await pasteClipboard()).toHaveLength(2);
+    const inBook = useScene.getState().scene!;
+    expect(Object.keys(inBook.flows)).toHaveLength(0);
+    expect(Object.keys(inBook.transitions)).toHaveLength(0);
   });
 
   it("damaged links in a payload cost the links, never the paste", async () => {

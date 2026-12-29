@@ -838,7 +838,8 @@ function pasteNodes(nodes: readonly NodeLite[], links?: readonly TransitionLite[
   // FROM ANOTHER DOCUMENT: the links between the pasted screens, which nothing here knows. A flow of theirs
   // that this document does not have is made, under its name, starting where it started if that screen came.
   // Each op is tried on the scene first, and one the model would refuse is left out: the paste still happens.
-  if (carried && !links) {
+  // Not into a book: there a screen lands as a box of the layout, and a prototype flow has no place to show.
+  if (carried && !links && verticalOf(scene) !== "publishing") {
     let trial = ops.reduce(applyOp, scene);
     const tryOp = (op: Op) => {
       const next = applyOp(trial, op);
