@@ -719,6 +719,7 @@ export const it: Record<MessageKey, Message> = {
   "Variable collections": "Raccolte di variabili",
   "Import selected": "Importa la selezione",
   "Imported {n} items.": { one: "Importato {n} elemento.", other: "Importati {n} elementi." },
+  "The text runs on over {n} new pages.": { one: "Il testo prosegue su {n} nuova pagina.", other: "Il testo prosegue su {n} nuove pagine." },
   "Imported {n} pages from {name}.": { one: "Importata {n} pagina da {name}.", other: "Importate {n} pagine da {name}." },
   "{n} more pages were left out (limit {max}).": { one: "{n} altra pagina è rimasta fuori (limite {max}).", other: "{n} altre pagine sono rimaste fuori (limite {max})." },
   "{n} pages were imported as a picture.": { one: "{n} pagina è stata importata come immagine.", other: "{n} pagine sono state importate come immagine." },

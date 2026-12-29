@@ -421,6 +421,29 @@ describe("place_document", () => {
     const inArea = await cmd({ name: "place_document" }, d);
     const placed = useScene.getState().scene!.nodes.get(inArea.data.nodeId)!;
     expect([placed.x, placed.y, placed.width]).toEqual([40, 50, 330]);
+    // The frame takes the text area's height, and a short text adds no page.
+    expect(placed.height).toBe(500);
+    expect(inArea.data.pagesAdded).toBe(0);
+    // A text too long for the page runs on: new pages with the same setup, each with a frame the previous flows into.
+    const long = Array.from({ length: 150 }, (_, i) => `{\\pard Paragraph ${i + 1} of a long chapter that goes on for a while.\\par}`).join("");
+    // (The store rebuilt the scene from its own copy on the commit above: give the page its sheet again.)
+    const now = useScene.getState().scene!;
+    useScene.setState({ scene: { ...now, pages: now.pages.map((p) => (p.id === pid ? { ...p, width: 400, height: 600, marginTop: 50, marginLeft: 40, marginRight: 30, marginBottom: 50 } : p)) } });
+    const before = useScene.getState().scene!.pages.length;
+    const ran = await cmd({ name: "place_document" }, { name: "long.rtf", data: new TextEncoder().encode(`{\\rtf1 ${long}}`) });
+    expect(ran.ok).toBe(true);
+    const after = useScene.getState().scene!;
+    expect(ran.data.pagesAdded).toBeGreaterThan(0);
+    expect(after.pages.length).toBe(before + ran.data.pagesAdded);
+    expect(after.pages.at(-1)!.marginLeft).toBe(40);
+    const { chainFrom } = await import("@/store/threads");
+    const { resolveScene } = await import("@/store/variables");
+    const flowed = resolveScene(after);
+    const chain = chainFrom(flowed, flowed.nodes.get(ran.data.nodeId)!);
+    expect(chain.length).toBe(ran.data.pagesAdded + 1);
+    expect(chain.at(-1)!.overset).toBeFalsy();
+    expect(chain.at(-1)!.text!.content.trim()).not.toBe("");
+    expect(new Set(chain.map((n) => n.parentId)).size).toBe(chain.length);
     useScene.setState({ scene: { ...useScene.getState().scene!, pages: sc.pages } });
     const x = await fx("sample.xlsx", "");
     const t = await cmd({ name: "place_document" }, x);

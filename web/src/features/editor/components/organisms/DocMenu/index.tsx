@@ -54,7 +54,7 @@ export { renameOpenDocument } from "@/ui/shell/DocName";
 
 export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
   const navigate = useAppNavigate();
-  const { t, tx } = useT();
+  const { t, tn, tx } = useT();
   const writable = canWrite(useAccess((st) => st.role));
   const langChoice = useLanguage((s) => s.choice);
   const theme = useTheme((s) => s.choice);
@@ -130,8 +130,9 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
               if (!f) return;
               useScene.setState({ notice: t("Reading {name}…", { name: f.name }) });
               const r = await runCommand({ name: k === "import-idml" ? "import_idml" : "place_document" }, f);
-              const data = r.ok && r.text ? (JSON.parse(r.text) as { message?: string }) : null;
-              useScene.setState({ notice: r.ok ? (data?.message ? tx(data.message) : t("Done.")) : `${f.name}: ${r.message}` });
+              const data = r.ok && r.text ? (JSON.parse(r.text) as { message?: string; pagesAdded?: number }) : null;
+              const ran = data?.pagesAdded ? ` ${tn("The text runs on over {n} new pages.", data.pagesAdded)}` : "";
+              useScene.setState({ notice: r.ok ? (data?.message ? tx(data.message) + ran : t("Done.")) : `${f.name}: ${r.message}` });
             });
           }
           else if (k === "export-html") void runDocumentExport("html");

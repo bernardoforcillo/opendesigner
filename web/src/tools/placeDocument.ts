@@ -4,7 +4,12 @@ import { applyOp } from "@/store/applyOp";
 import { orderKeyBetween } from "@/store/orderKey";
 import { childrenOf } from "@/store/tree";
 import { toPbNode, type NodeLite, type SceneState, type TextStyleDefLite, type TextStyleLite } from "@/store/types";
-import { makeCreateNodeOp, makeSetTextOp, makeSetTextStyleDefOp, uuid } from "@/tools/ops";
+import { makeCreateNodeOp, makeCreatePageWithMasterOp, makeSetPropsOp, makeSetTextOp, makeSetTextStyleDefOp, uuid } from "@/tools/ops";
+import { withMeta } from "@/flow/meta";
+import { pageTextArea, setupOf } from "@/store/docSettings";
+import { isLeftPage } from "@/store/masters";
+import { META_NEXT } from "@/store/threads";
+import { resolveScene } from "@/store/variables";
 import { createTableOps, readTable } from "@/tools/tableOps";
 
 // PLACE WORD, RTF AND EXCEL. A Word or RTF file becomes ONE text frame whose paragraphs carry styles (headings get an outline level, so
@@ -177,7 +182,7 @@ function styleDefs(): TextStyleDefLite[] {
   ];
 }
 
-export interface PlacedText { ops: Op[]; nodeId: string; paragraphs: number }
+export interface PlacedText { ops: Op[]; nodeId: string; paragraphs: number; estimatedHeight: number }
 
 /** One text frame with the paragraphs, sized to an estimated height (a long text may overflow: thread more frames). */
 export function placeTextOps(scene: SceneState, paragraphs: readonly PlacedParagraph[], parentId: string, x: number, y: number, width: number): PlacedText | string {
@@ -203,7 +208,49 @@ export function placeTextOps(scene: SceneState, paragraphs: readonly PlacedParag
     text: { content: "", style: BODY },
   };
   const ops: Op[] = [...styleDefs().map(makeSetTextStyleDefOp), makeCreateNodeOp(toPbNode(node)), makeSetTextOp(node.id, content, BODY, { paragraphStyles: styles, runs })];
-  return { ops, nodeId: node.id, paragraphs: paragraphs.length };
+  return { ops, nodeId: node.id, paragraphs: paragraphs.length, estimatedHeight: height };
+}
+
+/** The most pages one placed file may add: past this the last frame keeps the rest and preflight says so. */
+export const MAX_FLOW_PAGES = 400;
+
+/**
+ * A placed text on a page that has a sheet, made to FILL THE TEXT AREA AND RUN ON: the frame takes the height of
+ * the page's text area, and while text is left over a new page with the same setup is added at the end, with a
+ * frame on its text area that the previous one flows into (store/threads.ts). Without this a chapter placed in a
+ * book ran off the bottom of the first sheet in one very tall frame. Returns the ops to add and how many pages.
+ */
+export function flowAcrossPagesOps(scene: SceneState, placed: PlacedText, pageId: string): { ops: Op[]; pages: number } {
+  const page = scene.pages.find((p) => p.id === pageId);
+  const first = page ? pageTextArea(page, isLeftPage(scene, page)) : null;
+  if (!page || !first || first.height <= 0) return { ops: [], pages: 0 };
+  const fit = makeSetPropsOp(placed.nodeId, { height: first.height }, ["height"]);
+  let s = [...placed.ops, fit].reduce(applyOp, scene);
+  const head = s.nodes.get(placed.nodeId)!;
+  const groups: { id: string; ops: Op[] }[] = [];
+  let prev = head.id;
+  const add = () => {
+    const newPage = uuid(), frame = uuid();
+    const count = s.pages.filter((p) => !p.isMaster).length;
+    const ops: Op[] = [makeCreatePageWithMasterOp(newPage, `Page ${count + 1}`, { ...setupOf(page), masterId: page.isMaster ? undefined : page.masterId, leftMasterId: page.isMaster ? undefined : page.leftMasterId })];
+    s = applyOp(s, ops[0]!);
+    const made = s.pages.find((p) => p.id === newPage)!;
+    const area = pageTextArea(made, isLeftPage(s, made));
+    const node: NodeLite = { ...head, id: frame, parentId: newPage, orderKey: orderKeyBetween(null, null), meta: undefined, x: area.x, y: area.y, width: area.width, height: area.height, text: { content: "", style: head.text!.style } };
+    ops.push(makeCreateNodeOp(toPbNode(node)), makeSetPropsOp(prev, { meta: withMeta(s.nodes.get(prev)!, META_NEXT, frame) }, ["meta"]));
+    s = ops.slice(1).reduce(applyOp, s);
+    groups.push({ id: frame, ops });
+    prev = frame;
+  };
+  // A first guess from the estimated height, then one page at a time while the story still has text left.
+  const guess = Math.min(MAX_FLOW_PAGES, Math.max(1, Math.ceil(placed.estimatedHeight / first.height) - 1));
+  for (let i = 0; i < guess; i++) add();
+  // The scene as it is drawn (resolveScene): the story is laid out with its paragraph styles only there.
+  let flowed = resolveScene(s);
+  while (flowed.nodes.get(prev)?.overset && groups.length < MAX_FLOW_PAGES) { add(); flowed = resolveScene(s); }
+  // Pages the text did not reach are not added.
+  while (groups.length > 0 && (flowed.nodes.get(groups[groups.length - 1]!.id)?.text?.content ?? "").trim() === "") groups.pop();
+  return { ops: [fit, ...groups.flatMap((g) => g.ops)], pages: groups.length };
 }
 
 /** A table with the rows of a sheet (the first row is the header). */

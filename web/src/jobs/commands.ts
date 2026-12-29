@@ -27,7 +27,7 @@ import { makeCreateNodeOp, makeSetVectorPathOp, uuid } from "@/tools/ops";
 import { findItem, loadLibrary, removeItem, saveItem } from "@/store/objectLibrary";
 import { changeObjectsOps, clipWithShapeOps, exportSnippet, findObjects, fitOps, gapOps, placeSnippetOps, qrOps, releaseClipOps, stepRepeatOps, type FitMode, type ObjectChange, type ObjectQuery } from "@/tools/objectTools";
 import { QR_LEVELS, type QrLevel } from "@/tools/qrcode";
-import { PlaceError, parseDocx, parseRtf, parseXlsx, placeTableOps, placeTextOps } from "@/tools/placeDocument";
+import { PlaceError, flowAcrossPagesOps, parseDocx, parseRtf, parseXlsx, placeTableOps, placeTextOps } from "@/tools/placeDocument";
 import { IdmlError, idmlOps, parseIdml } from "@/export/idml";
 import { convertSpotsOps, inkReport, mergeSpotsOps, overprintOps, type OverprintMode } from "@/tools/inks";
 import { applyTableStyleOps } from "@/tools/tableOps";
@@ -191,8 +191,10 @@ async function runFileCommand(o: Record<string, unknown>, file: File): Promise<J
         const paragraphs = ext === "docx" ? await parseDocx(bytes) : parseRtf(new TextDecoder().decode(bytes));
         const made = placeTextOps(scene, paragraphs, page, point.x, point.y, isNum(o.width) ? o.width : area && area.width > 0 ? area.width : 400);
         if (typeof made === "string") return fail(made);
-        commit(made.ops);
-        return ok({ nodeId: made.nodeId, kind: "text", paragraphs: made.paragraphs, message: "Text and headings (bold, italic) were placed; images, tables, footnotes, fonts and colours of the file were not carried over." });
+        // On a sheet the text fills the text area and runs on, page after page (see flowAcrossPagesOps).
+        const flow = area ? flowAcrossPagesOps(scene, made, page) : { ops: [], pages: 0 };
+        commit([...made.ops, ...flow.ops]);
+        return ok({ nodeId: made.nodeId, kind: "text", paragraphs: made.paragraphs, pagesAdded: flow.pages, message: "Text and headings (bold, italic) were placed; images, tables, footnotes, fonts and colours of the file were not carried over." });
       } catch (e) {
         return fail(e instanceof PlaceError ? e.message : "the file could not be read");
       }

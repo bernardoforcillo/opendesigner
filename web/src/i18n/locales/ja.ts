@@ -719,6 +719,7 @@ export const ja: Record<MessageKey, Message> = {
   "Variable collections": "変数コレクション",
   "Import selected": "選択項目を読み込む",
   "Imported {n} items.": { one: "{n} 件を読み込みました。", other: "{n} 件を読み込みました。" },
+  "The text runs on over {n} new pages.": { one: "テキストは新しい {n} ページに続きます。", other: "テキストは新しい {n} ページに続きます。" },
   "Imported {n} pages from {name}.": { one: "{name} から {n} ページを読み込みました。", other: "{name} から {n} ページを読み込みました。" },
   "{n} more pages were left out (limit {max}).": { one: "さらに {n} ページは読み込まれませんでした(上限 {max})。", other: "さらに {n} ページは読み込まれませんでした(上限 {max})。" },
   "{n} pages were imported as a picture.": { one: "{n} ページは画像として読み込まれました。", other: "{n} ページは画像として読み込まれました。" },
