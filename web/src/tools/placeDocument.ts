@@ -247,7 +247,16 @@ export function flowAcrossPagesOps(scene: SceneState, placed: PlacedText, pageId
   for (let i = 0; i < guess; i++) add();
   // The scene as it is drawn (resolveScene): the story is laid out with its paragraph styles only there.
   let flowed = resolveScene(s);
-  while (flowed.nodes.get(prev)?.overset && groups.length < MAX_FLOW_PAGES) { add(); flowed = resolveScene(s); }
+  // Laying the story out is the costly part (the whole text, every time): while text is left over, add as many pages
+  // as the rest needs at the rate the pages so far took it, not one page per layout.
+  const total = s.nodes.get(head.id)!.text!.content.length;
+  while (flowed.nodes.get(prev)?.overset && groups.length < MAX_FLOW_PAGES) {
+    const held = [head.id, ...groups.map((g) => g.id)].reduce((n, id) => n + (flowed.nodes.get(id)?.text?.content.length ?? 0), 0);
+    const perFrame = Math.max(1, held / (groups.length + 1));
+    const more = Math.min(MAX_FLOW_PAGES - groups.length, Math.max(1, Math.ceil((total - held) / perFrame)));
+    for (let i = 0; i < more; i++) add();
+    flowed = resolveScene(s);
+  }
   // Pages the text did not reach are not added.
   while (groups.length > 0 && (flowed.nodes.get(groups[groups.length - 1]!.id)?.text?.content ?? "").trim() === "") groups.pop();
   return { ops: [fit, ...groups.flatMap((g) => g.ops)], pages: groups.length };
