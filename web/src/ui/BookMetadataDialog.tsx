@@ -164,9 +164,12 @@ function Form({ onClose }: { onClose: () => void }) {
           {problems.map((p, i) => <li key={i} className={p.severity === "error" ? "text-danger" : "text-fg-subtle"}>{p.severity === "error" ? t("Required:") : t("Missing:")}{" "}{tx(p.message)}</li>)}
         </ul>
       )}
-      <div className="flex flex-wrap justify-end gap-2">
+      {/* The form is taller than most windows: the buttons stay at the bottom of the dialog while it scrolls, so
+          Save is always in reach. The release picker keeps to its own width: full width, it pushed the buttons
+          onto three rows. */}
+      <div className="sticky -bottom-4 -mx-4 -mb-4 flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface px-4 py-3">
         <Button onPress={onClose}>{t("Cancel")}</Button>
-        <select aria-label={t("ONIX release")} className={cls.select} value={release} onChange={(e) => setRelease(e.target.value as OnixRelease)}>
+        <select aria-label={t("ONIX release")} className={`${cls.select} !w-28 shrink-0`} value={release} onChange={(e) => setRelease(e.target.value as OnixRelease)}>
           <option value="3.1">ONIX 3.1</option>
           <option value="3.0">ONIX 3.0</option>
         </select>
