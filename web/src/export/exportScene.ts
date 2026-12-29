@@ -13,7 +13,7 @@ import { pageImageAlts, pageReadingText } from "@/export/readingText";
 import { buildIdml } from "@/export/idml";
 import { buildPptx, type PptxImage } from "@/export/pptx";
 import { buildEpub, type EpubPage } from "@/export/epub";
-import { buildReflowEpub, buildReflowHtml, type ReflowImage } from "@/export/epubReflow";
+import { NothingToFlowError, buildReflowEpub, buildReflowHtml, type ReflowImage } from "@/export/epubReflow";
 import { encodePng } from "@/export/rawPng";
 import { dataUrlBytes } from "@/pdf/write/pdfImages";
 import { nodesToEps } from "@/export/eps";
@@ -82,6 +82,9 @@ export interface ExportDeps {
 const nothingSelected = () => currentT().t("Nothing to export: select something, or export the whole page.");
 const emptyPage = () => currentT().t("Nothing to export: the page is empty.");
 const everyPageEmpty = () => currentT().t("Nothing to export: every page is empty.");
+const nothingToFlow = () => currentT().t("Nothing to export: the document has no text or images yet.");
+/** What an earlier export said (a failure, a warning) is not about this one: the banner starts empty. */
+const clearNotice = () => { if (useScene.getState().notice !== null) useScene.setState({ notice: null }); };
 const noPages = () => currentT().t("Nothing to export: the document has no pages.");
 const exportFailed = (reason: string) => currentT().t("The export failed: {reason}", { reason });
 
@@ -343,6 +346,7 @@ export async function runExport(req: ExportRequest, deps: ExportDeps = {}): Prom
   // master page's content in place, and only the page on screen.
   const resolved = resolveScene(raw);
   const scene = onPage(resolved, currentPageId ?? resolved.pages[0]?.id ?? "");
+  clearNotice();
 
   const createCanvas = deps.createCanvas ?? defaultCanvas;
   try {
@@ -462,6 +466,7 @@ export async function runDocumentExport(
   const { scene: raw } = useScene.getState();
   if (!raw) return false;
   const scene = resolveScene(raw);
+  clearNotice();
   try {
     const measure = deps.measure ?? canvasMeasure(deps.createCanvas ?? defaultCanvas);
 
@@ -561,7 +566,7 @@ export async function runDocumentExport(
     if (assets.missing > 0) useScene.setState({ notice: missingImagesNotice(assets.missing) });
     return true;
   } catch (err) {
-    useScene.setState({ notice: exportFailed(errorText(err)) });
+    useScene.setState({ notice: err instanceof NothingToFlowError ? nothingToFlow() : exportFailed(errorText(err)) });
     return false;
   }
 }
@@ -574,6 +579,7 @@ export async function runPackage(deps: DocumentExportDeps = {}, opts: PrintPdfOp
   const { scene: raw } = useScene.getState();
   if (!raw) return false;
   const scene = resolveScene(raw);
+  clearNotice();
   try {
     const measure = deps.measure ?? canvasMeasure(deps.createCanvas ?? defaultCanvas);
     const pd = { ...printDeps(deps, measure), now: deps.now };
@@ -588,7 +594,7 @@ export async function runPackage(deps: DocumentExportDeps = {}, opts: PrintPdfOp
     if (pkg.missing.length > 0) useScene.setState({ notice: currentT().t("Package written without: {items} (not reachable).", { items: pkg.missing.join(", ") }) });
     return true;
   } catch (err) {
-    useScene.setState({ notice: exportFailed(errorText(err)) });
+    useScene.setState({ notice: err instanceof NothingToFlowError ? nothingToFlow() : exportFailed(errorText(err)) });
     return false;
   }
 }

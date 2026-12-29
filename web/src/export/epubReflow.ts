@@ -18,6 +18,11 @@ import { accessibilityMeta, opfMetadata, xmlEscape, type EpubMeta } from "@/expo
 const enc = new TextEncoder();
 const bytes = (s: string) => enc.encode(s);
 
+/** The document has no text and no image: not a failure of the export, there is nothing to put in it yet. */
+export class NothingToFlowError extends Error {
+  constructor() { super("nothing to export: no text or images to flow"); this.name = "NothingToFlowError"; }
+}
+
 export interface ReflowImage { bytes: Uint8Array; mime: string }
 
 const EXT: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp", "image/svg+xml": "svg" };
@@ -151,7 +156,7 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
       ch.blocks.push({ kind: "p", level, cls: c, html, text: plain, ...(level > 0 ? { hid: `h${headingCount}` } : {}) });
     });
   }
-  if (chapters.length === 0) throw new Error("nothing to export: no text or images to flow");
+  if (chapters.length === 0) throw new NothingToFlowError();
   return { chapters, notes, css, assetFiles };
 }
 

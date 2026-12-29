@@ -74,6 +74,7 @@ const PLAIN = [
   "New link",
   "Copy",
   "Export page as PNG",
+  "Nothing to export: the document has no text or images yet.",
   "external paint reference ignored",
   "unsupported pattern: replaced by a gray",
   "radial gradient with off-center focus: rendered centered",

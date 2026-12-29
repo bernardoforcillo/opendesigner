@@ -193,6 +193,7 @@ export const it: Record<MessageKey, Message> = {
   "text with non-uniform transform: approximated": "testo con trasformazione non uniforme: approssimato",
   "external image (not a data URI) ignored": "immagine esterna (non un URI di dati) ignorata",
   "{name} not supported: ignored": "{name} non supportato: ignorato",
+  "Nothing to export: the document has no text or images yet.": "Niente da esportare: il documento non ha ancora testo né immagini.",
   "Export page as PNG": "Esporta la pagina come PNG",
   "Export page as SVG": "Esporta la pagina come SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Inviato. Nessun agente è ancora collegato: la richiesta resta qui in attesa finché non se ne collega uno.",

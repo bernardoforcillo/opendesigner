@@ -193,6 +193,7 @@ export const ja: Record<MessageKey, Message> = {
   "text with non-uniform transform: approximated": "不均一な変形のテキストは近似されました",
   "external image (not a data URI) ignored": "外部画像(データ URI 以外)は無視されました",
   "{name} not supported: ignored": "{name} は未対応のため無視されました",
+  "Nothing to export: the document has no text or images yet.": "書き出すものがありません。ドキュメントにはまだテキストも画像もありません。",
   "Export page as PNG": "ページを PNG として書き出す",
   "Export page as SVG": "ページを SVG として書き出す",
   "Sent. No agent is connected yet: the request waits here until one joins.": "送信しました。まだエージェントが接続されていません。接続されるまでリクエストはここで待機します。",

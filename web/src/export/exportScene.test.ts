@@ -589,6 +589,21 @@ describe("runDocumentExport", () => {
     expect(widths).toEqual([150, 150]); // two pages of 100 px = 75 pt, side by side
   });
 
+  it("a document with no text says there is nothing to export, not that the export failed", async () => {
+    install(sceneWith("Empty"));
+    const d = fakeDeps();
+    expect(await runDocumentExport("epub-reflow", d)).toBe(false);
+    expect(d.saved).toHaveLength(0);
+    expect(useScene.getState().notice).toBe("Nothing to export: the document has no text or images yet.");
+  });
+
+  it("an export that works takes away what an earlier one said", async () => {
+    install(twoPages());
+    useScene.setState({ notice: "The export failed: something earlier" });
+    expect(await runDocumentExport("html", fakeDeps())).toBe(true);
+    expect(useScene.getState().notice).toBeNull();
+  });
+
   it("downloads one HTML file with a section per page", async () => {
     install(twoPages());
     const d = fakeDeps();
