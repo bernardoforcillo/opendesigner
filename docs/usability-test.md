@@ -297,6 +297,11 @@ Typing into a table, and what becomes of it outside the page.
   its position and size fields are read-only (column width and row height are where it is sized), and Delete
   empties it. A table broken this way before is not repaired. Watch what a participant expects Delete to do
   with a whole row selected: it empties the cells, it does not remove the row.
+  The same holds for Cut, for Delete in the context menu and in the layers panel, and for a plugin. A cell
+  that is copied or duplicated becomes an ordinary text beside the table, not a second cell in the grid.
+  Grouping a cell or wrapping it in a frame is refused with a sentence in the banner, and the panel's
+  "Add auto layout" button is not offered. A table that is ungrouped gives back ordinary layers, free to
+  move and delete. Watch whether the duplicated text, which lands over the table, is found and understood.
 - **Past the bottom of the page.** A table grown by Tab does not continue onto the next page: the rows below
   the page edge are not in the PDF. Preflight now says so and names the table. Watch whether a participant
   sees the warning before exporting; the count in the status bar is the only sign on the page.
