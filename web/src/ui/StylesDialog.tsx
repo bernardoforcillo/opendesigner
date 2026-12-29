@@ -1,3 +1,4 @@
+import { withTextBoxes } from "@/ui/textBox";
 import { useState } from "react";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
@@ -23,8 +24,9 @@ const BLANK: TextStyleLite = { fontFamily: "", fontSize: 0, fontWeight: "", line
 type Ops = Parameters<ReturnType<typeof useScene.getState>["endGesture"]>[0];
 function run(ops: Ops) {
   const store = useScene.getState();
+  const all = store.scene ? withTextBoxes(store.scene, ops) : ops;
   store.beginGesture();
-  store.endGesture(ops);
+  store.endGesture(all);
 }
 
 // JSON with sorted keys: the stored style lists its fields in the converter's order, not the edit's.

@@ -1,3 +1,4 @@
+import { withTextBoxes } from "@/ui/textBox";
 import { useScene } from "@/store/store";
 import { useT, type MessageKey } from "@/i18n";
 import type { ConstraintLite, NodeLite } from "@/store/types";
@@ -18,8 +19,9 @@ type Ops = Parameters<ReturnType<typeof useScene.getState>["endGesture"]>[0];
 function run(ops: Ops) {
   if (ops.length === 0) return;
   const store = useScene.getState();
+  const all = store.scene ? withTextBoxes(store.scene, ops) : ops;
   store.beginGesture();
-  store.endGesture(ops);
+  store.endGesture(all);
 }
 
 // The labels are catalog keys: the component translates them at render.

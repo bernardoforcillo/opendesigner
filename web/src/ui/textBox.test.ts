@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { applyOp } from "@/store/applyOp";
 import { emptyScene, type NodeLite, type SceneState } from "@/store/types";
 import { withTextBoxes } from "@/ui/textBox";
-import { makeSetPropsOp } from "@/tools/ops";
+import { makeSetPropsOp, makeSetTextStyleDefOp } from "@/tools/ops";
+import { sizingOps } from "@/ui/layoutRelationOps";
 import { styleOps } from "@/ui/typographyOps";
 
 // Every character is half its size wide: "Ciao mondo" takes one line of 200 at 16 and two at 48.
@@ -93,5 +94,24 @@ describe("the box of a text whose style changes", () => {
     const taller = [makeSetPropsOp("f", { x: 0, y: 0, width: 200, height: 300 }, ["x", "y", "width", "height"])];
     expect(withTextBoxes(scene, taller, { measure })).toEqual(taller);
     expect(withTextBoxes(scene, taller, { measure, preview: true })).toHaveLength(2);
+  });
+
+  it("follows a shared style that changes, on every text set in it", () => {
+    const scene = sceneWith({ textStyleId: "h" });
+    const def = { id: "h", name: "Heading", style: scene.nodes.get("t")!.text!.style };
+    scene.textStyles = { h: def };
+    scene.nodes = scene.nodes.set("u", { ...scene.nodes.get("t")!, id: "u", y: 200 }).set("v", { ...scene.nodes.get("t")!, id: "v", textStyleId: undefined });
+    const next = withTextBoxes(scene, [makeSetTextStyleDefOp({ ...def, style: { ...def.style, fontSize: 48 } })], { measure }).reduce(applyOp, scene);
+    expect(height(next)).toBeCloseTo(115.2);
+    expect(next.nodes.get("u")!.height).toBeCloseTo(115.2);
+    expect(next.nodes.get("v")!.height).toBe(19.2);
+  });
+
+  it("follows the text when it goes from a fixed width to filling its column", () => {
+    const scene = column();
+    scene.nodes = scene.nodes.set("t", { ...scene.nodes.get("t")!, width: 50, height: 38.4, layoutSizingX: undefined });
+    const next = withTextBoxes(scene, sizingOps(scene, ["t"], "x", "fill"), { measure }).reduce(applyOp, scene);
+    expect(next.nodes.get("t")!.width).toBe(200);
+    expect(height(next)).toBeCloseTo(19.2);
   });
 });

@@ -40,9 +40,18 @@ function textOf(base: SceneState, op: Op): string | null {
   return id;
 }
 
+/** The texts set in a shared style, when `op` changes one: styles build on each other, so any style counts. */
+function textsStyled(base: SceneState, op: Op): string[] {
+  if (op.kind.case !== "setTextStyleDef") return [];
+  return [...base.nodes.values()]
+    .filter((n) => n.kind === "text" && (n.textStyleId || n.text?.paragraphStyles || n.text?.runs))
+    .map((n) => n.id);
+}
+
+const WIDTH_PATHS = ["width", "auto_layout", "layout_sizing_x", "min_width", "max_width"];
 /** Whether `op` can change the width of a node, or of what it lays out. */
 function setsWidth(op: Op): boolean {
-  return op.kind.case === "setProps" && (op.kind.value.mask?.paths ?? []).some((p) => p === "width" || p === "layout_sizing_x" || p === "auto_layout");
+  return op.kind.case === "setProps" && (op.kind.value.mask?.paths ?? []).some((p) => WIDTH_PATHS.includes(p));
 }
 
 /**
@@ -50,7 +59,13 @@ function setsWidth(op: Op): boolean {
  * elsewhere when the column narrows. A preview takes them all, to put back the ones that return to their width.
  */
 function textsWithin(base: SceneState, after: SceneState, ops: Op[], preview: boolean): string[] {
-  const resized = ops.flatMap((op) => (op.kind.case === "setProps" && setsWidth(op) ? [op.kind.value.id] : []));
+  const resized = ops.flatMap((op) => {
+    if (op.kind.case !== "setProps" || !setsWidth(op)) return [];
+    const { id, mask } = op.kind.value;
+    // How a node shares the free space changes its siblings too: the whole of its parent is looked at.
+    const parent = base.nodes.at(id)?.parentId;
+    return !mask?.paths.includes("width") && parent && base.nodes.at(parent) ? [parent] : [id];
+  });
   return resized.flatMap((id) => subtreeOf(after, id)).flatMap((n) => {
     // A text that fills the height too takes the one it is given.
     if (n.kind !== "text" || n.rotation % 360 !== 0 || n.layoutSizingY === "fill") return [];
@@ -83,7 +98,7 @@ function withHeight(ops: Op[], id: string, height: number): Op[] {
  */
 export function withTextBoxes(base: SceneState, ops: Op[], { measure = measurer(), preview = false }: { measure?: MeasureText; preview?: boolean } = {}): Op[] {
   if (!measure || verticalOf(base) === "publishing") return ops;
-  const own = ops.flatMap((op) => textOf(base, op) ?? []);
+  const own = ops.flatMap((op) => textOf(base, op) ?? textsStyled(base, op));
   if (own.length === 0 && !ops.some(setsWidth)) return ops;
   const after = ops.reduce(applyOp, base);
   // A text whose own height was chosen in the same gesture is not in `own`: its container's rule must not undo that.
