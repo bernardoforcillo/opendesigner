@@ -1278,6 +1278,13 @@ describe("selectTool", () => {
       useScene.getState().setSelection([id]);
       tool.onKeyDown!({ key: "Delete" } as KeyboardEvent, ctx);
       expect(cell().text!.text!.content).toBe("");
+      // No handle answers on a cell: a press on its corner does not start a resize.
+      const before = { ...cell().rect! };
+      useScene.getState().setSelection([cell().rect!.id]);
+      tool.onPointerDown!(atT(200, 60, 1000), ctx);
+      tool.onPointerMove!(atT(240, 90, 1050), ctx);
+      tool.onPointerUp!(atT(240, 90, 1100), ctx);
+      expect([cell().rect!.width, cell().rect!.height]).toEqual([before.width, before.height]);
       // The box alone: nothing to empty, and it is not deleted either.
       useScene.getState().setSelection([cell().rect!.id]);
       tool.onKeyDown!({ key: "Delete" } as KeyboardEvent, ctx);

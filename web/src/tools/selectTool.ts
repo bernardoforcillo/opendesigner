@@ -95,6 +95,9 @@ function setCursor(ctx: ToolContext, cursor: string): void {
 function frameUnderPointer(ctx: ToolContext, world: { x: number; y: number }): FrameHit | null {
   const frame = frameOfSelection(ctx);
   if (!frame) return null;
+  // A table's cell has no handles: it is not resized or turned by hand (see the drag, below).
+  const scene = ctx.getScene(), selection = useScene.getState().selection;
+  if (scene && selection.length > 0 && selection.every((id) => cellOf(scene, id) !== null)) return null;
   const cam = ctx.getCamera();
   const p = worldToScreen(cam, world.x, world.y);
   return hitTestFrame(frame, cam, p.x, p.y);

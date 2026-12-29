@@ -1,3 +1,4 @@
+import { cellOf } from "@/tools/tableOps";
 import type { SceneState } from "@/store/types";
 import { undividedOf } from "@/store/columns";
 import { type Camera, worldToScreen } from "@/canvas/camera";
@@ -577,35 +578,40 @@ export function drawOverlay(
     // smearing over two rows (the classic canvas 2D trick).
     ctx.strokeRect(box.x + 0.5, box.y + 0.5, box.width, box.height);
 
-    const half = HANDLE_SIZE / 2;
-    // On a SMALL box only the corners are drawn. The handles in the middle of the sides sat on the content
-    // itself: the left one over the first letter of a table cell, the top and bottom ones through the middle of
-    // a one-line label, with the corners a few px away saying the same thing. The edges still resize.
-    const small = box.height < SIDE_HANDLE_MIN_PX || box.width < SIDE_HANDLE_MIN_PX;
-    for (const [id, p] of Object.entries(handlePositions(box))) {
-      if (small && id.length === 1) continue;
-      // WHITE square with an accent border and 2px corners, on both themes:
-      // the handles sit above the design (which is light even in dark), not
-      // above the interface.
-      roundedSquare(ctx, p.x - half, p.y - half, HANDLE_SIZE, "#ffffff", ACCENT);
-    }
-    // The ROTATION HANDLE: an open arc just OUTSIDE each corner,
-    // inside the grab zone that selection/handles.ts::hitTestFrame already
-    // recognizes (same geometry, a single source -- see
-    // rotateMarkerPositions). Not a little square: that means "drag to
-    // resize", and here nothing is resized. The opening faces
-    // the box, so the mark "hugs" the corner that rotates.
-    const markers = rotateMarkerPositions(box);
-    ctx.lineWidth = ROTATE_MARKER_WIDTH;
-    ctx.strokeStyle = ACCENT;
-    for (const id of CORNER_IDS) {
-      const p = markers[id];
-      const d = ROTATE_CORNER_DIRS[id];
-      // INWARD: the direction opposite to the outgoing diagonal.
-      const inward = Math.atan2(-d.y, -d.x);
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, ROTATE_MARKER_RADIUS, inward + ROTATE_ARC_GAP / 2, inward - ROTATE_ARC_GAP / 2 + TAU);
-      ctx.stroke();
+    // A table's CELL shows its outline alone: it is not moved, sized or turned by hand, and handles that do
+    // nothing are a promise not kept.
+    const cells = selection.length > 0 && selection.every((id) => cellOf(state, id) !== null);
+    if (!cells) {
+      const half = HANDLE_SIZE / 2;
+      // On a SMALL box only the corners are drawn. The handles in the middle of the sides sat on the content
+      // itself: the left one over the first letter of a table cell, the top and bottom ones through the middle of
+      // a one-line label, with the corners a few px away saying the same thing. The edges still resize.
+      const small = box.height < SIDE_HANDLE_MIN_PX || box.width < SIDE_HANDLE_MIN_PX;
+      for (const [id, p] of Object.entries(handlePositions(box))) {
+        if (small && id.length === 1) continue;
+        // WHITE square with an accent border and 2px corners, on both themes:
+        // the handles sit above the design (which is light even in dark), not
+        // above the interface.
+        roundedSquare(ctx, p.x - half, p.y - half, HANDLE_SIZE, "#ffffff", ACCENT);
+      }
+      // The ROTATION HANDLE: an open arc just OUTSIDE each corner,
+      // inside the grab zone that selection/handles.ts::hitTestFrame already
+      // recognizes (same geometry, a single source -- see
+      // rotateMarkerPositions). Not a little square: that means "drag to
+      // resize", and here nothing is resized. The opening faces
+      // the box, so the mark "hugs" the corner that rotates.
+      const markers = rotateMarkerPositions(box);
+      ctx.lineWidth = ROTATE_MARKER_WIDTH;
+      ctx.strokeStyle = ACCENT;
+      for (const id of CORNER_IDS) {
+        const p = markers[id];
+        const d = ROTATE_CORNER_DIRS[id];
+        // INWARD: the direction opposite to the outgoing diagonal.
+        const inward = Math.atan2(-d.y, -d.x);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, ROTATE_MARKER_RADIUS, inward + ROTATE_ARC_GAP / 2, inward - ROTATE_ARC_GAP / 2 + TAU);
+        ctx.stroke();
+      }
     }
     if (rotated) ctx.restore();
   }

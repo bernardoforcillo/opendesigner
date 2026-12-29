@@ -1,3 +1,5 @@
+import { applyOp } from "@/store/applyOp";
+import { createTableOps, readTable } from "@/tools/tableOps";
 import { describe, it, expect } from "vitest";
 import {
   drawOverlay,
@@ -332,6 +334,18 @@ describe("drawOverlay smoke test", () => {
     expect(handles(100, 100)).toBe(8);
     expect(handles(100, 24)).toBe(4); // a line of text: nothing sits on its letters
     expect(handles(24, 100)).toBe(4);
+  });
+
+  it("a selected table cell shows its outline and no handles", () => {
+    const base = emptyScene("d", "n");
+    const made = createTableOps(base, "page1", 0, 0, 2, 2, 100, 60, 1)!;
+    const s = made.ops.reduce(applyOp, base);
+    const cell = readTable(s, made.selection[0]!)!.cells.get("1,1")!;
+    const { ctx, calls } = fakeCtx(800, 600);
+    drawOverlay(ctx, s, identityCam, [cell.rect!.id], null);
+    expect(calls.filter((c) => c === "fillRect")).toHaveLength(0);
+    expect(calls.filter((c) => c === "strokeRect")).toHaveLength(1);
+    expect(calls.filter((c) => c === "arc")).toHaveLength(0);
   });
 
   it("draws both the selection bbox/handles and the marquee together", () => {

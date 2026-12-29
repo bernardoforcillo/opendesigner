@@ -1,3 +1,4 @@
+import { cellOf } from "@/tools/tableOps";
 import { usePosedScene } from "@/animation/posedScene";
 import { useT } from "@/i18n";
 import { Fragment, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -171,7 +172,9 @@ function PrintColor({ children }: { children: ReactNode }) {
 
 export function numericOps(ids: readonly string[], field: NumericField, value: number): Op[] {
   const scene = useScene.getState().scene;
-  return ids.map((id) => {
+  // A table's cell is placed and sized by its table (row height and column width, above): a number typed in
+  // X, Y, W, H or the angle would take it out of the grid.
+  return ids.filter((id) => !scene || cellOf(scene, id) === null).map((id) => {
     const n = scene?.nodes.at(id);
     const v = scene && n && (field.key === "x" || field.key === "y")
       ? positionValueFor(scene, n, field.key, value)
