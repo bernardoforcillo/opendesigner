@@ -305,8 +305,8 @@ Typing into a table, and what becomes of it outside the page.
 - **Copying a table, a group or a frame.** Copy and paste of a table, a group, a frame, a pen path or an
   instance used to answer "the clipboard holds something this version cannot read", and Duplicate made an
   empty container: only the selected layer was copied, not what was in it. Both now give a whole copy,
-  selected as one thing, inside the document it was copied in. Pasted into ANOTHER document or another
-  tab, a container is still refused with that sentence. Outside the product, a copy with words in it now
+  selected as one thing, in the document it was copied in and in another document or tab. Only an
+  instance of a component is still refused in another document, which may not have that component. Outside the product, a copy with words in it now
   arrives as those words (a table as rows and columns, in a sheet or a mail) and no longer as JSON.
 - **Pasting into a table.** With one cell selected, pasted text goes into the table from that cell on: one
   value into the cell, copied cells over those to its right and below, with rows added at the bottom for a

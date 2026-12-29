@@ -705,6 +705,38 @@ describe("pasteClipboard", () => {
     expect(count()).toBe(one * 2);
   });
 
+  it("a group copied in one document is pasted whole in another, an instance is still refused", async () => {
+    const cb = clipboardStub();
+    setClipboard(cb);
+    installScene([]);
+    cb.readText.mockResolvedValue("Title\tPrice\nBook 1\t10\n");
+    const [tableId] = await pasteClipboard();
+    const source = useScene.getState().scene!;
+    const size = [...source.nodes.ids()].length;
+    useScene.getState().setSelection([tableId!]);
+    expect(await copySelection()).toBe(true);
+    const text = cb.writeText.mock.calls.at(-1)![0] as string;
+
+    // ANOTHER document, another window: nothing in memory, only the text on the clipboard.
+    clipboardMemory.text = null;
+    clipboardMemory.plain = null;
+    clipboardMemory.nodes = null;
+    useScene.getState().setScene(emptyScene("other", "Other"));
+    const [pasted] = await pasteClipboard();
+    expect(useScene.getState().notice).toBeNull();
+    const table = readTable(useScene.getState().scene!, pasted!)!;
+    expect(table.cells.get("1,0")!.text!.text!.content).toBe("Book 1");
+    expect([...useScene.getState().scene!.nodes.ids()]).toHaveLength(size);
+
+    // The model's JSON damaged, or naming an instance: refused whole, as before.
+    const broken = JSON.parse(text);
+    broken.pb[0].noSuchField = 1;
+    expect(parseClipboard(JSON.stringify(broken))).toEqual({ ok: false, reason: "unsupported" });
+    const short = JSON.parse(text);
+    short.pb.pop();
+    expect(parseClipboard(JSON.stringify(short))).toEqual({ ok: false, reason: "unsupported" });
+  });
+
   it("cells too many for one table are pasted as text, and it says so", async () => {
     const cb = clipboardStub();
     setClipboard(cb);

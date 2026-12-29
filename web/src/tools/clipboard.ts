@@ -1,8 +1,10 @@
-import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
+import { fromJson, toJson, type JsonValue } from "@bufbuild/protobuf";
+import { NodeSchema, type Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
 import { applyOp } from "@/store/applyOp";
 import { nextOrderKey, orderKeyBetween } from "@/store/orderKey";
 import {
+  toNodeLite,
   toPbNode,
   toTextStyleLite,
   type EffectLite,
@@ -123,7 +125,23 @@ export type ClipboardParse =
   | { ok: false; reason: "unsupported" };
 
 export function serializeNodes(nodes: readonly NodeLite[]): string {
-  return JSON.stringify({ format: CLIPBOARD_FORMAT, version: CLIPBOARD_VERSION, nodes });
+  // `pb`: every node again, as the model's own JSON. `nodes` is read field by field and carries only the plain
+  // shapes; `pb` is read by the model's parser, whole or not at all, and so carries a frame, a group, a pen path
+  // and everything set on them. A build that does not know `pb` reads `nodes` as before.
+  return JSON.stringify({ format: CLIPBOARD_FORMAT, version: CLIPBOARD_VERSION, nodes, pb: nodes.map((n) => toJson(NodeSchema, toPbNode(n))) });
+}
+
+// What the model's JSON may bring in from another document. An instance names a component by id, which that
+// document may not have (see KNOWN_KINDS); an unknown shape is one this build cannot name.
+function fromModelJson(list: unknown, count: number): NodeLite[] | null {
+  if (!Array.isArray(list) || list.length !== count) return null;
+  try {
+    const nodes = list.map((raw) => toNodeLite(fromJson(NodeSchema, raw as JsonValue)));
+    return nodes.some((n) => n.kind === "unknown" || n.kind === "instance") ? null : nodes;
+  } catch {
+    // A field or a shape this build does not know: the field-by-field reading below decides.
+    return null;
+  }
 }
 
 function num(v: unknown, fallback: number): number {
@@ -318,7 +336,11 @@ export function parseClipboard(text: string): ClipboardParse {
     // any silent default would do, toNodeLite included -- would create a
     // node that is not what the user copied, inside a document that
     // then persists it.
-    if (!isKnownKind(n.kind)) return { ok: false, reason: "unsupported" };
+    if (!isKnownKind(n.kind)) {
+      // A container, a pen path: the model's own JSON carries them, when the payload has it and it reads whole.
+      const whole = fromModelJson(p.pb, p.nodes.length);
+      return whole ? { ok: true, nodes: whole } : { ok: false, reason: "unsupported" };
+    }
     const kind = n.kind;
     nodes.push({
       id: str(n.id, ""),
