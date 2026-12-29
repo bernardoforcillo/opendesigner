@@ -126,16 +126,16 @@ export function PageSetupDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
             </Button>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <NumberField label={t("Width")} minValue={0} value={setup.width} onCommit={(v) => set({ width: v })} />
-            <NumberField label={t("Height")} minValue={0} value={setup.height} onCommit={(v) => set({ height: v })} />
+            <NumberField label="Width" minValue={0} value={setup.width} onCommit={(v) => set({ width: v })} />
+            <NumberField label="Height" minValue={0} value={setup.height} onCommit={(v) => set({ height: v })} />
           </div>
 
           <span className={cls.label}>{t("Margins")}</span>
           <div className="grid grid-cols-4 gap-2">
-            <NumberField label={t("Top")} minValue={0} value={setup.marginTop} onCommit={(v) => set({ marginTop: v })} />
-            <NumberField label={facing ? t("Outside") : t("Right")} minValue={0} value={setup.marginRight} onCommit={(v) => set({ marginRight: v })} />
-            <NumberField label={t("Bottom")} minValue={0} value={setup.marginBottom} onCommit={(v) => set({ marginBottom: v })} />
-            <NumberField label={facing ? t("Inside") : t("Left")} minValue={0} value={setup.marginLeft} onCommit={(v) => set({ marginLeft: v })} />
+            <NumberField label="Top" minValue={0} value={setup.marginTop} onCommit={(v) => set({ marginTop: v })} />
+            <NumberField label={facing ? "Outside" : "Right"} minValue={0} value={setup.marginRight} onCommit={(v) => set({ marginRight: v })} />
+            <NumberField label="Bottom" minValue={0} value={setup.marginBottom} onCommit={(v) => set({ marginBottom: v })} />
+            <NumberField label={facing ? "Inside" : "Left"} minValue={0} value={setup.marginLeft} onCommit={(v) => set({ marginLeft: v })} />
           </div>
           <label className="flex items-center gap-1.5">
             <input type="checkbox" checked={facing} onChange={(e) => setFacing(e.target.checked)} /> {t("Facing pages (odd pages on the right, inside and outside margins)")}
@@ -143,11 +143,11 @@ export function PageSetupDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
 
           <span className={cls.label}>{t("Columns and bleed")}</span>
           <div className="grid grid-cols-3 gap-2">
-            <NumberField label={t("Columns")} minValue={0} value={setup.columns} onCommit={(v) => set({ columns: Math.round(v) })} />
-            <NumberField label={t("Gutter")} minValue={0} value={setup.gutter} onCommit={(v) => set({ gutter: v })} />
-            <NumberField label={t("Bleed")} minValue={0} value={setup.bleed} onCommit={(v) => set({ bleed: v })} />
+            <NumberField label="Columns" minValue={0} value={setup.columns} onCommit={(v) => set({ columns: Math.round(v) })} />
+            <NumberField label="Gutter" minValue={0} value={setup.gutter} onCommit={(v) => set({ gutter: v })} />
+            <NumberField label="Bleed" minValue={0} value={setup.bleed} onCommit={(v) => set({ bleed: v })} />
           </div>
-          <NumberField label={t("Slug")} minValue={0} value={setup.slug} onCommit={(v) => set({ slug: v })} />
+          <NumberField label="Slug" minValue={0} value={setup.slug} onCommit={(v) => set({ slug: v })} />
 
           {!page.isMaster && (
             <>
@@ -156,7 +156,7 @@ export function PageSetupDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
                 <input type="checkbox" checked={structure.sectionStart} onChange={(e) => setStructure((x) => ({ ...x, sectionStart: e.target.checked }))} /> {t("Start a new section here")}
               </label>
               <div className="grid grid-cols-2 gap-2">
-                <NumberField label={t("Start at")} minValue={0} value={structure.numberStart} onCommit={(v) => setStructure((x) => ({ ...x, numberStart: Math.round(v) }))} />
+                <NumberField label="Start at" minValue={0} value={structure.numberStart} onCommit={(v) => setStructure((x) => ({ ...x, numberStart: Math.round(v) }))} />
                 <select aria-label={t("Number style")} className={cls.select} value={structure.numberStyle}
                   onChange={(e) => setStructure((x) => ({ ...x, numberStyle: e.target.value as NumberStyle | "" }))}>
                   <option value="">1, 2, 3</option><option value="i">i, ii, iii</option><option value="I">I, II, III</option>
@@ -173,8 +173,8 @@ export function PageSetupDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
 
           <span className={cls.label}>{t("Baseline grid (the whole document)")}</span>
           <div className="grid grid-cols-2 gap-2">
-            <NumberField label={t("Every")} minValue={0} value={baselineIncrement} onCommit={setBaselineIncrement} />
-            <NumberField label={t("Start")} minValue={0} value={baselineStart} onCommit={setBaselineStart} />
+            <NumberField label="Every" minValue={0} value={baselineIncrement} onCommit={setBaselineIncrement} />
+            <NumberField label="Start" minValue={0} value={baselineStart} onCommit={setBaselineStart} />
           </div>
 
           <div role="radiogroup" aria-label={t("Apply to")} className="flex gap-4">

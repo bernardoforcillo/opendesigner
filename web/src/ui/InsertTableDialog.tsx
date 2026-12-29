@@ -40,11 +40,11 @@ export function InsertTableDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
         <Dialog aria-label={t("Insert table")} className="flex flex-col gap-3 outline-none">
           <h2 className="text-[14px] font-semibold">{t("Insert table")}</h2>
           <div className="grid grid-cols-3 gap-2">
-            <NumberField label={t("Rows")} minValue={1} value={rows} onCommit={(v) => setRows(Math.round(v))} />
-            <NumberField label={t("Columns")} minValue={1} value={cols} onCommit={(v) => setCols(Math.round(v))} />
-            <NumberField label={t("Header rows")} minValue={0} value={head} onCommit={(v) => setHead(Math.round(v))} />
-            <NumberField label={t("Cell width")} minValue={8} value={cellW} onCommit={setCellW} />
-            <NumberField label={t("Cell height")} minValue={8} value={cellH} onCommit={setCellH} />
+            <NumberField label="Rows" minValue={1} value={rows} onCommit={(v) => setRows(Math.round(v))} />
+            <NumberField label="Columns" minValue={1} value={cols} onCommit={(v) => setCols(Math.round(v))} />
+            <NumberField label="Header rows" minValue={0} value={head} onCommit={(v) => setHead(Math.round(v))} />
+            <NumberField label="Cell width" minValue={8} value={cellW} onCommit={setCellW} />
+            <NumberField label="Cell height" minValue={8} value={cellH} onCommit={setCellH} />
           </div>
           {!valid && <p role="alert" className="text-danger">{t("A table has 1 to {n} rows and columns.", { n: MAX_TABLE_SIDE })}</p>}
           <div className="flex justify-end gap-2">

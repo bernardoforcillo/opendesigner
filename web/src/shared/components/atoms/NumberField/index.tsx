@@ -26,7 +26,11 @@ function clampMin(value: number, minValue: number | undefined): number {
 }
 
 export interface NumberFieldProps {
-  /** VISIBLE label and accessible name of the field (e.g. "X"). */
+  /**
+   * VISIBLE label and accessible name of the field (e.g. "X"). Pass the English message key, not `t(...)`: the
+   * field translates it. A translated label is translated again, and where the translation is itself a key the
+   * result is wrong: German "Left" is "Links", and "Links" (of images) is "Verknüpfungen".
+   */
   label: string;
   /**
    * Current value. NaN represents "empty" (no single value to

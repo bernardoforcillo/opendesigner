@@ -990,7 +990,7 @@ function PropertiesPanelBody() {
         <Section title="Text">
           <div className="flex flex-col gap-2">
             <NumberField
-              label={t("Size")}
+              label="Size"
               minValue={1}
               value={style.fontSize === MIXED ? NaN : (style.fontSize as number)}
               placeholder={style.fontSize === MIXED ? tx(MIXED_LABEL) : undefined}
@@ -1083,7 +1083,7 @@ function PropertiesPanelBody() {
               onCommit={(rgb) => runGesture((ids) => strokeOps(ids, { color: rgb }))}
             />
             <NumberField
-              label={t("Thickness")}
+              label="Thickness"
               // No stroke = weight 0, and 0 stays writable: it is the way to
               // turn off a stroke without removing it from the list (non-positive
               // weight = nothing drawn and no overhang in the bounds,

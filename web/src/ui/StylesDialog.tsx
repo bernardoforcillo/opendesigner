@@ -169,7 +169,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                     {choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                   </select>
                   <div className="grid grid-cols-2 gap-2">
-                    <NumberField label={t("Size")} minValue={0} value={cur.style.fontSize} placeholder={t("Inherit")} onCommit={(v) => patchStyle({ fontSize: v })} />
+                    <NumberField label="Size" minValue={0} value={cur.style.fontSize} placeholder={t("Inherit")} onCommit={(v) => patchStyle({ fontSize: v })} />
                     <select aria-label={t("Weight")} className={cls.select} value={cur.style.fontWeight} onChange={(e) => patchStyle({ fontWeight: e.target.value })}>
                       <option value="">{t("Keep the weight")}</option>
                       {WEIGHTS.map((w) => <option key={w} value={w}>{w}</option>)}
@@ -183,7 +183,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                       </label>
                     ))}
                   </div>
-                  <NumberField label={t("Tracking")} suffix="px" value={cur.style.letterSpacing ?? 0}
+                  <NumberField label="Tracking" suffix="px" value={cur.style.letterSpacing ?? 0}
                     onCommit={(v) => patchStyle({ letterSpacing: v === 0 ? undefined : v })} />
                   <div className="flex flex-wrap items-center gap-3">
                     <label className="flex items-center gap-1.5">
@@ -209,7 +209,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                       <option value="sub">{t("Subscript")}</option>
                     </select>
                   </div>
-                  <NumberField label={t("Scale %")} minValue={1} value={cur.style.textScale ?? 100}
+                  <NumberField label="Scale %" minValue={1} value={cur.style.textScale ?? 100}
                     onCommit={(v) => patchStyle({ textScale: v > 0 && v !== 100 ? Math.min(1000, v) : undefined })} />
                   <input aria-label={t("OpenType features")} className={cls.input} placeholder={'"ss01", "cv05" 1'} key={cur.id + ":features"}
                     defaultValue={cur.style.fontFeatures ?? ""}
@@ -220,7 +220,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                   <input aria-label={t("Variable font axes")} className={cls.input} placeholder={t("Variable axes: wght 650, wdth 90")} defaultValue={cur.style.fontVariations ?? ""} key={cur.id + ":variations"} maxLength={128}
                     onBlur={(e) => { const v = e.target.value.trim(); if (v !== (cur.style.fontVariations ?? "")) patchStyle({ fontVariations: v === "" ? undefined : v }); }} />
                   <div className="grid grid-cols-2 items-end gap-2">
-                    <NumberField label={t("Width")} minValue={10} suffix="%" value={Math.round((cur.style.horizontalScale ?? 1) * 100)}
+                    <NumberField label="Width" minValue={10} suffix="%" value={Math.round((cur.style.horizontalScale ?? 1) * 100)}
                       onCommit={(v) => patchStyle({ horizontalScale: v === 100 ? undefined : v / 100 })} />
                     <div className="flex items-center gap-2">
                       <input type="color" aria-label={t("Text colour")} value={cur.style.color ? hex(cur.style.color) : "#000000"}
@@ -241,11 +241,11 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                           <option value="bullet">{t("Bulleted")}</option>
                           <option value="numbered">{t("Numbered")}</option>
                         </select>
-                        <NumberField label={t("Indent")} minValue={0} value={cur.style.indent ?? 0}
+                        <NumberField label="Indent" minValue={0} value={cur.style.indent ?? 0}
                           onCommit={(v) => patchStyle({ indent: v > 0 ? v : undefined })} />
                       </div>
                       <div className="grid grid-cols-2 gap-2">
-                        <NumberField label={t("Line")} minValue={0} suffix="×" value={cur.style.lineHeight} placeholder={t("Inherit")} onCommit={(v) => patchStyle({ lineHeight: v })} />
+                        <NumberField label="Line" minValue={0} suffix="×" value={cur.style.lineHeight} placeholder={t("Inherit")} onCommit={(v) => patchStyle({ lineHeight: v })} />
                         <select aria-label={t("Alignment")} className={cls.select} value={cur.style.align} onChange={(e) => patchStyle({ align: e.target.value as TextStyleLite["align"] })}>
                           <option value="left">{t("Left (or inherit)")}</option>
                           <option value="center">{t("Center")}</option>
@@ -258,12 +258,12 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                           onChange={(e) => patchDef({ hyphenate: e.target.checked ? true : undefined })} /> {t("Hyphenate")}
                       </label>
                       <div className="grid grid-cols-2 gap-2">
-                        <NumberField label={t("Space before")} minValue={0} value={cur.spaceBefore ?? 0} onCommit={(v) => patchDef({ spaceBefore: v })} />
-                        <NumberField label={t("Space after")} minValue={0} value={cur.spaceAfter ?? 0} onCommit={(v) => patchDef({ spaceAfter: v })} />
-                        <NumberField label={t("First line")} minValue={0} value={cur.indentFirst ?? 0} onCommit={(v) => patchDef({ indentFirst: v })} />
-                        <NumberField label={t("Left indent")} minValue={0} value={cur.indentLeft ?? 0} onCommit={(v) => patchDef({ indentLeft: v })} />
+                        <NumberField label="Space before" minValue={0} value={cur.spaceBefore ?? 0} onCommit={(v) => patchDef({ spaceBefore: v })} />
+                        <NumberField label="Space after" minValue={0} value={cur.spaceAfter ?? 0} onCommit={(v) => patchDef({ spaceAfter: v })} />
+                        <NumberField label="First line" minValue={0} value={cur.indentFirst ?? 0} onCommit={(v) => patchDef({ indentFirst: v })} />
+                        <NumberField label="Left indent" minValue={0} value={cur.indentLeft ?? 0} onCommit={(v) => patchDef({ indentLeft: v })} />
                       </div>
-                      <NumberField label={t("Heading level (contents, running heads)")} minValue={0} value={cur.outlineLevel ?? 0}
+                      <NumberField label="Heading level (contents, running heads)" minValue={0} value={cur.outlineLevel ?? 0}
                         onCommit={(v) => patchDef({ outlineLevel: v === 0 ? undefined : Math.min(9, Math.round(v)) })} />
                       <span className={cls.label}>{t("List")}</span>
                       <div className="grid grid-cols-2 gap-2">
@@ -283,7 +283,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                             <option value="a">a, b, c</option><option value="A">A, B, C</option>
                           </select>
                         )}
-                        {cur.listKind && <NumberField label={t("Text indent")} minValue={0} value={cur.listIndent ?? 0} placeholder="18" onCommit={(v) => patchDef({ listIndent: v })} />}
+                        {cur.listKind && <NumberField label="Text indent" minValue={0} value={cur.listIndent ?? 0} placeholder="18" onCommit={(v) => patchDef({ listIndent: v })} />}
                       </div>
                       <span className={cls.label}>{t("Breaks between frames")}</span>
                       <div className="grid grid-cols-2 gap-2">
@@ -291,8 +291,8 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                           onChange={(e) => patchDef({ keepWithNext: e.target.checked ? true : undefined })} /> {t("Keep with next")}</label>
                         <label className="flex items-center gap-1.5"><input type="checkbox" aria-label={t("Keep lines together")} checked={cur.keepLinesTogether === true}
                           onChange={(e) => patchDef({ keepLinesTogether: e.target.checked ? true : undefined })} /> {t("Keep lines together")}</label>
-                        <NumberField label={t("Orphans (lines at the bottom)")} minValue={0} value={cur.keepFirstLines ?? 0} onCommit={(v) => patchDef({ keepFirstLines: v === 0 ? undefined : Math.min(6, Math.round(v)) })} />
-                        <NumberField label={t("Widows (lines at the top)")} minValue={0} value={cur.keepLastLines ?? 0} onCommit={(v) => patchDef({ keepLastLines: v === 0 ? undefined : Math.min(6, Math.round(v)) })} />
+                        <NumberField label="Orphans (lines at the bottom)" minValue={0} value={cur.keepFirstLines ?? 0} onCommit={(v) => patchDef({ keepFirstLines: v === 0 ? undefined : Math.min(6, Math.round(v)) })} />
+                        <NumberField label="Widows (lines at the top)" minValue={0} value={cur.keepLastLines ?? 0} onCommit={(v) => patchDef({ keepLastLines: v === 0 ? undefined : Math.min(6, Math.round(v)) })} />
                       </div>
                       <span className={cls.label}>{t("Rules, shading and border")}</span>
                       {(["ruleAbove", "ruleBelow"] as const).map((key) => {
@@ -302,8 +302,8 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                           <div key={key} className="grid grid-cols-[auto_1fr_1fr_auto] items-end gap-2">
                             <label className="flex items-center gap-1.5"><input type="checkbox" aria-label={name} checked={!!r}
                               onChange={(e) => patchDef({ [key]: e.target.checked ? { weight: 1, color: BLACK } : undefined })} /> {name}</label>
-                            {r && <NumberField label={t("Weight|stroke")} minValue={0.25} value={r.weight} onCommit={(v) => patchDef({ [key]: { ...r, weight: v } })} />}
-                            {r && <NumberField label={t("Offset")} value={r.offset ?? 0} onCommit={(v) => patchDef({ [key]: { ...r, offset: v || undefined } })} />}
+                            {r && <NumberField label="Weight|stroke" minValue={0.25} value={r.weight} onCommit={(v) => patchDef({ [key]: { ...r, weight: v } })} />}
+                            {r && <NumberField label="Offset" value={r.offset ?? 0} onCommit={(v) => patchDef({ [key]: { ...r, offset: v || undefined } })} />}
                             {r && <input type="color" aria-label={t("{name} colour", { name })} value={hexOf(r.color ?? BLACK)} onChange={(e) => patchDef({ [key]: { ...r, color: colorOf(e.target.value) } })} />}
                           </div>
                         );
@@ -312,12 +312,12 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                         <label className="flex items-center gap-1.5"><input type="checkbox" aria-label={t("Shading")} checked={!!cur.shading}
                           onChange={(e) => patchDef({ shading: e.target.checked ? { r: 0.9, g: 0.9, b: 0.9, a: 1 } : undefined })} /> {t("Shading")}</label>
                         {cur.shading ? <input type="color" aria-label={t("Shading colour")} value={hexOf(cur.shading)} onChange={(e) => patchDef({ shading: colorOf(e.target.value) })} /> : <span />}
-                        <NumberField label={t("Extends past the text by")} minValue={0} value={cur.shadingOffset ?? 0} onCommit={(v) => patchDef({ shadingOffset: v || undefined })} />
+                        <NumberField label="Extends past the text by" minValue={0} value={cur.shadingOffset ?? 0} onCommit={(v) => patchDef({ shadingOffset: v || undefined })} />
                       </div>
                       <div className="grid grid-cols-[auto_1fr_auto] items-end gap-2">
                         <label className="flex items-center gap-1.5"><input type="checkbox" aria-label={t("Border")} checked={!!cur.borderColor && !!cur.borderWeight}
                           onChange={(e) => patchDef(e.target.checked ? { borderColor: BLACK, borderWeight: 1 } : { borderColor: undefined, borderWeight: undefined })} /> {t("Border")}</label>
-                        {cur.borderColor ? <NumberField label={t("Weight|stroke")} minValue={0.25} value={cur.borderWeight ?? 1} onCommit={(v) => patchDef({ borderWeight: v })} /> : <span />}
+                        {cur.borderColor ? <NumberField label="Weight|stroke" minValue={0.25} value={cur.borderWeight ?? 1} onCommit={(v) => patchDef({ borderWeight: v })} /> : <span />}
                         {cur.borderColor ? <input type="color" aria-label={t("Border colour")} value={hexOf(cur.borderColor)} onChange={(e) => patchDef({ borderColor: colorOf(e.target.value) })} /> : <span />}
                       </div>
                       <label className="flex items-center gap-1.5"><input type="checkbox" aria-label={t("Optical margin alignment")} checked={cur.opticalMargin === true}
@@ -327,8 +327,8 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                         placeholder="40, 300 right ."
                         onBlur={(e) => { const tabs = parseTabs(e.target.value); if (formatTabs(tabs) !== formatTabs(cur.tabStops)) patchDef({ tabStops: tabs.length > 0 ? tabs : undefined }); }} />
                       <div className="grid grid-cols-2 gap-2">
-                        <NumberField label={t("Drop cap lines")} minValue={0} value={cur.dropCapLines ?? 0} onCommit={(v) => patchDef({ dropCapLines: v === 0 ? undefined : Math.round(v) })} />
-                        <NumberField label={t("Drop cap letters")} minValue={0} value={cur.dropCapChars ?? 0} placeholder="1" onCommit={(v) => patchDef({ dropCapChars: v === 0 ? undefined : Math.round(v) })} />
+                        <NumberField label="Drop cap lines" minValue={0} value={cur.dropCapLines ?? 0} onCommit={(v) => patchDef({ dropCapLines: v === 0 ? undefined : Math.round(v) })} />
+                        <NumberField label="Drop cap letters" minValue={0} value={cur.dropCapChars ?? 0} placeholder="1" onCommit={(v) => patchDef({ dropCapChars: v === 0 ? undefined : Math.round(v) })} />
                       </div>
                       <span className={cls.label}>{t("Nested styles (the start of each paragraph)")}</span>
                       {(cur.nestedStyles ?? []).map((n, i) => (
@@ -339,7 +339,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                           </select>
                           <input aria-label={t("Nested delimiter {n}", { n: i + 1 })} className={cls.input} defaultValue={n.delimiter} maxLength={8}
                             onBlur={(e) => { if (e.target.value !== "" && e.target.value !== n.delimiter) patchNested(i, { delimiter: e.target.value }); }} />
-                          <NumberField label={t("Count")} minValue={1} value={n.count} onCommit={(v) => patchNested(i, { count: Math.max(1, Math.round(v)) })} />
+                          <NumberField label="Count" minValue={1} value={n.count} onCommit={(v) => patchNested(i, { count: Math.max(1, Math.round(v)) })} />
                           <label className="flex items-center gap-1"><input type="checkbox" aria-label={t("Include delimiter {n}", { n: i + 1 })} checked={n.inclusive === true}
                             onChange={(e) => patchNested(i, { inclusive: e.target.checked ? true : undefined })} /> {t("incl.")}</label>
                           <Button aria-label={t("Remove nested style {n}", { n: i + 1 })} onPress={() => patchDef({ nestedStyles: (cur.nestedStyles ?? []).filter((_, k) => k !== i) })}>×</Button>

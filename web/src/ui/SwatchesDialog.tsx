@@ -154,7 +154,7 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
                   <input aria-label={t("Swatch name")} className={cls.input} defaultValue={cur.name} key={cur.id + ":name"} maxLength={80}
                     onBlur={(e) => { const v = e.target.value.trim(); if (v !== "" && v !== cur.name) run(updateSwatchOps(scene, cur.id, { name: v })); }} />
                   {isTint ? (
-                    <NumberField label={t("Tint")} suffix="%" minValue={1} value={cur.tint ?? 100}
+                    <NumberField label="Tint" suffix="%" minValue={1} value={cur.tint ?? 100}
                       onCommit={(v) => run(updateSwatchOps(scene, cur.id, { tint: Math.min(100, Math.max(1, Math.round(v))) }))} />
                   ) : (
                     <>

@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, act } from "@testing-library/react";
+import { useLanguage } from "@/i18n";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { PageSetupDialog } from "@/ui/PageSetupDialog";
 import { useScene } from "@/store/store";
@@ -23,6 +24,17 @@ afterEach(cleanup);
 const pages = () => useScene.getState().scene!.pages;
 
 describe("PageSetupDialog", () => {
+  it("names the left margin 'Links' in German, not 'Verknüpfungen' (a label translated twice)", () => {
+    act(() => { useLanguage.getState().set("de"); });
+    try {
+      render(<PageSetupDialog isOpen onOpenChange={() => {}} />);
+      expect(screen.getByRole("textbox", { name: "Links" })).toBeInTheDocument();
+      expect(screen.queryByRole("textbox", { name: "Verknüpfungen" })).toBeNull();
+    } finally {
+      act(() => { useLanguage.getState().set("system"); });
+    }
+  });
+
   it("picks a preset size for the page and applies it, one undo step", () => {
     render(<PageSetupDialog isOpen onOpenChange={() => {}} />);
     fireEvent.change(screen.getByLabelText("Page size"), { target: { value: "a5" } });
