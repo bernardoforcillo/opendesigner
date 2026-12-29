@@ -950,7 +950,8 @@ function PropertiesPanelBody() {
           // An inset row like the numeric fields: label, slider, value.
           className="flex h-7 items-center gap-2 rounded-md bg-surface-2 pl-2 pr-1.5"
         >
-          <Label className="w-12 shrink-0 select-none text-[11px] font-medium text-fg-subtle">{t("Opacity")}</Label>
+          {/* At least the width of "Opacity", wider when the language needs it: "Deckkraft" and "Opacidade" ran under the slider. */}
+          <Label className="min-w-12 shrink-0 whitespace-nowrap select-none text-[11px] font-medium text-fg-subtle">{t("Opacity")}</Label>
           <SliderTrack
             // "Mixed" is a STATE of the control, not just a text: it sits in the DOM
             // on the track (which contains both the rail and the thumb) and from there
