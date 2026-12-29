@@ -349,7 +349,9 @@ Typing into a table, and what becomes of it outside the page.
   nothing and only a hidden button of that name went back. Checkout is where prototype and code part
   most: in Present, "Pay now" passes through the "Payment successful?" decision by itself and lands on
   "Order confirmed"; the exported app stops on the decision screen, whose two automatic exits are
-  comments "to be wired", and the generated tests wait for a move that never comes. A screen that is CUT and pasted
+  comments "to be wired", and the generated tests wait for a move that never comes. The declined branch
+  cannot be shown in Present at all: variables change only through effects written as `name=value`,
+  the template's effects are sentences ("charges the card"), and the Variables panel is read-only. A screen that is CUT and pasted
   comes back as it was: in its place, under its name, with the links that left it and the ones that led
   to it, and as the start of its flow if it was. Delete followed by Undo did this already. Pasted into
   another document, screens bring the links between them and their flow, named apart ("Onboarding 2")
