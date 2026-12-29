@@ -216,6 +216,8 @@ type PlaceDocumentOutput struct {
 	NodeId     string `json:"nodeId"`
 	Kind       string `json:"kind" jsonschema:"text (Word, RTF) | table (Excel)"`
 	Paragraphs int    `json:"paragraphs,omitempty"`
+	Rows       int    `json:"rows,omitempty" jsonschema:"rows of the table made from the first sheet (the first is the header)"`
+	Columns    int    `json:"columns,omitempty"`
 	PagesAdded int    `json:"pagesAdded,omitempty" jsonschema:"pages added at the end for text that did not fit the first one"`
 	Message    string `json:"message,omitempty"`
 }

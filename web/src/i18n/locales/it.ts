@@ -195,6 +195,7 @@ export const it: Record<MessageKey, Message> = {
   "{name} not supported: ignored": "{name} non supportato: ignorato",
   "Nothing to export: the document has no text or images yet.": "Niente da esportare: il documento non ha ancora testo né immagini.",
   "Add pages for the rest of the text": "Aggiungi pagine per il resto del testo",
+  "The first sheet was placed as a table of {rows} × {columns} cells; formulas are placed as their values.": "Il primo foglio è stato inserito come tabella di {rows} × {columns} celle; le formule sono inserite come valori.",
   "Export page as PNG": "Esporta la pagina come PNG",
   "Export page as SVG": "Esporta la pagina come SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Inviato. Nessun agente è ancora collegato: la richiesta resta qui in attesa finché non se ne collega uno.",

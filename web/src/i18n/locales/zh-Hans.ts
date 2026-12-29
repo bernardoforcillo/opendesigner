@@ -195,6 +195,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "{name} not supported: ignored": "不支持 {name}:已忽略",
   "Nothing to export: the document has no text or images yet.": "没有可导出的内容:文档还没有文本或图片。",
   "Add pages for the rest of the text": "为剩余文本添加页面",
+  "The first sheet was placed as a table of {rows} × {columns} cells; formulas are placed as their values.": "第一个工作表已作为 {rows} × {columns} 单元格的表格置入；公式按其值置入。",
   "Export page as PNG": "将页面导出为 PNG",
   "Export page as SVG": "将页面导出为 SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "已发送。尚无代理连接：请求会在此等待，直到有代理加入。",

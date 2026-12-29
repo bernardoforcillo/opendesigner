@@ -49,7 +49,9 @@ describe("place Excel", () => {
     const rows = await parseXlsx(fx("sample.xlsx"));
     expect(rows).toEqual([["Name", "Qty", "Note"], ["Apples", "3", "fresh"], ["Pears", "12", "a & b"]]);
     const base = emptyScene("d", "d");
-    const made = placeTableOps(base, rows, "page1", 10, 10) as { ops: never[]; tableId: string };
+    const made = placeTableOps(base, rows, "page1", 10, 10) as { ops: never[]; tableId: string; rows: number; columns: number };
+    // What the banner tells: how much of the sheet arrived.
+    expect([made.rows, made.columns]).toEqual([3, 3]);
     const after = made.ops.reduce(applyOp, base);
     const t = readTable(after, made.tableId)!;
     expect(t.cells.get("1,0")!.text!.text!.content).toBe("Apples");

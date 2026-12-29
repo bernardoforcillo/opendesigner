@@ -186,7 +186,7 @@ async function runFileCommand(o: Record<string, unknown>, file: File): Promise<J
           const made = placeTableOps(scene, await parseXlsx(bytes), page, point.x, point.y);
           if (typeof made === "string") return fail(made);
           commit(made.ops);
-          return ok({ nodeId: made.tableId, kind: "table" });
+          return ok({ nodeId: made.tableId, kind: "table", rows: made.rows, columns: made.columns });
         }
         const paragraphs = ext === "docx" ? await parseDocx(bytes) : parseRtf(new TextDecoder().decode(bytes));
         const made = placeTextOps(scene, paragraphs, page, point.x, point.y, isNum(o.width) ? o.width : area && area.width > 0 ? area.width : 400);

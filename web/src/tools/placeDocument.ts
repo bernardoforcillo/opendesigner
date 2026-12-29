@@ -278,7 +278,7 @@ export function runOnOps(scene: SceneState, fromId: string, guess = 1): { ops: O
 }
 
 /** A table with the rows of a sheet (the first row is the header). */
-export function placeTableOps(scene: SceneState, rows: readonly (readonly string[])[], parentId: string, x: number, y: number): { ops: Op[]; tableId: string } | string {
+export function placeTableOps(scene: SceneState, rows: readonly (readonly string[])[], parentId: string, x: number, y: number): { ops: Op[]; tableId: string; rows: number; columns: number } | string {
   const cols = Math.max(...rows.map((r) => r.length));
   if (rows.length === 0 || cols === 0) return "the sheet is empty";
   const made = createTableOps(scene, parentId, x, y, rows.length, cols, 110, 28, 1);
@@ -292,5 +292,5 @@ export function placeTableOps(scene: SceneState, rows: readonly (readonly string
     const cell = t.cells.get(`${r},${c}`)?.text;
     if (cell && value !== "") ops.push(makeSetTextOp(cell.id, value, cell.text!.style));
   }));
-  return { ops, tableId };
+  return { ops, tableId, rows: rows.length, columns: cols };
 }
