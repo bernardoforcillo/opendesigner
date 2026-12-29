@@ -7,7 +7,8 @@ import { useT } from "@/i18n";
 import { contentWorldBounds } from "@/store/groups";
 import { nextOrderKey } from "@/store/orderKey";
 import { ComponentDialog } from "@/ui/ComponentDialog";
-import { makeCreateComponentOp, makeCreateNodeOp, makeInstanceNode, uuid } from "@/tools/ops";
+import { createComponentFromSelection } from "@/tools/createComponent";
+import { makeCreateNodeOp, makeInstanceNode, uuid } from "@/tools/ops";
 
 // COMPONENTS PANEL (M4) — lists the document's components (SceneState.
 // components) and, with a click, PLACES an instance of the chosen one on the current
@@ -39,19 +40,6 @@ export function ComponentsPanel() {
   // nothing to do and the button is not drawn at all.
   const selection = useScene((s) => s.selection);
   const canCreate = selection.length === 1;
-
-  function createFromSelection() {
-    const store = useScene.getState();
-    const cur = store.scene;
-    if (!cur || store.selection.length !== 1) return;
-    const rootNodeId = store.selection[0];
-    const master = cur.nodes.at(rootNodeId);
-    if (!master) return;
-    const name =
-      master.name.trim() !== "" ? master.name : `Component ${Object.keys(cur.components).length + 1}`;
-    store.beginGesture();
-    store.endGesture([makeCreateComponentOp(uuid(), rootNodeId, name)]);
-  }
 
   // Places an instance of component `componentId`. The scene is re-read FRESH
   // from the store (not from the render closure, which an op in the meantime might
@@ -104,7 +92,7 @@ export function ComponentsPanel() {
         {entries.length > 0 && <span className="text-[11px] tabular-nums text-fg-subtle">{entries.length}</span>}
         <div className="ml-auto flex items-center">
           {canCreate && entries.length > 0 && (
-            <IconButton icon="plus" label={t("Create component from selection")} size={24} onPress={createFromSelection} />
+            <IconButton icon="plus" label={t("Create component from selection")} size={24} onPress={createComponentFromSelection} />
           )}
         </div>
       </div>
@@ -115,7 +103,7 @@ export function ComponentsPanel() {
           hint={canWrite(role) ? t("Select a layer and press Ctrl+Alt+K to turn it into a reusable component.") : t("This document has no reusable components yet.")}
           action={
             canCreate ? (
-              <Button variant="secondary" icon="plus" onPress={createFromSelection}>
+              <Button variant="secondary" icon="plus" onPress={createComponentFromSelection}>
                 {t("Create component")}
               </Button>
             ) : undefined

@@ -46,7 +46,8 @@ function everyWordBegins(q: string, texts: readonly (string | undefined)[]): boo
  * then one that contains it, then one whose group does; shorter labels first within a tier. An empty query
  * lists everything in the order given. At most 60. The label and group on screen (the user's language) are
  * tried first; an action that carries its English text in `alt` is found by that too, in the same tiers.
- * Then an action whose `also` has a term, or a word of one, that starts with the query; last, one where
+ * Then an action whose `also` has a term, or a word of one, that starts with the query (a term typed whole
+ * comes before a label that has the query only inside a word); last, one where
  * every word of a several-word query begins a word of any of those texts.
  */
 export function rankActions(actions: readonly PaletteAction[], query: string, limit = MAX_RESULTS): PaletteAction[] {
@@ -56,8 +57,12 @@ export function rankActions(actions: readonly PaletteAction[], query: string, li
   actions.forEach((a, i) => {
     const shown = tierOf(a.label, a.group, q);
     const named = shown >= 0 || !a.alt ? shown : tierOf(a.alt.label, a.alt.group, q);
-    // Below every match by name: a search word says what the command is about, not what it is called.
-    const byWord = named >= 0 ? named : a.also && a.also.toLowerCase().split(/,\s*/).some((w) => w.startsWith(q) || w.includes(` ${q}`)) ? 4 : -1;
+    // Below the matches by name: a search word says what the command is about, not what it is called. Typed
+    // whole, though, it beats a name that only has those letters inside a word: in Italian "linea" is the
+    // pen that draws lines, not "Allinea in alto".
+    const terms = a.also ? a.also.toLowerCase().split(/,\s*/) : [];
+    const inName = named < 0 || named >= 2;
+    const byWord = inName && terms.includes(q) ? 1.5 : named >= 0 ? named : terms.some((w) => w.startsWith(q) || w.includes(` ${q}`)) ? 4 : -1;
     // Last: several words typed loosely ("object tools" for "Tools for objects", "pdf print"). Each must begin a
     // word of the command's texts, in any order -- people remember the words, not the phrase.
     const tier = byWord >= 0 ? byWord : everyWordBegins(q, [a.label, a.group, a.alt?.label, a.alt?.group, a.also]) ? 5 : -1;

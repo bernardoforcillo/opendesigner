@@ -75,6 +75,14 @@ describe("buildPaletteActions", () => {
     expect(rankActions(actions, "paste")[0]?.id).toBe("edit:paste");
   });
 
+  it("finds a shape by its everyday name, and offers to create a component", () => {
+    const tools = [{ id: "rect", label: "Rectangle" }, { id: "ellipse", label: "Ellipse" }, { id: "polygon", label: "Polygon" }, { id: "pen", label: "Pen" }] as const;
+    const en = buildPaletteActions({ ...base, tools, publishing: false });
+    const it = buildPaletteActions({ ...base, tools, publishing: false }, translator("it"));
+    for (const [q, id] of [["circle", "tool:ellipse"], ["square", "tool:rect"], ["triangle", "tool:polygon"], ["line", "tool:pen"], ["component", "edit:component"]]) expect(rankActions(en, q)[0]?.id, q).toBe(id);
+    for (const [q, id] of [["cerchio", "tool:ellipse"], ["quadrato", "tool:rect"], ["linea", "tool:pen"], ["circle", "tool:ellipse"]]) expect(rankActions(it, q)[0]?.id, q).toBe(id);
+  });
+
   it("offers align, distribute, group, delete and mask by name", () => {
     const actions = buildPaletteActions({ ...base, publishing: false });
     expect(rankActions(actions, "align").map((x) => x.id)).toEqual(expect.arrayContaining(["align:left", "align:right", "align:top", "align:bottom"]));

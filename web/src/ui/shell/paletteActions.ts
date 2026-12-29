@@ -15,6 +15,7 @@ import { copySelection, cutSelection, duplicateSelection, pasteClipboard } from 
 import { setColumnsOps } from "@/store/columns";
 import { headOf } from "@/store/threads";
 import { deleteSelection, groupSelection } from "@/ui/contextMenuItems";
+import { createComponentFromSelection } from "@/tools/createComponent";
 import { ALIGN_COMMANDS, alignSelection } from "@/selection/align";
 import { toggleMask } from "@features/editor/components/molecules/BooleanControls";
 
@@ -43,6 +44,12 @@ export function buildPaletteActions(o: {
   };
   const plain = (label: MessageKey, group: MessageKey) => (x: Translator) => ({ label: x.t(label), group: x.t(group) });
   for (const t of o.tools) add(`tool:${t.id}`, (x) => ({ label: x.tx(t.label), group: x.t("Tools") }), () => o.chooseTool(t.id), TOOL_KEYS[t.id]);
+  // Shapes people ask for by another name: there is no line tool, a line is drawn with the pen.
+  const TOOL_ALSO: Partial<Record<ToolId, MessageKey>> = { ellipse: "circle, oval", rect: "square, box", polygon: "triangle, hexagon", pen: "line, curve, path" };
+  for (const a of out) {
+    const also = TOOL_ALSO[a.id.slice(5) as ToolId];
+    if (also) a.also = [...new Set([tr.t(also), EN.t(also)])].join(", ");
+  }
   for (const m of o.modes) add(`mode:${m}`, (x) => ({ label: x.t("Go to {mode}", { mode: x.t(MODE_LABEL[m]) }), group: x.t("Modes") }), () => useFlowUi.getState().setMode(m));
   // What people come to a mode FOR finds the mode: "code", "zip" or "download" used to find an object
   // tool or only an agent, "connect" and "link" only an agent.
@@ -127,6 +134,7 @@ export function buildPaletteActions(o: {
   add("edit:ungroup", plain("Ungroup", "Edit"), () => { groupSelection(true); }, modKey("G", true));
   add("edit:delete", plain("Delete", "Edit"), () => { deleteSelection(); }, "⌫");
   add("edit:mask", plain("Use as mask", "Edit"), () => { toggleMask(); });
+  add("edit:component", plain("Create component", "Edit"), () => { createComponentFromSelection(); }, modKey("Alt+K"));
   for (const c of ALIGN_COMMANDS) add(`align:${c.id}`, (x) => ({ label: x.tx(c.label), group: x.t("Edit") }), () => { alignSelection(c.id); });
   // Export, so that "png" or "pdf" typed here finds the command instead of becoming a request to an agent.
   // PDF and the other whole-document formats are the document's own actions (ui/shell/documentActions.ts).
