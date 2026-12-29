@@ -54,6 +54,27 @@ describe("confirmed/pending reconciliation", () => {
     useScene.getState().setScene(sceneWith("n1", "n2"));
   });
 
+  it("the echo of the head of the queue moves it into confirmed without replaying the rest", () => {
+    const st = useScene.getState();
+    st.applyPending(moveOp("o1", "n1", 10, 10));
+    st.applyPending(moveOp("o2", "n2", 20, 20));
+    st.applyPending(moveOp("o3", "n1", 30, 30));
+    const view = useScene.getState().scene;
+    // The server sends the same change back (a copy, with its own sequence): the view is not rebuilt.
+    useScene.getState().apply(create(OpSchema, { ...moveOp("o1", "n1", 10, 10), baseSeq: 7n }), true);
+    expect(useScene.getState().scene).toBe(view);
+    expect(useScene.getState().pending.map((p) => p.opId)).toEqual(["o2", "o3"]);
+    expect(useScene.getState().confirmed!.nodes.get("n1")!.x).toBe(10);
+    // An echo the server changed is adopted, and the queue is replayed on top of it.
+    useScene.getState().apply(moveOp("o2", "n2", 99, 99), true);
+    expect(useScene.getState().scene!.nodes.get("n2")!.x).toBe(99);
+    expect(useScene.getState().scene!.nodes.get("n1")!.x).toBe(30);
+    useScene.getState().apply(moveOp("o3", "n1", 30, 30), true);
+    expect(useScene.getState().pending).toEqual([]);
+    expect(useScene.getState().confirmed!.nodes.get("n1")!.x).toBe(30);
+    expect(useScene.getState().scene!.nodes.get("n2")).toEqual(useScene.getState().confirmed!.nodes.get("n2"));
+  });
+
   it("setScene aligns view and confirmed and empties the queue", () => {
     const st = useScene.getState();
     expect(st.confirmed).toBe(st.scene);

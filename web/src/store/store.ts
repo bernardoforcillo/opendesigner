@@ -1,7 +1,7 @@
 import { uuid } from "@/shared/uuid";
 import { canWrite, useAccess } from "@/rpc/access";
 import { create as createStore } from "zustand";
-import { create } from "@bufbuild/protobuf";
+import { create, equals } from "@bufbuild/protobuf";
 import { OpSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { applyOp } from "@/store/applyOp";
@@ -270,6 +270,11 @@ function viewOf(confirmed: SceneState, pending: readonly PendingOp[], preview: I
 // Removes from the queue the FIRST entry with this opId (the queue is in send
 // order). An empty opId identifies nothing and must not be able to remove the wrong op
 // from the queue: in that case it touches nothing.
+// The same change, whatever the sequence it was based on (the server may stamp its own).
+function sameOp(a: Op, b: Op): boolean {
+  return a === b || equals(OpSchema, a.baseSeq === b.baseSeq ? a : { ...a, baseSeq: b.baseSeq }, b);
+}
+
 function dropPending(pending: PendingOp[], opId: string): PendingOp[] {
   if (opId === "") return pending;
   const i = pending.findIndex((p) => p.opId === opId);
@@ -1258,8 +1263,14 @@ export const useScene = createStore<SceneStore>((set, get) => ({
       // the next Ctrl+Z would land, and markStale needs it together with
       // the previous one.
       const confirmed = applyOp(st.confirmed, op);
+      // THE ECHO OF THE HEAD OF THE QUEUE, unchanged by the server: the commonest record there is. The view is
+      // already confirmed + queue, and moving its first op from the queue into `confirmed` leaves it as it is --
+      // so nothing is replayed. Replaying the whole queue on every echo made a gesture of N ops cost N*N/2
+      // applications: a sheet of a thousand rows (22 000 ops) froze the page for minutes while it was confirmed.
+      const head = st.pending[0];
+      const echo = op.opId !== "" && head !== undefined && head.opId === op.opId && sameOp(head.op, op);
       const next = {
-        ...rebuild(st, confirmed, dropPending(st.pending, op.opId)),
+        ...(echo ? { confirmed, pending: st.pending.slice(1) } : rebuild(st, confirmed, dropPending(st.pending, op.opId))),
         // The op is durable: the undo entry that produced it stops
         // being undoable by a rollback (see HistoryMark).
         history: confirmHistory(st.history, op.opId),
