@@ -52,7 +52,10 @@ export function TopBar({
     <div
       role="toolbar"
       aria-label={t("Document")}
-      className={`grid h-11 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-2 ${ISLAND_CLS}`}
+      // The sides are equal when there is room, so the name sits in the middle, but never narrower than what
+      // they hold; the middle column gives way instead. On a phone the right side was squeezed to the width of
+      // the left and its people spilled over the name: now the name is cut with an ellipsis.
+      className={`grid h-11 shrink-0 grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2 px-2 ${ISLAND_CLS}`}
     >
       <span className="flex min-w-0 items-center gap-0.5">
       <DocMenu onNewDocument={onNewDocument} />

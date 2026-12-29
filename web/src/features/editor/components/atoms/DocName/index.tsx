@@ -75,7 +75,7 @@ export function DocName() {
 
   // Someone who cannot edit reads the name: a button that opens a field the server then refuses is a false offer.
   if (!writable) {
-    return <span className="flex h-8 max-w-[320px] items-center px-2 text-[13px] font-semibold"><span className="min-w-0 truncate">{docName === "" ? i18n.t("Untitled") : docName}</span></span>;
+    return <span className="flex h-8 min-w-0 max-w-[320px] items-center px-2 text-[13px] font-semibold"><span className="min-w-0 truncate">{docName === "" ? i18n.t("Untitled") : docName}</span></span>;
   }
   if (!editing) {
     return (
@@ -84,7 +84,7 @@ export function DocName() {
         aria-label={i18n.t("Rename document")}
         title={i18n.t("Rename document")}
         onClick={() => setEditing(true)}
-        className="group flex h-8 max-w-[320px] items-center gap-1.5 rounded-md px-2 text-[13px] font-semibold outline-none hover:bg-surface-3 focus-visible:shadow-[var(--ring)]"
+        className="group flex h-8 min-w-0 max-w-[320px] items-center gap-1.5 rounded-md px-2 text-[13px] font-semibold outline-none hover:bg-surface-3 focus-visible:shadow-[var(--ring)]"
       >
         <span className="min-w-0 truncate">{docName === "" ? i18n.t("Untitled") : docName}</span>
         <Icon name="pen" size={12} className="shrink-0 text-fg-subtle opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" />
