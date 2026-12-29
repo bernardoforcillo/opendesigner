@@ -567,6 +567,9 @@ describe("pasteClipboard", () => {
     expect(copy).toMatchObject({ kind: "text", parentId: "page1" });
     expect(copy.meta?.["table.text"]).toBeUndefined();
     expect(copy.text!.content).toBe("10");
+    // Past the table's right edge, not over the grid.
+    const grid = readTable(useScene.getState().scene!, tableId!)!;
+    expect(copy.x).toBeGreaterThanOrEqual(grid.x + grid.cols.reduce((sum, w) => sum + w, 0));
     // The table still has its four cells, each once.
     expect(readTable(useScene.getState().scene!, tableId!)!.cells.size).toBe(4);
 

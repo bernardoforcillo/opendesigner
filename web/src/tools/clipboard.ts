@@ -575,7 +575,10 @@ function outOfTable(scene: SceneState, n: NodeLite): NodeLite | null {
   if (cellOf(scene, n.id) === null) return n;
   if (n.kind !== "text") return null;
   const meta = Object.fromEntries(Object.entries(n.meta ?? {}).filter(([k]) => k !== META_TABLE_TEXT && k !== META_TABLE_SPAN));
-  return { ...n, parentId: scene.nodes.at(n.parentId)?.parentId ?? n.parentId, meta: Object.keys(meta).length > 0 ? meta : undefined };
+  // BESIDE the table, at the cell's height: over the grid the copy read as a misprinted cell.
+  const table = readTable(scene, n.parentId);
+  const x = table ? table.x + table.cols.reduce((sum, w) => sum + w, 0) : n.x;
+  return { ...n, x, parentId: scene.nodes.at(n.parentId)?.parentId ?? n.parentId, meta: Object.keys(meta).length > 0 ? meta : undefined };
 }
 
 /**

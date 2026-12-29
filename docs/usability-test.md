@@ -301,7 +301,7 @@ Typing into a table, and what becomes of it outside the page.
   that is copied or duplicated becomes an ordinary text beside the table, not a second cell in the grid.
   Grouping a cell or wrapping it in a frame is refused with a sentence in the banner, and the panel's
   "Add auto layout" button is not offered. A table that is ungrouped gives back ordinary layers, free to
-  move and delete. Watch whether the duplicated text, which lands over the table, is found and understood.
+  move and delete. The duplicated text lands just past the table's right edge, at the cell's height.
 - **Past the bottom of the page.** A table grown by Tab does not continue onto the next page: the rows below
   the page edge are not in the PDF. Preflight now says so and names the table. Watch whether a participant
   sees the warning before exporting; the count in the status bar is the only sign on the page.
