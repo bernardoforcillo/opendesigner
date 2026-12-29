@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useScene } from "@/store/store";
 import { worldToScreen } from "@/canvas/camera";
 import { applyTransform, worldTransformOf } from "@/canvas/transform";
-import { cellOf, readTable, resizeTableOps, tableIdOf } from "@/tools/tableOps";
+import { addRowOps, cellOf, readTable, resizeTableOps, tableIdOf } from "@/tools/tableOps";
 import { makeSetPropsOp, makeSetTextOp, trimEmpty } from "@/tools/ops";
 import { cssColor } from "@/renderer/canvasRenderer";
 import {
@@ -442,7 +442,7 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
           finish(true);
         }
         // IN A TABLE, Tab goes on to the next cell (Shift+Tab back), row after row, as in every sheet and word
-        // processor: it used to leave the text and put the focus nowhere. From the last cell it only leaves.
+        // processor: it used to leave the text and put the focus nowhere.
         if (e.key === "Tab" && !e.ctrlKey && !e.metaKey && !e.altKey) {
           const now = useScene.getState().scene;
           const at = now ? cellOf(now, nodeId) : null;
@@ -455,6 +455,18 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
             next = table.cells.get(`${Math.floor(i / cols)},${i % cols}`)?.text?.id;
           }
           finish(true);
+          // From the LAST cell, Tab adds a row and goes on in it (as InDesign and Word do): a list is typed
+          // without stopping to find the command for another row. One undo takes the row back.
+          const tableId = tableIdOf(now!, nodeId);
+          if (!next && !e.shiftKey && tableId) {
+            const st = useScene.getState();
+            const add = st.scene ? addRowOps(st.scene, tableId, table.rows.length - 1) : [];
+            if (add.length > 0) {
+              st.beginGesture();
+              st.endGesture(add);
+              next = readTable(useScene.getState().scene!, tableId)?.cells.get(`${table.rows.length},0`)?.text?.id;
+            }
+          }
           if (next) {
             useScene.getState().setSelection([next]);
             useScene.getState().beginTextEditing(next);

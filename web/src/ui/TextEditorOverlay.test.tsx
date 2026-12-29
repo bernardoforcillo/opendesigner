@@ -183,11 +183,23 @@ describe("positioning", () => {
     // Passing through an empty cell leaves the cell there (a text left empty is otherwise removed).
     expect(useScene.getState().scene!.nodes.has(id("1,0"))).toBe(true);
     cleanup();
-    // From the last cell Tab only leaves the text.
+    // From the last cell Tab adds a row and goes on in its first cell; Shift+Tab from the first cell only leaves.
     useScene.setState({ editingNodeId: id("1,1") });
-    render(<TextEditorOverlay nodeId={id("1,1")} />);
+    const last = render(<TextEditorOverlay nodeId={id("1,1")} />);
     fireEvent.change(field(), { target: { value: "9" } });
     fireEvent.keyDown(field(), { key: "Tab" });
+    const grown = readTable(useScene.getState().scene!, made.selection[0]!)!;
+    expect(grown.rows).toHaveLength(3);
+    expect(useScene.getState().editingNodeId).toBe(grown.cells.get("2,0")!.text!.id);
+    expect(useScene.getState().scene!.nodes.get(id("1,1"))!.text!.content).toBe("9");
+    last.unmount();
+    act(() => { useScene.getState().endTextEditing(); });
+    act(() => { useScene.getState().undo(); });
+    expect(readTable(useScene.getState().scene!, made.selection[0]!)!.rows).toHaveLength(2);
+    expect(useScene.getState().scene!.nodes.get(id("1,1"))!.text!.content).toBe("9");
+    useScene.setState({ editingNodeId: id("0,0") });
+    render(<TextEditorOverlay nodeId={id("0,0")} />);
+    fireEvent.keyDown(field(), { key: "Tab", shiftKey: true });
     expect(useScene.getState().editingNodeId).toBeNull();
   });
 
