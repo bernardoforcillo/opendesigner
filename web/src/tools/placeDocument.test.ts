@@ -190,7 +190,8 @@ describe("place messages are translatable", () => {
   it("each refusal is a key of the English catalog", () => {
     const src = readFileSync(join(process.cwd(), "src/tools/placeDocument.ts"), "utf8") + readFileSync(join(process.cwd(), "src/jobs/commands.ts"), "utf8").split("place_document")[1]!.split("register_font")[0]!;
     const said = [...src.matchAll(/(?:new PlaceError\(|return fail\(|return |: )"((?:the |that |there )[^"]*)"/g)].map((m) => m[1]!);
-    expect(said.length).toBeGreaterThan(12);
+    for (const m of readFileSync(join(process.cwd(), "src/export/idml.ts"), "utf8").matchAll(/new IdmlError\("([^"]*)"\)/g)) said.push(m[1]!);
+    expect(said.length).toBeGreaterThan(16);
     for (const k of said) expect(Object.keys(en), k).toContain(k);
   });
 });
