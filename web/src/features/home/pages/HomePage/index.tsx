@@ -228,7 +228,9 @@ export function Home({
                 <EmptyState
                   icon="page"
                   title={t("No documents yet")}
-                  hint={t("Pick a template above: in one click you get screens that are already connected, ready to try.")}
+                  hint={vertical === "product"
+                    ? t("Pick a template above: in one click you get screens that are already connected, ready to try.")
+                    : t("Pick a template above, or start from the blank one.")}
                 />
               </div>
             ) : (

@@ -879,6 +879,7 @@ const PLAIN = [
   "Snippet",
   "Snippet made from the selection.",
   "Select something first.",
+  "Pick a template above, or start from the blank one.",
   "The top of the pages still prints \"{text}\", from the template. Change it on the master page.",
   "It takes two screens: draw the one this leads to.",
   "Draw another screen",

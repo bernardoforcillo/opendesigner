@@ -977,6 +977,7 @@ export const de: Record<MessageKey, Message> = {
   "Snippet": "Snippet",
   "Snippet made from the selection.": "Snippet aus der Auswahl erstellt.",
   "Select something first.": "Wählen Sie zuerst etwas aus.",
+  "Pick a template above, or start from the blank one.": "Wähle oben eine Vorlage oder beginne mit der leeren.",
   "The top of the pages still prints \"{text}\", from the template. Change it on the master page.": "Oben auf den Seiten steht noch \"{text}\" aus der Vorlage. Ändere es auf der Musterseite.",
   "It takes two screens: draw the one this leads to.": "Es braucht zwei Bildschirme: Zeichne den, zu dem dieser führt.",
   "Draw another screen": "Weiteren Bildschirm zeichnen",

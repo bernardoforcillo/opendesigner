@@ -977,6 +977,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Snippet": "片段",
   "Snippet made from the selection.": "已根据选区生成片段。",
   "Select something first.": "请先选择内容。",
+  "Pick a template above, or start from the blank one.": "请选择上方的模板，或从空白模板开始。",
   "The top of the pages still prints \"{text}\", from the template. Change it on the master page.": "页面顶部仍显示模板文字“{text}”。请在母版页中修改。",
   "It takes two screens: draw the one this leads to.": "需要两个界面：请绘制此界面通向的那个。",
   "Draw another screen": "绘制另一个界面",
