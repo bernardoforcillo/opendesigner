@@ -281,6 +281,33 @@ Placing an Excel sheet on a page, and what happens while a large change is being
   characters, once per font, in the interface language. The cure is a serif that is loaded with the document,
   which is still to be chosen.
 
+### A sixth pass: working in a table
+
+Typing into a table, and what becomes of it outside the page.
+
+- **Typing.** One double click on a cell edits it (it used to take two: one to enter the table, one for the
+  cell). Tab goes to the next cell and Shift+Tab back; from the last cell Tab adds a row, one line tall, and
+  goes on in it. Down at the end of a cell's text goes to the cell below, Up at its start to the cell above.
+  A row grows with what is typed in it; it does not shrink again. At 100 rows a table is full and Tab says so.
+  None of this was asked for by a participant: watch whether they try Tab and the arrows at all, and whether
+  Up needing two presses (start of the text, then the cell above) reads as a fault.
+- **Past the bottom of the page.** A table grown by Tab does not continue onto the next page: the rows below
+  the page edge are not in the PDF. Preflight now says so and names the table. Watch whether a participant
+  sees the warning before exporting; the count in the status bar is the only sign on the page.
+- **From a sheet, by the clipboard.** Cells copied in a spreadsheet and pasted on the page become a table
+  (at least two rows and two columns; a sentence with a tab in it stays text). It lands in the middle of the
+  view, over whatever is there, with its first row as a header. Only tried with the clipboard format written
+  by hand, not with Excel or Google Sheets themselves.
+- **From a Word file.** A table in a placed .docx is still text, not a table, but each of its rows is now one
+  line with the cells a tab apart (each cell used to be a paragraph of its own). The banner says so.
+- **In the EPUB.** In the reflowable EPUB and the HTML a table used to be one paragraph a cell; it is now a
+  table with its header, and a table continued over pages is one table again. Not opened in a reading app:
+  how a wide table behaves on a narrow screen is not known.
+- **The top bar in other languages.** The text size label ran over its number in Italian, and the two style
+  menus were cut to the same few words; both are now as wide as their words. The right panel's tabs still
+  wrap onto two lines outside English ("Controllo preliminare"): they do not fit 320 px on one line in any
+  other language, and what to do about it (an icon for Preflight, as for Comments) is a design choice.
+
 ## After the round
 
 List the problems by how many participants hit them. Fix the ones that stopped a task first, then the ones
