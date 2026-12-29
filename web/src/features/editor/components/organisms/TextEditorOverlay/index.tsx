@@ -16,7 +16,8 @@ import {
 import type { FillLite, NodeLite, SceneState, TextRunLite } from "@/store/types";
 import { bySiblingOrder, childrenOf } from "@/store/tree";
 import { applyParagraphRange, applyRun, paragraphsTouched, reconcileRich } from "@/store/richText";
-import { META_NEXT, isThreaded } from "@/store/threads";
+import { META_NEXT, chainFrom, headOf, isThreaded } from "@/store/threads";
+import { resolveScene } from "@/store/variables";
 import { cls } from "@/ui/ds";
 import { useT } from "@/i18n";
 
@@ -111,6 +112,28 @@ export function fieldGround(css: string, backdrop: FillLite | null = null): stri
   return l > 0.5 ? "#1f1f1f" : "#ffffff";
 }
 
+/**
+ * Where, in a story's text, what frame `frameId` holds ENDS (the whole text for the last frame or an unknown one).
+ * The frames' own texts are the story cut at the line breaks, a space or a newline dropped at each cut.
+ */
+export function storyOffsetAfter(scene: SceneState, headId: string, frameId: string, content: string): number {
+  const flowed = resolveScene(scene);
+  const head = flowed.nodes.get(headId);
+  if (!head) return content.length;
+  const chain = chainFrom(flowed, head);
+  const stop = chain.findIndex((f) => f.id === frameId);
+  if (stop < 0 || stop === chain.length - 1) return content.length;
+  let pos = 0;
+  for (let i = 0; i <= stop; i++) {
+    const piece = chain[i]!.text?.content ?? "";
+    if (piece === "") continue;
+    const at = content.indexOf(piece, pos);
+    if (at < 0) return content.length;
+    pos = at + piece.length;
+  }
+  return pos;
+}
+
 export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
   // Node and camera from the store, with selectors: the overlay redraws when the
   // camera moves (pan/zoom during editing must not detach the field
@@ -129,12 +152,19 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
   // call would make the overlay redraw on every document op, whereas
   // this way it redraws only when the origin really changes -- the node or one of its
   // ancestors moved.
+  // A threaded story is edited where it was double-clicked: the field sits on THAT frame (the text lives in the
+  // first one, `nodeId`). A frame that is not of this story, or is gone, falls back to the first.
+  const frameId = useScene((s) => {
+    const f = s.editingFrameId;
+    return f && f !== nodeId && s.scene && s.scene.nodes.at(f) && headOf(s.scene, f) === nodeId ? f : nodeId;
+  });
+  const box = useScene((s) => s.scene?.nodes.at(frameId)) ?? node;
   const worldX = useScene((s) => {
-    const n = s.scene?.nodes.at(nodeId);
+    const n = s.scene?.nodes.at(frameId);
     return s.scene && n ? applyTransform(worldTransformOf(s.scene, n.parentId), n.x, n.y).x : 0;
   });
   const worldY = useScene((s) => {
-    const n = s.scene?.nodes.at(nodeId);
+    const n = s.scene?.nodes.at(frameId);
     return s.scene && n ? applyTransform(worldTransformOf(s.scene, n.parentId), n.x, n.y).y : 0;
   });
 
@@ -215,8 +245,24 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
     const el = ref.current;
     if (el) {
       el.focus();
-      const n = el.value.length;
-      el.setSelectionRange(n, n);
+      const st = useScene.getState();
+      const head = st.scene?.nodes.at(nodeId);
+      if (st.scene && head?.meta?.[META_NEXT] !== undefined) {
+        // A story that flows on: the cursor goes to the end of what the double-clicked frame holds, and the
+        // field (which scrolls, see below) shows the text up to there. The height of that text is read from the
+        // field itself, the only one that knows where ITS lines break.
+        const at = storyOffsetAfter(st.scene, nodeId, st.editingFrameId ?? nodeId, el.value);
+        const whole = el.value;
+        el.value = whole.slice(0, at);
+        const upTo = el.scrollHeight;
+        el.value = whole;
+        el.setSelectionRange(at, at);
+        el.scrollTop = Math.max(0, upTo - el.clientHeight);
+        setSelection({ start: at, end: at });
+      } else {
+        const n = el.value.length;
+        el.setSelectionRange(n, n);
+      }
     }
     return () => {
       // Unmount WITHOUT an explicit exit: closes its own gesture and nothing else.
@@ -243,7 +289,7 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
   // The field must COVER the text the canvas draws: if the content
   // grows beyond the node's box, it grows too. `height: 0` before
   // reading scrollHeight, otherwise the height can only go up.
-  const minHeight = (node?.height ?? 0) * camera.zoom;
+  const minHeight = (box?.height ?? 0) * camera.zoom;
   // A STORY THAT FLOWS ON into other frames is the exception: its field holds the whole story, and grown to
   // cover it, it ran down the canvas for the length of the book (124,000 px for a novel), over the other pages
   // and with the cursor far out of sight; measuring it laid the whole story out twice at every key. The field
@@ -259,11 +305,6 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
     el.style.height = "0px";
     el.style.height = `${Math.max(minHeight, el.scrollHeight)}px`;
   });
-  // The cursor starts at the end of the text: so does the view of a field that scrolls.
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (el && flowsOn) el.scrollTop = el.scrollHeight;
-  }, [nodeId, flowsOn]);
 
   // LIVE preview on the canvas (and in everything that reads the scene: panels,
   // handles). It does not go on the wire: it is the gesture that sends the final op, a single one.
@@ -323,11 +364,12 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
   // here as for the rest of the UI.
   const fontSize = fontSizeOf(style) * camera.zoom;
   const lineHeight = lineHeightOf(style) * camera.zoom;
-  const width = node.width * camera.zoom;
+  const width = (box ?? node).width * camera.zoom;
   // A null angle writes NO transform: a straight field must stay
   // exactly the DOM it was before (same reason rotateVector
   // recognizes the null angle, see canvas/transform.ts).
-  const rotated = node.rotation % 360 !== 0;
+  const rotation = (box ?? node).rotation;
+  const rotated = rotation % 360 !== 0;
   // The pivot is the center of the NODE's box, not of the field: the field may
   // have grown beyond the box (it grows with the content, see minHeight above)
   // and rotating around its own center would detach it from the glyphs.
@@ -411,7 +453,7 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
         top: `${origin.y}px`,
         width: `${width}px`,
         minHeight: `${minHeight}px`,
-        transform: rotated ? `rotate(${node.rotation}deg)` : undefined,
+        transform: rotated ? `rotate(${rotation}deg)` : undefined,
         transformOrigin: rotated ? transformOrigin : undefined,
         fontFamily: style?.fontFamily || DEFAULT_FONT_FAMILY,
         fontWeight: style?.fontWeight || DEFAULT_FONT_WEIGHT,

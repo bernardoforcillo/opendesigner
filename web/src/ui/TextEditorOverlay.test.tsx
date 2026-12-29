@@ -7,7 +7,8 @@ import userEvent from "@testing-library/user-event";
 import { create } from "@bufbuild/protobuf";
 import { OpSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
-import { TextEditorOverlay } from "@/ui/TextEditorOverlay";
+import { setThreadMeasure } from "@/store/threads";
+import { storyOffsetAfter, TextEditorOverlay } from "@/ui/TextEditorOverlay";
 import { App } from "@/ui/App";
 import { useScene } from "@/store/store";
 import { emptyScene } from "@/store/types";
@@ -109,6 +110,33 @@ afterEach(cleanup);
 // --- Step 1: positioning -------------------------------------------------
 
 describe("positioning", () => {
+  it("a story edited from one of its later frames: the field sits on THAT frame, the cursor where its text ends", () => {
+    setThreadMeasure(() => (t) => t.length * 10);
+    try {
+      // Frames of 200 x 24 hold one line of 20 characters at 16/1.5: three words of 9 make one line and a bit.
+      const words = "aaaaaaaaa bbbbbbbbb ccccccccc ddddddddd eeeeeeeee fffffffff";
+      installScene(
+        textNode("t1", words, { meta: { "text.next": "t2" } }),
+        textNode("t2", "", { x: 300, y: 50, meta: { "text.next": "t3" } }),
+        textNode("t3", "", { x: 600, y: 80 }),
+      );
+      useScene.setState({ editingNodeId: null });
+      useScene.getState().beginTextEditing("t2");
+      expect(useScene.getState().editingNodeId).toBe("t1");
+      render(<TextEditorOverlay nodeId="t1" />);
+      const ta = field();
+      expect(ta.value).toBe(words);
+      expect(ta.style.left).toBe("300px");
+      expect(ta.style.top).toBe("50px");
+      // t1 holds "aaaaaaaaa bbbbbbbbb", t2 "ccccccccc ddddddddd": the cursor is after the fourth word.
+      expect(ta.selectionStart).toBe(words.indexOf(" eeeeeeeee"));
+      expect(storyOffsetAfter(useScene.getState().scene!, "t1", "t1", words)).toBe(words.indexOf(" ccccccccc"));
+      expect(storyOffsetAfter(useScene.getState().scene!, "t1", "t3", words)).toBe(words.length);
+      useScene.getState().endTextEditing();
+      expect(useScene.getState().editingFrameId).toBeNull();
+    } finally { setThreadMeasure(null); }
+  });
+
   it("a story that flows on into another frame: the field stays on the first frame and scrolls", () => {
     // jsdom lays nothing out: a text taller than the box is given by hand.
     const tall = vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockReturnValue(5000);
@@ -119,8 +147,6 @@ describe("positioning", () => {
       const ta = field();
       expect(ta.style.height).toBe("24px");
       expect(ta.className).toContain("overflow-y-auto");
-      // The cursor is at the end: so is the view.
-      expect(ta.scrollTop).toBe(5000);
       cleanup();
       // A frame on its own still grows to cover its text.
       installScene(textNode("t1", "a long label"));

@@ -1036,6 +1036,9 @@ interface SceneStore {
   // editingNodeId changes -- textTool sets it right after having created the
   // node (ITS creation gesture is already closed at that point).
   editingNodeId: string | null;
+  // The frame the editing was asked on. For a threaded story `editingNodeId` is its FIRST frame, where the text
+  // lives; this is the frame that was double-clicked, where the field is shown (null with editingNodeId).
+  editingFrameId: string | null;
   // An UNDO/REDO stack, not of scenes: every entry is a whole gesture (the ops
   // that undo it, one or many), so a drag that moved ten nodes is
   // undone in one stroke. Filled ONLY by endGesture -- remote ops
@@ -1165,6 +1168,7 @@ export const useScene = createStore<SceneStore>((set, get) => ({
   sync: null,
   gesture: null,
   editingNodeId: null,
+  editingFrameId: null,
   undoStack: [],
   redoStack: [],
   canUndo: false,
@@ -1669,7 +1673,7 @@ export const useScene = createStore<SceneStore>((set, get) => ({
     const current = get().editingNodeId;
     if (current === id) return;
     if (current !== null) get().endTextEditing();
-    set({ editingNodeId: id });
+    set({ editingNodeId: id, editingFrameId: requested });
   },
 
   // Exits editing and, if the node was a text left empty, deletes it.
@@ -1683,7 +1687,7 @@ export const useScene = createStore<SceneStore>((set, get) => ({
   endTextEditing: () => {
     const id = get().editingNodeId;
     if (id === null) return;
-    set({ editingNodeId: null });
+    set({ editingNodeId: null, editingFrameId: null });
     const scene = get().scene;
     const node = scene?.nodes.at(id);
     if (!node || node.kind !== "text" || (node.text?.content ?? "") !== "") return;

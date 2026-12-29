@@ -248,10 +248,11 @@ of 20 chapters and 3,000 paragraphs, placed in a blank publication):
 - **The files.** PDF and both EPUBs (fixed layout from the panel, reflowable from the menu) of every publishing
   template and of the novel pass EPUBCheck 5.1 with no message. The contents of an EPUB are the chapter titles;
   the Book and Report templates' titles are now real headings. Not opened in a reading app.
-- **Editing a long text.** Double-clicking a story that runs over several pages opens ONE field on its first
-  frame, holding the whole story and scrolled to its end: the field is not paginated and shows no styles until
-  the participant leaves it (it used to run down the canvas for the length of the book, the cursor out of
-  sight). Expect people to click on page 5 and wonder why they are writing on page 1: note it when it happens.
+- **Editing a long text.** Double-clicking a page of a story that runs over several pages opens ONE field on
+  that page's frame, holding the whole story, scrolled so that it ends where the page's text ends, the cursor
+  there. The field is not paginated and shows no styles until the participant leaves it (it used to open on the
+  first page, run down the canvas for the length of the book, the cursor out of sight). Note whether people
+  notice that the field shows a little more text than the page does.
 - **Still to expect.** Text typed past the last page does not add a page by itself: Preflight says the story
   has text left over, and with a frame of the story selected the Text section offers "Add pages for the rest of
   the text" (one step, one undo). Watch whether participants find it. The panel's EPUB button gives the fixed layout;
