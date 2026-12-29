@@ -3,6 +3,7 @@ import { useT } from "@/i18n";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { LayoutAlignLite } from "@/store/types";
 import { wrapSelectionInFrame } from "@/tools/wrapFrame";
+import { cellOf } from "@/tools/tableOps";
 import { cls, IconButton, Section } from "@/ui/ds";
 import { SegButtons, type SegOption } from "@/ui/ds/props-controls";
 import { NumberField } from "@/ui/fields/NumberField";
@@ -213,6 +214,9 @@ export function AutoLayoutControls({ run }: { run: (build: (ids: readonly string
  * shortcut.
  */
 export function WrapInAutoLayoutButton() {
+  // A table's cell stays in its grid (tools/grouping.ts refuses the wrap): no button that would do nothing.
+  const inTable = useScene((s) => !!s.scene && s.selection.some((id) => cellOf(s.scene!, id) !== null));
+  if (inTable) return null;
   return (
     <Section
       title="Auto layout"

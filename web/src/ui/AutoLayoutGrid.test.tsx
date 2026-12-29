@@ -5,7 +5,9 @@ import userEvent from "@testing-library/user-event";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
 import { emptyScene, type NodeLite } from "@/store/types";
-import { AutoLayoutControls } from "@/ui/AutoLayoutControls";
+import { AutoLayoutControls, WrapInAutoLayoutButton } from "@/ui/AutoLayoutControls";
+import { applyOp } from "@/store/applyOp";
+import { createTableOps, readTable } from "@/tools/tableOps";
 import { useLanguage } from "@/i18n";
 import { LayoutRelationControls } from "@/ui/LayoutRelationControls";
 
@@ -113,5 +115,20 @@ describe("Auto layout panel in another language", () => {
     expect(screen.getByRole("group", { name: "Direzione" })).toBeInTheDocument();
     expect(screen.getByLabelText("A capo")).not.toBeChecked();
     expect(screen.getByLabelText("Adatta la larghezza")).not.toBeChecked();
+  });
+});
+
+describe("WrapInAutoLayoutButton", () => {
+  it("is offered for an ordinary layer and not for a table's cell, which stays in its grid", () => {
+    const start = emptyScene("doc-1", "Untitled");
+    const made = createTableOps(start, "page1", 0, 0, 2, 2, 100, 28, 1)!;
+    let scene = made.ops.reduce(applyOp, start);
+    scene = { ...scene, nodes: scene.nodes.set("a", base("a")) };
+    useScene.getState().setScene(scene);
+    useScene.setState({ selection: ["a"] });
+    render(<WrapInAutoLayoutButton />);
+    expect(screen.getByRole("button", { name: /Add auto layout/ })).toBeInTheDocument();
+    act(() => useScene.setState({ selection: [readTable(scene, made.selection[0]!)!.cells.get("1,1")!.text!.id] }));
+    expect(screen.queryByRole("button", { name: /Add auto layout/ })).toBeNull();
   });
 });
