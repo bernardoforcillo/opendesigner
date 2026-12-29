@@ -170,15 +170,19 @@ export async function parseXlsx(bytes: Uint8Array): Promise<string[][]> {
 // --- ops --------------------------------------------------------------------------------------------------------------------
 
 const BODY: TextStyleLite = { fontFamily: "", fontSize: 12, fontWeight: "", lineHeight: 1.4, align: "left" };
+const INHERIT: TextStyleLite = { fontFamily: "", fontSize: 0, fontWeight: "", lineHeight: 0, align: "left" };
 export const PLACED_STYLES = { body: "placed-body", h: (n: number) => `placed-h${n}`, bold: "placed-bold", italic: "placed-italic", boldItalic: "placed-bold-italic" };
 
 function styleDefs(): TextStyleDefLite[] {
   return [
     { id: PLACED_STYLES.body, name: "Body (placed)", style: BODY, spaceAfter: 6 },
     ...[1, 2, 3].map((n) => ({ id: PLACED_STYLES.h(n), name: `Heading ${n} (placed)`, style: { ...BODY, fontSize: [22, 18, 15][n - 1]!, fontWeight: "700" }, spaceBefore: 10, spaceAfter: 6, outlineLevel: n, keepWithNext: true })),
-    { id: PLACED_STYLES.bold, name: "Bold (placed)", kind: "character" as const, style: { ...BODY, fontWeight: "700" } },
-    { id: PLACED_STYLES.italic, name: "Italic (placed)", kind: "character" as const, style: { ...BODY, italic: true } },
-    { id: PLACED_STYLES.boldItalic, name: "Bold italic (placed)", kind: "character" as const, style: { ...BODY, fontWeight: "700", italic: true } },
+    // A character style says ONLY what it changes (empty and zero fields are the paragraph's own): given the body's
+    // size too, a bold word in a heading shrank to body size, and in a reflowable EPUB -- where sizes are relative
+    // -- every bold or italic word came out at three quarters of the text around it.
+    { id: PLACED_STYLES.bold, name: "Bold (placed)", kind: "character" as const, style: { ...INHERIT, fontWeight: "700" } },
+    { id: PLACED_STYLES.italic, name: "Italic (placed)", kind: "character" as const, style: { ...INHERIT, italic: true } },
+    { id: PLACED_STYLES.boldItalic, name: "Bold italic (placed)", kind: "character" as const, style: { ...INHERIT, fontWeight: "700", italic: true } },
   ];
 }
 

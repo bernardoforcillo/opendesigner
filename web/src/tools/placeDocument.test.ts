@@ -5,7 +5,7 @@ import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { applyOp } from "@/store/applyOp";
 import { emptyScene } from "@/store/types";
 import { headingsOf } from "@/store/textTokens";
-import { parseDocx, parseRtf, parseXlsx, placeTableOps, placeTextOps, runOnOps, PlaceError } from "@/tools/placeDocument";
+import { parseDocx, parseRtf, parseXlsx, placeTableOps, placeTextOps, runOnOps, PlaceError, type PlacedText } from "@/tools/placeDocument";
 import { setThreadMeasure } from "@/store/threads";
 import { resolveScene } from "@/store/variables";
 import type { NodeLite } from "@/store/types";
@@ -32,6 +32,27 @@ describe("place Word", () => {
     const n = after.nodes.get((made as { nodeId: string }).nodeId)!;
     expect(n.text!.content.split("\n")).toHaveLength(4);
     expect(n.text!.runs!.map((r) => r.styleId)).toEqual(["placed-bold", "placed-italic"]);
+  });
+});
+
+describe("placed character styles", () => {
+  it("say only what they change: a bold word in a heading keeps the heading's size", () => {
+    const base = emptyScene("d", "d");
+    const made = placeTextOps(base, [
+      { text: "A bold title", level: 1, runs: [{ start: 2, end: 6, bold: true, italic: false }] },
+      { text: "Some italic text", level: 0, runs: [{ start: 5, end: 11, bold: false, italic: true }] },
+    ], "page1", 0, 0, 400) as PlacedText;
+    const after = resolveScene(made.ops.reduce(applyOp, base));
+    for (const id of ["placed-bold", "placed-italic", "placed-bold-italic"]) {
+      expect(after.textStyles[id]!.style.fontSize).toBe(0);
+      expect(after.textStyles[id]!.style.lineHeight).toBe(0);
+    }
+    const rich = after.nodes.get(made.nodeId)!.text!.rich!;
+    const sizes = rich.runs.map((r) => [r.style.fontSize, r.style.fontWeight, r.style.italic === true]);
+    // Size 0 is "the paragraph's": the bold word of the heading is drawn at the heading's 22, the italic word of
+    // the body at the body's 12 -- and a reflowable EPUB gives the spans no size of their own.
+    expect(sizes).toEqual([[0, "700", false], [0, "", true]]);
+    expect(rich.paragraphs.map((p) => p.style.fontSize)).toEqual([22, 12]);
   });
 });
 
