@@ -3,6 +3,7 @@ import { applyOp } from "@/store/applyOp";
 import { emptyScene, type SceneState } from "@/store/types";
 import { childrenOf } from "@/store/tree";
 import { makeSetTextOp } from "@/tools/ops";
+import { groupOps, ungroupOps } from "@/tools/grouping";
 import { addColumnOps, addRowOps, cellOf, coverage, createTableOps, deleteColumnOps, deleteRowOps, mergeCellsOps, readTable, removeOps, resizeTableOps, selectionCellRange, spanOf, splitCellOps, tableIdOf } from "@/tools/tableOps";
 
 const run = (s: SceneState, ops: { length: number }[] | ReturnType<typeof addRowOps>) => (ops as ReturnType<typeof addRowOps>).reduce(applyOp, s);
@@ -189,6 +190,18 @@ describe("cell spanning", () => {
     expect(selectionCellRange(scene, ids)).toEqual({ tableId: id, r0: 0, c0: 1, r1: 1, c1: 2 });
     expect(selectionCellRange(scene, [ids[0], "page1"])).toBeNull();
     expect(selectionCellRange(scene, [])).toBeNull();
+  });
+});
+
+describe("cells and the table they are in", () => {
+  it("a cell is a cell only inside its table: ungrouped, its box and text are ordinary layers", () => {
+    const { scene, id } = make();
+    const cell = readTable(scene, id)!.cells.get("1,1")!;
+    expect(cellOf(scene, cell.text!.id)).toEqual([1, 1]);
+    expect(groupOps(scene, [cell.text!.id, cell.rect!.id])).toBeNull();
+    const loose = run(scene, ungroupOps(scene, [id])!.ops);
+    expect(cellOf(loose, cell.text!.id)).toBeNull();
+    expect(removeOps(loose, [cell.text!.id]).map((o) => o.kind.case)).toEqual(["deleteNode"]);
   });
 });
 

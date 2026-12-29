@@ -1,3 +1,4 @@
+import { cellOf } from "@/tools/tableOps";
 import { create } from "@bufbuild/protobuf";
 import { NodeSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -107,6 +108,8 @@ export function groupOps(scene: SceneState, selection: readonly string[]): Gestu
   const index = orderIndex(scene);
   const ids = topmostOf(scene, selection).filter((id) => index.has(id));
   if (ids.length === 0) return null;
+  // A table's cells stay in its grid: wrapped in a group or a frame they would leave it.
+  if (ids.some((id) => cellOf(scene, id) !== null)) return null;
   // DRAW order, not selection order: it is what preserves the visual stack
   // inside the group (what was on top stays on top).
   const sorted = [...ids].sort((a, b) => (index.get(a) as number) - (index.get(b) as number));
@@ -221,6 +224,8 @@ export function wrapInFrameOps(
   const index = orderIndex(scene);
   const ids = topmostOf(scene, selection).filter((id) => index.has(id));
   if (ids.length === 0) return null;
+  // A table's cells stay in its grid: wrapped in a group or a frame they would leave it.
+  if (ids.some((id) => cellOf(scene, id) !== null)) return null;
   const byZ = [...ids].sort((a, b) => (index.get(a) as number) - (index.get(b) as number));
   const top = scene.nodes.at(byZ[byZ.length - 1]);
   const parentId = top.parentId;

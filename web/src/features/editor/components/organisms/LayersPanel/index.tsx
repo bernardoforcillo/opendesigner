@@ -1,4 +1,4 @@
-import { removeOps } from "@/tools/tableOps";
+import { cellOf, readTable, removeOps } from "@/tools/tableOps";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/i18n";
 import { Button, GridList, GridListItem, ListLayout, Virtualizer } from "react-aria-components";
@@ -613,6 +613,8 @@ export function LayersPanel() {
     if (!cur) return;
     const plan = dropPlanFor(cur, fromId, overId);
     if (!plan) return;
+    // A table's grid is its cells and nothing else: a cell is not dragged out of it, nor another layer into it.
+    if (plan.kind !== "reorder" && (cellOf(cur, fromId) !== null || readTable(cur, plan.parentId) !== null)) return;
     const store = useScene.getState();
     store.beginGesture();
     if (plan.kind === "reorder") {

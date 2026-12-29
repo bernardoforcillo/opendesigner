@@ -50,11 +50,17 @@ export function tableIdOf(scene: SceneState, id: string): string | null {
   return null;
 }
 
-/** The cell `id` is the rectangle or the text of, as [row, col]. */
+/**
+ * The cell `id` is the rectangle or the text of, as [row, col]. Only INSIDE ITS TABLE: once the table is
+ * ungrouped its boxes and texts are ordinary layers again, though they still carry the mark. Everything that
+ * holds a cell in place (no drag, no nudge, Delete empties) asks here, so none of it outlives the table.
+ */
 export function cellOf(scene: SceneState, id: string): [number, number] | null {
   const n = scene.nodes.get(id);
   const v = n?.meta?.[META_TABLE_CELL] ?? n?.meta?.[META_TABLE_TEXT];
   if (!v) return null;
+  const parent = scene.nodes.get(n!.parentId);
+  if (parent?.kind !== "group" || parent.meta?.[META_TABLE_COLS] === undefined) return null;
   const [r, c] = v.split(",").map(Number);
   return Number.isInteger(r) && Number.isInteger(c) ? [r, c] : null;
 }
