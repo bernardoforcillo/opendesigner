@@ -21,9 +21,9 @@ import { useDocNameEditing } from "@/features/editor/components/atoms/DocName";
 // Labels and groups are in the user's language; in another language than English each action also carries its
 // English text in `alt`, so the palette still finds it by its English name (store/actions.ts).
 // The words people type for a command that its name does not contain, by action id.
-const ALSO: Record<string, MessageKey> = {
+const ALSO: Record<string, MessageKey | readonly MessageKey[]> = {
   "doc:find": "search, replace",
-  "doc:page-setup": "page size, margins, bleed",
+  "doc:page-setup": ["page size, margins, bleed", "guides, baseline grid", "page numbers, sections"],
   "doc:book-metadata": "isbn, publisher, author",
   "doc:versions": "history, restore",
   "menu:swatches": "colours, colors, cmyk, palette",
@@ -33,6 +33,9 @@ const ALSO: Record<string, MessageKey> = {
   "menu:contents": "toc, chapters, summary",
   "menu:endnotes": "footnotes, notes",
 };
+
+const alsoWords = (keys: MessageKey | readonly MessageKey[], ts: readonly { t: (k: MessageKey) => string }[]) =>
+  ts.flatMap((x) => (typeof keys === "string" ? [keys] : keys).map((k) => x.t(k))).join(", ");
 
 // What a language is called in the interface's language and in English ("giapponese, japanese" for ja): the
 // words someone who cannot read its own name types. From the browser's own tables, so nothing to translate.
@@ -83,7 +86,7 @@ export function useDocumentActions(): PaletteAction[] {
     const act = (id: string, label: MessageKey, group: MessageKey, run: () => void): PaletteAction => ({
       id, label: tr.t(label), group: tr.t(group), run,
       ...(lang === "en" ? {} : { alt: { label: en.t(label), group: en.t(group) } }),
-      ...(ALSO[id] ? { also: lang === "en" ? en.t(ALSO[id]) : `${tr.t(ALSO[id])}, ${en.t(ALSO[id])}` } : {}),
+      ...(ALSO[id] ? { also: alsoWords(ALSO[id]!, lang === "en" ? [en] : [tr, en]) } : {}),
     });
     // An export is offered exactly where the document menu offers it (`menuId` is the menu entry's id): a
     // screen design is not asked whether it wants an EPUB.

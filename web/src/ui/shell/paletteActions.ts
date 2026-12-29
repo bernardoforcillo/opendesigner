@@ -75,6 +75,9 @@ export function buildPaletteActions(o: {
     add("view:spread", plain("Show or hide spreads", "View"), () => useSpreadView.getState().setOn(!useSpreadView.getState().on));
     const tabs: [DockTab, MessageKey][] = [["properties", "Properties"], ["pages", "Pages"], ["layers", "Layers"], ["styles", "Styles"], ["preflight", "Preflight"], ["comments", "Comments"]];
     for (const [tab, label] of tabs) add(`dock:${tab}`, (x) => ({ label: x.t("Show {panel}", { panel: x.t(label) }), group: x.t("Panels") }), () => showDockTab(tab));
+    // Masters are listed in the Pages tab: the word finds it.
+    const pages = out.find((a) => a.id === "dock:pages");
+    if (pages) pages.also = [...new Set([tr.t("masters, master pages"), EN.t("masters, master pages")])].join(", ");
   }
   if (o.publishing) {
     // Columns sit at the foot of a long text section; "columns" typed here must find them, not an agent.

@@ -53,6 +53,8 @@ describe("buildPaletteActions", () => {
   it("adds spreads and the dock tabs in the Publishing workspace", () => {
     const ids = buildPaletteActions({ ...base, publishing: true }).map((a) => a.id);
     expect(ids).toEqual(expect.arrayContaining(["view:spread", "dock:styles", "dock:preflight"]));
+    const book = buildPaletteActions({ ...base, publishing: true });
+    for (const q of ["master", "masters"]) expect(rankActions(book, q)[0]?.id).toBe("dock:pages");
   });
 
   it("runs the tool it names", () => {
