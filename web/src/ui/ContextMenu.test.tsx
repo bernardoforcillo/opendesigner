@@ -155,3 +155,30 @@ describe("the menu", () => {
     expect(useScene.getState().scene!.nodes.at("i").instance!.componentId).toBe("c2");
   });
 });
+
+describe("keys while the menu is open", () => {
+  const seen: string[] = [];
+  const spy = (e: KeyboardEvent) => { seen.push(e.key); };
+  beforeEach(() => { seen.length = 0; window.addEventListener("keydown", spy); });
+  afterEach(() => window.removeEventListener("keydown", spy));
+  const openIt = () => {
+    render(<ContextMenuHost />);
+    act(() => useContextMenu.getState().show(10, 10, contextMenuEntries(useScene.getState().scene!, ["r1"])));
+    return screen.getAllByRole("menuitem").find((el) => !(el as HTMLButtonElement).disabled)!;
+  };
+
+  it("a letter does not reach the editor's shortcuts, and the menu stays", () => {
+    fireEvent.keyDown(openIt(), { key: "s" });
+    expect(seen).toEqual([]);
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+  });
+
+  it("a key written beside an entry goes through and closes the menu", () => {
+    const first = openIt();
+    fireEvent.keyDown(first, { key: "Control", ctrlKey: true });
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    fireEvent.keyDown(first, { key: "d", ctrlKey: true });
+    expect(seen).toEqual(["Control", "d"]);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+});

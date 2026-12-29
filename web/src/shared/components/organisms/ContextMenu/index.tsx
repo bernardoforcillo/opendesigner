@@ -52,6 +52,8 @@ function Menu({ entries, x, y, onClose, closeAll, depth = 0 }: { entries: readon
       e.preventDefault();
       e.stopPropagation();
       onClose();
+    } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.stopPropagation(); // a bare letter is a tool or a mode of the editor: not while a menu is open
     }
   };
 
@@ -106,7 +108,11 @@ export function ContextMenuHost() {
     const onDown = (e: Event) => {
       if (!(e.target as Element | null)?.closest?.('[role="menu"]')) hide();
     };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") hide(); };
+    // The menu writes the keys beside its entries, so they work from here; the menu is then done, and closes.
+    const onKey = (e: KeyboardEvent) => {
+      const shortcut = e.key === "Delete" || e.key === "Backspace" || ((e.ctrlKey || e.metaKey) && !["Control", "Meta", "Shift", "Alt"].includes(e.key));
+      if (e.key === "Escape" || shortcut) hide();
+    };
     window.addEventListener("pointerdown", onDown, true);
     window.addEventListener("contextmenu", onDown, true);
     window.addEventListener("keydown", onKey);
