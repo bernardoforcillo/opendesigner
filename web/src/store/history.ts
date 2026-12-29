@@ -69,10 +69,14 @@ export function invertOp(scene: SceneState, op: Op): Op[] | null {
       // re-creation of the previous node) would send the server the undo of an op
       // the server never accepted -- that is, a real divergence.
       if (scene.nodes.at(node.id)) return null;
-      return [create(OpSchema, {
+      const undo = [create(OpSchema, {
         opId: newOpId(), docId: op.docId,
         kind: { case: "deleteNode", value: { id: node.id } },
       })];
+      // Among other children the layout closes the gap by itself. The first one gives a frame that hugs its
+      // content a size, which the frame keeps once it is empty again.
+      const first = laysOut(scene, node.parentId) && childrenOf(scene, node.parentId).length === 0;
+      return first ? withLayoutRestored(scene, op, undo, node.parentId) : undo;
     }
     // The inverse of a delete is the re-creation of the WHOLE subtree that the
     // delete takes away (core.applyDelete cascade): the node and every descendant,
@@ -103,10 +107,18 @@ export function invertOp(scene: SceneState, op: Op): Op[] | null {
       if (!prev) return null;
       if (!parentExists(scene, newParentId)) return null;
       if (newParentId === id || isAncestorOf(scene, id, newParentId)) return null;
-      return [create(OpSchema, {
+      const back = create(OpSchema, {
         opId: newOpId(), docId: op.docId,
         kind: { case: "reparentNode", value: { id, newParentId: prev.parentId, orderKey: prev.orderKey } },
-      })];
+      });
+      // A shape placed by hand that enters an automatic layout loses its position (and maybe its size). They are
+      // always written back: the ops that follow in the same gesture can move it again, even if this one did not.
+      if (!laysOut(scene, newParentId) || laysOut(scene, prev.parentId)) return [back];
+      const undo = [back, geometryOp(op.docId, prev)];
+      // The scene is only tried out where more than this node can stay out of place: a wrap of a hundred screens
+      // is a hundred of these ops, and trying each one took twenty seconds.
+      const frameToo = childrenOf(scene, newParentId).length === 0 ? withLayoutRestored(scene, op, undo, newParentId) : undo;
+      return prev.layoutSizingX || prev.layoutSizingY ? withLayoutRestored(scene, op, frameToo, id) : frameToo;
     }
     case "setProps": {
       // The direct op's patch is not needed: the inverse is made of the
@@ -137,7 +149,8 @@ export function invertOp(scene: SceneState, op: Op): Op[] | null {
           value: { id, patch: toPbNode(prev), mask: { paths } },
         },
       });
-      return [inverse, ...restoreResizedDescendants(scene, op, prev)];
+      const undo = [inverse, ...restoreResizedDescendants(scene, op, prev)];
+      return paths.some((p) => LAYOUT_PATHS.has(p)) ? withLayoutRestored(scene, op, undo, id) : undo;
     }
     case "setText": {
       // Same shape as the inverse of setProps: the PREVIOUS values, not the
@@ -649,6 +662,41 @@ export function invertOp(scene: SceneState, op: Op): Op[] | null {
   }
 }
 
+// The paths that make the layout write positions and sizes of nodes the op does not name.
+const LAYOUT_PATHS = new Set(["auto_layout", "layout_sizing_x", "layout_sizing_y", "layout_positioning", "grid_cell", "min_width", "max_width", "min_height", "max_height"]);
+
+const laysOut = (scene: SceneState, id: string): boolean => !!scene.nodes.at(id)?.autoLayout;
+
+function geometryOp(docId: string, n: NodeLite): Op {
+  return create(OpSchema, {
+    opId: newOpId(), docId,
+    kind: { case: "setProps", value: { id: n.id, patch: toPbNode(n), mask: { paths: ["x", "y", "width", "height"] } } },
+  });
+}
+
+// An automatic layout writes its results into the nodes, so putting back what the op wrote does not put back
+// what the layout moved: undoing "Add auto layout" left the shapes in a row in the corner of the page. The undo is
+// tried here on the scene after the op, and whatever is still out of place is written back, containers first
+// (a restored container may resize its children, which then follow). `at` is where the layout acted; it is
+// looked at from the outermost layout around it, since a layout that hugs its content resizes its own parent.
+function withLayoutRestored(scene: SceneState, op: Op, undo: Op[], at: string): Op[] {
+  let root = at;
+  for (let n = scene.nodes.at(root); n && laysOut(scene, n.parentId); n = scene.nodes.at(root)) root = n.parentId;
+  if (!scene.nodes.at(root)) return undo;
+  const after = applyOp(scene, op);
+  if (after === scene) return undo;
+  let s = undo.reduce((acc, o) => applyOp(acc, o), after);
+  const extra: Op[] = [];
+  for (const n of subtreeOf(scene, root)) {
+    const cur = s.nodes.at(n.id);
+    if (!cur || (cur.x === n.x && cur.y === n.y && cur.width === n.width && cur.height === n.height)) continue;
+    const o = geometryOp(op.docId, n);
+    extra.push(o);
+    s = applyOp(s, o);
+  }
+  return [...undo, ...extra];
+}
+
 // Resizing a frame moves and resizes its children by their constraints, and putting the frame
 // back to its old size would apply the constraints backwards: exact for most modes but not
 // for the clamped (stretch below zero) or the scaled (rounding). So the inverse also writes
@@ -671,11 +719,7 @@ function restoreResizedDescendants(scene: SceneState, op: Op, prev: NodeLite): O
     for (let cur: NodeLite | undefined = n; cur && cur.id !== prev.id && d < 10000; cur = scene.nodes.at(cur.parentId)) d++;
     return d;
   };
-  return changed.sort((a, b) => depth(a) - depth(b) || (a.id < b.id ? -1 : 1)).map((n) =>
-    create(OpSchema, {
-      opId: newOpId(), docId: op.docId,
-      kind: { case: "setProps", value: { id: n.id, patch: toPbNode(n), mask: { paths: ["x", "y", "width", "height"] } } },
-    }));
+  return changed.sort((a, b) => depth(a) - depth(b) || (a.id < b.id ? -1 : 1)).map((n) => geometryOp(op.docId, n));
 }
 
 // A setComponentDef writing the component's CURRENT set membership, variant and properties.

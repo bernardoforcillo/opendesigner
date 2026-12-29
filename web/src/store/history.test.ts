@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
-import { NodeSchema, OpSchema, StrokeAlign, TextStyleSchema, SetVectorPathSchema, TextAlign } from "@/gen/opendesigner/v1/opendesigner_pb";
+import { AutoLayoutSchema, Constraint, LayoutAlign, LayoutDirection, LayoutSizing, NodeSchema, OpSchema, StrokeAlign, TextStyleSchema, SetVectorPathSchema, TextAlign } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { Node as PbNode, Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { applyOp } from "@/store/applyOp";
 import { emptyScene, toNodeLite, toPbNode, type NodeLite, type SceneState } from "@/store/types";
@@ -691,5 +691,63 @@ describe("invertOp: identity of the op", () => {
     invertOp(scene, op);
     expect(scene.nodes.at("n1")).toEqual(before);
     expect(op.kind.case === "setProps" && op.kind.value.patch?.x).toBe(5);
+  });
+});
+
+// The layout writes positions and sizes by itself: undoing the op that brought it in must give them back.
+describe("undo gives back what the automatic layout moved", () => {
+  const box = (id: string, parentId: string, orderKey: string, x: number, y: number, width: number, height: number) =>
+    create(NodeSchema, { id, parentId, orderKey, name: id, visible: true, opacity: 1, x, y, width, height, shape: { case: "rect", value: {} } });
+  const row = { direction: LayoutDirection.HORIZONTAL, spacing: 8, crossAlign: LayoutAlign.CENTER, hugWidth: true, hugHeight: true };
+  const frame = (id: string, x: number, autoLayout?: MessageInitShape<typeof AutoLayoutSchema>) =>
+    create(NodeSchema, { id, parentId: "page1", orderKey: "a0", name: id, visible: true, opacity: 1, x, y: 5, width: 300, height: 200, shape: { case: "frame", value: { clipsContent: false, ...(autoLayout ? { autoLayout } : {}) } } });
+  const geometry = (s: SceneState) => [...s.nodes.ids()].sort().map((id) => { const n = s.nodes.at(id)!; return [id, n.parentId, n.x, n.y, n.width, n.height]; });
+  // As the store does: each inverse is taken before its op, and they run backwards.
+  const roundTrip = (scene: SceneState, ops: Op[]) => {
+    let s = scene;
+    const undo: Op[][] = [];
+    for (const op of ops) { undo.unshift(invertOp(s, op) ?? []); s = applyOp(s, op); }
+    expect(geometry(s)).not.toEqual(geometry(scene));
+    for (const o of undo.flat()) s = applyOp(s, o);
+    expect(geometry(s)).toEqual(geometry(scene));
+  };
+  const setProps = (id: string, patch: MessageInitShape<typeof NodeSchema>, ...paths: string[]) =>
+    create(OpSchema, { opId: "op-set", docId: "doc1", kind: { case: "setProps", value: { id, patch, mask: { paths } } } });
+  const loose = () => sceneWith(box("r1", "page1", "a1", 380, 155, 60, 100), box("r2", "page1", "a2", 520, 295, 120, 40), box("r3", "page1", "a3", 0, 0, 90, 210));
+
+  it("wrapping loose shapes in a frame with auto layout", () => {
+    roundTrip(loose(), [
+      create(OpSchema, { opId: "op-c", docId: "doc1", kind: { case: "createNode", value: { node: frame("f", 380, row) } } }),
+      reparentOp("r3", "f", "a1"), reparentOp("r1", "f", "a2"), reparentOp("r2", "f", "a3"),
+    ]);
+  });
+
+  it("moving a shape into a frame that already lays out its children, and out of it", () => {
+    const scene = sceneWith(frame("f", 10, row), box("in", "f", "a1", 0, 0, 50, 50), box("r1", "page1", "a1", 380, 155, 60, 100));
+    roundTrip(applyOp(scene, reparentOp("in", "f", "a1")), [reparentOp("r1", "f", "a2")]);
+    roundTrip(applyOp(scene, reparentOp("in", "f", "a1")), [reparentOp("in", "page1", "a9"), setProps("in", { x: 77, y: 88 }, "x", "y")]);
+  });
+
+  it("moving into a layout a frame that fills it, with shapes of its own", () => {
+    const wide = { ...row, hugWidth: false, hugHeight: false };
+    const card = create(NodeSchema, { ...frame("card", 400), orderKey: "a5", layoutSizingX: LayoutSizing.FILL, width: 80, height: 80 });
+    const inner = create(NodeSchema, { ...box("inner", "card", "a1", 10, 10, 30, 30), constraintX: Constraint.STRETCH });
+    for (const others of [[], [box("in", "f", "a1", 0, 75, 50, 50)]]) roundTrip(sceneWith(frame("f", 10, wide), ...others, card, inner), [reparentOp("card", "f", "a2")]);
+  });
+
+  it("turning auto layout on, on a frame with shapes placed by hand", () => {
+    const scene = sceneWith(frame("f", 10), box("a", "f", "a1", 20, 30, 50, 50), box("b", "f", "a2", 140, 90, 40, 80));
+    const { shape } = frame("f", 10, row);
+    roundTrip(scene, [setProps("f", { shape }, "auto_layout")]);
+  });
+
+  it("the first shape made in an empty frame that hugs its content", () => {
+    roundTrip(sceneWith(frame("f", 10, row)), [create(OpSchema, { opId: "op-c", docId: "doc1", kind: { case: "createNode", value: { node: box("a", "f", "a1", 3, 4, 20, 20) } } })]);
+  });
+
+  it("letting a child fill the frame", () => {
+    const wide = { ...row, hugWidth: false, hugHeight: false };
+    const scene = applyOp(sceneWith(frame("f", 10, wide), box("a", "f", "a1", 0, 0, 50, 50), box("b", "f", "a2", 58, 0, 40, 80)), reparentOp("a", "f", "a1"));
+    roundTrip(scene, [setProps("a", { layoutSizingX: LayoutSizing.FILL }, "layout_sizing_x")]);
   });
 });
