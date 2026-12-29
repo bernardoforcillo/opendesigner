@@ -151,6 +151,19 @@ export function flowStory(
  * (its first-line indent is applied again there). Returns null when the story has no formatting that
  * resolves, or uses carriage returns: the caller then flows it as plain text.
  */
+/** How many paragraphs a frame is first laid out from (see flowRich). */
+const FLOW_PARAGRAPHS = 48;
+
+/** The offset just after the first `count` paragraphs of `content` (its length when it has no more than that). */
+function paragraphsEnd(content: string, count: number): number {
+  let at = -1;
+  for (let i = 0; i < count; i++) {
+    at = content.indexOf("\n", at + 1);
+    if (at < 0) return content.length;
+  }
+  return at;
+}
+
 function flowRich(scene: SceneState, chain: NodeLite[]): { texts: TextLite[]; overset: boolean } | null {
   const head = chain[0].text!;
   const wrapRects = chain.map((f) => wrapRectsOf(scene, f));
@@ -165,16 +178,30 @@ function flowRich(scene: SceneState, chain: NodeLite[]): { texts: TextLite[]; ov
   for (const [fi, frame] of chain.entries()) {
     if (content === "") { texts.push({ content: "", style: base }); continue; }
     const boxY = frame.y + worldTransformOf(scene, frame.parentId).f;
-    const whole: TextLite = { content, style: base, paragraphStyles: paras, runs, ...(inl.length > 0 ? { inlineObjects: inl } : {}) };
-    const rich = resolveRich(scene, whole, base, boxY, wrapRects[fi]);
     let end = 0;
-    if (rich && frame.width > 0) {
+    // A frame is laid out from the FIRST PARAGRAPHS of what is left, not from all of it: laying out the whole rest
+    // for every frame made a long story cost frames x text (a novel over 230 pages took a minute, on every change).
+    // The piece grows until it runs past the frame by a few whole paragraphs, which is all the keep rules look at.
+    for (let take = FLOW_PARAGRAPHS; frame.width > 0; take *= 4) {
+      const cut = paragraphsEnd(content, take);
+      const all = cut >= content.length;
+      const piece: TextLite = all
+        ? { content, style: base, paragraphStyles: paras, runs, ...(inl.length > 0 ? { inlineObjects: inl } : {}) }
+        : {
+            content: content.slice(0, cut), style: base, paragraphStyles: paras.slice(0, take),
+            runs: runs.filter((r) => r.start < cut).map((r) => ({ ...r, end: Math.min(r.end, cut) })),
+            ...(inl.some((o) => o.at < cut) ? { inlineObjects: inl.filter((o) => o.at < cut) } : {}),
+          };
+      const rich = resolveRich(scene, piece, base, boxY, wrapRects[fi]);
+      if (!rich) break;
       const inset = insetOf(base);
-      const lay = layoutRich(mf, content, base, rich, Math.max(0, frame.width - 2 * inset));
+      const lay = layoutRich(mf, piece.content, base, rich, Math.max(0, frame.width - 2 * inset));
       const fit = lay.lines.filter((l) => l.top + l.height <= frame.height - 2 * inset + 1e-6).length;
+      if (!all && (fit === lay.lines.length || lay.lines[lay.lines.length - 1].para < lay.lines[fit].para + 3)) continue;
       // Keep rules (widows, orphans, keep with next) may move the break up.
       const k = fit === lay.lines.length ? fit : keepBreak(lay.lines, fit, rich.paragraphs);
       end = k === lay.lines.length ? content.length : k > 0 ? lay.lines[k - 1].end : 0;
+      break;
     }
     const slice = content.slice(0, end);
     const sliceParas = paras.slice(0, paragraphCount(slice));

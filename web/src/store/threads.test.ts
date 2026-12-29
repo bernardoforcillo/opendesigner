@@ -173,6 +173,20 @@ describe("formatted stories", () => {
     expect(s.nodes.get("C")!.overset).toBeUndefined();
   });
 
+  it("a long story fills every frame and loses nothing, laid out a piece at a time", () => {
+    // 400 one-line paragraphs of 10 + 5 (space after): 6 fit a frame of 90 (the last one needs no space under it).
+    // Far more paragraphs than a frame is first laid out from, so the piece has to be right at every frame.
+    const paragraphs = Array.from({ length: 400 }, (_, i) => `p${String(i).padStart(3, "0")}`);
+    const frames = Array.from({ length: 70 }, (_, i) =>
+      frame(`F${i}`, { x: i * 200, height: 90, ...(i < 69 ? { meta: { [META_NEXT]: `F${i + 1}` } } : {}), text: i === 0 ? { content: paragraphs.join("\n"), style: base10, paragraphStyles: paragraphs.map(() => "body") } as never : { content: "", style: base10 } }));
+    const s = resolveScene(withStyles(scene(...frames)));
+    const held = frames.map((f) => text(s, f.id));
+    expect(held[0]).toBe(paragraphs.slice(0, 6).join("\n"));
+    expect(held.filter((t) => t !== "").join("\n")).toBe(paragraphs.join("\n"));
+    expect(held.filter((t) => t !== "")).toHaveLength(67); // 66 full frames and the last 4 paragraphs
+    expect(s.nodes.get("F69")!.overset).toBeUndefined();
+  });
+
   it("carries character styles to the frame where their text lands, shifted", () => {
     // "eeee" is at 20..24 of the story: it lands at 0..4 in frame B.
     const s = resolveScene(withStyles(scene(story({ runs: [{ start: 20, end: 24, styleId: "em" }] }), frame("B", { x: 200, height: 40, text: { content: "", style: base10 } }))));
