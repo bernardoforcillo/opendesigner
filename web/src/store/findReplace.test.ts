@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { applyOp } from "@/store/applyOp";
-import { compile, findAll, replaceOps, replacementFor } from "@/store/findReplace";
+import { changeText, compile, findAll, replaceOps, replacementFor } from "@/store/findReplace";
 import { setThreadMeasure } from "@/store/threads";
 import { emptyScene, type NodeLite, type SceneState, type TextStyleLite } from "@/store/types";
 
@@ -87,5 +87,48 @@ describe("find in a threaded story", () => {
       const after = replaceOps(s, found, { query: "cat" }, "dog").reduce(applyOp, s);
       expect(after.nodes.get("h")!.text!.content).toBe(words.join(" ").replace(/cat/g, "dog"));
     } finally { setThreadMeasure(null); }
+  });
+});
+
+describe("change all in a long text", () => {
+  // A small generator with a fixed seed: the same texts at every run.
+  let seed = 7;
+  const rnd = (n: number) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
+  const WORDS = ["cat", "dog", "the", "a", "concatenate", "Cat", "on", "mat"];
+
+  it("paragraph by paragraph gives exactly what one match at a time over the whole text gives", () => {
+    for (let round = 0; round < 40; round++) {
+      const paragraphs = Array.from({ length: 3 + rnd(12) }, () => Array.from({ length: rnd(9) }, () => WORDS[rnd(WORDS.length)]).join(" "));
+      const content = paragraphs.join("\n");
+      const runs: { start: number; end: number; styleId: string }[] = [];
+      for (let at = rnd(6); at < content.length; ) {
+        const end = Math.min(content.length, at + 1 + rnd(14));
+        runs.push({ start: at, end, styleId: rnd(3) === 0 ? "c" : "b" });
+        at = end + rnd(8);
+      }
+      const node = text("t", "p1", content, 0, { runs, paragraphStyles: paragraphs.map((_, i) => (i % 3 === 0 ? "h" : "")) });
+      const s = doc([node]);
+      for (const [opts, to] of [[{ query: "cat" }, "lion"], [{ query: "cat" }, ""], [{ query: "a" }, "aa"], [{ query: "the", wholeWord: true }, "THE"], [{ query: "(c)(at)", regex: true }, "$2$1"], [{ query: "t c" }, "t\u00a0c"]] as const) {
+        const found = ok(findAll(s, opts));
+        const quick = changeText(s, node.text!, found, opts, to);
+        const plain = changeText(s, node.text!, found, opts, to, true);
+        expect(quick.content).toBe(plain.content);
+        expect(quick.runs ?? []).toEqual(plain.runs ?? []);
+        expect(quick.paragraphStyles ?? []).toEqual(plain.paragraphStyles ?? []);
+      }
+    }
+  });
+
+  it("3,000 changes in a text of 3,000 paragraphs do not take seconds", () => {
+    const line = "Era una notte buia e tempestosa, e la pioggia cadeva a torrenti sulle strade deserte della città vecchia.";
+    const content = Array.from({ length: 3000 }, (_, i) => `Paragrafo ${i + 1}. ${line}`).join("\n");
+    const node = text("t", "p1", content, 0, { paragraphStyles: Array.from({ length: 3000 }, () => "") });
+    const s = doc([node]);
+    const found = ok(findAll(s, { query: "notte buia" }));
+    expect(found).toHaveLength(3000);
+    const t0 = performance.now();
+    const after = replaceOps(s, found, { query: "notte buia" }, "sera chiara").reduce(applyOp, s);
+    expect(performance.now() - t0).toBeLessThan(1500);
+    expect(after.nodes.get("t")!.text!.content).toBe(content.replace(/notte buia/g, "sera chiara"));
   });
 });

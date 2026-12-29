@@ -5,7 +5,7 @@ import { expandReplacement, translateGrep, translateReplacement } from "@/store/
 import { META_NEXT, nextOf, storyFrameEnds } from "@/store/threads";
 import { resolveScene } from "@/store/variables";
 import { reconcileRich } from "@/store/richText";
-import type { NodeLite, SceneState, TextLite } from "@/store/types";
+import type { NodeLite, SceneState, TextLite, TextRunLite } from "@/store/types";
 
 // FIND AND CHANGE over the text of the whole document: every text node of every page (master pages too),
 // in reading order. Plain text, whole word and regular expressions, with or without case. A change is made
@@ -113,6 +113,58 @@ export function replacementFor(m: Match, opts: FindOptions, replacement: string)
 }
 
 /** SetText ops that replace `matches` (all in the current document) with `replacement`; formatting stays attached. */
+/**
+ * `text` with the matches changed, its formatting kept on its characters. `whole`: always the plain way, one match
+ * at a time over the whole text (what the quick way must equal; for tests).
+ */
+export function changeText(scene: SceneState, text: TextLite, list: readonly Match[], opts: FindOptions, replacement: string, whole = false): TextLite {
+  const sorted = [...list].sort((a, b) => b.start - a.start);
+  const changes = sorted.map((m) => ({ m, to: replacementFor(m, opts, replacement) }));
+  const oneByOne = (t: TextLite, cs: readonly { m: Match; to: string }[], shift = 0): TextLite => {
+    let cur = t;
+    // From the end backwards, so the offsets of the earlier matches stay valid.
+    for (const { m, to } of cs) {
+      const next = cur.content.slice(0, m.start - shift) + to + cur.content.slice(m.end - shift);
+      cur = { content: next, style: cur.style, ...reconcileRich(scene, cur, next) };
+    }
+    return cur;
+  };
+  const breaks = /[\r\n]/;
+  if (whole || changes.length < 8 || !text.content.includes("\n") || text.content.includes("\r") || changes.some((c) => breaks.test(c.m.text) || breaks.test(c.to) || breaks.test(text.content.slice(c.m.start, c.m.end)))) return oneByOne(text, changes);
+  // PARAGRAPH BY PARAGRAPH. Each change of the plain way walks the whole text: "Change all" over a novel (3,000
+  // matches in half a million characters) froze the editor for 14 seconds. A change that neither removes nor adds
+  // a line break stays inside its paragraph, so each paragraph (with the break that ends it) is changed on its
+  // own, with the runs that cross it, and the pieces are put back together.
+  const content = text.content;
+  const runs = text.runs ?? [];
+  const out: string[] = [];
+  const outRuns: TextRunLite[] = [];
+  let ci = changes.length - 1; // `changes` is sorted from the end: read backwards, it runs forwards
+  let ri = 0, grown = 0;
+  for (let from = 0; from < content.length || from === 0; ) {
+    const nl = content.indexOf("\n", from);
+    const to = nl < 0 ? content.length : nl + 1;
+    const mine: { m: Match; to: string }[] = [];
+    while (ci >= 0 && changes[ci]!.m.start < to) mine.unshift(changes[ci--]!);
+    while (ri < runs.length && runs[ri]!.end <= from) ri++;
+    const local: TextRunLite[] = [];
+    for (let k = ri; k < runs.length && runs[k]!.start < to; k++) local.push({ start: Math.max(runs[k]!.start, from) - from, end: Math.min(runs[k]!.end, to) - from, styleId: runs[k]!.styleId });
+    let piece: TextLite = { content: content.slice(from, to), style: text.style, ...(local.length > 0 ? { runs: local } : {}) };
+    if (mine.length > 0) piece = oneByOne(piece, mine, from);
+    for (const r of piece.runs ?? []) {
+      const start = r.start + from + grown, end = r.end + from + grown;
+      const last = outRuns[outRuns.length - 1];
+      if (last && last.styleId === r.styleId && last.end === start) last.end = end;
+      else outRuns.push({ start, end, styleId: r.styleId });
+    }
+    out.push(piece.content);
+    grown += piece.content.length - (to - from);
+    if (to >= content.length) break;
+    from = to;
+  }
+  return { content: out.join(""), style: text.style, ...(text.paragraphStyles ? { paragraphStyles: text.paragraphStyles } : {}), ...(outRuns.length > 0 ? { runs: outRuns } : {}) };
+}
+
 export function replaceOps(scene: SceneState, matches: readonly Match[], opts: FindOptions, replacement: string): Op[] {
   const byNode = new Map<string, Match[]>();
   for (const m of matches) byNode.set(m.nodeId, [...(byNode.get(m.nodeId) ?? []), m]);
@@ -120,12 +172,7 @@ export function replaceOps(scene: SceneState, matches: readonly Match[], opts: F
   for (const [id, list] of byNode) {
     const node = scene.nodes.get(id);
     if (!node || node.kind !== "text" || !node.text) continue;
-    let cur: TextLite = node.text;
-    // From the end backwards, so the offsets of the earlier matches stay valid.
-    for (const m of [...list].sort((a, b) => b.start - a.start)) {
-      const next = cur.content.slice(0, m.start) + replacementFor(m, opts, replacement) + cur.content.slice(m.end);
-      cur = { content: next, style: cur.style, ...reconcileRich(scene, cur, next) };
-    }
+    const cur = changeText(scene, node.text, list, opts, replacement);
     ops.push(makeSetTextOp(id, cur.content, undefined, { paragraphStyles: cur.paragraphStyles ?? [], runs: cur.runs ?? [] }));
   }
   return ops;
