@@ -1,6 +1,7 @@
+import { useFindDialog } from "@/store/dialogs";
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, act } from "@testing-library/react";
 import { App, TOOLS } from "@/ui/App";
 import { connectTool } from "@/tools/connectTool";
 import { useFlowUi } from "@/store/flowUi";
@@ -73,6 +74,17 @@ describe("Flows mode", () => {
     // Going back to Design the Connect tool (which does not exist there) falls back to Select.
     fireEvent.keyDown(window, { key: "f" });
     expect(screen.getByRole("radio", { name: "Select" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("Ctrl+F opens Find and change, and is not the F that toggles the mode", () => {
+    useScene.getState().setScene(emptyScene("doc-1", "Untitled"));
+    render(<App />);
+    const e = new KeyboardEvent("keydown", { key: "f", ctrlKey: true, cancelable: true, bubbles: true });
+    act(() => { window.dispatchEvent(e); });
+    expect(e.defaultPrevented).toBe(true);
+    expect(useFlowUi.getState().mode).toBe("design");
+    expect(screen.getByRole("dialog", { name: "Find and change" })).toBeInTheDocument();
+    act(() => { useFindDialog.getState().setOpen(false); });
   });
 
   it("F and K do not fire while typing in a text field", () => {

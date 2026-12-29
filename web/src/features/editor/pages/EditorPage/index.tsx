@@ -14,7 +14,7 @@ import { PagesList } from "@/ui/shell/PagesList";
 import { ModeTabs } from "@/ui/shell/ModeTabs";
 import { ShareHeader } from "@/ui/shell/ShareHeader";
 import { ZoomMenu } from "@/ui/shell/ZoomMenu";
-import { useVariablesDialog } from "@/store/dialogs";
+import { useFindDialog, useVariablesDialog } from "@/store/dialogs";
 import { isNetworkFailure } from "@/store/networkError";
 import { ActionsPalette } from "@/ui/shell/ActionsPalette";
 import { buildPaletteActions } from "@/ui/shell/paletteActions";
@@ -660,6 +660,13 @@ export function App() {
       const mod = e.ctrlKey || e.metaKey;
       if (!mod) return;
       const key = e.key.toLowerCase();
+      // Ctrl/Cmd+F is Find and change: the browser's own find sees nothing of a canvas, and opened a bar that
+      // found no word of the document.
+      if (key === "f" && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        useFindDialog.getState().setOpen(true);
+        return;
+      }
       const isRedo = (key === "z" && e.shiftKey) || key === "y";
       const isUndo = key === "z" && !e.shiftKey;
       if (!isRedo && !isUndo) return;
