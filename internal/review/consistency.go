@@ -92,7 +92,9 @@ func ReviewConsistency(doc *opendesignerv1.Document) []Issue {
 	for k := range count {
 		keys = append(keys, k)
 	}
-	sort.Slice(keys, func(i, j int) bool { return count[keys[i]] > count[keys[j]] || (count[keys[i]] == count[keys[j]] && keys[i].hex() < keys[j].hex()) })
+	sort.Slice(keys, func(i, j int) bool {
+		return count[keys[i]] > count[keys[j]] || (count[keys[i]] == count[keys[j]] && keys[i].hex() < keys[j].hex())
+	})
 	for i, k := range keys {
 		for _, main := range keys[:i] {
 			if count[main] > count[k] && closeColors(k, main) {
