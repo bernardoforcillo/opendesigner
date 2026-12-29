@@ -37,6 +37,7 @@ import { generateContentsOps } from "@/tools/contents";
 import { overrideMasterItemOps } from "@/tools/pageOps";
 import { MAX_TABLE_SIDE, addColumnOps, addRowOps, createTableOps, deleteColumnOps, deleteRowOps, resizeTableOps, tableIdOf } from "@/tools/tableOps";
 import type { JobResult } from "@/jobs/editorJobs";
+import { MAX_BURST } from "@/rpc/syncClient";
 import { pageTextArea } from "@/store/docSettings";
 import { isLeftPage } from "@/store/masters";
 
@@ -187,6 +188,8 @@ async function runFileCommand(o: Record<string, unknown>, file: File): Promise<J
           // On a sheet a long table continues on new pages, header and all (see placeTableAcrossPagesOps).
           const made = area ? placeTableAcrossPagesOps(scene, sheetRows, page, area) : placeTableOps(scene, sheetRows, page, point.x, point.y);
           if (typeof made === "string") return fail(made);
+          // More than one gesture may send: said before anything is placed, not found out halfway.
+          if (made.ops.length > MAX_BURST * 0.9) return fail(`the sheet is too long to place at once (${sheetRows.length} rows): place it in parts`);
           commit(made.ops);
           return ok({ nodeId: made.tableId, kind: "table", rows: made.rows, columns: made.columns, pagesAdded: "pages" in made ? made.pages : 0 });
         }

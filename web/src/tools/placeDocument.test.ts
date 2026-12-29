@@ -122,6 +122,8 @@ describe("place Excel", () => {
     const many = placeTableAcrossPagesOps(base, long, "page1", { x: 20, y: 20, width: 360, height: 200 });
     if (typeof many === "string") throw new Error(many);
     expect([many.rows, many.pages]).toEqual([251, 41]);
+    // Two ops a cell (its box and its text), one a table, one a page: not the 22 a row of sizing cell by cell.
+    expect(many.ops.length).toBeLessThan(251 * 2 * 2 + 42 * 2 * 2 + 42 * 2 + 100);
     const all = many.ops.reduce(applyOp, base);
     expect([...all.nodes.values()].filter((n) => n.text?.content.startsWith("Book ")).length).toBe(250);
     // One that fits is one table and no page.

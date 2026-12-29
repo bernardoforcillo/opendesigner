@@ -411,6 +411,12 @@ export function placeTableOps(scene: SceneState, rows: readonly (readonly string
       cur = grow.reduce(applyOp, cur);
     }
   });
+  // ONE OP PER NODE. Sizing the columns and the rows re-places every cell each time, and the text is set apart:
+  // 22 ops a row, so a sheet of a thousand rows was 22 000 ops -- more than a gesture may send, and the page
+  // froze on the refusals. Each node is created once as it ends up (2 ops a cell).
+  if (made.ops.every((op) => op.kind.case === "createNode" && cur.nodes.has(op.kind.value.node?.id ?? ""))) {
+    return { ops: made.ops.map((op) => makeCreateNodeOp(toPbNode(cur.nodes.get((op.kind.value as { node: { id: string } }).node.id)!))), tableId, rows: rows.length, columns: cols };
+  }
   return { ops, tableId, rows: rows.length, columns: cols };
 }
 
