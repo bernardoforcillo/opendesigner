@@ -1,4 +1,5 @@
 import { resolveScene } from "@/store/variables";
+import { useScrollFade } from "@/shared/hooks/useScrollFade";
 import { useT, type Translator } from "@/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button as RacButton } from "react-aria-components";
@@ -209,6 +210,16 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
   // The document's clips (enter/loop when the screen appears, hover and tap on the
   // target): frame loop only while one is running, see ui/protoAnim.ts.
   const anim = useProtoAnimation(scene, state?.screenId ?? null, cam, stage);
+  // The path grows with every step and scrolls sideways: the side with more steps fades. (Before the early
+  // returns below, like every hook here.)
+  const pathStrip = useScrollFade<HTMLElement>([state?.screenId, state?.history?.length]);
+  // The screen being shown is the path's last entry: keep it in view. After a few steps it was off the right
+  // edge, and the path showed only where the person had been.
+  useEffect(() => {
+    const el = pathStrip.ref.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state?.screenId, state?.history?.length]);
 
   useEffect(() => {
     const c = canvas.current;
@@ -514,6 +525,8 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
           <FlowIconButton icon="restart" label={t("Restart")} onPress={() => { setTx(null); setState(startState(scene, flow, pageId)); }} />
           {state && (
             <nav
+              ref={pathStrip.ref}
+              style={pathStrip.style}
               aria-label={t("Path")}
               className="mx-1 flex min-w-0 max-w-[46vw] items-center gap-0.5 overflow-x-auto border-x border-line px-2 text-[12px] text-fg-subtle"
             >
