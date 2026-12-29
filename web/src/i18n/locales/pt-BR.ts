@@ -151,6 +151,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "GPU renderer": "Renderizador GPU",
   "CPU renderer": "Renderizador CPU",
   "Delete this version? It cannot be brought back.": "Excluir esta versão? Não é possível recuperá-la.",
+  "A gradient runs from one swatch to another: make the swatches first.": "Um degradê vai de uma amostra a outra: crie primeiro as amostras.",
   "Export page as PNG": "Exportar a página como PNG",
   "Export page as SVG": "Exportar a página como SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Enviado. Nenhum agente está conectado ainda: o pedido aguarda aqui até que um entre.",

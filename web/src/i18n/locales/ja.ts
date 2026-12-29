@@ -151,6 +151,7 @@ export const ja: Record<MessageKey, Message> = {
   "GPU renderer": "GPU レンダラー",
   "CPU renderer": "CPU レンダラー",
   "Delete this version? It cannot be brought back.": "このバージョンを削除しますか?元に戻せません。",
+  "A gradient runs from one swatch to another: make the swatches first.": "グラデーションはスウォッチからスウォッチへ変化します。先にスウォッチを作成してください。",
   "Export page as PNG": "ページを PNG として書き出す",
   "Export page as SVG": "ページを SVG として書き出す",
   "Sent. No agent is connected yet: the request waits here until one joins.": "送信しました。まだエージェントが接続されていません。接続されるまでリクエストはここで待機します。",

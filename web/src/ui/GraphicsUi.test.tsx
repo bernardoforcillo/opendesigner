@@ -71,6 +71,16 @@ describe("SwatchesDialog: ICC profile and gradient swatches", () => {
   const open = () => render(<SwatchesDialog isOpen onOpenChange={() => {}} />);
   const hash = "ab".repeat(32);
 
+  it("with no swatch it says what a gradient needs, and shows the two pickers once there is one", () => {
+    open();
+    expect(screen.getByText("A gradient runs from one swatch to another: make the swatches first.")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Gradient start")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "New swatch" }));
+    expect(screen.queryByText("A gradient runs from one swatch to another: make the swatches first.")).toBeNull();
+    expect(screen.getByLabelText("Gradient start")).toBeInTheDocument();
+    expect(screen.getByLabelText("Gradient end")).toBeInTheDocument();
+  });
+
   it("offers to load a profile, says the conversion is plain without one, and removes a loaded one", () => {
     open();
     expect(screen.getByRole("button", { name: "Load ICC profile" })).toBeInTheDocument();

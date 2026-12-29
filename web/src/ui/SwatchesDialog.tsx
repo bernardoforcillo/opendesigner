@@ -205,12 +205,20 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
               </ul>
             )}
             <div className="flex flex-wrap items-center gap-2">
-              <select aria-label={t("Gradient start")} className={cls.select} value={gradStart} onChange={(e) => setGradFrom(e.target.value)}>
-                {swatches.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-              </select>
-              <select aria-label={t("Gradient end")} className={cls.select} value={gradEnd} onChange={(e) => setGradTo(e.target.value)}>
-                {swatches.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-              </select>
+              {/* With no swatch the two pickers were two empty, unnamed boxes above a greyed-out button, with nothing
+                  to say what was missing. They show once there is something to pick, each with its name. */}
+              {swatches.length === 0 ? <p className="w-full text-fg-subtle">{t("A gradient runs from one swatch to another: make the swatches first.")}</p> : (
+                <div className="grid w-full grid-cols-[auto_1fr_auto_1fr] items-center gap-2">
+                  <span className="text-fg-muted">{t("From")}</span>
+                  <select aria-label={t("Gradient start")} className={cls.select} value={gradStart} onChange={(e) => setGradFrom(e.target.value)}>
+                    {swatches.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+                  </select>
+                  <span className="text-fg-muted">{t("To")}</span>
+                  <select aria-label={t("Gradient end")} className={cls.select} value={gradEnd} onChange={(e) => setGradTo(e.target.value)}>
+                    {swatches.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+                  </select>
+                </div>
+              )}
               <Button isDisabled={swatches.length === 0}
                 onPress={() => createGradient(createGradientSwatchOps(scene, { name: `${scene.variables[gradStart]?.name ?? ""} → ${scene.variables[gradEnd]?.name ?? ""}`, stops: [{ swatchId: gradStart }, { swatchId: gradEnd }] }))}>
                 {t("New gradient")}

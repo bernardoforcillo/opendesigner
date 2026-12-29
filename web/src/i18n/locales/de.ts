@@ -151,6 +151,7 @@ export const de: Record<MessageKey, Message> = {
   "GPU renderer": "GPU-Renderer",
   "CPU renderer": "CPU-Renderer",
   "Delete this version? It cannot be brought back.": "Diese Version löschen? Sie lässt sich nicht wiederherstellen.",
+  "A gradient runs from one swatch to another: make the swatches first.": "Ein Verlauf geht von einem Farbfeld zu einem anderen: Lege zuerst die Farbfelder an.",
   "Export page as PNG": "Seite als PNG exportieren",
   "Export page as SVG": "Seite als SVG exportieren",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Gesendet. Noch ist kein Agent verbunden: Die Anfrage wartet hier, bis einer beitritt.",

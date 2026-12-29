@@ -74,6 +74,7 @@ const PLAIN = [
   "New link",
   "Copy",
   "Export page as PNG",
+  "A gradient runs from one swatch to another: make the swatches first.",
   "Delete this version? It cannot be brought back.",
   "GPU renderer",
   "CPU renderer",
