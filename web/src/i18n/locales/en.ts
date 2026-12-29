@@ -74,6 +74,8 @@ const PLAIN = [
   "New link",
   "Copy",
   "Export page as PNG",
+  "No layer matches",
+  "Try fewer words, or clear the search to see every layer.",
   "Connection to the server lost. Reconnecting: what you see may be out of date until it comes back.",
   "Connection to the server lost and not coming back by itself. Reload the page to see the document as it is now.",
   "This document is open in an editor. Close it there, then delete it.",

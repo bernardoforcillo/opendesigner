@@ -146,6 +146,8 @@ export const ja: Record<MessageKey, Message> = {
   "This document is open in an editor. Close it there, then delete it.": "このドキュメントはエディターで開かれています。そちらで閉じてから削除してください。",
   "Connection to the server lost. Reconnecting: what you see may be out of date until it comes back.": "サーバーとの接続が切れました。再接続中です。復旧するまで、表示が最新でない場合があります。",
   "Connection to the server lost and not coming back by itself. Reload the page to see the document as it is now.": "サーバーとの接続が切れ、自動では復旧しません。ページを再読み込みして最新のドキュメントを表示してください。",
+  "No layer matches": "一致するレイヤーがありません",
+  "Try fewer words, or clear the search to see every layer.": "単語を減らすか、検索をクリアしてすべてのレイヤーを表示してください。",
   "Export page as PNG": "ページを PNG として書き出す",
   "Export page as SVG": "ページを SVG として書き出す",
   "Sent. No agent is connected yet: the request waits here until one joins.": "送信しました。まだエージェントが接続されていません。接続されるまでリクエストはここで待機します。",

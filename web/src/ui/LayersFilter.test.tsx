@@ -69,4 +69,12 @@ describe("LayersPanel find layers", () => {
     expect(field).toHaveValue("");
     expect(screen.getByText("Title")).toBeInTheDocument();
   });
+
+  it("a search that finds nothing says so, and does not advise drawing a shape", () => {
+    render(<LayersPanel />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Find layers" }), { target: { value: "zzz" } });
+    expect(screen.getByText("No layer matches")).toBeInTheDocument();
+    expect(screen.getByText("Try fewer words, or clear the search to see every layer.")).toBeInTheDocument();
+    expect(screen.queryByText("No layers")).toBeNull();
+  });
 });

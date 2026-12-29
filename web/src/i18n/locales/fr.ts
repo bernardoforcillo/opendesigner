@@ -147,6 +147,8 @@ export const fr: Record<MessageKey, Message> = {
   "This document is open in an editor. Close it there, then delete it.": "Ce document est ouvert dans un éditeur. Fermez-le là-bas, puis supprimez-le.",
   "Connection to the server lost. Reconnecting: what you see may be out of date until it comes back.": "Connexion au serveur perdue. Reconnexion en cours : ce que vous voyez n'est peut-être pas à jour d'ici là.",
   "Connection to the server lost and not coming back by itself. Reload the page to see the document as it is now.": "Connexion au serveur perdue, elle ne reviendra pas d'elle-même. Rechargez la page pour voir le document tel qu'il est maintenant.",
+  "No layer matches": "Aucun calque ne correspond",
+  "Try fewer words, or clear the search to see every layer.": "Essayez avec moins de mots, ou effacez la recherche pour voir tous les calques.",
   "Export page as PNG": "Exporter la page en PNG",
   "Export page as SVG": "Exporter la page en SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Envoyé. Aucun agent n'est encore connecté : la demande attend ici qu'un agent rejoigne le document.",

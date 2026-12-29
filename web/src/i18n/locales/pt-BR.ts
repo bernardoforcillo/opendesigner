@@ -146,6 +146,8 @@ export const ptBR: Record<MessageKey, Message> = {
   "This document is open in an editor. Close it there, then delete it.": "Este documento está aberto em um editor. Feche-o lá e depois exclua-o.",
   "Connection to the server lost. Reconnecting: what you see may be out of date until it comes back.": "Conexão com o servidor perdida. Reconectando: o que você vê pode estar desatualizado até ela voltar.",
   "Connection to the server lost and not coming back by itself. Reload the page to see the document as it is now.": "Conexão com o servidor perdida, e ela não volta sozinha. Recarregue a página para ver o documento como está agora.",
+  "No layer matches": "Nenhuma camada corresponde",
+  "Try fewer words, or clear the search to see every layer.": "Tente menos palavras ou limpe a busca para ver todas as camadas.",
   "Export page as PNG": "Exportar a página como PNG",
   "Export page as SVG": "Exportar a página como SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Enviado. Nenhum agente está conectado ainda: o pedido aguarda aqui até que um entre.",

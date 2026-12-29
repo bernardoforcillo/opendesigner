@@ -689,8 +689,9 @@ export function LayersPanel() {
       renderEmptyState={() => (
         <EmptyState
           icon="layers"
-          title={t("No layers")}
-          hint={t("Draw a shape with the tools below: it will appear here.")}
+          // A search that finds nothing is not an empty page: "draw a shape" was the wrong advice then.
+          title={filtering ? t("No layer matches") : t("No layers")}
+          hint={filtering ? t("Try fewer words, or clear the search to see every layer.") : t("Draw a shape with the tools below: it will appear here.")}
         />
       )}
       className="min-h-0 flex-1 select-none overflow-auto px-1 pb-2 outline-none"
