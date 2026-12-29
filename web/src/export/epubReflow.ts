@@ -71,8 +71,9 @@ export interface Reflow {
   assetFiles: Map<string, { href: string; mime: string }>;
 }
 
+// Header cells say they head a COLUMN: a screen reader then reads "Price: 12.50" on each cell below, not the bare figure.
 function tableHtml(t: Tbl): string {
-  const row = (cells: Tbl["rows"][number], tag: "th" | "td") => `<tr>${cells.map((c) => `<${tag}${c.rowSpan > 1 ? ` rowspan="${c.rowSpan}"` : ""}${c.colSpan > 1 ? ` colspan="${c.colSpan}"` : ""}>${c.text}</${tag}>`).join("")}</tr>`;
+  const row = (cells: Tbl["rows"][number], tag: "th" | "td") => `<tr>${cells.map((c) => `<${tag}${tag === "th" ? ' scope="col"' : ""}${c.rowSpan > 1 ? ` rowspan="${c.rowSpan}"` : ""}${c.colSpan > 1 ? ` colspan="${c.colSpan}"` : ""}>${c.text}</${tag}>`).join("")}</tr>`;
   const head = t.rows.slice(0, t.head).map((r) => row(r, "th")).join("\n");
   const body = t.rows.slice(t.head).map((r) => row(r, "td")).join("\n");
   return `<table>${head ? `\n<thead>\n${head}\n</thead>` : ""}\n<tbody>\n${body}\n</tbody>\n</table>`;

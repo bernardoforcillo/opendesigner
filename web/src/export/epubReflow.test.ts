@@ -178,7 +178,7 @@ describe("tables in the reflowable book", () => {
     const scene = [...made.ops].reduce(applyOp, base);
     scene.nodes = scene.nodes.set("intro", text("intro", 0, "The list"));
     const html = buildReflowHtml(scene, { title: "List" }, new Map());
-    expect(html).toContain("<thead>\n<tr><th>Title</th><th>Price</th></tr>\n</thead>");
+    expect(html).toContain("<thead>\n<tr><th scope=\"col\">Title</th><th scope=\"col\">Price</th></tr>\n</thead>");
     expect(html).toContain("<tr><td>Book 1</td><td>1 &lt; 2</td></tr>");
     expect(html).not.toContain("<p>Book 1</p>");
     // In reading order: the paragraph above it comes first.
@@ -205,7 +205,7 @@ describe("tables in the reflowable book", () => {
     expect(made.pages).toBeGreaterThan(1);
     const html = buildReflowHtml(made.ops.reduce(applyOp, base), { title: "List" }, new Map());
     expect(html.match(/<table>/g)).toHaveLength(1);
-    expect(html.match(/<th>Title<\/th>/g)).toHaveLength(1);
+    expect(html.match(/<th scope="col">Title<\/th>/g)).toHaveLength(1);
     expect(html.match(/<td>Book \d+<\/td>/g)).toHaveLength(12);
     expect(html.indexOf("Book 3<")).toBeLessThan(html.indexOf("Book 11<"));
   });
