@@ -24,6 +24,8 @@ describe("useDocumentActions", () => {
     const a = get();
     expect(Object.keys(a)).toEqual(expect.arrayContaining(["doc:home", "doc:new", "doc:rename", "doc:share", "doc:variables", "export:pdf", "export:html", "export:pptx", "theme:dark"]));
     expect(a["export:pdf"].group).toBe("Export");
+    // The same words as the document menu, so what someone read there finds the command here.
+    expect(a["export:html"].label).toBe("Export all pages as HTML");
   });
 
   it("opens the same dialogs the menu does", () => {

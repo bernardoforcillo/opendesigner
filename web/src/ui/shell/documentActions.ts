@@ -101,8 +101,9 @@ export function useDocumentActions(): PaletteAction[] {
       ...(menuShows(vertical, "page-setup") ? [act("doc:page-setup", "Page setup…", "Document", () => usePageSetupDialog.getState().setOpen(true))] : []),
       ...(menuShows(vertical, "book-metadata") ? [act("doc:book-metadata", "Book metadata (ONIX)…", "Document", () => useBookMetadataDialog.getState().setOpen(true))] : []),
       ...MENU_ENTRIES.filter(([id]) => menuShows(vertical, id)).map(([id, label, group]) => act(`menu:${id}`, label, group, () => useMenuCommand.getState().ask(id))),
+      // Named as in the document menu: one command had two names, and the menu's words found nothing here.
       ...exp("pdf", "Export all pages as PDF…", "pdf"),
-      ...exp("html", "Export as HTML", "html"),
+      ...exp("html", "Export all pages as HTML", "html"),
       ...exp("pptx", "Export as PowerPoint (.pptx)", "pptx"),
       ...exp("idml", "Export as InDesign IDML", "idml"),
       ...exp("epub", "Export all pages as EPUB", "epub"),
