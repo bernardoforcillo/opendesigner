@@ -28,6 +28,8 @@ const SUBMIT_TIMEOUT_MS = 10_000;
 // compared to "grows as long as there is memory".
 // Exported so the cap's test can verify it without copying the value.
 export const MAX_OUTBOX = 64;
+// The most ops ONE gesture may queue (see `submit`): an import is large, not endless.
+export const MAX_BURST = 20_000;
 
 // RECONNECTION. The Subscribe stream is not an extra: it is the only channel that
 // advances the confirmed document and that empties the in-flight ops queue. The
@@ -104,6 +106,8 @@ export class SyncClient {
   // is worth more than throughput: no pipeline, no batching.
   private outbox: Op[] = [];
   private draining = false;
+  /** True for the rest of the synchronous run in which a gesture started queueing its ops (see `submit`). */
+  private burst = false;
 
   // --- lifecycle -------------------------------------------------------------
   // `started` makes start() idempotent: React in StrictMode invokes the bootstrap
@@ -197,7 +201,15 @@ export class SyncClient {
       useScene.getState().rejectPending(op.opId, GAVE_UP);
       return;
     }
-    if (this.outbox.length >= MAX_OUTBOX) {
+    // ONE GESTURE IS ONE UNIT. The cap counts work queued across separate turns; the ops of a single
+    // gesture are submitted in one synchronous run (endGesture) and are admitted together or not at all.
+    // Counted one by one, an import of more than 64 objects (an SVG, a PDF page, a chapter flowed over
+    // many pages) had its 65th op onwards rejected: half a drawing, and a banner about the server.
+    if (!this.burst && this.outbox.length < MAX_OUTBOX) {
+      this.burst = true;
+      queueMicrotask(() => { this.burst = false; });
+    }
+    if (this.outbox.length >= (this.burst ? MAX_BURST : MAX_OUTBOX)) {
       // Queue saturated: the head has not moved for a while. We reject the NEW op
       // instead of throwing away those already queued -- they are the oldest
       // intent, and might go out at any moment. The rejection goes through the

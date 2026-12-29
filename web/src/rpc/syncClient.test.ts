@@ -600,6 +600,27 @@ describe("SyncClient: confirmed/pending model", () => {
     await flush();
   });
 
+  it("one gesture's ops go in together, however many: an import is not cut at the cap", async () => {
+    const { sync, stream } = await boot({ n1: rectNode("n1", 0, 0) });
+    rpc.submitOp.mockReset();
+    rpc.submitOp.mockImplementation(() => new Promise(() => {}));
+
+    // What endGesture does with an import: every op in one synchronous run.
+    for (let i = 0; i < MAX_OUTBOX * 3; i++) sync.submit(moveOp(`burst-${i}`, "n1", i + 1, 0));
+    await flush();
+    expect(useScene.getState().pending).toHaveLength(MAX_OUTBOX * 3);
+    expect(useScene.getState().lastError).toBeNull();
+
+    // The next turn is another gesture: with the queue this full and the head not moving, it is refused.
+    sync.submit(moveOp("later", "n1", 999, 0));
+    await flush();
+    expect(useScene.getState().pending.some((p) => p.opId === "later")).toBe(false);
+    expect(useScene.getState().lastError).toContain("too many pending changes");
+
+    stream.close();
+    await flush();
+  });
+
   it("the queue has a CAP: the work at risk stays finite and the block visible", async () => {
     const { sync, stream } = await boot({ n1: rectNode("n1", 0, 0) });
 
