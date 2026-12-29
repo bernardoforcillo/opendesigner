@@ -24,7 +24,7 @@ import { useDocNameEditing } from "@/features/editor/components/atoms/DocName";
 const ALSO: Record<string, MessageKey | readonly MessageKey[]> = {
   "doc:find": "search, replace",
   "doc:page-setup": ["page size, margins, bleed", "guides, baseline grid", "page numbers, sections"],
-  "doc:book-metadata": "isbn, publisher, author",
+  "doc:book-metadata": ["isbn, publisher, author", "title, subtitle, series, edition"],
   "doc:versions": "history, restore",
   "menu:swatches": "colours, colors, cmyk, palette",
   "menu:object-tools": "qr code, repeat, clipping",

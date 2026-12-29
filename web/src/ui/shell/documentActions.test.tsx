@@ -121,6 +121,7 @@ describe("useDocumentActions", () => {
     expect(rankActions(all, "history").map((a) => a.id)).toEqual(["doc:versions"]);
     expect(rankActions(all, "margins")[0].id).toBe("doc:page-setup");
     // "toc" and "footnotes" used to find only an agent in a book.
+    expect(rankActions(all, "title")[0].id).toBe("doc:book-metadata");
     expect(rankActions(all, "guides")[0].id).toBe("doc:page-setup");
     expect(rankActions(all, "baseline")[0].id).toBe("doc:page-setup");
     expect(rankActions(all, "page numbers")[0].id).toBe("doc:page-setup");

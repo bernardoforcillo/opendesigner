@@ -114,6 +114,7 @@ export const de: Record<MessageKey, Message> = {
   "search, replace": "suchen, ersetzen",
   "page size, margins, bleed": "seitengröße, format, ränder, anschnitt",
   "guides, baseline grid": "Hilfslinien, Grundlinienraster",
+  "title, subtitle, series, edition": "Titel, Untertitel, Reihe, Auflage",
   "masters, master pages": "Musterseiten, Mustervorlagen",
   "page numbers, sections": "Seitenzahlen, Abschnitte",
   "isbn, publisher, author": "isbn, verlag, autor",

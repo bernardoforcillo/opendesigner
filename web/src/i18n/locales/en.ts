@@ -185,7 +185,7 @@ const PLAIN = [
   "docx, xlsx, import", "toc, chapters, summary", "footnotes, notes",
   // Words people type for a command that its name does not contain: searched by the palette, never shown.
   "search, replace",
-  "page size, margins, bleed", "guides, baseline grid", "masters, master pages", "page numbers, sections",
+  "page size, margins, bleed", "guides, baseline grid", "title, subtitle, series, edition", "masters, master pages", "page numbers, sections",
   "isbn, publisher, author",
   "history, restore",
   "colours, colors, cmyk, palette",

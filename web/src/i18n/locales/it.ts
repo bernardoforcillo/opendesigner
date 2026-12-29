@@ -114,6 +114,7 @@ export const it: Record<MessageKey, Message> = {
   "search, replace": "cerca, sostituisci, trova",
   "page size, margins, bleed": "formato pagina, dimensioni, margini, abbondanza",
   "guides, baseline grid": "guide, griglia delle linee di base",
+  "title, subtitle, series, edition": "titolo, sottotitolo, collana, edizione",
   "masters, master pages": "pagine mastro, mastro",
   "page numbers, sections": "numeri di pagina, sezioni",
   "isbn, publisher, author": "isbn, editore, autore",

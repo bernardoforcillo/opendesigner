@@ -114,6 +114,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "search, replace": "查找, 搜索, 替换",
   "page size, margins, bleed": "页面大小, 尺寸, 页边距, 出血",
   "guides, baseline grid": "参考线, 基线网格",
+  "title, subtitle, series, edition": "书名, 标题, 副标题, 丛书, 版次",
   "masters, master pages": "主页, 母版",
   "page numbers, sections": "页码, 章节",
   "isbn, publisher, author": "isbn, 出版社, 作者",

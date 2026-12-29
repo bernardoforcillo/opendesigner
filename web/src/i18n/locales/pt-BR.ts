@@ -114,6 +114,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "search, replace": "buscar, substituir, localizar",
   "page size, margins, bleed": "tamanho da página, margens, sangria",
   "guides, baseline grid": "guias, grade de linha de base",
+  "title, subtitle, series, edition": "título, subtítulo, série, edição",
   "masters, master pages": "páginas-mestre, mestre",
   "page numbers, sections": "números de página, seções",
   "isbn, publisher, author": "isbn, editora, autor",

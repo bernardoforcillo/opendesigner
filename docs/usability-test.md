@@ -375,7 +375,9 @@ Typing into a table, and what becomes of it outside the page.
   to Flows and opens the player, or says to connect two screens first. Same pass, same cause:
   "code", "zip", "download" and "react" now find "Go to Develop", "connect" and "link" find "Go to
   Flows", and Copy, Cut and Paste are commands with their keys beside them. Still found only by an
-  agent: delete, group, align, grid, ruler, shortcuts, help. A screen that is CUT and pasted
+  agent: delete, group, align, grid, ruler, shortcuts, help. In a book, 28 words were tried: 17 found
+  their command; "toc", "chapters", "footnotes", "guides", "baseline", "page numbers", "sections",
+  "master" and "title" now do too. Left to an agent: hyphen, spell, cover. A screen that is CUT and pasted
   comes back as it was: in its place, under its name, with the links that left it and the ones that led
   to it, and as the start of its flow if it was. Delete followed by Undo did this already. Pasted into
   another document, screens bring the links between them and their flow, named apart ("Onboarding 2")

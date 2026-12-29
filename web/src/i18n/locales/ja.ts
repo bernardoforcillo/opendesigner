@@ -114,6 +114,7 @@ export const ja: Record<MessageKey, Message> = {
   "search, replace": "検索, 置換",
   "page size, margins, bleed": "ページサイズ, 判型, マージン, 余白, 裁ち落とし",
   "guides, baseline grid": "ガイド, ベースライングリッド",
+  "title, subtitle, series, edition": "タイトル, 書名, サブタイトル, シリーズ, 版",
   "masters, master pages": "マスターページ, マスター",
   "page numbers, sections": "ページ番号, セクション",
   "isbn, publisher, author": "isbn, 出版社, 著者",
