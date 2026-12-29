@@ -291,6 +291,12 @@ Typing into a table, and what becomes of it outside the page.
   A row grows with what is typed in it; it does not shrink again. At 100 rows a table is full and Tab says so.
   None of this was asked for by a participant: watch whether they try Tab and the arrows at all, and whether
   Up needing two presses (start of the text, then the cell above) reads as a fault.
+- **A selected cell.** With a cell selected (double click, then Esc) the arrows used to nudge its text out of
+  its box, a drag carried it across the page, and Delete removed its text layer for good, leaving a cell
+  nothing could be typed in. A cell now stays where its table puts it: it shows an outline with no handles,
+  its position and size fields are read-only (column width and row height are where it is sized), and Delete
+  empties it. A table broken this way before is not repaired. Watch what a participant expects Delete to do
+  with a whole row selected: it empties the cells, it does not remove the row.
 - **Past the bottom of the page.** A table grown by Tab does not continue onto the next page: the rows below
   the page edge are not in the PDF. Preflight now says so and names the table. Watch whether a participant
   sees the warning before exporting; the count in the status bar is the only sign on the page.
