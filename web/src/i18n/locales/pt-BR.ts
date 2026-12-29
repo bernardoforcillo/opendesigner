@@ -154,6 +154,8 @@ export const ptBR: Record<MessageKey, Message> = {
   "A gradient runs from one swatch to another: make the swatches first.": "Um degradê vai de uma amostra a outra: crie primeiro as amostras.",
   "Frame to children": "Quadro aos filhos",
   "Fit in parent": "Ajustar ao contêiner",
+  "Book 6 × 9 in": "Livro 6 × 9 pol",
+  "Square 8 × 8 in": "Quadrado 8 × 8 pol",
   "Export page as PNG": "Exportar a página como PNG",
   "Export page as SVG": "Exportar a página como SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Enviado. Nenhum agente está conectado ainda: o pedido aguarda aqui até que um entre.",

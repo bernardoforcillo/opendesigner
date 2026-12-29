@@ -46,7 +46,7 @@ function presetOf(w: number, h: number): string {
 }
 
 export function PageSetupDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
-  const { t } = useT();
+  const { t, tx } = useT();
   const scene = useScene((s) => s.scene);
   const currentPageId = useScene((s) => s.currentPageId);
   const page = isOpen ? scene?.pages?.find((p) => p.id === currentPageId) ?? scene?.pages?.[0] : undefined;
@@ -119,7 +119,7 @@ export function PageSetupDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
               }}>
               <option value="none">{t("No size (unbounded canvas)")}</option>
               {preset === "custom" && setup.width > 0 && <option value="custom">{t("Custom")}</option>}
-              {PAGE_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.width} × {p.height})</option>)}
+              {PAGE_PRESETS.map((p) => <option key={p.id} value={p.id}>{tx(p.name)} ({p.width} × {p.height})</option>)}
             </select>
             <Button aria-pressed={landscape} isDisabled={setup.width === 0 || setup.height === 0} onPress={() => set({ width: setup.height, height: setup.width })}>
               {landscape ? t("Landscape") : t("Portrait")}

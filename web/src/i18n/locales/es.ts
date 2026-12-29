@@ -154,6 +154,8 @@ export const es: Record<MessageKey, Message> = {
   "A gradient runs from one swatch to another: make the swatches first.": "Un degradado va de una muestra a otra: crea primero las muestras.",
   "Frame to children": "Marco a los hijos",
   "Fit in parent": "Ajustar al contenedor",
+  "Book 6 × 9 in": "Libro 6 × 9 in",
+  "Square 8 × 8 in": "Cuadrado 8 × 8 in",
   "Export page as PNG": "Exportar la página como PNG",
   "Export page as SVG": "Exportar la página como SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Enviado. Aún no hay ningún agente conectado: la solicitud espera aquí hasta que se una uno.",

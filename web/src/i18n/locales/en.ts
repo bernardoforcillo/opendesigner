@@ -74,6 +74,8 @@ const PLAIN = [
   "New link",
   "Copy",
   "Export page as PNG",
+  "Book 6 × 9 in",
+  "Square 8 × 8 in",
   "Frame to children",
   "Fit in parent",
   "A gradient runs from one swatch to another: make the swatches first.",

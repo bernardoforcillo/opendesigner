@@ -154,6 +154,8 @@ export const ja: Record<MessageKey, Message> = {
   "A gradient runs from one swatch to another: make the swatches first.": "グラデーションはスウォッチからスウォッチへ変化します。先にスウォッチを作成してください。",
   "Frame to children": "フレームを子要素に合わせる",
   "Fit in parent": "親に収める",
+  "Book 6 × 9 in": "書籍 6 × 9 インチ",
+  "Square 8 × 8 in": "正方形 8 × 8 インチ",
   "Export page as PNG": "ページを PNG として書き出す",
   "Export page as SVG": "ページを SVG として書き出す",
   "Sent. No agent is connected yet: the request waits here until one joins.": "送信しました。まだエージェントが接続されていません。接続されるまでリクエストはここで待機します。",

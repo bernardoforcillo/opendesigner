@@ -30,6 +30,9 @@ describe("PageSetupDialog", () => {
       render(<PageSetupDialog isOpen onOpenChange={() => {}} />);
       expect(screen.getByRole("textbox", { name: "Links" })).toBeInTheDocument();
       expect(screen.queryByRole("textbox", { name: "Verknüpfungen" })).toBeNull();
+      // The two descriptive size names are translated; proper names (A4, US Letter) are not.
+      expect(screen.getByRole("option", { name: /^Buch 6 × 9 Zoll/ })).toBeInTheDocument();
+      expect(screen.getByRole("option", { name: /^US Letter/ })).toBeInTheDocument();
     } finally {
       act(() => { useLanguage.getState().set("system"); });
     }
