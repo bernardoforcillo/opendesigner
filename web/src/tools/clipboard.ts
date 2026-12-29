@@ -751,7 +751,15 @@ function besideScreens(scene: SceneState, nodes: readonly NodeLite[]): NodeLite[
   let dx = right - left + SCREEN_GAP;
   const hits = (shift: number) => others.find((o) => o.x < right + shift && o.x + o.width > left + shift && o.y < bottom && o.y + o.height > top);
   for (let i = 0, hit = hits(dx); hit && i < 200; i++, hit = hits(dx)) dx = hit.x + hit.width + SCREEN_GAP - left;
-  return nodes.map((n) => (roots.includes(n) ? { ...n, x: n.x + dx } : n));
+  // A NAME OF ITS OWN: "Choose 2". Two screens called "Choose" could not be told apart in the Flows panel
+  // ("Choose -> Done" twice, "Screen Choose is not reachable": which?) nor in the code exported from them.
+  const taken = new Set(others.map((o) => o.name));
+  const named = (name: string) => {
+    const base = name.replace(/ \d+$/, "") || name;
+    for (let i = 2; i < 10000; i++) if (!taken.has(`${base} ${i}`)) { taken.add(`${base} ${i}`); return `${base} ${i}`; }
+    return name;
+  };
+  return nodes.map((n) => (roots.includes(n) ? { ...n, x: n.x + dx, name: named(n.name) } : n));
 }
 
 function pasteNodes(nodes: readonly NodeLite[]): string[] {

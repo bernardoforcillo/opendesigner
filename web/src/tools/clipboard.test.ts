@@ -761,13 +761,13 @@ describe("pasteClipboard", () => {
     useScene.getState().setSelection(["f1"]);
     const at = (id: string) => useScene.getState().scene!.nodes.at(id)!;
     const [a] = duplicateSelection();
-    expect(at(a!)).toMatchObject({ x: 430, y: 0 });
+    expect(at(a!)).toMatchObject({ x: 430, y: 0, name: "Rettangolo 2" });
     // What is in it comes along, where it was inside the screen.
     const inside = [...useScene.getState().scene!.nodes.values()].find((n) => n.parentId === a)!;
     expect(inside).toMatchObject({ x: 10, y: 10 });
     useScene.getState().setSelection(["f1"]);
     const [b] = duplicateSelection();
-    expect(at(b!)).toMatchObject({ x: 860, y: 0 });
+    expect(at(b!)).toMatchObject({ x: 860, y: 0, name: "Rettangolo 3" });
     // The second copy is past the 800 px of the view: the view pulls back to hold the original and the copy.
     const cam = useScene.getState().camera;
     expect(cam.zoom).toBeLessThan(1);
