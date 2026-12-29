@@ -164,6 +164,8 @@ export async function parseXlsx(bytes: Uint8Array): Promise<string[][]> {
   // Which cell formats are dates. A date is stored as a NUMBER of days, and only the cell's format says so: read
   // without it, a column of publication dates came out as 45360, 36161...
   const dateFormat: boolean[] = [];
+  // ...and which are percentages: 0.125 shown as 12.5% is stored as 0.125.
+  const percentFormat: boolean[] = [];
   const st = await readZipText(zip, "xl/styles.xml");
   if (st !== null) {
     const styles = parseXml(st);
@@ -173,6 +175,7 @@ export async function parseXlsx(bytes: Uint8Array): Promise<string[][]> {
     for (const xf of xfs ? xfs.getElementsByTagName("xf") : []) {
       const id = Number(xf.getAttribute("numFmtId") ?? 0);
       const code = custom.get(id);
+      percentFormat.push(code !== undefined ? /%/.test(code.replace(/"[^"]*"/g, "")) : id === 9 || id === 10);
       dateFormat.push(code !== undefined ? isDateCode(code) : (id >= 14 && id <= 22) || (id >= 27 && id <= 36) || (id >= 45 && id <= 47) || (id >= 50 && id <= 58));
     }
   }
@@ -196,6 +199,7 @@ export async function parseXlsx(bytes: Uint8Array): Promise<string[][]> {
         : t === "b" ? (v === "1" ? "TRUE" : "FALSE")
         : numeric && dateFormat[Number(c.getAttribute("s") ?? -1)] ? serialDate(Number(v), date1904)
         // A stored 0.30000000000000004 is the 0.3 the sheet shows.
+        : numeric && percentFormat[Number(c.getAttribute("s") ?? -1)] ? `${Number((Number(v) * 100).toPrecision(12))}%`
         : numeric ? String(Number(Number(v).toPrecision(12))) : v;
       cells[col] = decodeXml(value);
     }

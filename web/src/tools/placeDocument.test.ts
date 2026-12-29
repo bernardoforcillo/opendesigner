@@ -69,8 +69,8 @@ describe("place Excel", () => {
   it("reads dates as dates, not day numbers, and numbers as the sheet shows them", async () => {
     const rows = await parseXlsx(fx("dates.xlsx"));
     expect(rows[0]).toEqual(["Title", "Published", "Updated", "Price", "Share", "In print", "Note", "Total"]);
-    // The date, the date with a time, 0.1 + 0.2, a percentage (its value), a boolean, text that looks like a day number.
-    expect(rows[1]!.slice(0, 7)).toEqual(["First", "2024-03-09", "2025-12-31 18:45", "0.3", "0.125", "TRUE", "plain 45000"]);
+    // The date, the date with a time, 0.1 + 0.2, a percentage as the sheet shows it, a boolean, text that looks like a day number.
+    expect(rows[1]!.slice(0, 7)).toEqual(["First", "2024-03-09", "2025-12-31 18:45", "0.3", "12.5%", "TRUE", "plain 45000"]);
     // On a page, 8 columns share the text area (400 wide here) instead of running off the sheet at 110 each.
     const base = emptyScene("d", "d");
     const fitted = placeTableOps(base, rows, "page1", 0, 0, 400);
