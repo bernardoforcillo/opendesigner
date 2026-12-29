@@ -65,8 +65,11 @@ describe("Root", () => {
     expect(await screen.findByText("EDITOR")).toBeInTheDocument();
   });
 
-  it("a malformed id does not open an editor", async () => {
+  it("a malformed id (a link cut short) opens no editor and says the address leads nowhere", async () => {
     const history = mount("/doc/not-an-id");
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+    expect(screen.queryByText("EDITOR")).not.toBeInTheDocument();
+    act(() => { screen.getByRole("button", { name: "Back to Home" }).click(); });
     expect(await screen.findByText("HOME")).toBeInTheDocument();
     expect(history.location.pathname).toBe("/");
   });

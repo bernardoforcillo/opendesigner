@@ -7,6 +7,7 @@ import {
   createRoute,
   createRouter,
   useLocation,
+  notFound,
   redirect,
   type RouterHistory,
 } from "@tanstack/react-router";
@@ -76,9 +77,10 @@ export function createAppRouter({ editor, home, history }: RouterSlots & { histo
       ...(s.renderer === "cpu" || s.renderer === "gpu" ? { renderer: s.renderer } : {}),
       ...(typeof s.page === "string" && s.page !== "" ? { page: s.page } : {}),
     }),
-    // An id that is not a well-formed one is not an editor: back to Home.
+    // An id that is not a well-formed one is not an editor. It is most often a link cut short in a chat or a
+    // mail: the person is told the address leads nowhere, not dropped on the Home wondering where the document is.
     beforeLoad: ({ params }) => {
-      if (!normalizeDocId(params.docId)) throw redirect({ to: "/", replace: true });
+      if (!normalizeDocId(params.docId)) throw notFound();
     },
     component: function DocRoute() {
       const { docId } = docRoute.useParams();
