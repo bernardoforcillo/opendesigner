@@ -91,6 +91,19 @@ describe("buildPaletteActions", () => {
     for (const [q, id] of [["cerchio", "tool:ellipse"], ["quadrato", "tool:rect"], ["linea", "tool:pen"], ["circle", "tool:ellipse"]]) expect(rankActions(it, q)[0]?.id, q).toBe(id);
   });
 
+  it("finds the alignments by the names other design tools give them, in English and in Italian", () => {
+    const o = { tools: [], chooseTool: () => {}, modes: [], publishing: false } as const;
+    const first = (q: string, lang: "en" | "it") => rankActions(buildPaletteActions(o, translator(lang)), q)[0]?.id;
+    for (const lang of ["en", "it"] as const) {
+      expect(first("align horizontal centers", lang)).toBe("align:hcenter");
+      expect(first("align center", lang)).toBe("align:hcenter");
+      expect(first("align middle", lang)).toBe("align:middle");
+      expect(first("distribute vertical spacing", lang)).toBe("align:distribute-v");
+    }
+    expect(first("allinea al centro", "it")).toBe("align:hcenter");
+    expect(first("spaziatura orizzontale", "it")).toBe("align:distribute-h");
+  });
+
   it("offers align, distribute, group, delete and mask by name", () => {
     const actions = buildPaletteActions({ ...base, publishing: false });
     expect(rankActions(actions, "align").map((x) => x.id)).toEqual(expect.arrayContaining(["align:left", "align:right", "align:top", "align:bottom"]));

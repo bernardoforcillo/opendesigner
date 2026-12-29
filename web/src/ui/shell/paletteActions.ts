@@ -136,6 +136,15 @@ export function buildPaletteActions(o: {
   add("edit:mask", plain("Use as mask", "Edit"), () => { toggleMask(); });
   add("edit:component", plain("Create component", "Edit"), () => { createComponentFromSelection(); }, modKey("Alt+K"));
   for (const c of ALIGN_COMMANDS) add(`align:${c.id}`, (x) => ({ label: x.tx(c.label), group: x.t("Edit") }), () => { alignSelection(c.id); });
+  // The names other design tools give the four commands that are called something else here.
+  const ALIGN_ALSO: Record<string, MessageKey> = {
+    "align:hcenter": "align horizontal centers, align center", "align:middle": "align vertical centers, align middle",
+    "align:distribute-h": "distribute horizontal spacing, space evenly", "align:distribute-v": "distribute vertical spacing, space evenly",
+  };
+  for (const a of out) {
+    const also = ALIGN_ALSO[a.id];
+    if (also) a.also = [...new Set([tr.t(also), EN.t(also)])].join(", ");
+  }
   // Export, so that "png" or "pdf" typed here finds the command instead of becoming a request to an agent.
   // PDF and the other whole-document formats are the document's own actions (ui/shell/documentActions.ts).
   // The page on screen, at 1x: the same call the Export section of the properties panel makes.
