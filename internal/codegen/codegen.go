@@ -376,7 +376,7 @@ func wireFlows(d *opendesignerv1.Document, screens []*Screen, opts Options, b *b
 			default:
 				el := t.GetElementId()
 				inside := el != "" && (el == s.NodeID || core.IsAncestorOf(d, s.NodeID, el))
-				if inside && len(b.triggers[el]) == 0 && tr.Kind != "back" {
+				if inside && len(b.triggers[el]) == 0 {
 					b.triggers[el] = append(b.triggers[el], tr)
 				} else {
 					nav = append(nav, tr)

@@ -344,7 +344,9 @@ Typing into a table, and what becomes of it outside the page.
   (React target): Login and sign-up 5 pass; Dashboard SaaS 5 pass and 1 is parked with its reason (a
   "back" step); Onboarding 2 pass; Checkout 2 pass and 2 FAIL, both after the "Payment successful?"
   branch. Do not give Checkout to a participant for the Ship step until that is settled: the first
-  `npx playwright test` would be red through no mistake of theirs. A screen that is CUT and pasted
+  `npx playwright test` would be red through no mistake of theirs. In the exported app a "Back"
+  drawn on an element now works where it shows; before, the visible "Back" of every template did
+  nothing and only a hidden button of that name went back. A screen that is CUT and pasted
   comes back as it was: in its place, under its name, with the links that left it and the ones that led
   to it, and as the start of its flow if it was. Delete followed by Undo did this already. Pasted into
   another document, screens bring the links between them and their flow, named apart ("Onboarding 2")

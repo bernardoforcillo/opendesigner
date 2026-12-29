@@ -457,6 +457,36 @@ func TestWiringEdgeCases(t *testing.T) {
 	}
 }
 
+// A "back" link drawn ON an element belongs to that element: the "Back" one sees on the page is what goes
+// back, not only a hidden button of the same name. It used to be exported as the hidden button alone, so in
+// the exported app the visible "Back" of every template did nothing.
+func TestBackOnAnElementIsWiredToTheElement(t *testing.T) {
+	b := New("d", "Back")
+	b.Add("index", "page1", "Index", 0, 0, 200, 200, Frame(false, nil), Fill(Solid(C(1, 1, 1))))
+	b.Add("other", "page1", "Other", 500, 0, 200, 200, Frame(false, nil), Fill(Solid(C(1, 1, 1))))
+	b.Add("link", "other", "Link Back", 10, 10, 80, 20, Rect(0), Fill(Solid(C(0, 0, 1))))
+	b.Flow("f", "F", "index")
+	b.Transition(&opendesignerv1.Transition{Id: "t1", FlowId: "f", FromId: "index", ToId: "other", Trigger: "click", Label: "Go"})
+	b.Transition(&opendesignerv1.Transition{Id: "b1", FlowId: "f", FromId: "other", ToId: "index", Trigger: "back", Label: "Back", ElementId: "link"})
+
+	screen := string(file(t, gen(t, b.Doc, codegen.TargetReact, nil), "src/screens/Other.tsx"))
+	at := strings.Index(screen, `data-node-id="link"`)
+	if at < 0 {
+		t.Fatalf("the element is not exported:\n%s", screen)
+	}
+	end := at + strings.Index(screen[at:], "/>")
+	if !strings.Contains(screen[at:end], "onClick={() => navigate(-1)}") {
+		t.Errorf("the element does not go back on a click:\n%s", screen)
+	}
+	if strings.Contains(screen, `aria-label="Flow navigation"`) {
+		t.Errorf("a hidden button is still emitted for a link the element carries:\n%s", screen)
+	}
+	html := string(file(t, gen(t, b.Doc, codegen.TargetHTML, nil), "other.html"))
+	if !strings.Contains(html, `<a `) || !strings.Contains(html, `data-node-id="link"`) || !strings.Contains(html, `href="index.html"`) {
+		t.Errorf("html: the element is not a link back:\n%s", html)
+	}
+}
+
 // The loop closes: `flow coverage` on the exported project sees the screens
 // as implemented (the exported ones are the implementation) and the transitions
 // as tested (the generated tests annotate them with `// flow:<id>`).

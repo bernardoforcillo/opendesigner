@@ -231,7 +231,8 @@ For every transition of the chosen flows:
   becomes a `<button>` in a visually hidden `<nav>` (1px transparent at the top
   left, in the accessibility tree with the label's name);
 - `key` trigger -> `keydown` listener (the label is the key); `back` ->
-  `navigate(-1)`; `auto` -> just a comment;
+  `navigate(-1)`, on the element it was drawn on like any click (in the html
+  target, a link to the screen it returns to); `auto` -> just a comment;
 - `// flow: <id>`, `// guard: ...`, `// effect: ...` comments next to the trigger.
 
 This way the locators of the generated tests (`getByTestId`, `getByText`,
