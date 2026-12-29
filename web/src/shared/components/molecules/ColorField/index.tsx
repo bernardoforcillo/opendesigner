@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 import { useT } from "@/i18n";
-import { ColorField as AriaColorField, Input, Label } from "react-aria-components";
+import { leaveOnEnterOrEscape } from "@/shared/hooks/leaveField";
+import { ColorField as AriaColorField, ColorFieldStateContext, Input, Label } from "react-aria-components";
 import type { Color } from "react-aria-components";
 import type { FillLite } from "@/store/types";
 import { Swatch } from "@/ui/ds/props-controls";
@@ -103,10 +104,12 @@ export interface ColorFieldProps {
 // (useColorField, `Enter: commit`): an older release only committed on blur and
 // this component added its own Enter handler to cover it. Both fired on the newer
 // release -- two identical ops for every Enter -- so ours is gone.
-function HexInput({ placeholder }: { placeholder?: string }) {
+function HexInput({ hex, placeholder }: { hex: string | null; placeholder?: string }) {
+  const state = useContext(ColorFieldStateContext);
   return (
     <Input
       placeholder={placeholder}
+      onKeyDown={(e) => leaveOnEnterOrEscape(e, () => state?.setInputValue(hex ?? ""))}
       className="h-full w-full min-w-0 bg-transparent px-2 text-[13px] uppercase tabular-nums text-fg outline-none placeholder:normal-case placeholder:text-fg-subtle focus-visible:shadow-none"
     />
   );
@@ -149,7 +152,7 @@ export function ColorField({ label: labelProp, literal = false, value, onCommit,
         }
       >
         <Swatch color={hex} />
-        <HexInput placeholder={placeholder} />
+        <HexInput hex={hex} placeholder={placeholder} />
         {trailing}
       </div>
     </AriaColorField>

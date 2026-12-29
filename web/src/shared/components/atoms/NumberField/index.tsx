@@ -1,6 +1,7 @@
-import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useContext, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useT } from "@/i18n";
-import { NumberField as AriaNumberField, I18nProvider, Label, Input } from "react-aria-components";
+import { leaveOnEnterOrEscape } from "@/shared/hooks/leaveField";
+import { NumberField as AriaNumberField, NumberFieldStateContext, I18nProvider, Label, Input } from "react-aria-components";
 
 // GENERIC NUMERIC FIELD (Task 9): a value that is committed by typing (Enter
 // or blur, native behavior of react-aria-components) OR by dragging its
@@ -89,6 +90,24 @@ export interface NumberFieldProps {
   placeholder?: string;
 }
 
+const FORMAT = { useGrouping: false, maximumFractionDigits: 2 } as const;
+const written = new Intl.NumberFormat("en-US", FORMAT);
+
+/** The field's own input: it needs the state of the field around it, to drop a typed value on Escape. */
+function ValueInput({ value, placeholder }: { value: number; placeholder?: string }) {
+  const state = useContext(NumberFieldStateContext);
+  return (
+    <Input
+      placeholder={placeholder}
+      onKeyDown={(e) => leaveOnEnterOrEscape(e, () => state?.setInputValue(Number.isFinite(value) ? written.format(value) : ""))}
+      className={
+        "h-full w-full min-w-0 bg-transparent pr-2 text-left text-[13px] tabular-nums text-fg outline-none " +
+        "placeholder:text-fg-subtle focus-visible:shadow-none disabled:cursor-not-allowed"
+      }
+    />
+  );
+}
+
 export function NumberField({
   label: labelProp,
   value,
@@ -172,7 +191,7 @@ export function NumberField({
       isDisabled={isDisabled}
       // No thousands separators in a coordinate field: "1,234" for
       // x=1234 is noise, not readability, in a design editor.
-      formatOptions={{ useGrouping: false, maximumFractionDigits: 2 }}
+      formatOptions={FORMAT}
       onChange={(v) => {
         // An emptied and committed input commits NaN (react-stately::
         // commit, "Set to empty state if input value is empty"): without
@@ -218,13 +237,7 @@ export function NumberField({
           label
         )}
       </Label>
-      <Input
-        placeholder={placeholder}
-        className={
-          "h-full w-full min-w-0 bg-transparent pr-2 text-left text-[13px] tabular-nums text-fg outline-none " +
-          "placeholder:text-fg-subtle focus-visible:shadow-none disabled:cursor-not-allowed"
-        }
-      />
+      <ValueInput value={value} placeholder={placeholder} />
       {suffix && <span aria-hidden="true" className="select-none pr-2 text-[12px] text-fg-subtle">{suffix}</span>}
     </AriaNumberField>
     </I18nProvider>
