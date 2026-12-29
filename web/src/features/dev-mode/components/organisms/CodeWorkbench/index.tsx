@@ -1,7 +1,9 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useScrollFade } from "@/shared/hooks/useScrollFade";
 import { Button as RacButton, Radio, RadioGroup, ToggleButton } from "react-aria-components";
 import { useScene } from "@/store/store";
+import { isTextField } from "@/tools/toolManager";
 import { useFlowAnalysis } from "@/flow/analysis";
 import { screenOf } from "@/flow/screens";
 import {
@@ -120,6 +122,22 @@ function CodeView({ file }: { file: CodeFile }) {
   const binary = isBinaryPath(file.path);
   const text = binary ? "" : textOf(file);
   const total = useMemo(() => (binary ? 0 : text.split("\n").length), [binary, text]);
+  // Ctrl/Cmd+A takes the file on screen, all of it: a long one is opened in full first, so what is copied
+  // next is never a cut file. A text field or a dialog keeps its own.
+  const code = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (binary) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "a" || isTextField(e.target)) return;
+      if (e.target instanceof Element && e.target.closest("[role=dialog]")) return;
+      e.preventDefault();
+      flushSync(() => setShowAll(true));
+      const lines = code.current?.querySelector("code");
+      if (lines) window.getSelection()?.selectAllChildren(lines);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [binary]);
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="flex h-8 shrink-0 items-center gap-2 border-b border-line px-3">
@@ -128,7 +146,7 @@ function CodeView({ file }: { file: CodeFile }) {
         <span className="ml-auto" />
         {!binary && <CopyButton text={text} label={t("Copy the code")} doneLabel={t("Copied")} />}
       </div>
-      <div className="min-h-0 flex-1 overflow-auto bg-surface pb-16" tabIndex={0} aria-label={t("Code of {path}", { path: file.path })}>
+      <div ref={code} className="min-h-0 flex-1 overflow-auto bg-surface pb-16" tabIndex={0} aria-label={t("Code of {path}", { path: file.path })}>
         {binary ? (
           <EmptyState icon="image" title={t("Binary file")} hint={t("{size} KB: it goes into the zip, it is not shown here.", { size: (file.bytes.length / 1024).toFixed(1) })} />
         ) : (

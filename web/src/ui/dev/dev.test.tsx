@@ -212,6 +212,19 @@ describe("CodeWorkbench", () => {
     expect(within(nav).getByRole("button", { name: "src/screens/A.tsx" })).toHaveAttribute("aria-current", "true");
   });
 
+  it("Ctrl+A selects the code on screen, and only the code", async () => {
+    render(<CodeWorkbench />);
+    const code = await screen.findByTestId("code-text");
+    fireEvent.keyDown(document.body, { key: "a", ctrlKey: true });
+    expect(window.getSelection()?.toString()).toBe(code.textContent);
+    // In a text field the key belongs to the field.
+    window.getSelection()?.removeAllRanges();
+    const field = document.body.appendChild(document.createElement("input"));
+    fireEvent.keyDown(field, { key: "a", ctrlKey: true });
+    expect(window.getSelection()?.toString()).toBe("");
+    field.remove();
+  });
+
   it("the screen selected in the document selects its file, and vice versa", async () => {
     render(<CodeWorkbench />);
     await screen.findByTestId("code-text");
