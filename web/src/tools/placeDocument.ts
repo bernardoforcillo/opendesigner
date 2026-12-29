@@ -420,20 +420,32 @@ export function placeTableOps(scene: SceneState, rows: readonly (readonly string
  * again and the same columns. `pages`: how many were added.
  */
 export function placeTableAcrossPagesOps(scene: SceneState, rows: readonly (readonly string[])[], pageId: string, area: { x: number; y: number; width: number; height: number }): { ops: Op[]; tableId: string; rows: number; columns: number; pages: number } | string {
-  const whole = placeTableOps(scene, rows, pageId, area.x, area.y, area.width);
-  if (typeof whole === "string") return whole;
   const page = scene.pages.find((p) => p.id === pageId);
-  const heights = readTable(whole.ops.reduce(applyOp, scene), whole.tableId)!.rows;
-  if (!page || area.height <= 0 || heights.reduce((a, b) => a + b, 0) <= area.height) return { ...whole, pages: 0 };
+  // A table holds 100 rows; a longer sheet is measured in slices (each with the header), since its parts will
+  // each be a table of their own anyway.
+  const SLICE = 99;
+  let whole: { ops: Op[]; tableId: string; rows: number; columns: number } | null = null;
+  const heights: number[] = [];
+  for (let from = 1; from < rows.length || heights.length === 0; from += SLICE) {
+    const slice = placeTableOps(scene, [rows[0]!, ...rows.slice(from, from + SLICE)], pageId, area.x, area.y, area.width, rows);
+    if (typeof slice === "string") return slice;
+    const h = readTable(slice.ops.reduce(applyOp, scene), slice.tableId)!.rows;
+    heights.push(...(heights.length === 0 ? h : h.slice(1)));
+    if (rows.length <= SLICE + 1) whole = slice;
+  }
+  const sum = heights.reduce((a, b) => a + b, 0);
+  if (whole && (!page || area.height <= 0 || sum <= area.height)) return { ...whole, pages: 0 };
+  if (!page || area.height <= 0) return "the sheet is too large for a table (at most 100 rows and 100 columns)";
+  const size = { rows: rows.length, columns: whole?.columns ?? Math.max(...rows.map((r) => r.length)) };
   // The body rows each page holds under the header (one at least, however tall).
   const parts: number[][] = [];
   let used = Infinity;
   for (let r = 1; r < rows.length; r++) {
-    if (used + heights[r]! > area.height && parts.length < MAX_FLOW_PAGES + 1) { parts.push([]); used = heights[0]!; }
+    if ((used + heights[r]! > area.height || parts.at(-1)!.length >= SLICE) && parts.length < MAX_FLOW_PAGES + 1) { parts.push([]); used = heights[0]!; }
     parts.at(-1)!.push(r);
     used += heights[r]!;
   }
-  if (parts.length < 2) return { ...whole, pages: 0 };
+  if (parts.length < 2 && whole) return { ...whole, pages: 0 };
   let s = scene;
   const ops: Op[] = [];
   let tableId = "";
@@ -454,5 +466,5 @@ export function placeTableAcrossPagesOps(scene: SceneState, rows: readonly (read
     s = placed.ops.reduce(applyOp, s);
     if (i === 0) tableId = placed.tableId;
   }
-  return { ops, tableId, rows: whole.rows, columns: whole.columns, pages: parts.length - 1 };
+  return { ops, tableId, ...size, pages: parts.length - 1 };
 }

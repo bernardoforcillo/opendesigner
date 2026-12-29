@@ -117,6 +117,13 @@ describe("place Excel", () => {
       expect(t.rows.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(200);
     }
     expect(tables.find((t) => t.rows.length === 3)!.cells.get("2,0")!.text!.text!.content).toBe("Book 20");
+    // A sheet longer than one table can hold (100 rows) is placed all the same: 250 rows, 6 to a page.
+    const long = [["Title", "Price"], ...Array.from({ length: 250 }, (_, i) => [`Book ${i + 1}`, String(i)])];
+    const many = placeTableAcrossPagesOps(base, long, "page1", { x: 20, y: 20, width: 360, height: 200 });
+    if (typeof many === "string") throw new Error(many);
+    expect([many.rows, many.pages]).toEqual([251, 41]);
+    const all = many.ops.reduce(applyOp, base);
+    expect([...all.nodes.values()].filter((n) => n.text?.content.startsWith("Book ")).length).toBe(250);
     // One that fits is one table and no page.
     const small = placeTableAcrossPagesOps(base, rows.slice(0, 4), "page1", { x: 20, y: 20, width: 360, height: 200 });
     expect(typeof small !== "string" && small.pages).toBe(0);
