@@ -333,7 +333,9 @@ Typing into a table, and what becomes of it outside the page.
   has done the right thing: note what the participant says or does on seeing it. In Present, a click on
   the screen follows a link drawn from screen to screen ("the whole screen") when it is the only one;
   with two, the pills under the device choose. Before, the click did nothing and the pill was the only
-  way on. A screen that is CUT and pasted
+  way on. The EXPORTED app does not do this yet: there a whole-screen link is an invisible
+  "Go to Frame 2" button for the tests and the keyboard, and a click on the page does nothing. The
+  prototype and the code it becomes differ on this point until the generator is changed. A screen that is CUT and pasted
   comes back as it was: in its place, under its name, with the links that left it and the ones that led
   to it, and as the start of its flow if it was. Delete followed by Undo did this already. Pasted into
   another document, screens bring the links between them and their flow, named apart ("Onboarding 2")
