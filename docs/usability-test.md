@@ -340,7 +340,11 @@ Typing into a table, and what becomes of it outside the page.
   and `npx playwright test` pass. Known trap: the generated Playwright configuration reuses whatever
   already answers on port 5173. With another Vite project open there, the tests talk to that one and
   fail with a missing button, and nothing says why. If a participant's machine has a dev server
-  running, close it before this step. A screen that is CUT and pasted
+  running, close it before this step. What each template's generated tests do when run as exported
+  (React target): Login and sign-up 5 pass; Dashboard SaaS 5 pass and 1 is parked with its reason (a
+  "back" step); Onboarding 2 pass; Checkout 2 pass and 2 FAIL, both after the "Payment successful?"
+  branch. Do not give Checkout to a participant for the Ship step until that is settled: the first
+  `npx playwright test` would be red through no mistake of theirs. A screen that is CUT and pasted
   comes back as it was: in its place, under its name, with the links that left it and the ones that led
   to it, and as the start of its flow if it was. Delete followed by Undo did this already. Pasted into
   another document, screens bring the links between them and their flow, named apart ("Onboarding 2")
