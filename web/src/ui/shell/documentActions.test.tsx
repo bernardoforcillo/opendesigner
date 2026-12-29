@@ -121,6 +121,11 @@ describe("useDocumentActions", () => {
     expect(rankActions(all, "history").map((a) => a.id)).toEqual(["doc:versions"]);
     expect(rankActions(all, "margins")[0].id).toBe("doc:page-setup");
     // "toc" and "footnotes" used to find only an agent in a book.
+    // The commonest words of any program, for commands that go by another name here.
+    for (const [q, id] of [["open", "doc:home"], ["close", "doc:home"], ["invite", "doc:share"], ["save", "doc:versions"], ["download", "export:pdf"]]) expect(rankActions(all, q)[0]?.id, q).toBe(id);
+    expect(rankActions(all, "print")[0].id).toBe("menu:export-pdf-bleed"); // a book has a PDF made for the press
+    useScene.getState().setScene({ ...emptyScene("d", "d"), settings: { vertical: "design" } });
+    expect(rankActions(Object.values(get()), "print")[0].id).toBe("export:pdf");
     expect(rankActions(all, "title")[0].id).toBe("doc:book-metadata");
     expect(rankActions(all, "guides")[0].id).toBe("doc:page-setup");
     expect(rankActions(all, "baseline")[0].id).toBe("doc:page-setup");

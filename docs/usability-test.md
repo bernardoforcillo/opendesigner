@@ -381,7 +381,9 @@ Typing into a table, and what becomes of it outside the page.
   17 found their command; align, distribute, group, ungroup, delete and mask are now commands, calling
   what the context menu and the alignment row call. Left to an agent: flip, rotate, gradient, shadow,
   opacity, lock. "circle", "square", "triangle" and "line" find Ellipse, Rectangle, Polygon and Pen. "component" creates one;
-  creating a component cannot be undone or removed, from the palette or from the panel. A screen that is CUT and pasted
+  creating a component cannot be undone or removed, from the palette or from the panel. In every kind of document
+  "open" and "close" find Home, "invite" Share, "save" Versions (the work itself is saved by itself) and
+  "print" the PDF; settings, photo, upload and jpg are still left to an agent. A screen that is CUT and pasted
   comes back as it was: in its place, under its name, with the links that left it and the ones that led
   to it, and as the start of its flow if it was. Delete followed by Undo did this already. Pasted into
   another document, screens bring the links between them and their flow, named apart ("Onboarding 2")
