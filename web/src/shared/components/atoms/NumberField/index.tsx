@@ -102,7 +102,7 @@ function ValueInput({ value, placeholder }: { value: number; placeholder?: strin
       onKeyDown={(e) => leaveOnEnterOrEscape(e, () => state?.setInputValue(Number.isFinite(value) ? written.format(value) : ""))}
       className={
         "h-full w-full min-w-0 bg-transparent pr-2 text-left text-[13px] tabular-nums text-fg outline-none " +
-        "placeholder:text-fg-subtle focus-visible:shadow-none disabled:cursor-not-allowed"
+        "placeholder:text-fg-subtle focus-visible:shadow-none! disabled:cursor-not-allowed"
       }
     />
   );

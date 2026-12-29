@@ -110,7 +110,7 @@ function HexInput({ hex, placeholder }: { hex: string | null; placeholder?: stri
     <Input
       placeholder={placeholder}
       onKeyDown={(e) => leaveOnEnterOrEscape(e, () => state?.setInputValue(hex ?? ""))}
-      className="h-full w-full min-w-0 bg-transparent px-2 text-[13px] uppercase tabular-nums text-fg outline-none placeholder:normal-case placeholder:text-fg-subtle focus-visible:shadow-none"
+      className="h-full w-full min-w-0 bg-transparent px-2 text-[13px] uppercase tabular-nums text-fg outline-none placeholder:normal-case placeholder:text-fg-subtle focus-visible:shadow-none!"
     />
   );
 }
