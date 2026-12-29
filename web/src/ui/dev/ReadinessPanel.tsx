@@ -57,7 +57,9 @@ function ItemRow({ item }: { item: ReadinessItem }) {
             <li key={`${r.label}-${i}`}>
               {r.nodeId ? (
                 <RacButton
-                  aria-label={t("Select the screen: {name}", { name: r.label })}
+                  // What the button does, on WHICH screen, then why it is listed: the row's text may be the
+                  // problem's sentence and no longer start with the screen's name.
+                  aria-label={`${t("Select the screen: {name}", { name: scene.nodes.get(r.nodeId)?.name || r.label })}. ${r.label}`}
                   onPress={() => selectScreen(scene, r.nodeId!)}
                   className="group flex w-full items-start gap-1 rounded px-1.5 py-0.5 text-left text-[12px] text-fg-muted outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]"
                 >

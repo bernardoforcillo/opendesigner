@@ -70,7 +70,7 @@ afterEach(() => {
   setAnalysisFetcher();
 });
 
-const withReport = (issues: { kind: string; nodeId?: string }[] = []) =>
+const withReport = (issues: { kind: string; nodeId?: string; message?: string }[] = []) =>
   useAnalysis.setState({
     reports: { f1: { flowId: "f1", issues: issues.map((i) => ({ nodeId: "", transitionId: "", message: `msg ${i.kind}`, ...i })) } as never },
     docId: "doc",
@@ -112,6 +112,15 @@ describe("ReadinessPanel", () => {
     const row = screen.getByTestId("ready-issue:unreachable");
     expect(row).toHaveAttribute("data-state", "fail");
     fireEvent.click(within(row).getByRole("button", { name: "Select the screen" }));
+    expect(useScene.getState().selection).toEqual(["C"]);
+  });
+
+  it("a problem's row says which screen it selects, then why it is listed", () => {
+    withReport([{ kind: "unreachable", nodeId: "C", message: 'Screen "C" is not reachable from the start screen "A".' }]);
+    render(<ReadinessPanel />);
+    const name = useScene.getState().scene!.nodes.get("C")!.name;
+    const row = within(screen.getByTestId("ready-issue:unreachable")).getByRole("button", { name: new RegExp(`^Select the screen: ${name}\\. `) });
+    fireEvent.click(row);
     expect(useScene.getState().selection).toEqual(["C"]);
   });
 
