@@ -22,6 +22,7 @@ import {
   tabularRows,
 } from "@/tools/clipboard";
 import { readTable } from "@/tools/tableOps";
+import { viewportCenter } from "@/tools/svgImport";
 
 // --- fixtures ---------------------------------------------------------------
 
@@ -538,6 +539,11 @@ describe("pasteClipboard", () => {
     expect(table.cells.get("2,1")!.text!.text!.content).toBe("12");
     expect(useScene.getState().selection).toEqual(pasted);
     expect(useScene.getState().undoStack).toHaveLength(1);
+    // Its middle is the middle of the view, by the size it really has.
+    const sum = (a: readonly number[]) => a.reduce((x, y) => x + y, 0);
+    const c = viewportCenter();
+    expect(Math.abs(table.x + sum(table.cols) / 2 - c.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(table.y + sum(table.rows) / 2 - c.y)).toBeLessThanOrEqual(1);
     // Pasted again, it does not cover the first.
     const again = await pasteClipboard();
     const at = (id: string) => readTable(useScene.getState().scene!, id)!;

@@ -1,5 +1,6 @@
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
+import { applyOp } from "@/store/applyOp";
 import { nextOrderKey, orderKeyBetween } from "@/store/orderKey";
 import {
   toPbNode,
@@ -628,7 +629,13 @@ function pasteTableAt(rows: string[][], point: { x: number; y: number }): string
   const store = useScene.getState();
   const scene = store.scene;
   if (!scene || store.gesture) return null;
-  const width = rows[0]!.length * 110, height = rows.length * 28;
+  // Centred by the size it really has (columns fit their words), not by a guess: a guess of 110 px a column
+  // put a narrow table well to the left of the middle, half over whatever stood there.
+  const trial = placeTableOps(scene, rows, store.currentPageId ?? scene.pages[0]?.id ?? "page1", 0, 0);
+  if (typeof trial === "string") return null;
+  const sized = readTable(trial.ops.reduce(applyOp, scene), trial.tableId);
+  const sum = (a: readonly number[]) => a.reduce((x, y) => x + y, 0);
+  const width = sized ? sum(sized.cols) : rows[0]!.length * 110, height = sized ? sum(sized.rows) : rows.length * 28;
   const box = { x: Math.round(point.x - width / 2), y: Math.round(point.y - height / 2), width, height };
   const target = drawTarget(scene, store.currentPageId ?? scene.pages[0]?.id ?? "page1", point, box);
   // Pasted again, it does not land on top of the first.
