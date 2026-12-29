@@ -141,6 +141,21 @@ describe("CanvasOnboarding", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Now drag from one screen to the one it leads to.");
   });
 
+  it("with one screen alone the next step is a second screen, not a connection to nowhere", async () => {
+    const user = userEvent.setup();
+    const onDrawScreen = vi.fn(), onConnect = vi.fn();
+    const base = baseScene();
+    install({ ...base, nodes: base.nodes.delete("B").delete("C") });
+    act(() => useFlowUi.getState().setMode("flows"));
+    // Even with the Connect tool in hand: there is nothing to drag to, and Flows has no tool to draw a screen.
+    render(<CanvasOnboarding onDrawScreen={onDrawScreen} onConnect={onConnect} connecting client={client()} />);
+    expect(screen.queryByText("Now drag from one screen to the one it leads to.")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Draw another screen" }));
+    expect(onDrawScreen).toHaveBeenCalledTimes(1);
+    expect(onConnect).not.toHaveBeenCalled();
+    expect(useFlowUi.getState().mode).toBe("design");
+  });
+
   it("the next step has a button that takes you there, for who does not know the key", async () => {
     const user = userEvent.setup();
     const onConnect = vi.fn();

@@ -978,6 +978,8 @@ export const fr: Record<MessageKey, Message> = {
   "Snippet": "Extrait",
   "Snippet made from the selection.": "Extrait créé à partir de la sélection.",
   "Select something first.": "Sélectionnez d’abord quelque chose.",
+  "It takes two screens: draw the one this leads to.": "Il faut deux écrans : dessinez celui vers lequel mène celui-ci.",
+  "Draw another screen": "Dessiner un autre écran",
   "this format is not supported: use PNG, JPEG, GIF or WebP (fonts: TTF, OTF, WOFF or WOFF2)": "ce format n’est pas pris en charge : utilisez PNG, JPEG, GIF ou WebP (polices : TTF, OTF, WOFF ou WOFF2)",
   "the file is too large (the limit is 32 MB)": "le fichier est trop volumineux (la limite est de 32 Mo)",
   "your link does not allow uploading to this document": "votre lien ne permet pas d’importer des fichiers dans ce document",

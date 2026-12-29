@@ -316,14 +316,14 @@ function ProgressCard({ steps, connecting = false, onClose, onStep }: { steps: C
       {next && (
         <div className="mt-2.5 border-t border-line pt-2 max-sm:mt-1.5 max-sm:border-t-0 max-sm:pt-0">
           {/* With the Connect tool already in hand the button has done its job: say what the hand does next. */}
-          {next.id === "connect" && connecting ? (
+          {next.id === "connect" && !next.goes && connecting ? (
             <p role="status" className="text-[12px] font-medium leading-snug text-fg">{t("Now drag from one screen to the one it leads to.")}</p>
           ) : (
           <>
           <p className="text-[12px] leading-snug text-fg-muted">{tx(next.hint)}</p>
           {/* The hint names a key; the button does the same thing for who is looking for something to click. */}
           <RacButton
-            onPress={() => onStep(next.id)}
+            onPress={() => onStep(next.goes ?? next.id)}
             className="mt-2 flex min-h-7 w-full items-center justify-center gap-1.5 rounded-md bg-accent px-1.5 py-1 leading-tight text-[12px] font-medium text-accent-fg outline-none hover:bg-accent-hover focus-visible:shadow-[var(--ring)]"
           >
             {tx(next.action)} <Icon name="chevronRight" size={11} />

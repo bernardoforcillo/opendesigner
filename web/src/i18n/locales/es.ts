@@ -977,6 +977,8 @@ export const es: Record<MessageKey, Message> = {
   "Snippet": "Fragmento",
   "Snippet made from the selection.": "Fragmento creado a partir de la selección.",
   "Select something first.": "Seleccione algo primero.",
+  "It takes two screens: draw the one this leads to.": "Hacen falta dos pantallas: dibuja la siguiente.",
+  "Draw another screen": "Dibujar otra pantalla",
   "this format is not supported: use PNG, JPEG, GIF or WebP (fonts: TTF, OTF, WOFF or WOFF2)": "este formato no es compatible: usa PNG, JPEG, GIF o WebP (fuentes: TTF, OTF, WOFF o WOFF2)",
   "the file is too large (the limit is 32 MB)": "el archivo es demasiado grande (el límite es 32 MB)",
   "your link does not allow uploading to this document": "tu enlace no permite subir archivos a este documento",

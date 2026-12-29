@@ -977,6 +977,8 @@ export const ptBR: Record<MessageKey, Message> = {
   "Snippet": "Trecho",
   "Snippet made from the selection.": "Trecho criado a partir da seleção.",
   "Select something first.": "Selecione algo primeiro.",
+  "It takes two screens: draw the one this leads to.": "São necessárias duas telas: desenhe aquela a que esta leva.",
+  "Draw another screen": "Desenhar outra tela",
   "this format is not supported: use PNG, JPEG, GIF or WebP (fonts: TTF, OTF, WOFF or WOFF2)": "este formato não é compatível: use PNG, JPEG, GIF ou WebP (fontes: TTF, OTF, WOFF ou WOFF2)",
   "the file is too large (the limit is 32 MB)": "o arquivo é grande demais (o limite é 32 MB)",
   "your link does not allow uploading to this document": "seu link não permite enviar arquivos para este documento",

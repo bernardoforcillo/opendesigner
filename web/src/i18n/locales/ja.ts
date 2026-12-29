@@ -977,6 +977,8 @@ export const ja: Record<MessageKey, Message> = {
   "Snippet": "スニペット",
   "Snippet made from the selection.": "選択範囲からスニペットを作成しました。",
   "Select something first.": "先に何かを選択してください。",
+  "It takes two screens: draw the one this leads to.": "画面が 2 つ必要です。この画面の移動先を描いてください。",
+  "Draw another screen": "別の画面を描く",
   "this format is not supported: use PNG, JPEG, GIF or WebP (fonts: TTF, OTF, WOFF or WOFF2)": "この形式には対応していません。PNG、JPEG、GIF、WebP を使ってください（フォントは TTF、OTF、WOFF、WOFF2）",
   "the file is too large (the limit is 32 MB)": "ファイルが大きすぎます（上限は 32 MB）",
   "your link does not allow uploading to this document": "このリンクでは、このドキュメントにアップロードできません",

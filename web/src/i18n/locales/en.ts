@@ -879,6 +879,8 @@ const PLAIN = [
   "Snippet",
   "Snippet made from the selection.",
   "Select something first.",
+  "It takes two screens: draw the one this leads to.",
+  "Draw another screen",
   // Refusals written by the editor (i18n/errors.ts shows them)
   "this format is not supported: use PNG, JPEG, GIF or WebP (fonts: TTF, OTF, WOFF or WOFF2)",
   "the file is too large (the limit is 32 MB)",
