@@ -196,6 +196,7 @@ export const ja: Record<MessageKey, Message> = {
   "Nothing to export: the document has no text or images yet.": "書き出すものがありません。ドキュメントにはまだテキストも画像もありません。",
   "Add pages for the rest of the text": "残りのテキスト用にページを追加",
   "The first sheet was placed as a table of {rows} × {columns} cells; formulas are placed as their values.": "最初のシートを {rows} × {columns} セルの表として配置しました。数式は値として配置されます。",
+  "{font} cannot write these characters: {glyphs}.": "{font} ではこれらの文字を表示できません: {glyphs}。",
   "Export page as PNG": "ページを PNG として書き出す",
   "Export page as SVG": "ページを SVG として書き出す",
   "Sent. No agent is connected yet: the request waits here until one joins.": "送信しました。まだエージェントが接続されていません。接続されるまでリクエストはここで待機します。",

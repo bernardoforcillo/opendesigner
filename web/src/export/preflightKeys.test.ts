@@ -20,4 +20,10 @@ describe("preflight messages are translatable", () => {
     expect(b.message).toContain("2 objects use blur");
     expect(b.plural).toBe(true);
   });
+
+  it("says the characters a font cannot write once per font, together", () => {
+    const found = preflightReport({ lowResolution: [], missingGlyphs: ["Times-Roman: Ł", "Times-Roman: ź", "Inter: \u{1F600}"], flattened: [], transparency: false, usesRgb: false } as never);
+    expect(found.map((i) => i.message)).toEqual(["Times-Roman cannot write these characters: Ł ź.", "Inter cannot write these characters: \u{1F600}."]);
+    expect(found.every((i) => i.code === "missing-glyph" && i.severity === "warning")).toBe(true);
+  });
 });

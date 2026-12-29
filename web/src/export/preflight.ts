@@ -137,7 +137,17 @@ export function preflightReport(report: PdfReport, opts: PreflightOptions = {}, 
   const out: PreflightIssue[] = [];
   const x = (opts.pdfx ?? "none") !== "none";
   for (const l of report.lowResolution) out.push({ severity: x ? "error" : "warning", code: "low-resolution", ...msg('An image on "{page}" prints at {ppi} ppi (under 150).', { page: l.page, ppi: l.ppi }) });
-  for (const g of report.missingGlyphs) out.push({ severity: "warning", code: "missing-glyph", ...msg("Font lacks a glyph: {glyph}.", { glyph: g }) });
+  // One line per font, its characters together: a paragraph of Greek used to be thirty lines of one character each.
+  const lacking = new Map<string, string[]>();
+  for (const g of report.missingGlyphs) {
+    const cut = g.indexOf(": ");
+    const font = cut < 0 ? "" : g.slice(0, cut);
+    lacking.set(font, [...(lacking.get(font) ?? []), cut < 0 ? g : g.slice(cut + 2)]);
+  }
+  for (const [font, chars] of lacking) {
+    const glyphs = chars.slice(0, 24).join(" ") + (chars.length > 24 ? " …" : "");
+    out.push({ severity: "warning", code: "missing-glyph", ...msg("{font} cannot write these characters: {glyphs}.", { font, glyphs }) });
+  }
   if (missingImages > 0) out.push({ severity: "error", code: "missing-image", ...msg("{n} image could not be read and is drawn as a placeholder.", { n: missingImages }, true) });
   if (missingFonts > 0) out.push({ severity: "warning", code: "font-unreadable", ...msg("{n} uploaded font could not be read.", { n: missingFonts }, true) });
   if (report.transparency && (opts.pdfx === "x1a" || opts.pdfx === "x3")) out.push({ severity: "error", code: "transparency", ...msg("{mode} does not allow transparency (opacity, blend modes); this file uses it. Use PDF/X-4 or flatten.", { mode: opts.pdfx === "x1a" ? "PDF/X-1a" : "PDF/X-3" }) });

@@ -196,6 +196,7 @@ export const de: Record<MessageKey, Message> = {
   "Nothing to export: the document has no text or images yet.": "Nichts zu exportieren: Das Dokument enthält noch keinen Text und keine Bilder.",
   "Add pages for the rest of the text": "Seiten für den restlichen Text hinzufügen",
   "The first sheet was placed as a table of {rows} × {columns} cells; formulas are placed as their values.": "Das erste Blatt wurde als Tabelle mit {rows} × {columns} Zellen platziert; Formeln werden als Werte übernommen.",
+  "{font} cannot write these characters: {glyphs}.": "{font} kann diese Zeichen nicht darstellen: {glyphs}.",
   "Export page as PNG": "Seite als PNG exportieren",
   "Export page as SVG": "Seite als SVG exportieren",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Gesendet. Noch ist kein Agent verbunden: Die Anfrage wartet hier, bis einer beitritt.",
