@@ -442,6 +442,26 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
           e.preventDefault();
           finish(true);
         }
+        // IN A TABLE, the arrows leave a cell once the caret can go no further: Down at the end of the text goes to
+        // the cell below, Up at its start to the cell above, as in every sheet. Inside the text they move the caret.
+        if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          const el = e.currentTarget, down = e.key === "ArrowDown";
+          const atEdge = el.selectionStart === el.selectionEnd && (down ? el.selectionEnd === el.value.length : el.selectionStart === 0);
+          const now = useScene.getState().scene;
+          const at = now && atEdge ? cellOf(now, nodeId) : null;
+          const table = now && at ? readTable(now, tableIdOf(now, nodeId) ?? "") : null;
+          if (at && table) {
+            let next: string | undefined;
+            for (let r = at[0] + (down ? 1 : -1); r >= 0 && r < table.rows.length && !next; r += down ? 1 : -1) next = table.cells.get(`${r},${at[1]}`)?.text?.id;
+            if (next) {
+              e.preventDefault();
+              finish(true);
+              useScene.getState().setSelection([next]);
+              useScene.getState().beginTextEditing(next);
+              return;
+            }
+          }
+        }
         // IN A TABLE, Tab goes on to the next cell (Shift+Tab back), row after row, as in every sheet and word
         // processor: it used to leave the text and put the focus nowhere.
         if (e.key === "Tab" && !e.ctrlKey && !e.metaKey && !e.altKey) {

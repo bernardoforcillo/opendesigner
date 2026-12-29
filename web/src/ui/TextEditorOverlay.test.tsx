@@ -206,6 +206,29 @@ describe("positioning", () => {
     expect(useScene.getState().editingNodeId).toBeNull();
   });
 
+  it("in a table, Down at the end of the text goes to the cell below and Up at its start to the cell above", () => {
+    const base = emptyScene("d", "d");
+    const made = createTableOps(base, "page1", 0, 0, 3, 2, 100, 28, 1)!;
+    useScene.getState().setScene(made.ops.reduce(applyOp, base));
+    const id = (k: string) => readTable(useScene.getState().scene!, made.selection[0]!)!.cells.get(k)!.text!.id;
+    useScene.setState({ editingNodeId: id("1,1") });
+    const view = render(<TextEditorOverlay nodeId={id("1,1")} />);
+    fireEvent.change(field(), { target: { value: "ab" } });
+    // Inside the text the arrow is the caret's.
+    field().setSelectionRange(1, 1);
+    fireEvent.keyDown(field(), { key: "ArrowDown" });
+    expect(useScene.getState().editingNodeId).toBe(id("1,1"));
+    field().setSelectionRange(2, 2);
+    fireEvent.keyDown(field(), { key: "ArrowDown" });
+    expect(useScene.getState().editingNodeId).toBe(id("2,1"));
+    expect(useScene.getState().scene!.nodes.get(id("1,1"))!.text!.content).toBe("ab");
+    view.unmount();
+    render(<TextEditorOverlay nodeId={id("2,1")} />);
+    field().setSelectionRange(0, 0);
+    fireEvent.keyDown(field(), { key: "ArrowUp" });
+    expect(useScene.getState().editingNodeId).toBe(id("1,1"));
+  });
+
   it("says a table is full when Tab cannot add another row", () => {
     const base = emptyScene("d", "d");
     const made = createTableOps(base, "page1", 0, 0, 100, 1, 100, 28, 1)!;
