@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import { inflateRawSync } from "node:zlib";
 import { buildReflowEpub, buildReflowHtml } from "@/export/epubReflow";
 import { emptyScene } from "@/store/types";
+import { applyOp } from "@/store/applyOp";
+import { placeTableAcrossPagesOps, placeTableOps } from "@/tools/placeDocument";
 import type { NodeLite, SceneState } from "@/store/types";
 
 const style = { fontFamily: "", fontSize: 16, fontWeight: "", lineHeight: 0, align: "left" as const };
@@ -162,5 +164,38 @@ describe("buildReflowHtml", () => {
 
   it("refuses a document with nothing to flow", () => {
     expect(() => buildReflowHtml(emptyScene("d", "E"), { title: "E" }, new Map())).toThrow(/nothing to export/);
+  });
+});
+
+describe("tables in the reflowable book", () => {
+  const rows = [["Title", "Price"], ...Array.from({ length: 12 }, (_, i) => [`Book ${i + 1}`, i === 0 ? "1 < 2" : String(i)])];
+
+  it("writes a table as a table, header and all, not one cell a paragraph", () => {
+    const base = emptyScene("d", "List");
+    const made = placeTableOps(base, rows.slice(0, 3), "page1", 20, 40);
+    if (typeof made === "string") throw new Error(made);
+    const scene = [...made.ops].reduce(applyOp, base);
+    scene.nodes = scene.nodes.set("intro", text("intro", 0, "The list"));
+    const html = buildReflowHtml(scene, { title: "List" }, new Map());
+    expect(html).toContain("<thead>\n<tr><th>Title</th><th>Price</th></tr>\n</thead>");
+    expect(html).toContain("<tr><td>Book 1</td><td>1 &lt; 2</td></tr>");
+    expect(html).not.toContain("<p>Book 1</p>");
+    // In reading order: the paragraph above it comes first.
+    expect(html.indexOf("The list")).toBeLessThan(html.indexOf("<table>"));
+    const files = unzip(buildReflowEpub(scene, { title: "List" }, new Map()));
+    expect([...files.values()].some((f) => f.includes("<td>Book 2</td>"))).toBe(true);
+  });
+
+  it("a table continued over pages is one table again", () => {
+    const base = emptyScene("d", "List");
+    base.pages = base.pages.map((p) => ({ ...p, width: 400, height: 300 }));
+    const made = placeTableAcrossPagesOps(base, rows, "page1", { x: 20, y: 20, width: 360, height: 150 });
+    if (typeof made === "string") throw new Error(made);
+    expect(made.pages).toBeGreaterThan(1);
+    const html = buildReflowHtml(made.ops.reduce(applyOp, base), { title: "List" }, new Map());
+    expect(html.match(/<table>/g)).toHaveLength(1);
+    expect(html.match(/<th>Title<\/th>/g)).toHaveLength(1);
+    expect(html.match(/<td>Book \d+<\/td>/g)).toHaveLength(12);
+    expect(html.indexOf("Book 3<")).toBeLessThan(html.indexOf("Book 11<"));
   });
 });

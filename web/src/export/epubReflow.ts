@@ -1,3 +1,4 @@
+import { readTable, spanOf, tableIdOf } from "@/tools/tableOps";
 import type { NodeLite, SceneState, TextStyleLite } from "@/store/types";
 import { flattenStyle, type FlatStyle } from "@/store/richText";
 import { destinationsOf, textNodesInReadingOrder, tokensOf, visibleText } from "@/store/textTokens";
@@ -58,7 +59,9 @@ function cssOf(s: TextStyleLite, f?: FlatStyle, sizeBase = 16): string {
 
 export interface Block { kind: "p"; level: number; cls: string; html: string; text: string; hid?: string }
 export interface Fig { kind: "img"; src: string; alt: string; described: boolean }
-export interface Chapter { title: string; blocks: (Block | Fig)[]; headings: { level: number; text: string; id: string }[] }
+/** A table as a table: rows of cells (`text` escaped), the first `head` rows its header. */
+export interface Tbl { kind: "table"; head: number; rows: { text: string; rowSpan: number; colSpan: number }[][] }
+export interface Chapter { title: string; blocks: (Block | Fig | Tbl)[]; headings: { level: number; text: string; id: string }[] }
 
 /** The document's stories as chapters of blocks, footnotes and CSS: what the reflowable EPUB and HTML are both written from. */
 export interface Reflow {
@@ -68,6 +71,13 @@ export interface Reflow {
   assetFiles: Map<string, { href: string; mime: string }>;
 }
 
+function tableHtml(t: Tbl): string {
+  const row = (cells: Tbl["rows"][number], tag: "th" | "td") => `<tr>${cells.map((c) => `<${tag}${c.rowSpan > 1 ? ` rowspan="${c.rowSpan}"` : ""}${c.colSpan > 1 ? ` colspan="${c.colSpan}"` : ""}>${c.text}</${tag}>`).join("")}</tr>`;
+  const head = t.rows.slice(0, t.head).map((r) => row(r, "th")).join("\n");
+  const body = t.rows.slice(t.head).map((r) => row(r, "td")).join("\n");
+  return `<table>${head ? `\n<thead>\n${head}\n</thead>` : ""}\n<tbody>\n${body}\n</tbody>\n</table>`;
+}
+
 /**
  * `relative`: sizes are told against the document's BODY size -- the size most of its running text is set in --
  * which becomes 1em: the reader's own choice of size. A book set in 12 px used to be written as 0.75em, three
@@ -75,7 +85,7 @@ export interface Reflow {
  */
 export function collectReflow(scene: SceneState, images: ReadonlyMap<string, ReflowImage>, relative = false): Reflow {
   const classOf = new Map<string, string>(); // style id -> css class
-  const css: string[] = ["body{font-family:serif;line-height:1.35}img{max-width:100%;height:auto}figure{margin:1em 0;text-align:center}aside.note{font-size:.85em}"];
+  const css: string[] = ["body{font-family:serif;line-height:1.35}img{max-width:100%;height:auto}figure{margin:1em 0;text-align:center}aside.note{font-size:.85em}table{border-collapse:collapse;margin:1em 0}td,th{border:1px solid;padding:.2em .5em;text-align:left;vertical-align:top}"];
   const cls = (prefix: string, id: string, rule: string) => {
     const key = prefix + id;
     let c = classOf.get(key);
@@ -93,8 +103,11 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
 
   type Item = { n: NodeLite; page: number };
   const items: Item[] = [
-    ...textNodesInReadingOrder(scene).filter(({ node }) => !continuation.has(node.id) && node.text!.content.trim() !== "").map(({ node }) => ({ n: node, page: pageOf(node) })),
+    // A TABLE IS WRITTEN AS A TABLE (below): its cells' texts are not paragraphs of their own -- a price list
+    // came out as one word a line, "Title", "Author", "Price", "Book 1"..., with nothing to say which went with which.
+    ...textNodesInReadingOrder(scene).filter(({ node }) => !continuation.has(node.id) && node.text!.content.trim() !== "" && tableIdOf(scene, node.id) === null).map(({ node }) => ({ n: node, page: pageOf(node) })),
     ...[...scene.nodes.values()].filter((n) => n.kind === "image" && !n.fromMaster && n.image?.assetHash && images.has(n.image.assetHash)).map((n) => ({ n, page: pageOf(n) })),
+    ...[...scene.nodes.values()].filter((n) => n.kind === "group" && !n.fromMaster && readTable(scene, n.id) !== null).map((n) => ({ n, page: pageOf(n) })),
   ].filter((i) => i.page >= 0);
   // Text keeps the order textNodesInReadingOrder gave it; images slot in by position on their page.
   items.sort((a, b) => a.page - b.page || a.n.y - b.n.y || a.n.x - b.n.x);
@@ -125,6 +138,19 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
   }
 
   for (const { n, page } of items) {
+    if (n.kind === "group") {
+      const t = readTable(scene, n.id)!;
+      const rows = t.rows.map((_, r) => t.cols.flatMap((_, c) => {
+        const cell = t.cells.get(`${r},${c}`);
+        if (!cell) return []; // covered by a merged cell
+        const [rowSpan, colSpan] = spanOf(cell);
+        const text = cell.text?.text ? visibleText(scene, cell.text.text).content : "";
+        return [{ text: xmlEscape(text.replace(/\r\n?/g, "\n").trim()).replace(/\n/g, "<br/>"), rowSpan, colSpan }];
+      }));
+      if (rows.every((r) => r.every((c) => c.text === ""))) continue;
+      (chapters[chapters.length - 1] ?? open(scene.pages.filter((p) => !p.isMaster)[page]?.name || "Start")).blocks.push({ kind: "table", head: Math.min(t.head, rows.length - 1), rows });
+      continue;
+    }
     if (n.kind === "image") {
       const hash = n.image!.assetHash;
       let f = assetFiles.get(hash);
@@ -190,6 +216,16 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
       ch.blocks.push({ kind: "p", level, cls: c, html, text: plain, ...(level > 0 ? { hid: `h${headingCount}` } : {}) });
     });
   }
+  // A table continued over pages (a long sheet placed on a page) is one table again: the reader has no pages.
+  for (const ch of chapters) {
+    ch.blocks = ch.blocks.reduce<(Block | Fig | Tbl)[]>((out, b) => {
+      const prev = out[out.length - 1];
+      const sameHead = (a: Tbl, z: Tbl) => a.head === z.head && a.head > 0 && JSON.stringify(a.rows.slice(0, a.head)) === JSON.stringify(z.rows.slice(0, z.head));
+      if (b.kind === "table" && prev?.kind === "table" && sameHead(prev, b)) prev.rows.push(...b.rows.slice(b.head));
+      else out.push(b);
+      return out;
+    }, []);
+  }
   if (chapters.length === 0) throw new NothingToFlowError();
   return { chapters, notes, css, assetFiles };
 }
@@ -207,6 +243,7 @@ export function buildReflowEpub(scene: SceneState, meta: EpubMeta, images: Reado
   ];
   chapters.forEach((ch, i) => {
     const body = ch.blocks.map((b) => {
+      if (b.kind === "table") return tableHtml(b);
       if (b.kind === "img") return `<figure><img src="${b.src}" alt="${xmlEscape(b.alt)}"${b.alt === "" ? ' role="presentation"' : ""}/></figure>`;
       const c = b.cls, hid = b.hid;
       const tag = b.level > 0 ? `h${Math.min(b.level, 6)}` : "p";
@@ -266,6 +303,7 @@ export function buildReflowHtml(scene: SceneState, meta: EpubMeta, images: Reado
   const toc: string[] = [];
   const sections = chapters.map((ch, i) => {
     const body = ch.blocks.map((b) => {
+      if (b.kind === "table") return tableHtml(b);
       if (b.kind === "img") return `<figure><img src="${uri.get(b.src) ?? ""}" alt="${xmlEscape(b.alt)}"${b.alt === "" ? ' role="presentation"' : ""}/></figure>`;
       const tag = b.level > 0 ? `h${Math.min(b.level, 6)}` : "p";
       return `<${tag}${b.cls ? ` class="${b.cls}"` : ""}${b.hid ? ` id="${b.hid}"` : ""}>${plainHtml(b.html)}</${tag}>`;
