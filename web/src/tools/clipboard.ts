@@ -17,13 +17,13 @@ import {
   type TextStyleLite,
 } from "@/store/types";
 import { isValidFontFeatures } from "@/store/typography";
-import { makeCreateNodeOp, uuid } from "@/tools/ops";
+import { makeCreateNodeOp, makeSetTextOp, uuid } from "@/tools/ops";
 import { isTextField } from "@/tools/toolManager";
 import { dropImages } from "@/tools/imageDrop";
 import { pasteTextAt } from "@/tools/textTool";
 import { drawTarget } from "@/tools/drawParent";
 import { placeTableOps } from "@/tools/placeDocument";
-import { MAX_TABLE_SIDE, META_TABLE_SPAN, META_TABLE_TEXT, cellOf, readTable, removeOps } from "@/tools/tableOps";
+import { MAX_TABLE_SIDE, META_TABLE_SPAN, META_TABLE_TEXT, addRowOps, cellOf, readTable, removeOps, tableIdOf } from "@/tools/tableOps";
 import { importSvgAt, looksLikeSvg, viewportCenter } from "@/tools/svgImport";
 import { topmostOf } from "@/store/tree";
 import { currentT } from "@/i18n";
@@ -645,6 +645,41 @@ export function tabularRows(text: string): string[][] | null {
   return rows.map((r) => r.map((c) => c.trim()));
 }
 
+/**
+ * Text pasted with ONE table cell selected fills the table from that cell on: one value into the cell, copied
+ * cells over the cells to its right and below, with rows added at the bottom when the block is longer. One undo
+ * step. null (so the caller pastes as before) when the selection is not a cell or the block is wider than the
+ * columns left: a block is not cut short without a word.
+ */
+function pasteIntoCells(text: string): string[] | null {
+  const store = useScene.getState();
+  const scene = store.scene;
+  if (!scene || store.gesture || store.selection.length === 0) return null;
+  const at = cellOf(scene, store.selection[0]!);
+  const tableId = tableIdOf(scene, store.selection[0]!);
+  if (!at || !tableId || store.selection.some((id) => cellOf(scene, id)?.join() !== at.join() || tableIdOf(scene, id) !== tableId)) return null;
+  const grid = text.replace(/\r\n?/g, "\n").replace(/\n+$/, "").split("\n").map((l) => l.split("\t").map((c) => c.trim()));
+  const table = readTable(scene, tableId);
+  if (!table || grid.some((r) => at[1] + r.length > table.cols.length) || at[0] + grid.length > MAX_TABLE_SIDE) return null;
+  const ops: Op[] = [];
+  let next = scene;
+  for (let rows = table.rows.length; rows < at[0] + grid.length; rows++) {
+    const add = addRowOps(next, tableId, rows - 1);
+    if (add.length === 0) return null;
+    ops.push(...add);
+    next = add.reduce(applyOp, next);
+  }
+  const cells = readTable(next, tableId)!.cells;
+  grid.forEach((row, r) => row.forEach((value, c) => {
+    const target = cells.get(`${at[0] + r},${at[1] + c}`)?.text;
+    if (target && target.text?.content !== value) ops.push(makeSetTextOp(target.id, value));
+  }));
+  if (ops.length === 0) return [...store.selection];
+  store.beginGesture();
+  store.endGesture(ops);
+  return [...useScene.getState().selection];
+}
+
 function pasteTableAt(rows: string[][], point: { x: number; y: number }): string | null {
   const store = useScene.getState();
   const scene = store.scene;
@@ -721,6 +756,9 @@ export async function pasteClipboard(): Promise<string[]> {
     // Text copied in another application, with nothing of ours to fall back on: it becomes a text layer in
     // the middle of the view. A paste that did nothing, with no word about it, read as a broken shortcut.
     if (foreignText && (parsed === null || (!parsed.ok && parsed.reason === "foreign"))) {
+      // With a table's CELL selected the text goes INTO the table from that cell on, as in every sheet.
+      const filled = pasteIntoCells(fromSystem!);
+      if (filled) return filled;
       // Cells copied from a sheet are a table, not a paragraph with tabs in it.
       const rows = tabularRows(fromSystem!);
       const tooLarge = rows !== null && (rows.length > MAX_TABLE_SIDE || rows[0]!.length > MAX_TABLE_SIDE);

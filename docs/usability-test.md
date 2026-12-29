@@ -302,6 +302,11 @@ Typing into a table, and what becomes of it outside the page.
   Grouping a cell or wrapping it in a frame is refused with a sentence in the banner, and the panel's
   "Add auto layout" button is not offered. A table that is ungrouped gives back ordinary layers, free to
   move and delete. The duplicated text lands just past the table's right edge, at the cell's height.
+- **Pasting into a table.** With one cell selected, pasted text goes into the table from that cell on: one
+  value into the cell, copied cells over those to its right and below, with rows added at the bottom for a
+  longer block. It used to land as a loose text, or as a second table, in the middle of the view. A block
+  wider than the columns left is still pasted as its own table. Watch whether a participant selects a cell
+  before pasting, and what they expect when the text has several lines: each line takes a row.
 - **Past the bottom of the page.** A table grown by Tab does not continue onto the next page: the rows below
   the page edge are not in the PDF. Preflight now says so and names the table. Watch whether a participant
   sees the warning before exporting; the count in the status bar is the only sign on the page.

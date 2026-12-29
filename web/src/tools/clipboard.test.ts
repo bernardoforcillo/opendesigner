@@ -587,6 +587,41 @@ describe("pasteClipboard", () => {
     expect(count()).toBe(before + 2);
   });
 
+  it("with a cell selected, pasted text fills the table from that cell on and adds the rows it needs", async () => {
+    const cb = clipboardStub();
+    setClipboard(cb);
+    installScene([]);
+    cb.readText.mockResolvedValue("Title\tPrice\nBook 1\t10\n");
+    const [tableId] = await pasteClipboard();
+    const table = () => readTable(useScene.getState().scene!, tableId!)!;
+    const text = (k: string) => table().cells.get(k)!.text!.text!.content;
+    const count = () => [...useScene.getState().scene!.nodes.ids()].length;
+    const before = count();
+    const undo = useScene.getState().undoStack.length;
+
+    // One value goes into the cell.
+    useScene.getState().setSelection([table().cells.get("1,1")!.text!.id]);
+    cb.readText.mockResolvedValue("12.50");
+    await pasteClipboard();
+    expect(text("1,1")).toBe("12.50");
+    expect(count()).toBe(before);
+
+    // A block goes over the cells from there on; a longer one adds rows. One undo step.
+    useScene.getState().setSelection([table().cells.get("1,0")!.text!.id]);
+    cb.readText.mockResolvedValue("Book A\t1\nBook B\t2\nBook C\t3\n");
+    await pasteClipboard();
+    expect(table().rows).toHaveLength(4);
+    expect([text("1,0"), text("1,1"), text("3,0"), text("3,1")]).toEqual(["Book A", "1", "Book C", "3"]);
+    expect(useScene.getState().undoStack).toHaveLength(undo + 2);
+
+    // Wider than the columns left: not cut short, pasted as its own table as before.
+    useScene.getState().setSelection([table().cells.get("1,1")!.text!.id]);
+    cb.readText.mockResolvedValue("a\tb\nc\td\n");
+    const [other] = await pasteClipboard();
+    expect(other).not.toBe(tableId);
+    expect(text("1,1")).toBe("1");
+  });
+
   it("cells too many for one table are pasted as text, and it says so", async () => {
     const cb = clipboardStub();
     setClipboard(cb);
