@@ -321,7 +321,11 @@ Typing into a table, and what becomes of it outside the page.
   walked, from the start screen outwards, with unreachable screens last: ask a participant to say what
   the flow does from the list alone, and note where they stop reading top to bottom. On the canvas a label
   that would cover another steps below it, so every label reads at the zoom the document opens at;
-  watch whether a participant still ties a label that has moved to its arrow. A screen that is CUT and pasted
+  watch whether a participant still ties a label that has moved to its arrow.
+- **Shortcuts after a choice in a panel.** Copy, cut, paste, duplicate, undo and redo work with the focus
+  left on an option just chosen (a screen's status, a checkbox). Delete, the arrows and the zoom keys do
+  not until the canvas is clicked: on an option they belong to the option. Watch for a participant who
+  presses Delete after a choice in a panel and sees nothing happen. A screen that is CUT and pasted
   comes back as it was: in its place, under its name, with the links that left it and the ones that led
   to it, and as the start of its flow if it was. Delete followed by Undo did this already. Pasted into
   another document, screens bring the links between them and their flow, named apart ("Onboarding 2")
