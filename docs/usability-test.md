@@ -325,7 +325,12 @@ Typing into a table, and what becomes of it outside the page.
 - **Shortcuts after a choice in a panel.** Copy, cut, paste, duplicate, undo and redo work with the focus
   left on an option just chosen (a screen's status, a checkbox). Delete, the arrows and the zoom keys do
   not until the canvas is clicked: on an option they belong to the option. Watch for a participant who
-  presses Delete after a choice in a panel and sees nothing happen. A screen that is CUT and pasted
+  presses Delete after a choice in a panel and sees nothing happen.
+- **The first connection, from a blank document.** Dry run: "Draw a screen", a drag, Ctrl+D ("Frame 1",
+  "Frame 2" beside it), "Connect screens", a drag from one to the other. The flow and its first
+  transition are made and the guide moves on to "Present". At that same moment the Flows panel raises
+  its first problem in red: 'Screen "Frame 2" is a dead end'. Correct, and it arrives just as a beginner
+  has done the right thing: note what the participant says or does on seeing it. A screen that is CUT and pasted
   comes back as it was: in its place, under its name, with the links that left it and the ones that led
   to it, and as the start of its flow if it was. Delete followed by Undo did this already. Pasted into
   another document, screens bring the links between them and their flow, named apart ("Onboarding 2")
