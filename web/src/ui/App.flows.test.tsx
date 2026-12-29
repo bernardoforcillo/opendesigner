@@ -1,3 +1,5 @@
+import { create } from "@bufbuild/protobuf";
+import { OpSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useFindDialog } from "@/store/dialogs";
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, vi, afterEach } from "vitest";
@@ -85,6 +87,19 @@ describe("Flows mode", () => {
     expect(useFlowUi.getState().mode).toBe("design");
     expect(screen.getByRole("dialog", { name: "Find and change" })).toBeInTheDocument();
     act(() => { useFindDialog.getState().setOpen(false); });
+  });
+
+  it("asks before leaving while a change has not reached the server, and only then", () => {
+    useScene.getState().setScene(emptyScene("doc-1", "Untitled"));
+    render(<App />);
+    const quiet = new Event("beforeunload", { cancelable: true });
+    act(() => { window.dispatchEvent(quiet); });
+    expect(quiet.defaultPrevented).toBe(false);
+    act(() => { useScene.getState().applyPending(create(OpSchema, { opId: "o1", docId: "doc-1", kind: { case: "renamePage", value: { id: "page1", name: "Cover" } } })); });
+    const busy = new Event("beforeunload", { cancelable: true });
+    act(() => { window.dispatchEvent(busy); });
+    expect(busy.defaultPrevented).toBe(true);
+    act(() => { useScene.getState().setScene(emptyScene("doc-1", "Untitled")); });
   });
 
   it("F and K do not fire while typing in a text field", () => {

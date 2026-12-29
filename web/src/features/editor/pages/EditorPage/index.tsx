@@ -640,6 +640,20 @@ export function App() {
     };
   }, []);
 
+  // LEAVING WITH CHANGES STILL ON THEIR WAY. A change is on screen at once and reaches the server after; a big
+  // one (a long sheet, a manuscript) takes a while. Closing or reloading the tab meanwhile lost what had not
+  // arrived, with no word: the browser now asks first, for as long as something is still to be sent.
+  useEffect(() => {
+    const onLeave = (e: BeforeUnloadEvent) => {
+      if (useScene.getState().pending.length === 0) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onLeave);
+    return () => window.removeEventListener("beforeunload", onLeave);
+  }, []);
+
+
   // Undo/redo shortcuts: on the window (not on the canvas) because the canvas is
   // not focusable -- same reason toolManager.ts listens to Escape/Delete
   // there. Ctrl (Windows/Linux) or Cmd (Mac, e.metaKey) + Z = undo, + Shift+Z (or
