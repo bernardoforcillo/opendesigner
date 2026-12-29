@@ -1,4 +1,4 @@
-import { hitTest, nodesIntersecting } from "@/renderer/canvasRenderer";
+import { hitTest, instanceTextAt, nodesIntersecting } from "@/renderer/canvasRenderer";
 import { canWrite, useAccess } from "@/rpc/access";
 import { normalizeRect, boundsOfNode, type Bounds } from "@/canvas/geometry";
 import {
@@ -31,6 +31,8 @@ import {
 import { roundToGrid, useViewPrefs } from "@/store/viewPrefs";
 import { type SnapIndex, prepareSnapTargets, snapBounds, snapMoving, snapTargets, spacingSnap, worldThreshold, type SnapGuide } from "@/selection/snap";
 import { useScene } from "@/store/store";
+import { useOverrideFocus } from "@/store/overrideFocus";
+import { usePanels } from "@/ui/shell/panels";
 import { cellOf, readTable, removeOps, tableIdOf } from "@/tools/tableOps";
 import { enterTargetOf, selectionTargetOf, selectionTargetsOf, transformTargetsOf } from "@/store/groups";
 import { subtreeOf, topmostOf } from "@/store/tree";
@@ -833,7 +835,7 @@ export function createSelectTool(): Tool {
             // on the node just entered (double-click and drag
             // moves the child, not the group).
             store.setSelection([enter]);
-          } else if (scene.nodes.at(hitId)?.kind === "text") {
+          } else if (scene.nodes.at(hitId)?.kind === "text" || scene.nodes.at(hitId)?.kind === "instance") {
             pendingTextEdit = hitId;
           }
         } else {
@@ -1045,6 +1047,18 @@ export function createSelectTool(): Tool {
         resetDrag();
         const store = useScene.getState();
         store.setSelection([id]);
+        const scene = ctx.getScene();
+        if (scene?.nodes.at(id)?.kind === "instance") {
+          // The words of an INSTANCE are written in its panel, one field per text: the double click goes to the
+          // field of the word clicked. It used to do nothing, and nothing said where the word was changed.
+          const at = ctx.toWorld(e);
+          const text = instanceTextAt(scene, id, at.x, at.y, ctx.getCamera().zoom);
+          if (text && canWrite(useAccess.getState().role)) {
+            if (!usePanels.getState().right) usePanels.getState().toggle("right");
+            useOverrideFocus.getState().request(text);
+          }
+          return;
+        }
         store.beginTextEditing(id);
         return; // the editing session (Task 5) takes over from here
       }

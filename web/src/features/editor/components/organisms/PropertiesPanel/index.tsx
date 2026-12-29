@@ -18,6 +18,7 @@ import { effectiveComponentId } from "@/store/components";
 import { subtreeOf } from "@/store/tree";
 import { makeSetInstanceOverrideOp, makeSetPropsOp } from "@/tools/ops";
 import { layerDisplayName } from "@/ui/LayersPanel";
+import { useOverrideFocus } from "@/store/overrideFocus";
 import { leaveOnEnterOrEscape } from "@/shared/hooks/leaveField";
 import { cls, EmptyState, Icon, IconButton, Section } from "@/ui/ds";
 import { ExportSection } from "@/ui/ExportSection";
@@ -495,10 +496,12 @@ const ALIGN_BUTTON_CLASS =
 // when the value changed, so a field entered, left as it was and edited later
 // showed the new words and never saved them.
 function OverrideTextField({
+  nodeId,
   label,
   value,
   onCommit,
 }: {
+  nodeId: string;
   label: string;
   value: string;
   onCommit: (v: string) => void;
@@ -509,6 +512,15 @@ function OverrideTextField({
     setDraft(value);
     done.current = false;
   }, [value]);
+  // A double click on this word, on the canvas, brings the cursor here.
+  const input = useRef<HTMLInputElement>(null);
+  const wanted = useOverrideFocus((st) => st.masterNodeId === nodeId);
+  useEffect(() => {
+    if (!wanted) return;
+    input.current?.focus();
+    input.current?.select();
+    useOverrideFocus.getState().clear();
+  }, [wanted]);
   function settle() {
     if (done.current) return;
     done.current = true;
@@ -520,6 +532,7 @@ function OverrideTextField({
     <div className="flex min-w-0 flex-col gap-1">
       <span className="truncate text-[11px] font-medium text-fg-subtle">{label}</span>
       <input
+        ref={input}
         aria-label={label}
         value={draft}
         spellCheck={false}
@@ -1178,6 +1191,7 @@ function PropertiesPanelBody() {
                     <div className="min-w-0 flex-1">
                       {mn.kind === "text" ? (
                         <OverrideTextField
+                          nodeId={mn.id}
                           label={name}
                           // Effective value: the override's text if there is one,
                           // otherwise the master node's content.

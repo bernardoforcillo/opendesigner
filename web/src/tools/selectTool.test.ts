@@ -2,7 +2,8 @@ import { applyOp } from "@/store/applyOp";
 import { createTableOps, readTable } from "@/tools/tableOps";
 import { makeSetTextOp } from "@/tools/ops";
 import { nodesOf } from "@/store/nodeMap";
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { useOverrideFocus } from "@/store/overrideFocus";
+import { afterEach, describe, it, expect, beforeEach, vi } from "vitest";
 import { useViewPrefs } from "@/store/viewPrefs";
 import { createSelectTool, pickTarget, nodesInMarquee } from "@/tools/selectTool";
 import type { ToolContext } from "@/tools/types";
@@ -1256,6 +1257,44 @@ describe("selectTool", () => {
       }
       expect(useScene.getState().editingNodeId).toBe(cell.id);
       expect(useScene.getState().selection).toEqual([cell.id]);
+    });
+
+    describe("on a component instance", () => {
+      const label = (id: string, y: number, content: string) => node(id, 0, id, {
+        parentId: "m", y, width: 100, height: 20, kind: "text",
+        text: { content, style: { fontFamily: "", fontSize: 14, fontWeight: "", lineHeight: 0, align: "left" } },
+      });
+      const install = (...texts: NodeLite[]) => {
+        const scene = emptyScene("doc-1", "u");
+        for (const n of [node("m", 0, "a", { kind: "frame", width: 100, height: 100 }), ...texts,
+          node("i", 300, "b", { kind: "instance", width: 100, height: 100, instance: { componentId: "c", overrides: [] } })]) scene.nodes = scene.nodes.set(n.id, n);
+        scene.components = { c: { rootNodeId: "m", name: "Card" } };
+        useScene.getState().setScene(scene);
+        useOverrideFocus.getState().clear();
+      };
+      const twice = (x: number, y: number) => {
+        const tool = createSelectTool();
+        const ctx = fakeCtx();
+        for (const t of [0, 200]) { tool.onPointerDown!(atT(x, y, t), ctx); tool.onPointerUp!(atT(x, y, t), ctx); }
+      };
+      afterEach(() => useOverrideFocus.getState().clear());
+
+      it("asks for the field of the word clicked, without editing the component", () => {
+        install(label("t1", 0, "Title"), label("t2", 50, "Price"));
+        twice(305, 55);
+        expect(useOverrideFocus.getState().masterNodeId).toBe("t2");
+        expect(useScene.getState().editingNodeId).toBeNull();
+        expect(useScene.getState().selection).toEqual(["i"]);
+      });
+
+      it("beside the words: the only text there is, or none when there are several", () => {
+        install(label("t1", 0, "Buy"));
+        twice(350, 90);
+        expect(useOverrideFocus.getState().masterNodeId).toBe("t1");
+        install(label("t1", 0, "Title"), label("t2", 50, "Price"));
+        twice(350, 90);
+        expect(useOverrideFocus.getState().masterNodeId).toBeNull();
+      });
     });
 
     it("a table's cell stays in its table: dragging does not move it, and Delete empties it", () => {

@@ -7,6 +7,7 @@ import { OpSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { PropertiesPanel } from "@/ui/PropertiesPanel";
 import { contentWorldBounds } from "@/store/groups";
+import { useOverrideFocus } from "@/store/overrideFocus";
 import { useScene } from "@/store/store";
 import { useAccess } from "@/rpc/access";
 import { emptyScene } from "@/store/types";
@@ -1683,6 +1684,14 @@ describe("instance overrides", () => {
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Label" })).not.toHaveFocus());
     expect(screen.getByRole("textbox", { name: "Label" })).toHaveValue("New");
     expect(useScene.getState().undoStack).toHaveLength(undoBefore);
+  });
+
+  it("takes the cursor when its word is double-clicked on the canvas", () => {
+    installInstance();
+    render(<PropertiesPanel />);
+    act(() => useOverrideFocus.getState().request("mt"));
+    expect(screen.getByRole("textbox", { name: "Label" })).toHaveFocus();
+    expect(useOverrideFocus.getState().masterNodeId).toBeNull();
   });
 
   it("editing the text of a master node emits ONE SetInstanceOverride with text_present", async () => {

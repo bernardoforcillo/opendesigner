@@ -1,3 +1,4 @@
+import { subtreeOf } from "@/store/tree";
 import type { SceneState, NodeLite, FillLite, StrokeLite, InstanceOverrideLite, EffectLite, AnimInfo } from "@/store/types";
 import type { Camera } from "@/canvas/camera";
 import { type Bounds, boundsIntersect, boundsOfNode, inflateBounds, intersectBounds, worldVisualAabbOfNode } from "@/canvas/geometry";
@@ -7,6 +8,7 @@ import {
   compose,
   invertTransform,
   localTransformOf,
+  worldTransformOf,
   mapBounds,
   type Transform,
 } from "@/canvas/transform";
@@ -1295,10 +1297,26 @@ function pickIn(
   return null;
 }
 
+/**
+ * The text of the component that a WORLD point falls on inside an instance; with a single text in the whole
+ * component, that one wherever the point is (a double click beside a button's word means its word). null when it
+ * is not clear which.
+ */
+export function instanceTextAt(state: SceneState, instanceId: string, wx: number, wy: number, zoom: number): string | null {
+  const n = state.nodes.at(instanceId);
+  const resolved = n ? resolveInstance(state, n) : null;
+  if (!n || !resolved) return null;
+  const p = applyTransform(invertTransform(worldTransformOf(state, n.parentId)), wx, wy);
+  const hit = hitInstance(state, sceneIndexOf(state).children, n, p.x, p.y, zoom, new Set());
+  if (hit && state.nodes.at(hit)?.kind === "text") return hit;
+  const texts = subtreeOf(state, resolved.masterRoot.id).filter((t) => t.kind === "text");
+  return texts.length === 1 ? texts[0].id : null;
+}
+
 // The hit-test of an instance's VIRTUAL subtree: brings the point into the master's space
 // (inverse of the descent transform) and tries it on the master;
-// `true` if it HITS something in there -- the caller then returns the
-// INSTANCE's id, not that of the master node hit. `visited` and the fresh `seen`
+// the id of the master node hit, or null -- pickIn then returns the
+// INSTANCE's id, not that one. `visited` and the fresh `seen`
 // as in drawInstance: the cycle of a self-referential component stops, and
 // the same master hit by two instances does not "self-exclude".
 function hitInstance(
@@ -1310,13 +1328,13 @@ function hitInstance(
   zoom: number,
   visited: ReadonlySet<string>,
   outer: OverrideMap = null,
-): boolean {
-  if (!n.instance) return false;
+): string | null {
+  if (!n.instance) return null;
   const resolved = resolveInstance(state, n, outer);
-  if (!resolved || visited.has(resolved.componentId)) return false;
+  if (!resolved || visited.has(resolved.componentId)) return null;
   const inner = applyTransform(invertTransform(instanceDescentLocal(n, resolved.masterRoot)), px, py);
   const nextVisited = new Set(visited).add(resolved.componentId);
-  return pickIn(state, children, [resolved.masterRoot], inner.x, inner.y, zoom, new Set(), nextVisited, null, instanceOverrideMap(state, n, outer)) !== null;
+  return pickIn(state, children, [resolved.masterRoot], inner.x, inner.y, zoom, new Set(), nextVisited, null, instanceOverrideMap(state, n, outer));
 }
 
 // The nodes whose WORLD box intersects `bounds`, in DRAW order. It is the
