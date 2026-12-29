@@ -23,7 +23,7 @@ import { hasErrors, preflightReport, preflightScene, type PreflightIssue } from 
 import { buildPackage } from "@/export/packageForPrint";
 import { buildDocumentPdf, buildRegionPdf, canvasRasterize, type PrintPdfOptions } from "@/export/printPdf";
 import type { Rasterize } from "@/pdf/write/pdfImages";
-import { currentT } from "@/i18n";
+import { currentT, refText } from "@/i18n";
 
 // EXPORT — the command.
 //
@@ -486,7 +486,8 @@ export async function runDocumentExport(
       const found = preflightReport(pdf.report, opts, pdf.missingImages, pdf.missingFonts);
       if (found.length > 0) {
         const tr = currentT();
-        const first = found.slice(0, 3).map((i) => i.message).join(" ");
+        // In the reader's language, like the Preflight panel: the banner used to quote the English sentences.
+        const first = found.slice(0, 3).map((i) => (i.key ? refText(tr, { key: i.key, args: i.args, plural: i.plural }) : i.message)).join(" ");
         const details = found.length > 3 ? tr.t("{text} (+{n} more)", { text: first, n: found.length - 3 }) : first;
         useScene.setState({ notice: hasErrors(found) ? tr.t("PDF written with problems: {details}", { details }) : tr.t("PDF written with warnings: {details}", { details }) });
       }
