@@ -187,6 +187,28 @@ describe("formatted stories", () => {
     expect(s.nodes.get("F69")!.overset).toBeUndefined();
   });
 
+  it("a scene that only changed elsewhere reuses the flow, and a changed story does not", () => {
+    let calls = 0;
+    setThreadMeasure(() => (t) => { calls++; return t.length * 10; });
+    const base = withStyles(scene(story(), frame("B", { x: 200, height: 40, text: { content: "", style: base10 } }), frame("other", { x: 900 }, "x")));
+    expect(text(resolveScene(base), "B")).toBe("eeee ffff");
+    const first = calls;
+    expect(first).toBeGreaterThan(0);
+    // Another node moved: a new scene, new node objects for the story too, the same story.
+    const moved = { ...base, nodes: base.nodes.set("other", { ...base.nodes.get("other")!, x: 950 }).set("A", { ...base.nodes.get("A")! }) };
+    expect(text(resolveScene(moved), "B")).toBe("eeee ffff");
+    expect(calls).toBe(first);
+    // The story itself changed: laid out again.
+    const edited = { ...base, nodes: base.nodes.set("A", { ...base.nodes.get("A")!, text: { ...base.nodes.get("A")!.text!, content: "aaaa bbbb cccc dddd\neeee gggg" } }) };
+    expect(text(resolveScene(edited), "B")).toBe("eeee gggg");
+    expect(calls).toBeGreaterThan(first);
+    // And so did a frame's size.
+    const before = calls;
+    const taller = { ...base, nodes: base.nodes.set("A", { ...base.nodes.get("A")!, height: 60 }) };
+    expect(text(resolveScene(taller), "A")).toBe("aaaa bbbb cccc dddd\neeee ffff");
+    expect(calls).toBeGreaterThan(before);
+  });
+
   it("carries character styles to the frame where their text lands, shifted", () => {
     // "eeee" is at 20..24 of the story: it lands at 0..4 in frame B.
     const s = resolveScene(withStyles(scene(story({ runs: [{ start: 20, end: 24, styleId: "em" }] }), frame("B", { x: 200, height: 40, text: { content: "", style: base10 } }))));

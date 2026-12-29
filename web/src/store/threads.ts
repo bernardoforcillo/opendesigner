@@ -151,7 +151,7 @@ export function flowStory(
  * (its first-line indent is applied again there). Returns null when the story has no formatting that
  * resolves, or uses carriage returns: the caller then flows it as plain text.
  */
-/** How many paragraphs a frame is first laid out from (see flowRich). */
+/** How many paragraphs the first frame is first laid out from (see flowRichNow). */
 const FLOW_PARAGRAPHS = 48;
 
 /** The offset just after the first `count` paragraphs of `content` (its length when it has no more than that). */
@@ -164,7 +164,56 @@ function paragraphsEnd(content: string, count: number): number {
   return at;
 }
 
-function flowRich(scene: SceneState, chain: NodeLite[]): { texts: TextLite[]; overset: boolean } | null {
+type RichFlow = { texts: TextLite[]; overset: boolean };
+
+// WHAT A FLOW WAS COMPUTED FROM. A scene is a new object after every op, also after one that only confirms
+// what is already drawn: an import's hundreds of ops come back from the server one at a time, and each one laid
+// the whole story out again (minutes of a busy page after placing a novel). A story whose text, formatting,
+// frames, styles and measure are what they were last time has the flow it had last time.
+interface FlowInputs {
+  content: string; style: string; paras: readonly string[]; runs: readonly TextRunLite[];
+  frames: string; wraps: string; textStyles: SceneState["textStyles"]; settings: string;
+  variables: SceneState["variables"]; fonts: SceneState["fonts"]; measure: MeasureFor;
+}
+const flows = new Map<string, { inputs: FlowInputs; result: RichFlow | null }>();
+/** Forgets the remembered flows (a font that finished loading measures differently with the same inputs). */
+export function forgetFlows(): void { flows.clear(); }
+if (typeof document !== "undefined") (document as { fonts?: EventTarget }).fonts?.addEventListener?.("loadingdone", forgetFlows);
+
+const sameRuns = (a: readonly TextRunLite[], b: readonly TextRunLite[]) =>
+  a === b || (a.length === b.length && a.every((r, i) => r.start === b[i].start && r.end === b[i].end && r.styleId === b[i].styleId));
+const sameIds = (a: readonly string[], b: readonly string[]) => a === b || (a.length === b.length && a.every((id, i) => id === b[i]));
+
+function flowRich(scene: SceneState, chain: NodeLite[]): RichFlow | null {
+  const head = chain[0].text!;
+  // Inline objects take their size from other nodes: such a story is always flowed afresh.
+  if ((head.inlineObjects?.length ?? 0) > 0) return flowRichNow(scene, chain);
+  const wrapRects = chain.map((f) => wrapRectsOf(scene, f));
+  const inputs: FlowInputs = {
+    content: head.content, style: JSON.stringify(head.style), paras: head.paragraphStyles ?? [], runs: head.runs ?? [],
+    frames: chain.map((f) => `${f.id}:${f.width}:${f.height}:${f.rotation}:${f.y + worldTransformOf(scene, f.parentId).f}`).join("|"),
+    wraps: wrapRects.some((r) => r.length > 0) ? JSON.stringify(wrapRects) : "",
+    textStyles: scene.textStyles, settings: JSON.stringify(scene.settings ?? null),
+    variables: scene.variables, fonts: scene.fonts, measure: injected ?? defaultMeasureFor,
+  };
+  const was = flows.get(chain[0].id);
+  if (was) {
+    const p = was.inputs;
+    if (p.content === inputs.content && p.style === inputs.style && p.frames === inputs.frames && p.wraps === inputs.wraps
+      && p.settings === inputs.settings && p.variables === inputs.variables && p.fonts === inputs.fonts && p.measure === inputs.measure
+      && (p.textStyles === inputs.textStyles || JSON.stringify(p.textStyles) === JSON.stringify(inputs.textStyles))
+      && sameIds(p.paras, inputs.paras) && sameRuns(p.runs, inputs.runs)) {
+      was.inputs = inputs;
+      return was.result;
+    }
+  }
+  const result = flowRichNow(scene, chain);
+  if (flows.size > 64) flows.clear();
+  flows.set(chain[0].id, { inputs, result });
+  return result;
+}
+
+function flowRichNow(scene: SceneState, chain: NodeLite[]): RichFlow | null {
   const head = chain[0].text!;
   const wrapRects = chain.map((f) => wrapRectsOf(scene, f));
   if ((!head.rich && wrapRects.every((r) => r.length === 0)) || head.content.includes("\r")) return null;
@@ -175,6 +224,8 @@ function flowRich(scene: SceneState, chain: NodeLite[]): { texts: TextLite[]; ov
   let runs: TextRunLite[] = head.runs ?? [];
   let inl = head.inlineObjects ?? [];
   const texts: TextLite[] = [];
+  // How many paragraphs the previous frame took: the next one is first laid out from a few more than that.
+  let used = FLOW_PARAGRAPHS;
   for (const [fi, frame] of chain.entries()) {
     if (content === "") { texts.push({ content: "", style: base }); continue; }
     const boxY = frame.y + worldTransformOf(scene, frame.parentId).f;
@@ -182,7 +233,7 @@ function flowRich(scene: SceneState, chain: NodeLite[]): { texts: TextLite[]; ov
     // A frame is laid out from the FIRST PARAGRAPHS of what is left, not from all of it: laying out the whole rest
     // for every frame made a long story cost frames x text (a novel over 230 pages took a minute, on every change).
     // The piece grows until it runs past the frame by a few whole paragraphs, which is all the keep rules look at.
-    for (let take = FLOW_PARAGRAPHS; frame.width > 0; take *= 4) {
+    for (let take = Math.max(8, used + 6); frame.width > 0; take *= 4) {
       const cut = paragraphsEnd(content, take);
       const all = cut >= content.length;
       const piece: TextLite = all
@@ -204,6 +255,7 @@ function flowRich(scene: SceneState, chain: NodeLite[]): { texts: TextLite[]; ov
       break;
     }
     const slice = content.slice(0, end);
+    if (end > 0) used = paragraphCount(slice);
     const sliceParas = paras.slice(0, paragraphCount(slice));
     const sliceRuns = runs.filter((r) => r.start < end).map((r) => ({ ...r, end: Math.min(r.end, end) }));
     const sliceInl = inl.filter((o) => o.at < end);
