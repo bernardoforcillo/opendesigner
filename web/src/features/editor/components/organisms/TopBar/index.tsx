@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ToggleButton, ToggleButtonGroup, Tooltip, TooltipTrigger } from "react-aria-components";
 import { Icon, IconButton, Kbd } from "@/ui/ds";
 import { useAccess } from "@/rpc/access";
@@ -45,8 +45,18 @@ export function TopBar({
   const modes = MODES.filter(([id]) => def.modes.includes(id));
   const left = usePanels((s) => s.left);
   const right = usePanels((s) => s.right);
+  // STILL SAVING. A change is on screen before it has reached the server, and a big one takes a while to get
+  // there (a long sheet, a manuscript): said here, after a moment so that ordinary edits do not make it flicker.
+  const sending = useScene((s) => s.pending.length > 0);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (!sending) { setSaving(false); return; }
+    const timer = setTimeout(() => setSaving(true), 1500);
+    return () => clearTimeout(timer);
+  }, [sending]);
+  const shown = saving && connection === "connected" ? t("Saving changes…") : statusLabel;
   const dot =
-    connection === "connected" ? "bg-ok" : connection === "reconnecting" || connection === "connecting" ? "bg-warn" : "bg-danger";
+    connection === "connected" ? (saving ? "bg-warn" : "bg-ok") : connection === "reconnecting" || connection === "connecting" ? "bg-warn" : "bg-danger";
 
   return (
     <div
@@ -110,9 +120,9 @@ export function TopBar({
       <span className="flex min-w-0 items-center justify-end gap-2">
         {presence}
         <span className="flex items-center gap-2 px-2 font-mono text-[11px] text-fg-muted tabular-nums" aria-live="polite">
-          <span title={statusLabel} className="flex items-center gap-1.5">
+          <span title={shown} className="flex items-center gap-1.5">
             <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
-            <span className="max-[1600px]:hidden">{statusLabel}</span>
+            <span className={saving ? "" : "max-[1600px]:hidden"}>{shown}</span>
           </span>
         </span>
         <IconButton icon="panelRight" label={right ? t("Close right panel") : t("Open right panel")} shortcut="]" size={32} onPress={() => usePanels.getState().toggle("right")} />

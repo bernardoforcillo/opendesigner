@@ -198,6 +198,7 @@ export const fr: Record<MessageKey, Message> = {
   "Add pages for the rest of the text": "Ajouter des pages pour le reste du texte",
   "The first sheet was placed as a table of {rows} × {columns} cells; formulas are placed as their values.": "La première feuille a été placée sous forme de tableau de {rows} × {columns} cellules ; les formules sont placées sous forme de valeurs.",
   "{font} cannot write these characters: {glyphs}.": "{font} ne peut pas écrire ces caractères : {glyphs}.",
+  "Saving changes…": "Enregistrement des modifications…",
   "Export page as PNG": "Exporter la page en PNG",
   "Export page as SVG": "Exporter la page en SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Envoyé. Aucun agent n'est encore connecté : la demande attend ici qu'un agent rejoigne le document.",

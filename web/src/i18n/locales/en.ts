@@ -74,6 +74,7 @@ const PLAIN = [
   "New link",
   "Copy",
   "Export page as PNG",
+  "Saving changes…",
   "{font} cannot write these characters: {glyphs}.",
   "The first sheet was placed as a table of {rows} × {columns} cells; formulas are placed as their values.",
   "Add pages for the rest of the text",
