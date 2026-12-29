@@ -1,6 +1,6 @@
 import { useFlowUi } from "@/store/flowUi";
 import { useTimeline } from "@/animation/timelineStore";
-import { isTextField } from "@/tools/toolManager";
+import { isInDialog, isTextField } from "@/tools/toolManager";
 import { useScene } from "@/store/store";
 import { canWrite, useAccess } from "@/rpc/access";
 
@@ -15,7 +15,7 @@ import { canWrite, useAccess } from "@/rpc/access";
 export function attachTimelineShortcuts(): () => void {
   const onKey = (e: KeyboardEvent) => {
     if (e.key.toLowerCase() !== "m" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
-    if (isTextField(e.target)) return;
+    if (isTextField(e.target) || isInDialog(e.target)) return;
     const fu = useFlowUi.getState();
     if (fu.presenting) return;
     // Like the toolbar button: without a clip the timeline only offers to make one, not for someone who cannot edit.

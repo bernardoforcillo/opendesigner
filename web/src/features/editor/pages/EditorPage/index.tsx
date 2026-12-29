@@ -50,7 +50,7 @@ import { useRenderer } from "@/store/rendererChoice";
 import { drawOverlay, drawNodeEdit } from "@/renderer/overlayRenderer";
 import { drawBuilderPreview, drawWidthEdit } from "@/renderer/vectorToolsOverlay";
 import { screenToWorld } from "@/canvas/camera";
-import { attachTools, eventToCanvasPoint, isTypingField } from "@/tools/toolManager";
+import { isInDialog, attachTools, eventToCanvasPoint, isTypingField } from "@/tools/toolManager";
 import { attachClipboardShortcuts } from "@/tools/clipboard";
 import { attachImageDrop } from "@/tools/imageDrop";
 import { HOME_TEMPLATES_PATH, docIdFromHash } from "@/home/route";
@@ -700,7 +700,7 @@ export function App() {
   // (Ctrl+Alt+K belongs to the selection tool).
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isTextField(e.target) || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (isTextField(e.target) || isInDialog(e.target) || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       if (useFlowUi.getState().presenting) return;
       const key = e.key.toLowerCase();
       if (key === "f") {

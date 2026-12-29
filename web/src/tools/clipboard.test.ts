@@ -1100,6 +1100,18 @@ describe("attachClipboardShortcuts", () => {
     }
   });
 
+  it("inside a dialog the keys belong to the dialog", () => {
+    detach = attachClipboardShortcuts();
+    installScene([rect("n1")]);
+    useScene.getState().setSelection(["n1"]);
+    const dialog = document.body.appendChild(document.createElement("div"));
+    dialog.setAttribute("role", "dialog");
+    const button = dialog.appendChild(document.createElement("button"));
+    press("d", {}, button);
+    press("x", {}, button);
+    expect([...useScene.getState().scene!.nodes.ids()]).toEqual(["n1"]);
+  });
+
   it("Ctrl+C then Ctrl+V copy and paste", async () => {
     setClipboard(clipboardStub());
     detach = attachClipboardShortcuts();

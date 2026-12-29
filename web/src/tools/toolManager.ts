@@ -50,6 +50,14 @@ export function isTextField(target: EventTarget | null): boolean {
 }
 
 /**
+ * Whether the key was pressed inside a dialog or a popover. Its keys are its own: with the focus on a button of
+ * Versions, Delete removed the layers selected behind it.
+ */
+export function isInDialog(target: EventTarget | null): boolean {
+  return !!(target as { closest?: (s: string) => unknown } | null)?.closest?.("[role=dialog],[role=alertdialog]");
+}
+
+/**
  * Whether the target is a field one TYPES in. Narrower than isTextField: a radio button, a checkbox or a
  * slider is an INPUT too, but Ctrl+C, Ctrl+V, Ctrl+D and Ctrl+Z mean nothing to it. With isTextField those
  * shortcuts went dead after choosing an option in a side panel (a screen's status, say) and stayed dead
@@ -263,7 +271,7 @@ export function attachTools(ctx: ToolContext, getActive: () => Tool): () => void
     // instead of leaving editing. It is the same principle as the
     // isTextField guard in ui/App.tsx on the undo/redo shortcuts, applied
     // to the other global key channel.
-    if (isTextField(e.target)) return;
+    if (isTextField(e.target) || isInDialog(e.target)) return;
     if (e.code === "Space" && !swallowsSpace(e.target)) {
       e.preventDefault(); // no page scroll
       if (!spaceDown) {

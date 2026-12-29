@@ -10,7 +10,7 @@ import { useFlowUi, type EditorMode } from "@/store/flowUi";
 import { useTimeline } from "@/animation/timelineStore";
 import { AnimIconButton } from "@/ui/ds/anim-parts";
 import type { ToolId } from "@/tools/types";
-import { isTextField } from "@/tools/toolManager";
+import { isInDialog, isTextField } from "@/tools/toolManager";
 import { useT } from "@/i18n";
 import { modKey } from "@/ui/modKey";
 
@@ -89,7 +89,7 @@ export function ToolDock({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (isTextField(e.target) || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (isTextField(e.target) || isInDialog(e.target) || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       if (e.key === "[" || e.key === "]") {
         e.preventDefault();
         usePanels.getState().toggle(e.key === "[" ? "left" : "right");

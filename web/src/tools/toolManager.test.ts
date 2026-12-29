@@ -241,6 +241,20 @@ describe("keys in Develop", () => {
   });
 });
 
+describe("keys inside a dialog", () => {
+  it("do not reach the tool behind it", () => {
+    const { canvas, ctx } = setup();
+    const detach = attachTools(ctx, getActive);
+    const inside = { tagName: "BUTTON", closest: (s: string) => (s.includes("role=dialog") ? {} : null) };
+    const outside = { tagName: "BUTTON", closest: () => null };
+    canvas.view.dispatch("keydown", key("Delete", { key: "Delete", target: inside }));
+    expect(active.onKeyDown).not.toHaveBeenCalled();
+    canvas.view.dispatch("keydown", key("Delete", { key: "Delete", target: outside }));
+    expect(active.onKeyDown).toHaveBeenCalledTimes(1);
+    detach();
+  });
+});
+
 describe("temporary hand tool", () => {
   it("space engages the hand tool and keyup restores the previous one", () => {
     const { canvas, ctx, camera } = setup();

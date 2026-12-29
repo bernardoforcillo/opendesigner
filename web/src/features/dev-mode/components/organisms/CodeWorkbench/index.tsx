@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { useScrollFade } from "@/shared/hooks/useScrollFade";
 import { Button as RacButton, Radio, RadioGroup, ToggleButton } from "react-aria-components";
 import { useScene } from "@/store/store";
-import { isTextField } from "@/tools/toolManager";
+import { isInDialog, isTextField } from "@/tools/toolManager";
 import { useFlowAnalysis } from "@/flow/analysis";
 import { screenOf } from "@/flow/screens";
 import {
@@ -128,8 +128,7 @@ function CodeView({ file }: { file: CodeFile }) {
   useEffect(() => {
     if (binary) return;
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "a" || isTextField(e.target)) return;
-      if (e.target instanceof Element && e.target.closest("[role=dialog]")) return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "a" || isTextField(e.target) || isInDialog(e.target)) return;
       e.preventDefault();
       flushSync(() => setShowAll(true));
       const lines = code.current?.querySelector("code");
