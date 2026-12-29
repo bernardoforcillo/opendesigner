@@ -14,6 +14,9 @@ import { arrangeSelection, type ArrangeMode } from "@/tools/arrange";
 import { copySelection, cutSelection, duplicateSelection, pasteClipboard } from "@/tools/clipboard";
 import { setColumnsOps } from "@/store/columns";
 import { headOf } from "@/store/threads";
+import { deleteSelection, groupSelection } from "@/ui/contextMenuItems";
+import { ALIGN_COMMANDS, alignSelection } from "@/selection/align";
+import { toggleMask } from "@features/editor/components/molecules/BooleanControls";
 
 // WHAT THE PALETTE CAN DO, built from what the editor has right now: the tools of the mode on screen, the
 // modes this kind of document offers, the zoom commands, the panels, the history. Each is one line that calls
@@ -117,6 +120,14 @@ export function buildPaletteActions(o: {
   add("text:italic", plain("Italic", "Text"), press("i", { code: "KeyI", ctrlKey: true }), modKey("I"));
   const arrange: [ArrangeMode, MessageKey, string][] = [["front", "Bring to front", modKey("]", true)], ["forward", "Bring forward", modKey("]")], ["backward", "Send backward", modKey("[")], ["back", "Send to back", modKey("[", true)]];
   for (const [mode, label, keys] of arrange) add(`arrange:${mode}`, plain(label, "Edit"), () => { arrangeSelection(mode); }, keys);
+  // What the context menu and the alignment row of the properties panel do, findable by name: "align",
+  // "group", "delete" and "mask" used to find only an agent. Each calls the function those controls call,
+  // which does nothing when the selection does not allow it.
+  add("edit:group", plain("Group selection", "Edit"), () => { groupSelection(false); }, modKey("G"));
+  add("edit:ungroup", plain("Ungroup", "Edit"), () => { groupSelection(true); }, modKey("G", true));
+  add("edit:delete", plain("Delete", "Edit"), () => { deleteSelection(); }, "⌫");
+  add("edit:mask", plain("Use as mask", "Edit"), () => { toggleMask(); });
+  for (const c of ALIGN_COMMANDS) add(`align:${c.id}`, (x) => ({ label: x.tx(c.label), group: x.t("Edit") }), () => { alignSelection(c.id); });
   // Export, so that "png" or "pdf" typed here finds the command instead of becoming a request to an agent.
   // PDF and the other whole-document formats are the document's own actions (ui/shell/documentActions.ts).
   // The page on screen, at 1x: the same call the Export section of the properties panel makes.

@@ -17,7 +17,7 @@ import { MOD } from "@/ui/modKey";
 
 const mod = MOD;
 
-function groupSelection(ungroup: boolean): void {
+export function groupSelection(ungroup: boolean): void {
   const store = useScene.getState();
   if (!store.scene) return;
   const res = ungroup ? ungroupOps(store.scene, store.selection) : groupOps(store.scene, store.selection);
@@ -27,7 +27,7 @@ function groupSelection(ungroup: boolean): void {
   store.endGesture(res.ops);
 }
 
-function deleteSelection(): void {
+export function deleteSelection(): void {
   const store = useScene.getState();
   if (!store.scene) return;
   const ops = removeOps(store.scene, topmostOf(store.scene, store.selection));

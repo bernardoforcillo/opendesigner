@@ -75,6 +75,19 @@ describe("buildPaletteActions", () => {
     expect(rankActions(actions, "paste")[0]?.id).toBe("edit:paste");
   });
 
+  it("offers align, distribute, group, delete and mask by name", () => {
+    const actions = buildPaletteActions({ ...base, publishing: false });
+    expect(rankActions(actions, "align").map((x) => x.id)).toEqual(expect.arrayContaining(["align:left", "align:right", "align:top", "align:bottom"]));
+    expect(rankActions(actions, "distribute").map((x) => x.id)).toEqual(expect.arrayContaining(["align:distribute-h", "align:distribute-v"]));
+    expect(rankActions(actions, "group")[0]?.id).toBe("edit:group");
+    expect(rankActions(actions, "ungroup")[0]?.id).toBe("edit:ungroup");
+    expect(rankActions(actions, "delete")[0]?.id).toBe("edit:delete");
+    expect(rankActions(actions, "mask")[0]?.id).toBe("edit:mask");
+    // With nothing selected they do nothing, and do not throw.
+    useScene.setState({ scene: emptyScene("d", "D"), selection: [] });
+    for (const id of ["edit:group", "edit:ungroup", "edit:delete", "edit:mask", "align:left"]) expect(() => actions.find((x) => x.id === id)!.run()).not.toThrow();
+  });
+
   // "present" typed in the palette used to find only "Ask the agent": the player had no command.
   it("opens the prototype by the words people type for it, and says what is missing without a flow", () => {
     const actions = buildPaletteActions({ ...base, publishing: false });
