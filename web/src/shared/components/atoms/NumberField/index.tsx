@@ -94,14 +94,15 @@ const FORMAT = { useGrouping: false, maximumFractionDigits: 2 } as const;
 const written = new Intl.NumberFormat("en-US", FORMAT);
 
 /** The field's own input: it needs the state of the field around it, to drop a typed value on Escape. */
-function ValueInput({ value, placeholder }: { value: number; placeholder?: string }) {
+function ValueInput({ value, placeholder, tight }: { value: number; placeholder?: string; tight: boolean }) {
   const state = useContext(NumberFieldStateContext);
   return (
     <Input
       placeholder={placeholder}
       onKeyDown={(e) => leaveOnEnterOrEscape(e, () => state?.setInputValue(Number.isFinite(value) ? written.format(value) : ""))}
       className={
-        "h-full w-full min-w-0 bg-transparent pr-2 text-left text-[13px] tabular-nums text-fg outline-none " +
+        // Before a unit the room on the right is the unit's: with both, "0.92" lost its last digit in Italian.
+        `h-full w-full min-w-0 bg-transparent ${tight ? "pr-0.5" : "pr-2"} text-left text-[13px] tabular-nums text-fg outline-none ` +
         "placeholder:text-fg-subtle focus-visible:shadow-none! disabled:cursor-not-allowed"
       }
     />
@@ -244,7 +245,7 @@ export function NumberField({
           label
         )}
       </Label>
-      <ValueInput value={value} placeholder={placeholder} />
+      <ValueInput value={value} placeholder={placeholder} tight={suffix !== undefined} />
       {suffix && <span aria-hidden="true" className="select-none pr-2 text-[12px] text-fg-subtle">{suffix}</span>}
     </AriaNumberField>
     </I18nProvider>
