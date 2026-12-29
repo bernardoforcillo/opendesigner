@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { attachTools, eventToCanvasPoint, wheelZoomFactor } from "@/tools/toolManager";
+import { attachTools, eventToCanvasPoint, isTextField, isTypingField, wheelZoomFactor } from "@/tools/toolManager";
 import type { Tool, ToolContext, ToolId } from "@/tools/types";
 import type { Camera } from "@/canvas/camera";
 import { screenToWorld } from "@/canvas/camera";
@@ -489,5 +489,30 @@ describe("two fingers on a touch screen", () => {
     expect(camera().zoom).toBe(1);
     expect(active.onPointerMove).toHaveBeenCalledTimes(1);
     detach();
+  });
+});
+
+describe("isTypingField", () => {
+  const input = (type: string) => Object.assign(document.createElement("input"), { type });
+
+  it("is true where one types: text-like inputs, a textarea, a select, editable content", () => {
+    for (const type of ["text", "number", "search", "email", "password", "url", "tel"]) expect(isTypingField(input(type))).toBe(true);
+    expect(isTypingField(document.createElement("textarea"))).toBe(true);
+    expect(isTypingField(document.createElement("select"))).toBe(true);
+    expect(isTypingField({ isContentEditable: true } as unknown as EventTarget)).toBe(true);
+  });
+
+  it("is false on an option, a checkbox or a slider, which Ctrl+C and Ctrl+Z mean nothing to", () => {
+    for (const type of ["radio", "checkbox", "range", "color", "button"]) {
+      expect(isTypingField(input(type))).toBe(false);
+      // ...while a bare key still belongs to the control: isTextField keeps saying so.
+      expect(isTextField(input(type))).toBe(true);
+    }
+  });
+
+  it("is false off any field", () => {
+    expect(isTypingField(document.createElement("button"))).toBe(false);
+    expect(isTypingField(document.body)).toBe(false);
+    expect(isTypingField(null)).toBe(false);
   });
 });
