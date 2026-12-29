@@ -102,11 +102,15 @@ export function visibleRows(
 export function filterRows(rows: readonly LayerRow[], query: string): LayerRow[] {
   const q = query.trim().toLowerCase();
   if (q === "") return [...rows];
+  const words = q.split(/\s+/);
   const keep = new Set<number>();
   const open: number[] = []; // the ancestors of the row being read, outermost first
   rows.forEach((row, i) => {
     while (open.length > 0 && rows[open[open.length - 1]].depth >= row.depth) open.pop();
-    if (row.node.name.toLowerCase().includes(q) || layerDisplayName(row.node).toLowerCase().includes(q)) {
+    // Every word typed, in any order: "action call" finds "Call to action", as in the Home's search.
+    const name = row.node.name.toLowerCase();
+    const shown = layerDisplayName(row.node).toLowerCase();
+    if (words.every((w) => name.includes(w)) || words.every((w) => shown.includes(w))) {
       keep.add(i);
       for (const a of open) keep.add(a);
     }

@@ -37,6 +37,9 @@ describe("filterRows", () => {
 
   it("keeps a match and the containers that lead to it, in tree order", () => {
     expect(filterRows(all(), "logo").map((r) => r.id)).toEqual(["footer", "logo"]);
+    // The words in any order; one word that is not in the name finds nothing.
+    expect(filterRows(all(), "action  call").map((r) => r.id)).toEqual(["hero", "cta"]);
+    expect(filterRows(all(), "call me")).toEqual([]);
     expect(filterRows(all(), "TITLE").map((r) => [r.id, r.depth])).toEqual([["hero", 0], ["title", 1]]);
   });
 
