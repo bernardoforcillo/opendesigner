@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { act, render, screen, cleanup, fireEvent, within } from "@testing-library/react";
+import { act, waitFor, render, screen, cleanup, fireEvent, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toJson, fromJson } from "@bufbuild/protobuf";
 import { OpSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -1663,6 +1663,26 @@ describe("instance overrides", () => {
     // One gesture, one undo entry.
     expect(useScene.getState().undoStack.length).toBe(undoBefore + 1);
     expect(useScene.getState().gesture).toBeNull();
+  });
+
+  // It showed the new words and saved nothing.
+  it("a text field entered, left as it was and edited later is saved", async () => {
+    installInstance();
+    render(<PropertiesPanel />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("textbox", { name: "Label" }));
+    await user.tab();
+    const input = screen.getByRole("textbox", { name: "Label" });
+    await user.clear(input);
+    await user.type(input, "New");
+    await user.tab();
+    expect(useScene.getState().scene!.nodes.at("inst").instance?.overrides).toMatchObject([{ masterNodeId: "mt", text: "New" }]);
+    // Escape puts back what was there and saves nothing.
+    const undoBefore = useScene.getState().undoStack.length;
+    await user.type(screen.getByRole("textbox", { name: "Label" }), "er{Escape}");
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Label" })).not.toHaveFocus());
+    expect(screen.getByRole("textbox", { name: "Label" })).toHaveValue("New");
+    expect(useScene.getState().undoStack).toHaveLength(undoBefore);
   });
 
   it("editing the text of a master node emits ONE SetInstanceOverride with text_present", async () => {

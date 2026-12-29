@@ -18,6 +18,7 @@ import { effectiveComponentId } from "@/store/components";
 import { subtreeOf } from "@/store/tree";
 import { makeSetInstanceOverrideOp, makeSetPropsOp } from "@/tools/ops";
 import { layerDisplayName } from "@/ui/LayersPanel";
+import { leaveOnEnterOrEscape } from "@/shared/hooks/leaveField";
 import { cls, EmptyState, Icon, IconButton, Section } from "@/ui/ds";
 import { ExportSection } from "@/ui/ExportSection";
 import { VariablesSection } from "@/ui/VariablesSection";
@@ -489,8 +490,10 @@ const ALIGN_BUTTON_CLASS =
 // Text field for the content of a master text node. Twin (simpler)
 // of RenameField/PageRenameField: the session has its own state (the typed
 // text) that restarts when the value changes from outside -- commit
-// succeeded, or selection change. Commits on Enter or blur, only
-// once.
+// succeeded, or selection change. Commits on Enter or blur, once per
+// change: `done` starts over at every keystroke. It used to start over only
+// when the value changed, so a field entered, left as it was and edited later
+// showed the new words and never saved them.
 function OverrideTextField({
   label,
   value,
@@ -520,14 +523,15 @@ function OverrideTextField({
         aria-label={label}
         value={draft}
         spellCheck={false}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(e) => { done.current = false; setDraft(e.target.value); }}
         onBlur={settle}
         onKeyDown={(e) => {
           // No key leaves here: global shortcuts (undo/redo on
           // window, Escape/Delete on toolManager) must not act while
           // typing -- same stop as LayersPanel/PageBar::RenameField.
           e.stopPropagation();
-          if (e.key === "Enter") {
+          leaveOnEnterOrEscape(e, () => { done.current = true; setDraft(value); });
+          if (e.key === "Enter" && !e.nativeEvent.isComposing) {
             e.preventDefault();
             settle();
           }
