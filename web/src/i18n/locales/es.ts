@@ -150,6 +150,7 @@ export const es: Record<MessageKey, Message> = {
   "Try fewer words, or clear the search to see every layer.": "Prueba con menos palabras o borra la búsqueda para ver todas las capas.",
   "GPU renderer": "Renderizador GPU",
   "CPU renderer": "Renderizador CPU",
+  "Delete this version? It cannot be brought back.": "¿Eliminar esta versión? No se puede recuperar.",
   "Export page as PNG": "Exportar la página como PNG",
   "Export page as SVG": "Exportar la página como SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Enviado. Aún no hay ningún agente conectado: la solicitud espera aquí hasta que se una uno.",

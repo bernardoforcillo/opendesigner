@@ -74,6 +74,7 @@ const PLAIN = [
   "New link",
   "Copy",
   "Export page as PNG",
+  "Delete this version? It cannot be brought back.",
   "GPU renderer",
   "CPU renderer",
   "No layer matches",

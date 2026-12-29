@@ -31,6 +31,13 @@ export function VersionsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
   const [versions, setVersions] = useState<VersionInfo[] | null>(null);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
+  // The version whose "×" was pressed and is waiting for a yes. A version is the copy someone made to be able
+  // to go back, and deleting it is for good: one stray click on a small "×" must not be enough.
+  const [deleting, setDeleting] = useState<string | null>(null);
+  // The "×" that was pressed is gone once the question shows: the keyboard is put on Cancel, the safe answer.
+  useEffect(() => {
+    if (deleting) document.querySelector<HTMLElement>("[data-confirm-delete] button")?.focus();
+  }, [deleting]);
   const [error, setError] = useState<string | null>(null);
   // Merging back: only for a document that is a branch.
   const [origin, setOrigin] = useState<GetBranchOriginResponse | null>(null);
@@ -125,6 +132,16 @@ export function VersionsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
           ) : (
             <ul aria-label={t("Saved versions")} className="flex flex-col gap-1">
               {(versions ?? []).map((v) => (
+                deleting === v.id ? (
+                <li key={v.id} data-confirm-delete role="group" aria-label={t("Delete version {name}", { name: v.name })} className="flex items-center gap-2 rounded-md bg-surface-2 px-2 py-1.5">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{v.name}</span>
+                    <span className="block text-[11px] text-danger">{t("Delete this version? It cannot be brought back.")}</span>
+                  </span>
+                  <Button isDisabled={busy} onPress={() => setDeleting(null)}>{t("Cancel")}</Button>
+                  <Button variant="danger" isDisabled={busy} onPress={() => { setDeleting(null); void remove(v); }}>{t("Delete")}</Button>
+                </li>
+                ) :
                 <li key={v.id} className="flex items-center gap-2 rounded-md bg-surface-2 px-2 py-1.5">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{v.name}</span>
@@ -133,7 +150,7 @@ export function VersionsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
                   <Button isDisabled={busy} onPress={() => void branch(v)} aria-label={t("Open {name} as a copy", { name: v.name })}>{t("Open as copy")}</Button>
                   <button
                     type="button" aria-label={t("Delete version {name}", { name: v.name })} disabled={busy}
-                    className="text-fg-subtle hover:text-danger" onClick={() => void remove(v)}
+                    className="text-fg-subtle hover:text-danger" onClick={() => setDeleting(v.id)}
                   >×</button>
                 </li>
               ))}

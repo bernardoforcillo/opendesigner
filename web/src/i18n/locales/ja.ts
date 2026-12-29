@@ -150,6 +150,7 @@ export const ja: Record<MessageKey, Message> = {
   "Try fewer words, or clear the search to see every layer.": "単語を減らすか、検索をクリアしてすべてのレイヤーを表示してください。",
   "GPU renderer": "GPU レンダラー",
   "CPU renderer": "CPU レンダラー",
+  "Delete this version? It cannot be brought back.": "このバージョンを削除しますか?元に戻せません。",
   "Export page as PNG": "ページを PNG として書き出す",
   "Export page as SVG": "ページを SVG として書き出す",
   "Sent. No agent is connected yet: the request waits here until one joins.": "送信しました。まだエージェントが接続されていません。接続されるまでリクエストはここで待機します。",

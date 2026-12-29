@@ -62,7 +62,15 @@ describe("VersionsDialog", () => {
   it("branches the current state, deletes a version, and shows a failure", async () => {
     render(<VersionsDialog isOpen onOpenChange={() => {}} />);
     await screen.findByRole("list", { name: "Saved versions" });
+    // The "×" only asks: a version is deleted for good, so it takes a second, explicit yes. Cancel keeps it.
     fireEvent.click(screen.getByRole("button", { name: "Delete version Second" }));
+    expect(screen.getByText("Delete this version? It cannot be brought back.")).toBeInTheDocument();
+    expect(client.deleteVersion).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByText("Delete this version? It cannot be brought back.")).toBeNull();
+    expect(client.deleteVersion).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Delete version Second" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(client.deleteVersion).toHaveBeenCalledWith(expect.objectContaining({ versionId: "v2" })));
     client.branchDocument.mockRejectedValueOnce(new Error("document not found"));
     fireEvent.click(screen.getByRole("button", { name: "Branch the current state" }));
