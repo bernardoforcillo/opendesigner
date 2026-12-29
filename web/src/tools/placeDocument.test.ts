@@ -78,6 +78,10 @@ describe("place Excel", () => {
     const table = readTable(fitted.ops.reduce(applyOp, base), fitted.tableId)!;
     expect(table.cells.get("0,7")!.text!.x + table.cells.get("0,7")!.text!.width).toBeLessThanOrEqual(400);
     // The room goes where the words are: "Published" is wider than "Price".
+    // A column sized for its words keeps one-line rows ("Libro 10" under "Libro 9" used to be given two lines).
+    const list = placeTableOps(base, [["Titolo", "Prezzo"], ["Libro 9", "14.5"], ["Libro 10", "15"]], "page1", 0, 0, 400);
+    if (typeof list === "string") throw new Error(list);
+    expect(readTable(list.ops.reduce(applyOp, base), list.tableId)!.rows).toEqual([28, 28, 28]);
     const two = placeTableOps(base, [["Id", "Description"], ["1", "Encyclopaedia"]], "page1", 0, 0, 400);
     if (typeof two === "string") throw new Error(two);
     const twoCols = readTable(two.ops.reduce(applyOp, base), two.tableId)!.cols;

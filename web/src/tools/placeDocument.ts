@@ -392,7 +392,8 @@ export function placeTableOps(scene: SceneState, rows: readonly (readonly string
       const cell = sized.cells.get(`${r},${c}`)?.text;
       if (!cell?.text || value === "") return;
       const size = cell.text.style.fontSize || 12;
-      const perLine = Math.max(1, Math.floor(cell.width / (size * 0.62)));
+      // The same width per letter as the columns were given by: a value its column was sized for is one line.
+      const perLine = Math.max(1, Math.floor((cell.width + 1) / (size * 0.6)));
       // A word longer than the line breaks inside itself; otherwise words wrap whole.
       let lines = 0, used = 0;
       for (const word of value.split(/\s+/)) {
