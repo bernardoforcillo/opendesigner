@@ -578,7 +578,8 @@ function outOfTable(scene: SceneState, n: NodeLite): NodeLite | null {
   // BESIDE the table, at the cell's height: over the grid the copy read as a misprinted cell.
   const table = readTable(scene, n.parentId);
   const x = table ? table.x + table.cols.reduce((sum, w) => sum + w, 0) : n.x;
-  return { ...n, x, parentId: scene.nodes.at(n.parentId)?.parentId ?? n.parentId, meta: Object.keys(meta).length > 0 ? meta : undefined };
+  // The paste steps aside by PASTE_OFFSET on both axes: taken back on y, so the copy sits on its cell's row.
+  return { ...n, x, y: table ? n.y - PASTE_OFFSET : n.y, parentId: scene.nodes.at(n.parentId)?.parentId ?? n.parentId, meta: Object.keys(meta).length > 0 ? meta : undefined };
 }
 
 /**
