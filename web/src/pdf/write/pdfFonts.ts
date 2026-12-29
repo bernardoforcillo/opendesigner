@@ -181,7 +181,14 @@ export class PdfFonts {
       res, embedded: false,
       encode: (text) => {
         const bytes: number[] = [];
-        for (const ch of text) bytes.push(winAnsi(ch.codePointAt(0)!) ?? 0x3f);
+        for (const ch of text) {
+          const code = winAnsi(ch.codePointAt(0)!);
+          // A standard face only has the Western European characters: anything else (Polish, Greek, Cyrillic...)
+          // is written as "?". Said like a glyph an embedded font lacks, so the preflight reports it -- it used
+          // to go out as question marks with no word about it.
+          if (code === null && ch.trim() !== "") this.missingGlyphs.add(`${name}: ${ch}`);
+          bytes.push(code ?? 0x3f);
+        }
         return literal(bytes);
       },
     };

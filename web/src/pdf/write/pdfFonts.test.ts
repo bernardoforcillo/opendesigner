@@ -17,6 +17,18 @@ describe("standard faces", () => {
   });
 });
 
+describe("a standard face, used when the family is not loaded", () => {
+  it("reports the characters it cannot write, which go out as question marks", () => {
+    const fonts = new PdfFonts([]);
+    const ref = fonts.fontFor(style({ fontFamily: "Georgia, serif" }));
+    expect(ref.embedded).toBe(false);
+    ref.encode("Perché — già");
+    expect(fonts.missingGlyphs.size).toBe(0);
+    ref.encode("Łódź αβ");
+    expect([...fonts.missingGlyphs]).toEqual(["Times-Roman: Ł", "Times-Roman: ź", "Times-Roman: α", "Times-Roman: β"]);
+  });
+});
+
 describe("toUnicode", () => {
   it("lists glyph -> code point pairs, astral ones as surrogates", () => {
     const cmap = toUnicodeCMap(new Map([[5, "A"], [9, "\u{1F600}"], [0, " "], [7, "fi"]]));
