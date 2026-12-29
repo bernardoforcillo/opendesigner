@@ -61,6 +61,15 @@ describe("buildPaletteActions", () => {
     expect(chooseTool).toHaveBeenCalledWith("text");
   });
 
+  it("finds a mode by what people go there for, and the clipboard by name", () => {
+    const actions = buildPaletteActions({ ...base, modes: ["design", "flows", "dev"], publishing: false });
+    for (const q of ["code", "zip", "download", "react"]) expect(rankActions(actions, q)[0]?.id).toBe("mode:dev");
+    for (const q of ["connect", "link"]) expect(rankActions(actions, q)[0]?.id).toBe("mode:flows");
+    expect(rankActions(actions, "copy")[0]?.id).toBe("edit:copy");
+    expect(rankActions(actions, "cut")[0]?.id).toBe("edit:cut");
+    expect(rankActions(actions, "paste")[0]?.id).toBe("edit:paste");
+  });
+
   // "present" typed in the palette used to find only "Ask the agent": the player had no command.
   it("opens the prototype by the words people type for it, and says what is missing without a flow", () => {
     const actions = buildPaletteActions({ ...base, publishing: false });

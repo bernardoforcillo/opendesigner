@@ -372,7 +372,10 @@ Typing into a table, and what becomes of it outside the page.
 - **The prototype from the command palette.** "present", "prototype" or "try" typed in the palette
   found only "Ask the agent": the player could be opened from the play button in Flows and from the
   pipeline step, and from Design neither is on screen. "Try the prototype" is now a command: it goes
-  to Flows and opens the player, or says to connect two screens first. A screen that is CUT and pasted
+  to Flows and opens the player, or says to connect two screens first. Same pass, same cause:
+  "code", "zip", "download" and "react" now find "Go to Develop", "connect" and "link" find "Go to
+  Flows", and Copy, Cut and Paste are commands with their keys beside them. Still found only by an
+  agent: delete, group, align, grid, ruler, shortcuts, help. A screen that is CUT and pasted
   comes back as it was: in its place, under its name, with the links that left it and the ones that led
   to it, and as the start of its flow if it was. Delete followed by Undo did this already. Pasted into
   another document, screens bring the links between them and their flow, named apart ("Onboarding 2")

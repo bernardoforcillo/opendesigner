@@ -11,7 +11,7 @@ import { translator, type MessageKey, type Translator } from "@/i18n";
 import { modKey } from "@/ui/modKey";
 import { handleSelectionKey, selectAllIds, toggleSelectionVisible } from "@/tools/selectionKeys";
 import { arrangeSelection, type ArrangeMode } from "@/tools/arrange";
-import { duplicateSelection } from "@/tools/clipboard";
+import { copySelection, cutSelection, duplicateSelection, pasteClipboard } from "@/tools/clipboard";
 import { setColumnsOps } from "@/store/columns";
 import { headOf } from "@/store/threads";
 
@@ -41,6 +41,10 @@ export function buildPaletteActions(o: {
   const plain = (label: MessageKey, group: MessageKey) => (x: Translator) => ({ label: x.t(label), group: x.t(group) });
   for (const t of o.tools) add(`tool:${t.id}`, (x) => ({ label: x.tx(t.label), group: x.t("Tools") }), () => o.chooseTool(t.id), TOOL_KEYS[t.id]);
   for (const m of o.modes) add(`mode:${m}`, (x) => ({ label: x.t("Go to {mode}", { mode: x.t(MODE_LABEL[m]) }), group: x.t("Modes") }), () => useFlowUi.getState().setMode(m));
+  // What people come to a mode FOR finds the mode: "code", "zip" or "download" used to find an object
+  // tool or only an agent, "connect" and "link" only an agent. English words: they are product terms.
+  const MODE_ALSO: Partial<Record<EditorMode, string>> = { flows: "connect, link, transition, route", dev: "code, download, zip, react, html, swiftui, compose, handoff" };
+  for (const a of out) { const also = a.id.startsWith("mode:") ? MODE_ALSO[a.id.slice(5) as EditorMode] : undefined; if (also) a.also = also; }
   if (o.modes.includes("flows")) {
     // "present", "prototype" or "try" typed here must open the player, not only an agent: the play button
     // lives in Flows and the pipeline step in Develop, and from Design neither is on screen.
@@ -92,6 +96,9 @@ export function buildPaletteActions(o: {
     const st = useScene.getState();
     if (st.scene && !st.gesture) st.setSelection(selectAllIds(st.scene, st.currentPageId, st.selection));
   }, modKey("A"));
+  add("edit:copy", plain("Copy", "Edit"), () => { void copySelection(); }, modKey("C"));
+  add("edit:cut", plain("Cut", "Edit"), () => { void cutSelection(); }, modKey("X"));
+  add("edit:paste", plain("Paste", "Edit"), () => { void pasteClipboard(); }, modKey("V"));
   add("edit:duplicate", plain("Duplicate", "Edit"), () => { duplicateSelection(); }, modKey("D"));
   // The keys of the selection, findable by name. Each row presses the key for the user: one path, one behaviour.
   const press = (key: string, init: KeyboardEventInit = {}) => () => { handleSelectionKey(new KeyboardEvent("keydown", { key, ...init }), true); };
