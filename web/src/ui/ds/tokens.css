@@ -185,6 +185,10 @@ body {
 
 /* Visible focus everywhere, keyboard only. */
 :focus-visible { outline: none; box-shadow: var(--ring); }
+/* A dialog that opens with nothing to focus inside takes the focus itself (so the keyboard is in it). The ring
+   then drew an accent rectangle around its whole content, which reads as an error state, not as "you are here":
+   the dialog being the only thing in front says that already. */
+[role="dialog"]:focus-visible, [role="alertdialog"]:focus-visible { box-shadow: none; }
 
 /* Thin scrollbars, tinted. */
 * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
