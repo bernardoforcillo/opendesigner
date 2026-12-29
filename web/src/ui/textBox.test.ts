@@ -67,4 +67,31 @@ describe("the box of a text whose style changes", () => {
     expect(back).toHaveLength(2);
     expect(height(back.reduce(applyOp, scene))).toBe(19.2);
   });
+
+  // A column 200 wide holding the text, which fills it, and a square under it.
+  const column = () => {
+    const scene = sceneWith({ parentId: "f", layoutSizingX: "fill" });
+    const box = { ...scene.nodes.get("t")!, text: undefined, layoutSizingX: undefined, width: 200, height: 200 };
+    scene.nodes = scene.nodes
+      .set("f", { ...box, id: "f", parentId: "page1", kind: "frame", autoLayout: { direction: "vertical", spacing: 10, paddingLeft: 0, paddingTop: 0, paddingRight: 0, paddingBottom: 0, mainAlign: "start", crossAlign: "start", hugWidth: false, hugHeight: false } })
+      .set("s", { ...box, id: "s", parentId: "f", orderKey: "b", kind: "rect", y: 29.2, width: 40, height: 40 });
+    return scene;
+  };
+  const resized = (scene: SceneState, width: number, preview = false) =>
+    withTextBoxes(scene, [makeSetPropsOp("f", { x: 0, y: 0, width, height: 200 }, ["x", "y", "width", "height"])], { measure, preview });
+
+  it("follows the text when its container narrows, and what is under it moves down", () => {
+    const narrow = resized(column(), 50).reduce(applyOp, column());
+    expect(narrow.nodes.get("t")!.width).toBe(50);
+    expect(height(narrow)).toBeCloseTo(38.4);
+    expect(narrow.nodes.get("s")!.y).toBeCloseTo(48.4);
+    expect(height(resized(narrow, 200).reduce(applyOp, narrow))).toBeCloseTo(19.2);
+  });
+
+  it("a container that changes nobody's width adds nothing, except to a preview", () => {
+    const scene = column();
+    const taller = [makeSetPropsOp("f", { x: 0, y: 0, width: 200, height: 300 }, ["x", "y", "width", "height"])];
+    expect(withTextBoxes(scene, taller, { measure })).toEqual(taller);
+    expect(withTextBoxes(scene, taller, { measure, preview: true })).toHaveLength(2);
+  });
 });
