@@ -614,6 +614,14 @@ describe("pasteClipboard", () => {
     expect([text("1,0"), text("1,1"), text("3,0"), text("3,1")]).toEqual(["Book A", "1", "Book C", "3"]);
     expect(useScene.getState().undoStack).toHaveLength(undo + 2);
 
+    // A value that wraps makes its row taller, as typing it would.
+    const low = table().rows[2]!;
+    useScene.getState().setSelection([table().cells.get("2,0")!.text!.id]);
+    cb.readText.mockResolvedValue("A title long enough to need several lines in a narrow column of a table");
+    await pasteClipboard();
+    expect(table().rows[2]!).toBeGreaterThan(low);
+    expect(table().rows[1]!).toBe(low);
+
     // Wider than the columns left: not cut short, pasted as its own table as before.
     useScene.getState().setSelection([table().cells.get("1,1")!.text!.id]);
     cb.readText.mockResolvedValue("a\tb\nc\td\n");

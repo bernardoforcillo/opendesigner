@@ -66,6 +66,26 @@ export function cellOf(scene: SceneState, id: string): [number, number] | null {
 }
 
 /**
+ * The row height the text `value` needs in the cell text `cell`, by an estimate of the width of the letters --
+ * generous, so that the text is not clipped. A placed sheet and text pasted into cells size their rows by it.
+ */
+export function cellTextNeed(cell: NodeLite, value: string): number {
+  if (!cell.text || value === "") return 0;
+  const size = cell.text.style.fontSize || 12;
+  // The same width per letter as the columns were given by: a value its column was sized for is one line.
+  const perLine = Math.max(1, Math.floor((cell.width + 1) / (size * 0.6)));
+  // A word longer than the line breaks inside itself; otherwise words wrap whole.
+  let lines = 0, used = 0;
+  for (const word of value.split(/\s+/)) {
+    if (word.length > perLine) { lines += (used > 0 ? 1 : 0) + Math.floor(word.length / perLine); used = word.length % perLine; continue; }
+    if (used > 0 && used + 1 + word.length > perLine) { lines++; used = word.length; } else used += (used > 0 ? 1 : 0) + word.length;
+  }
+  if (used > 0) lines++;
+  const pad = Math.max(0, 28 - cell.height);
+  return Math.ceil(lines * size * (cell.text.style.lineHeight || 1.2)) + pad;
+}
+
+/**
  * The ops that DELETE `ids` (topmost ids of a selection). A table's cell is never removed: its text is emptied,
  * as in every sheet, and its box is left alone. Removing the text layer left a cell nothing could be typed in
  * again, removing the box a hole in the grid. Every way of deleting -- the key, cut, the menus, the layers

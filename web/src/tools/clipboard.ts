@@ -23,7 +23,7 @@ import { dropImages } from "@/tools/imageDrop";
 import { pasteTextAt } from "@/tools/textTool";
 import { drawTarget } from "@/tools/drawParent";
 import { placeTableOps } from "@/tools/placeDocument";
-import { MAX_TABLE_SIDE, META_TABLE_SPAN, META_TABLE_TEXT, addRowOps, cellOf, readTable, removeOps, tableIdOf } from "@/tools/tableOps";
+import { MAX_TABLE_SIDE, META_TABLE_SPAN, META_TABLE_TEXT, addRowOps, cellOf, cellTextNeed, resizeTableOps, readTable, removeOps, tableIdOf } from "@/tools/tableOps";
 import { importSvgAt, looksLikeSvg, viewportCenter } from "@/tools/svgImport";
 import { topmostOf } from "@/store/tree";
 import { currentT } from "@/i18n";
@@ -674,6 +674,17 @@ function pasteIntoCells(text: string): string[] | null {
     const target = cells.get(`${at[0] + r},${at[1] + c}`)?.text;
     if (target && target.text?.content !== value) ops.push(makeSetTextOp(target.id, value));
   }));
+  // A row grows for a value that wraps, as it does while typing; it never shrinks here.
+  next = ops.reduce(applyOp, scene);
+  grid.forEach((row, r) => {
+    const now = readTable(next, tableId)!;
+    const need = Math.max(0, ...row.map((value, c) => { const t = now.cells.get(`${at[0] + r},${at[1] + c}`)?.text; return t ? cellTextNeed(t, value) : 0; }));
+    if (need > now.rows[at[0] + r]!) {
+      const grow = resizeTableOps(next, tableId, "row", at[0] + r, need);
+      ops.push(...grow);
+      next = grow.reduce(applyOp, next);
+    }
+  });
   if (ops.length === 0) return [...store.selection];
   store.beginGesture();
   store.endGesture(ops);

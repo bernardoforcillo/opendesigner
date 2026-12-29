@@ -10,7 +10,7 @@ import { pageTextArea, setupOf } from "@/store/docSettings";
 import { isLeftPage } from "@/store/masters";
 import { META_NEXT, chainFrom, headOf } from "@/store/threads";
 import { resolveScene } from "@/store/variables";
-import { createTableOps, readTable, resizeTableOps } from "@/tools/tableOps";
+import { cellTextNeed, createTableOps, readTable, resizeTableOps } from "@/tools/tableOps";
 
 // PLACE WORD, RTF AND EXCEL. A Word or RTF file becomes ONE text frame whose paragraphs carry styles (headings get an outline level, so
 // the table of contents sees them) and whose bold/italic runs carry character styles. An Excel sheet becomes a table. What is NOT
@@ -414,18 +414,7 @@ export function placeTableOps(scene: SceneState, rows: readonly (readonly string
     row.forEach((value, c) => {
       const cell = sized.cells.get(`${r},${c}`)?.text;
       if (!cell?.text || value === "") return;
-      const size = cell.text.style.fontSize || 12;
-      // The same width per letter as the columns were given by: a value its column was sized for is one line.
-      const perLine = Math.max(1, Math.floor((cell.width + 1) / (size * 0.6)));
-      // A word longer than the line breaks inside itself; otherwise words wrap whole.
-      let lines = 0, used = 0;
-      for (const word of value.split(/\s+/)) {
-        if (word.length > perLine) { lines += (used > 0 ? 1 : 0) + Math.floor(word.length / perLine); used = word.length % perLine; continue; }
-        if (used > 0 && used + 1 + word.length > perLine) { lines++; used = word.length; } else used += (used > 0 ? 1 : 0) + word.length;
-      }
-      if (used > 0) lines++;
-      const pad = Math.max(0, 28 - cell.height);
-      need = Math.max(need, Math.ceil(lines * size * (cell.text.style.lineHeight || 1.2)) + pad);
+      need = Math.max(need, cellTextNeed(cell, value));
     });
     if (need > 28) {
       const grow = resizeTableOps(cur, tableId, "row", r, need);
