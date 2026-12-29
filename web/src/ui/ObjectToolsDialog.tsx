@@ -124,10 +124,11 @@ function Form() {
 
       <section aria-label={t("QR code")} className="flex flex-col gap-1.5">
         <h3 className="text-[12px] font-semibold">{t("QR code")}</h3>
-        <div className="flex items-end gap-2">
+        <div className="flex flex-wrap items-end gap-2">
           {/* The text is what the row is for: it takes the width, and the level picker only what it needs. The picker
-              is as wide as it likes by default, which left the text field 25px and its label on three lines. */}
-          <label className="flex min-w-0 flex-1 flex-col">{t("Text or URL")}<input aria-label={t("QR text")} className={cls.input} value={qrText} onChange={(e) => setQrText(e.target.value)} /></label>
+              is as wide as it likes by default, which left the text field 25px and its label on three lines. On a
+              phone the text takes a row of its own and the rest wraps under it. */}
+          <label className="flex min-w-[12rem] flex-1 flex-col">{t("Text or URL")}<input aria-label={t("QR text")} className={cls.input} value={qrText} onChange={(e) => setQrText(e.target.value)} /></label>
           <select aria-label={t("QR level")} className={`${cls.select} !w-28 shrink-0`} value={qrLevel} onChange={(e) => setQrLevel(e.target.value as QrLevel)}>
             {QR_LEVELS.map((l) => <option key={l} value={l}>{t("Level {level}", { level: l })}</option>)}
           </select>
