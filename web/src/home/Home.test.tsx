@@ -322,6 +322,13 @@ describe("Home", () => {
       fireEvent.change(screen.getByRole("searchbox", { name: "Find a document" }), { target: { value: "invoice" } });
       expect(screen.getAllByRole("article")).toHaveLength(1);
       expect(screen.getByText("Old Invoice")).toBeInTheDocument();
+      // The words in another order, with spaces to spare: still that document.
+      fireEvent.change(screen.getByRole("searchbox", { name: "Find a document" }), { target: { value: "  invoice   old " } });
+      expect(screen.getAllByRole("article")).toHaveLength(1);
+      expect(screen.getByText("Old Invoice")).toBeInTheDocument();
+      // One word that is not in the name: no match, however many others are.
+      fireEvent.change(screen.getByRole("searchbox", { name: "Find a document" }), { target: { value: "old receipt" } });
+      expect(screen.queryByRole("article")).not.toBeInTheDocument();
       fireEvent.change(screen.getByRole("searchbox", { name: "Find a document" }), { target: { value: "zzz" } });
       expect(screen.queryByRole("article")).not.toBeInTheDocument();
       expect(screen.getByText("No document is called like that.")).toBeInTheDocument();
