@@ -800,6 +800,30 @@ describe("pasteClipboard", () => {
     expect(Object.keys(useScene.getState().scene!.transitions)).toEqual(["t1"]);
   });
 
+  it("a screen that is cut and pasted comes back with the links it had", async () => {
+    setClipboard(clipboardStub());
+    installScene([
+      rect("s1", { kind: "frame", x: 0, y: 0, width: 390, height: 844, name: "Home" }),
+      rect("btn", { parentId: "s1", x: 10, y: 700, width: 100, height: 40 }),
+      rect("s2", { kind: "frame", x: 430, y: 0, width: 390, height: 844 }),
+    ]);
+    const link = { id: "t1", flowId: "flow1", fromId: "s1", toId: "s2", label: "", trigger: "click", elementId: "btn", guard: "", effect: "" };
+    useScene.getState().setScene({ ...useScene.getState().scene!, transitions: { t1: link }, flows: { flow1: { id: "flow1", name: "Flow", description: "", startId: "s2" } } });
+    useScene.getState().setSelection(["s1"]);
+    expect(await cutSelection()).toBe(true);
+    // The screen is gone, and its link with it (as the server does on a delete).
+    const gone = useScene.getState().scene!;
+    expect(gone.nodes.has("s1")).toBe(false);
+    useScene.getState().setScene({ ...gone, transitions: {} });
+    const [back] = await pasteClipboard();
+    const scene = useScene.getState().scene!;
+    const button = [...scene.nodes.values()].find((n) => n.parentId === back)!;
+    expect(Object.values(scene.transitions)).toHaveLength(1);
+    expect(Object.values(scene.transitions)[0]).toMatchObject({ fromId: back, toId: "s2", elementId: button.id });
+    // In its own place and under its own name: nothing else took either.
+    expect(scene.nodes.at(back!)).toMatchObject({ x: 0, y: 0, name: "Home" });
+  });
+
   it("a large copy survives the trip through the HTML flavour, accents included", () => {
     const big = "é€ " + "a".repeat(600_000);
     expect(fromBase64(toBase64(big))).toBe(big);

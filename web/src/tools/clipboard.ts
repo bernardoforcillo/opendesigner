@@ -19,6 +19,7 @@ import {
   type TextAlignLite,
   type TextLite,
   type TextStyleLite,
+  type TransitionLite,
 } from "@/store/types";
 import { isValidFontFeatures } from "@/store/typography";
 import { makeCreateNodeOp, makeSetTextOp, makeSetTransitionOp, uuid } from "@/tools/ops";
@@ -538,7 +539,7 @@ export function pasteOps(
 // buffer is the ONLY copy that exists": only in the second case is falling back on it
 // legitimate when the clipboard reads fine but contains someone else's stuff
 // (see pasteClipboard).
-export const clipboardMemory: { text: string | null; onSystem: boolean; plain?: string | null; nodes?: { doc: string; list: NodeLite[] } | null } = {
+export const clipboardMemory: { text: string | null; onSystem: boolean; plain?: string | null; nodes?: { doc: string; list: NodeLite[]; links?: TransitionLite[] } | null } = {
   text: null,
   plain: null,
   nodes: null,
@@ -720,7 +721,8 @@ export async function copySelection(): Promise<boolean> {
   const scene = useScene.getState().scene;
   const words = scene ? plainOf(scene, nodes) : undefined;
   clipboardMemory.plain = words?.plain ?? null;
-  clipboardMemory.nodes = scene ? { doc: scene.id, list: nodes } : null;
+  const copied = new Set(nodes.map((n) => n.id));
+  clipboardMemory.nodes = scene ? { doc: scene.id, list: nodes, links: Object.values(scene.transitions).filter((t) => copied.has(t.fromId)) } : null;
   clipboardMemory.onSystem = await writeSystem(text, words);
   return true;
 }
@@ -748,7 +750,8 @@ function besideScreens(scene: SceneState, nodes: readonly NodeLite[]): NodeLite[
   const left = Math.min(...roots.map((n) => n.x)), right = Math.max(...roots.map((n) => n.x + n.width));
   const top = Math.min(...roots.map((n) => n.y)), bottom = Math.max(...roots.map((n) => n.y + n.height));
   const others = [...scene.nodes.values()].filter((o) => o.parentId === pageId);
-  let dx = right - left + SCREEN_GAP;
+  // From where they were: a screen that was CUT goes back to its own place, a copy steps past the original.
+  let dx = 0;
   const hits = (shift: number) => others.find((o) => o.x < right + shift && o.x + o.width > left + shift && o.y < bottom && o.y + o.height > top);
   for (let i = 0, hit = hits(dx); hit && i < 200; i++, hit = hits(dx)) dx = hit.x + hit.width + SCREEN_GAP - left;
   // A NAME OF ITS OWN: "Choose 2". Two screens called "Choose" could not be told apart in the Flows panel
@@ -756,6 +759,7 @@ function besideScreens(scene: SceneState, nodes: readonly NodeLite[]): NodeLite[
   // gives two screens of one name two component names by itself (internal/codegen, dedupe).
   const taken = new Set(others.map((o) => o.name));
   const named = (name: string) => {
+    if (!taken.has(name)) { taken.add(name); return name; } // free again (the screen was cut): kept
     const base = name.replace(/ \d+$/, "") || name;
     for (let i = 2; i < 10000; i++) if (!taken.has(`${base} ${i}`)) { taken.add(`${base} ${i}`); return `${base} ${i}`; }
     return name;
@@ -763,7 +767,7 @@ function besideScreens(scene: SceneState, nodes: readonly NodeLite[]): NodeLite[
   return nodes.map((n) => (roots.includes(n) ? { ...n, x: n.x + dx, name: named(n.name) } : n));
 }
 
-function pasteNodes(nodes: readonly NodeLite[]): string[] {
+function pasteNodes(nodes: readonly NodeLite[], links?: readonly TransitionLite[]): string[] {
   const store = useScene.getState();
   const scene = store.scene;
   if (!scene || nodes.length === 0) return [];
@@ -779,9 +783,14 @@ function pasteNodes(nodes: readonly NodeLite[]): string[] {
   // THE COPY OF A SCREEN KEEPS ITS LINKS. A transition that leaves a copied node is copied with it: from the
   // copy, on the copy's own button, to the same destination -- or to the destination's copy when that was copied
   // too. Without them a duplicated screen was a dead end in the prototype, to be wired again by hand.
-  for (const t of Object.values(scene.transitions)) {
+  // `links`: the transitions as they were when the copy was made, for a screen that was CUT -- its own went
+  // with it. Each still needs its flow, and a destination that exists.
+  for (const t of links ?? Object.values(scene.transitions)) {
     const from = copyOf.get(t.fromId);
-    if (!from || !scene.nodes.has(t.fromId)) continue;
+    if (!from || !scene.flows[t.flowId]) continue;
+    if (!links && !scene.nodes.has(t.fromId)) continue;
+    if (!copyOf.has(t.toId) && !scene.nodes.has(t.toId)) continue;
+    if (t.elementId !== "" && !copyOf.has(t.elementId) && !scene.nodes.has(t.elementId)) continue;
     ops.push(makeSetTransitionOp({ ...t, id: uuid(), fromId: from, toId: copyOf.get(t.toId) ?? t.toId, elementId: copyOf.get(t.elementId) ?? t.elementId }));
   }
   store.beginGesture();
@@ -986,7 +995,9 @@ export async function pasteClipboard(): Promise<string[]> {
       }
       return [];
     }
-    return pasteNodes(parsed.nodes);
+    // Our own copy, pasted as it was: with the links it had then.
+    const own = clipboardMemory.nodes;
+    return pasteNodes(parsed.nodes, own && parsed.nodes === own.list ? own.links : undefined);
   } finally {
     pasting = false;
   }
