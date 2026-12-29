@@ -779,6 +779,18 @@ describe("pasteClipboard", () => {
     expect(at(c!)).toMatchObject({ x: 10 + PASTE_OFFSET, y: 10 + PASTE_OFFSET });
   });
 
+  it("the copy of a screen has a route and a component of its own", () => {
+    installScene([rect("s1", { kind: "frame", x: 0, y: 0, width: 390, height: 844, name: "Choose", meta: { "code.route": "/choose", "code.component": "Choose", "test.id": "choose" } })]);
+    useScene.getState().setSelection(["s1"]);
+    const [a] = duplicateSelection();
+    useScene.getState().setSelection(["s1"]);
+    const [b] = duplicateSelection();
+    const at = (id: string) => useScene.getState().scene!.nodes.get(id)!;
+    expect(at(a!).meta).toMatchObject({ "code.route": "/choose-2", "code.component": "Choose2", "test.id": "choose" });
+    expect(at(b!).meta).toMatchObject({ "code.route": "/choose-3", "code.component": "Choose3" });
+    expect(at("s1").meta).toMatchObject({ "code.route": "/choose", "code.component": "Choose" });
+  });
+
   it("a duplicated screen keeps its links: from its own button, to the same destination", () => {
     installScene([
       rect("s1", { kind: "frame", x: 0, y: 0, width: 390, height: 844 }),

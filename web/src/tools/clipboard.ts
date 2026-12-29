@@ -23,6 +23,7 @@ import {
   type TransitionLite,
 } from "@/store/types";
 import { isValidFontFeatures } from "@/store/typography";
+import { META_KEYS } from "@/flow/meta";
 import { makeCreateNodeOp, makeSetFlowOp, makeSetTextOp, makeSetTransitionOp, uuid } from "@/tools/ops";
 import { isTextField } from "@/tools/toolManager";
 import { dropImages } from "@/tools/imageDrop";
@@ -793,7 +794,29 @@ function besideScreens(scene: SceneState, nodes: readonly NodeLite[]): NodeLite[
     for (let i = 2; i < 10000; i++) if (!taken.has(`${base} ${i}`)) { taken.add(`${base} ${i}`); return `${base} ${i}`; }
     return name;
   };
-  return nodes.map((n) => (roots.includes(n) ? { ...n, x: n.x + dx, name: named(n.name) } : n));
+  // A ROUTE AND A COMPONENT OF ITS OWN, for the same reason and a harder one: two screens on "/choose" are a
+  // blocker in Develop ("duplicate route"), raised the moment a screen is duplicated, and one address for two
+  // pages in the exported code. "/choose" becomes "/choose-2", "Choose" becomes "Choose2".
+  const own = (key: string, join: string) => {
+    const used = new Set(others.map((o) => o.meta?.[key] ?? "").filter((v) => v !== ""));
+    return (value: string | undefined) => {
+      if (!value || !used.has(value)) { if (value) used.add(value); return value; }
+      const base = value.replace(new RegExp(`${join}\\d+$`), "") || value;
+      for (let i = 2; i < 10000; i++) if (!used.has(`${base}${join}${i}`)) { used.add(`${base}${join}${i}`); return `${base}${join}${i}`; }
+      return value;
+    };
+  };
+  const route = own(META_KEYS.route, "-"), component = own(META_KEYS.component, "");
+  return nodes.map((n) => {
+    if (!roots.includes(n)) return n;
+    const moved = { ...n, x: n.x + dx, name: named(n.name) };
+    if (!n.meta) return moved;
+    const meta = { ...n.meta };
+    const r = route(meta[META_KEYS.route]), c = component(meta[META_KEYS.component]);
+    if (r) meta[META_KEYS.route] = r;
+    if (c) meta[META_KEYS.component] = c;
+    return { ...moved, meta };
+  });
 }
 
 function pasteNodes(nodes: readonly NodeLite[], links?: readonly TransitionLite[], starts?: readonly { flowId: string; nodeId: string }[], carried?: ClipboardLinks): string[] {
