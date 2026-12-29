@@ -629,8 +629,8 @@ function pasteTableAt(rows: string[][], point: { x: number; y: number }): string
   const store = useScene.getState();
   const scene = store.scene;
   if (!scene || store.gesture) return null;
-  // Centred by the size it really has (columns fit their words), not by a guess: a guess of 110 px a column
-  // put a narrow table well to the left of the middle, half over whatever stood there.
+  // Centred by the size it really has, not by 110 x 28 px a cell: a column is wider for a long word and a row
+  // taller for a text that wraps, and the middle of the guess is then not the middle of the table.
   const trial = placeTableOps(scene, rows, store.currentPageId ?? scene.pages[0]?.id ?? "page1", 0, 0);
   if (typeof trial === "string") return null;
   const sized = readTable(trial.ops.reduce(applyOp, scene), trial.tableId);
