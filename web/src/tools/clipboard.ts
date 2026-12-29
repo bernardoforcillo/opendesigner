@@ -20,6 +20,9 @@ import { makeCreateNodeOp, makeDeleteOp, uuid } from "@/tools/ops";
 import { isTextField } from "@/tools/toolManager";
 import { dropImages } from "@/tools/imageDrop";
 import { pasteTextAt } from "@/tools/textTool";
+import { drawTarget } from "@/tools/drawParent";
+import { placeTableOps } from "@/tools/placeDocument";
+import { MAX_TABLE_SIDE, readTable } from "@/tools/tableOps";
 import { importSvgAt, looksLikeSvg, viewportCenter } from "@/tools/svgImport";
 import { topmostOf } from "@/store/tree";
 import { currentT } from "@/i18n";
@@ -608,6 +611,38 @@ function pasteNodes(nodes: readonly NodeLite[]): string[] {
  * only when that clipboard is not reachable -- not when it is
  * reachable and contains something else.
  */
+/**
+ * Cells copied in a spreadsheet (Excel, Numbers, Google Sheets) reach the clipboard as lines of values a tab
+ * apart. That, and only that, is read as a table: at least two rows and two columns, every row as wide as
+ * the first, small enough for one table. A paragraph that merely has a tab in it stays text.
+ */
+export function tabularRows(text: string): string[][] | null {
+  const lines = text.replace(/\r\n?/g, "\n").replace(/\n+$/, "").split("\n");
+  const rows = lines.map((l) => l.split("\t"));
+  const cols = rows[0]!.length;
+  if (rows.length < 2 || cols < 2 || rows.length > MAX_TABLE_SIDE || cols > MAX_TABLE_SIDE || rows.some((r) => r.length !== cols)) return null;
+  return rows.map((r) => r.map((c) => c.trim()));
+}
+
+function pasteTableAt(rows: string[][], point: { x: number; y: number }): string | null {
+  const store = useScene.getState();
+  const scene = store.scene;
+  if (!scene || store.gesture) return null;
+  const width = rows[0]!.length * 110, height = rows.length * 28;
+  const box = { x: Math.round(point.x - width / 2), y: Math.round(point.y - height / 2), width, height };
+  const target = drawTarget(scene, store.currentPageId ?? scene.pages[0]?.id ?? "page1", point, box);
+  // Pasted again, it does not land on top of the first.
+  const tables = [...scene.nodes.values()].filter((n) => n.kind === "group" && n.parentId === target.parentId).map((n) => readTable(scene, n.id)).filter((t) => t !== null);
+  while (tables.some((t) => t.x === target.x && t.y === target.y)) { target.x += PASTE_OFFSET; target.y += PASTE_OFFSET; }
+  const made = placeTableOps(scene, rows, target.parentId, target.x, target.y);
+  if (typeof made === "string") return null;
+  store.endTextEditing();
+  store.beginGesture();
+  store.setSelection([made.tableId]);
+  store.endGesture(made.ops);
+  return made.tableId;
+}
+
 export async function pasteClipboard(): Promise<string[]> {
   if (pasting) return [];
   pasting = true;
@@ -659,6 +694,10 @@ export async function pasteClipboard(): Promise<string[]> {
     // Text copied in another application, with nothing of ours to fall back on: it becomes a text layer in
     // the middle of the view. A paste that did nothing, with no word about it, read as a broken shortcut.
     if (foreignText && (parsed === null || (!parsed.ok && parsed.reason === "foreign"))) {
+      // Cells copied from a sheet are a table, not a paragraph with tabs in it.
+      const rows = tabularRows(fromSystem!);
+      const tableId = rows ? pasteTableAt(rows, viewportCenter()) : null;
+      if (tableId) return [tableId];
       const id = pasteTextAt(fromSystem!, viewportCenter());
       return id ? [id] : [];
     }

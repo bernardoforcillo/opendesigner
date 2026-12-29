@@ -19,7 +19,9 @@ import {
   attachClipboardShortcuts,
   cutSelection,
   clipboardMemory,
+  tabularRows,
 } from "@/tools/clipboard";
+import { readTable } from "@/tools/tableOps";
 
 // --- fixtures ---------------------------------------------------------------
 
@@ -524,6 +526,31 @@ describe("pasteClipboard", () => {
   // selected in the page and Ctrl+C, or a copy in another application).
   // Pasting a previously copied rectangle in its place would be pasting one
   // thing for another, without saying so.
+  it("cells copied from a sheet are pasted as a table, in one undo", async () => {
+    const cb = clipboardStub();
+    setClipboard(cb);
+    installScene([]);
+    cb.readText.mockResolvedValue("Title\tPrice\r\nBook 1\t10\r\nBook 2\t12\r\n");
+    const pasted = await pasteClipboard();
+    expect(pasted).toHaveLength(1);
+    const table = readTable(useScene.getState().scene!, pasted[0]!)!;
+    expect([table.rows.length, table.cols.length]).toEqual([3, 2]);
+    expect(table.cells.get("2,1")!.text!.text!.content).toBe("12");
+    expect(useScene.getState().selection).toEqual(pasted);
+    expect(useScene.getState().undoStack).toHaveLength(1);
+    // Pasted again, it does not cover the first.
+    const again = await pasteClipboard();
+    const at = (id: string) => readTable(useScene.getState().scene!, id)!;
+    expect([at(again[0]!).x - at(pasted[0]!).x, at(again[0]!).y - at(pasted[0]!).y]).toEqual([16, 16]);
+  });
+
+  it("only a regular grid is a table: a paragraph with a tab in it stays text", () => {
+    expect(tabularRows("a\tb\nc\td")).toEqual([["a", "b"], ["c", "d"]]);
+    expect(tabularRows("one line\twith a tab")).toBeNull();
+    expect(tabularRows("a\tb\nno tab here")).toBeNull();
+    expect(tabularRows("a\nb\nc")).toBeNull();
+  });
+
   it("text copied elsewhere is pasted as a text layer, and the previous copy is NOT pasted in its place", async () => {
     const cb = clipboardStub();
     setClipboard(cb);
