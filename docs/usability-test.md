@@ -355,7 +355,13 @@ Typing into a table, and what becomes of it outside the page.
 - **Contrast of the templates' own text.** The exported pages of the four product templates were checked
   with axe (WCAG 2.2 AA): 13 small texts failed, grey labels at 4.46:1 and the green "In progress" at
   3.06:1. The content palette's grey and green are now darker; new documents pass with no violation.
-  Documents made before keep the old colours. A screen that is CUT and pasted
+  Documents made before keep the old colours.
+- **Automatic accessibility check (axe, WCAG 2.2 AA), Chromium only.** No violation on Home, the
+  editor (book, poster, product document, with a selection), the command palette, Share, Find and
+  change, the document menu, Flows, Present and Develop. The exported React app (Login and sign-up,
+  four routes) has no AA violation either; two best-practice notes remain on every exported page: the
+  screen is not inside a `main` landmark and no text is a level-one heading. A tool like this sees
+  labels, roles and contrast; it does not replace the round with a real screen reader. A screen that is CUT and pasted
   comes back as it was: in its place, under its name, with the links that left it and the ones that led
   to it, and as the start of its flow if it was. Delete followed by Undo did this already. Pasted into
   another document, screens bring the links between them and their flow, named apart ("Onboarding 2")
