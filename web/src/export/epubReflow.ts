@@ -27,10 +27,17 @@ export interface ReflowImage { bytes: Uint8Array; mime: string }
 
 const EXT: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp", "image/svg+xml": "svg" };
 
-function cssOf(s: TextStyleLite, f?: FlatStyle): string {
+/**
+ * `sizeBase`: the size that is 1em where this rule applies -- the document's body size for a paragraph, the
+ * paragraph's size for a span inside it. Margins and indents are in the element's OWN em (CSS resolves them
+ * against the element's font size, not its parent's).
+ */
+function cssOf(s: TextStyleLite, f?: FlatStyle, sizeBase = 16): string {
   const d: string[] = [];
+  const em = (px: number, base: number) => `${Math.round((px / base) * 1000) / 1000}em`;
+  const own = s.fontSize || sizeBase;
   if (s.fontFamily) d.push(`font-family:${s.fontFamily.replace(/"/g, "'")}`);
-  if (s.fontSize) d.push(`font-size:${Math.round((s.fontSize / 16) * 1000) / 1000}em`);
+  if (s.fontSize && s.fontSize !== sizeBase) d.push(`font-size:${em(s.fontSize, sizeBase)}`);
   if (s.fontWeight) d.push(`font-weight:${s.fontWeight}`);
   if (s.italic) d.push("font-style:italic");
   if (s.underline || s.strikethrough) d.push(`text-decoration:${[s.underline ? "underline" : "", s.strikethrough ? "line-through" : ""].filter(Boolean).join(" ")}`);
@@ -40,10 +47,10 @@ function cssOf(s: TextStyleLite, f?: FlatStyle): string {
   if (f) {
     if (s.lineHeight) d.push(`line-height:${s.lineHeight}`);
     if (s.align) d.push(`text-align:${s.align}`);
-    if (f.spaceBefore) d.push(`margin-top:${Math.round((f.spaceBefore / 16) * 1000) / 1000}em`);
-    if (f.spaceAfter) d.push(`margin-bottom:${Math.round((f.spaceAfter / 16) * 1000) / 1000}em`);
-    if (f.indentFirst) d.push(`text-indent:${Math.round((f.indentFirst / 16) * 1000) / 1000}em`);
-    if (f.indentLeft) d.push(`margin-left:${Math.round((f.indentLeft / 16) * 1000) / 1000}em`);
+    if (f.spaceBefore) d.push(`margin-top:${em(f.spaceBefore, own)}`);
+    if (f.spaceAfter) d.push(`margin-bottom:${em(f.spaceAfter, own)}`);
+    if (f.indentFirst) d.push(`text-indent:${em(f.indentFirst, own)}`);
+    if (f.indentLeft) d.push(`margin-left:${em(f.indentLeft, own)}`);
     if (f.hyphenate) d.push("hyphens:auto");
   }
   return d.join(";");
@@ -61,7 +68,12 @@ export interface Reflow {
   assetFiles: Map<string, { href: string; mime: string }>;
 }
 
-export function collectReflow(scene: SceneState, images: ReadonlyMap<string, ReflowImage>): Reflow {
+/**
+ * `relative`: sizes are told against the document's BODY size -- the size most of its running text is set in --
+ * which becomes 1em: the reader's own choice of size. A book set in 12 px used to be written as 0.75em, three
+ * quarters of what its reader had asked for. Without it (HTML) 1em is 16 px and the sizes are the document's.
+ */
+export function collectReflow(scene: SceneState, images: ReadonlyMap<string, ReflowImage>, relative = false): Reflow {
   const classOf = new Map<string, string>(); // style id -> css class
   const css: string[] = ["body{font-family:serif;line-height:1.35}img{max-width:100%;height:auto}figure{margin:1em 0;text-align:center}aside.note{font-size:.85em}"];
   const cls = (prefix: string, id: string, rule: string) => {
@@ -95,6 +107,22 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
   let footnoteCount = 0;
   let headingCount = 0;
   const open = (title: string) => { chapters.push({ title, blocks: [], headings: [] }); notes.push([]); return chapters[chapters.length - 1]!; };
+
+  let base = 16;
+  if (relative) {
+    const weight = new Map<number, number>();
+    for (const { n } of items) {
+      if (n.kind !== "text" || !n.text) continue;
+      n.text.content.replace(/\r\n?/g, "\n").split("\n").forEach((para, pi) => {
+        const id = n.text!.paragraphStyles?.[pi] ?? "";
+        const flat = id ? flattenStyle(scene.textStyles, id) : null;
+        if (!flat || (flat.outlineLevel ?? 0) > 0 || !flat.style.fontSize) return;
+        weight.set(flat.style.fontSize, (weight.get(flat.style.fontSize) ?? 0) + para.length);
+      });
+    }
+    let most = 0;
+    for (const [size, w] of weight) if (w > most) { most = w; base = size; }
+  }
 
   for (const { n, page } of items) {
     if (n.kind === "image") {
@@ -138,7 +166,13 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
         const sid = styleAt(i);
         if (sid !== current) {
           close();
-          if (sid) { html += `<span class="${cls("c", sid, cssOf(scene.textStyles[sid]?.style ?? ({} as TextStyleLite)))}">`; current = sid; }
+          if (sid) {
+            // A span's size is relative to ITS paragraph's: the same character style is a different rule in a heading.
+            const cs = scene.textStyles[sid]?.style ?? ({} as TextStyleLite);
+            const within = flat?.style.fontSize || base;
+            html += `<span class="${cls("c", cs.fontSize ? `${sid}@${within}` : sid, cssOf(cs, undefined, within))}">`;
+            current = sid;
+          }
         }
         const ch = String.fromCodePoint(content.codePointAt(i)!);
         html += xmlEscape(ch); plain += ch;
@@ -151,7 +185,7 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
       if (isList) html = `<span class="marker">${flat!.listKind === "bullet" ? (flat!.listMarker || "•") : `${listCount}.`}</span> ${html}`;
       if (level === 1 || chapters.length === 0) open(level === 1 ? plain.trim() : scene.pages.filter((p) => !p.isMaster)[page]?.name || "Start");
       const ch = chapters[chapters.length - 1]!;
-      const c = styleId ? cls("p", styleId, cssOf(flat!.style, flat!)) : "";
+      const c = styleId ? cls("p", styleId, cssOf(flat!.style, flat!, base)) : "";
       if (level > 0) ch.headings.push({ level, text: plain.trim(), id: `h${++headingCount}` });
       ch.blocks.push({ kind: "p", level, cls: c, html, text: plain, ...(level > 0 ? { hid: `h${headingCount}` } : {}) });
     });
@@ -163,7 +197,7 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
 /** The EPUB, ready to download. `images` holds the bytes of each image asset by hash. */
 export function buildReflowEpub(scene: SceneState, meta: EpubMeta, images: ReadonlyMap<string, ReflowImage>): Uint8Array {
   const lang = meta.language ?? meta.book?.language ?? "en";
-  const { chapters, notes, css, assetFiles } = collectReflow(scene, images);
+  const { chapters, notes, css, assetFiles } = collectReflow(scene, images, true);
   const figs = chapters.flatMap((c) => c.blocks.filter((b): b is Fig => b.kind === "img"));
   const fileOf = (i: number) => `chapter-${String(i + 1).padStart(3, "0")}.xhtml`;
   const entries: ZipEntry[] = [

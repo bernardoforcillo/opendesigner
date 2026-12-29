@@ -63,6 +63,27 @@ describe("buildReflowEpub", () => {
     expect(css).toContain("margin-bottom:0.5em");
   });
 
+  it("the body size of the book is the reader's 1em: a book set in 12 px is not written at three quarters", () => {
+    const s = book();
+    s.textStyles = {
+      h1: { id: "h1", name: "Title", style: { ...style, fontSize: 24, fontWeight: "700" }, outlineLevel: 1, spaceAfter: 12 },
+      h2: { id: "h2", name: "Section", style: { ...style, fontSize: 18 }, outlineLevel: 2 },
+      body: { id: "body", name: "Body", style: { ...style, fontSize: 12 }, spaceAfter: 6 },
+      // A character style with a size of its own (9 px), and one without.
+      em: { id: "em", name: "Small", kind: "character", style: { ...style, fontSize: 9 } },
+    };
+    const css = unzip(buildReflowEpub(s, { title: "Book" }, new Map())).get("OEBPS/style.css")!;
+    const rule = (c: string) => css.split("\n").find((l) => l.startsWith(`.${c}{`)) ?? "";
+    expect(rule("p1")).toContain("font-size:2em"); // 24 / 12
+    expect(rule("p1")).toContain("margin-bottom:0.5em"); // 12 px in its own 24 px em
+    expect(rule("p2")).toContain("font-size:1.5em");
+    expect(rule("p3")).not.toContain("font-size"); // the body: 1em, the reader's size
+    expect(rule("p3")).toContain("margin-bottom:0.5em"); // 6 px in its own 12 px em
+    expect(rule("c1")).toContain("font-size:0.75em"); // 9 inside a 12 px paragraph
+    // The HTML page keeps the document's own sizes (1em = 16 px there).
+    expect(buildReflowHtml(s, { title: "Book" }, new Map())).toContain("font-size:0.75em");
+  });
+
   it("applies character styles as spans and footnotes as numbered notes", () => {
     const files = unzip(buildReflowEpub(book(), { title: "Book" }, new Map()));
     const c1 = files.get("OEBPS/chapter-001.xhtml")!;
