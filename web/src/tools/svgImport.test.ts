@@ -74,6 +74,9 @@ describe("importedNotice", () => {
     try {
       expect(importedNotice(1, [])).toBe("Importato come 1 livello");
       expect(importedNotice(7, ["a", "b"])).toBe("Importato come 7 livelli · 2 avvisi: a; b");
+      // The importer's own warnings too, with the count they may carry at the end.
+      expect(importedNotice(2, ["filter not supported: ignored", "<script> removed (3×)"]))
+        .toBe("Importato come 2 livelli · 2 avvisi: filter non supportato: ignorato; <script> rimosso (3×)");
     } finally {
       useLanguage.getState().set("system");
     }

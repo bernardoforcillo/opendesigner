@@ -81,11 +81,24 @@ export function viewportCenter(): { x: number; y: number } {
   return screenToWorld(cam, w / 2, h / 2);
 }
 
+/**
+ * A warning of the importer in the language of the interface. The importer writes them in English (an agent reads
+ * them as they are); the fixed ones are message keys, and "<x> not supported: ignored" is one sentence with a name.
+ */
+function warningText(tr: ReturnType<typeof currentT>, warning: string): string {
+  // A warning raised more than once carries its count at the end: "… (3×)".
+  const times = / \(\d+×\)$/.exec(warning)?.[0] ?? "";
+  const text = times ? warning.slice(0, -times.length) : warning;
+  const m = /^(.+) not supported: ignored$/.exec(text);
+  if (m && m[1] !== "marker") return tr.t("{name} not supported: ignored", { name: m[1] }) + times;
+  return tr.tx(text) + times;
+}
+
 export function importedNotice(levels: number, warnings: readonly string[]): string {
   const tr = currentT();
   const head = tr.tn("Imported as {n} layers", levels);
   if (warnings.length === 0) return head;
-  return tr.t("{head} · {count}: {details}", { head, count: tr.tn("{n} warnings", warnings.length), details: warnings.join("; ") });
+  return tr.t("{head} · {count}: {details}", { head, count: tr.tn("{n} warnings", warnings.length), details: warnings.map((w) => warningText(tr, w)).join("; ") });
 }
 
 function failNotice(message: string): void {
