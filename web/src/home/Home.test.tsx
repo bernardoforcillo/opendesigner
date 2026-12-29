@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { Home, type HomeClient } from "@/home/Home";
 import { DESIGN_TEMPLATES, PUBLISHING_TEMPLATES, TEMPLATES } from "@/templates/catalog";
 import { useLanguage } from "@/i18n";
@@ -196,6 +197,20 @@ describe("Home", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("open in an editor");
     expect(screen.getByText("Recent")).toBeInTheDocument();
+  });
+
+  it("the server's 'in use' refusal is said plainly, without the protocol's code", async () => {
+    const client = makeClient(DOCS);
+    (client.deleteDocument as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new ConnectError("the document is open in an editor: close it before deleting it", Code.FailedPrecondition));
+    render(<Home client={client} navigate={() => {}} now={() => NOW} />);
+    const card = (await screen.findAllByRole("article"))[0];
+    await userEvent.click(within(card).getByRole("button", { name: "Actions for Recent" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert).toHaveTextContent("This document is open in an editor. Close it there, then delete it.");
+    expect(alert).not.toHaveTextContent("failed_precondition");
   });
 
   it("the 'join' field accepts a full link and opens that document", async () => {

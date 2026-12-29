@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { modKey } from "@/ui/modKey";
 import { Button as RacButton, Dialog, Heading, Modal, ModalOverlay } from "react-aria-components";
 import { Banner, Button, EmptyState, Icon } from "@/ui/ds";
@@ -165,7 +166,10 @@ export function Home({
       setToDelete(null); setDeleteError(null);
       try { if (localStorage.getItem("opendesigner.docId") === toDelete.id) localStorage.removeItem("opendesigner.docId"); } catch { /* storage unavailable */ }
     } catch (e) {
-      setDeleteError(errText(e));
+      // The one refusal a person meets here: someone (often this browser, in another tab) has it open. Said in
+      // their language and without the protocol's code; anything else keeps the server's own words.
+      const inUse = ConnectError.from(e).code === Code.FailedPrecondition;
+      setDeleteError(inUse ? t("This document is open in an editor. Close it there, then delete it.") : errText(e));
     }
   }
 

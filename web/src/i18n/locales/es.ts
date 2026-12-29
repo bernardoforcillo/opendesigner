@@ -143,6 +143,7 @@ export const es: Record<MessageKey, Message> = {
   "Nobody has commented on this document yet.": "Nadie ha comentado este documento todavía.",
   "You can read these values, not change them.": "Puedes leer estos valores, no cambiarlos.",
   "Select a screen to read its metadata.": "Selecciona una pantalla para leer sus metadatos.",
+  "This document is open in an editor. Close it there, then delete it.": "Este documento está abierto en un editor. Ciérralo allí y luego elimínalo.",
   "Export page as PNG": "Exportar la página como PNG",
   "Export page as SVG": "Exportar la página como SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Enviado. Aún no hay ningún agente conectado: la solicitud espera aquí hasta que se una uno.",

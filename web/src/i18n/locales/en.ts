@@ -74,6 +74,7 @@ const PLAIN = [
   "New link",
   "Copy",
   "Export page as PNG",
+  "This document is open in an editor. Close it there, then delete it.",
   "Select a screen to read its metadata.",
   "You can read these values, not change them.",
   "This document has no reusable components yet.",

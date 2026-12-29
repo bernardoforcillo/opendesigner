@@ -143,6 +143,7 @@ export const ja: Record<MessageKey, Message> = {
   "Nobody has commented on this document yet.": "このドキュメントにはまだコメントがありません。",
   "You can read these values, not change them.": "これらの値は閲覧できますが、変更はできません。",
   "Select a screen to read its metadata.": "画面を選択するとメタデータを確認できます。",
+  "This document is open in an editor. Close it there, then delete it.": "このドキュメントはエディターで開かれています。そちらで閉じてから削除してください。",
   "Export page as PNG": "ページを PNG として書き出す",
   "Export page as SVG": "ページを SVG として書き出す",
   "Sent. No agent is connected yet: the request waits here until one joins.": "送信しました。まだエージェントが接続されていません。接続されるまでリクエストはここで待機します。",

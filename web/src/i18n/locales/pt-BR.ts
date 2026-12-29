@@ -143,6 +143,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Nobody has commented on this document yet.": "Ninguém comentou este documento ainda.",
   "You can read these values, not change them.": "Você pode ler estes valores, não alterá-los.",
   "Select a screen to read its metadata.": "Selecione uma tela para ler seus metadados.",
+  "This document is open in an editor. Close it there, then delete it.": "Este documento está aberto em um editor. Feche-o lá e depois exclua-o.",
   "Export page as PNG": "Exportar a página como PNG",
   "Export page as SVG": "Exportar a página como SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Enviado. Nenhum agente está conectado ainda: o pedido aguarda aqui até que um entre.",
