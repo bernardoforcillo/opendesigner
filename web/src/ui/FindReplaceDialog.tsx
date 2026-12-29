@@ -56,9 +56,17 @@ export function FindReplaceDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
       <Modal className="max-h-[80vh] w-full max-w-[520px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Dialog aria-label={t("Find and change")} className="flex flex-col gap-3 outline-none">
           <h2 className="text-[14px] font-semibold">{t("Find and change")}</h2>
-          <input aria-label={t("Find")} autoFocus className={cls.input} value={query} placeholder={t("Find")} onChange={(e) => { setQuery(e.target.value); setAt(0); setChanged(null); }}
+          {/* Each field keeps its name in view: the placeholder goes as soon as something is typed, and two
+              filled boxes one above the other did not say which is searched for and which is written. */}
+          <label className="grid grid-cols-[5.5rem_1fr] items-center gap-2">
+            <span className="text-[12px] text-fg-muted">{t("Find")}</span>
+          <input aria-label={t("Find")} autoFocus className={cls.input} value={query} onChange={(e) => { setQuery(e.target.value); setAt(0); setChanged(null); }}
             onKeyDown={(e) => { if (e.key === "Enter") go(e.shiftKey ? at - 1 : at + 1); }} />
-          {writable && <input aria-label={t("Change to")} className={cls.input} value={replacement} placeholder={regex || grep ? t("Change to (use $1 for groups)") : t("Change to")} onChange={(e) => setReplacement(e.target.value)} />}
+          </label>
+          {writable && <label className="grid grid-cols-[5.5rem_1fr] items-center gap-2">
+            <span className="text-[12px] text-fg-muted">{t("Change to")}</span>
+            <input aria-label={t("Change to")} className={cls.input} value={replacement} placeholder={regex || grep ? t("Change to (use $1 for groups)") : undefined} onChange={(e) => setReplacement(e.target.value)} />
+          </label>}
           <div className="flex flex-wrap gap-4">
             {([[t("Match case"), matchCase, setMatchCase], [t("Whole word"), wholeWord, setWholeWord], [t("Regular expression"), regex, setRegex], [t("GREP"), grep, setGrep]] as const).map(([label, value, set]) => (
               <label key={label} className="flex items-center gap-1.5">
