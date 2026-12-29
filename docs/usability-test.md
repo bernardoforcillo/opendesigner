@@ -311,7 +311,10 @@ Typing into a table, and what becomes of it outside the page.
 - **Duplicating a screen.** A screen copied or duplicated landed 16 px down and right of the original and
   covered it almost whole. Outside a book, a frame standing on the page is now copied to the right of the
   original, past whatever already stands there. A layer inside a screen keeps the small step aside. Watch
-  whether a participant finds the copy when it lands past the last screen of a long row.
+  whether a participant finds the copy when it lands past the last screen of a long row. The view
+  moves to the copy when it is past the edge. A duplicated screen keeps its links: each goes from the
+  copy's own button to the same destination. The Flows panel then reports the copy as not reachable from
+  the start screen, in red, until something leads to it: watch whether that reads as an error made.
 - **Pasting into a table.** With one cell selected, pasted text goes into the table from that cell on: one
   value into the cell, copied cells over those to its right and below, with rows added at the bottom for a
   longer block. It used to land as a loose text, or as a second table, in the middle of the view. A block

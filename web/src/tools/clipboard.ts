@@ -21,7 +21,7 @@ import {
   type TextStyleLite,
 } from "@/store/types";
 import { isValidFontFeatures } from "@/store/typography";
-import { makeCreateNodeOp, makeSetTextOp, uuid } from "@/tools/ops";
+import { makeCreateNodeOp, makeSetTextOp, makeSetTransitionOp, uuid } from "@/tools/ops";
 import { isTextField } from "@/tools/toolManager";
 import { dropImages } from "@/tools/imageDrop";
 import { pasteTextAt } from "@/tools/textTool";
@@ -424,6 +424,8 @@ export interface PasteOps {
   ids: string[];
   // Those of `ids` whose parent is not itself pasted: what a person pasted, as against what came inside it.
   roots: string[];
+  // Source id -> the id of its copy, for what else refers to a pasted node (a prototype's transitions).
+  copyOf: Map<string, string>;
 }
 
 /**
@@ -515,7 +517,9 @@ export function pasteOps(
     if (mapped === null) roots.push(id);
     key = orderKeyBetween(key, null);
   }
-  return { ops, ids, roots };
+  const copyOf = new Map<string, string>();
+  for (const [old, fresh] of byOldId) if (fresh !== null) copyOf.set(old, fresh);
+  return { ops, ids, roots, copyOf };
 }
 
 // --- the system clipboard ---------------------------------------------------
@@ -762,7 +766,15 @@ function pasteNodes(nodes: readonly NodeLite[]): string[] {
 
   // The selection is the pasted ROOTS: a container, not each thing inside it.
   const beside = besideScreens(scene, nodes);
-  const { ops, roots: ids } = beside ? pasteOps(scene, beside, 0) : pasteOps(scene, nodes);
+  const { ops, roots: ids, copyOf } = beside ? pasteOps(scene, beside, 0) : pasteOps(scene, nodes);
+  // THE COPY OF A SCREEN KEEPS ITS LINKS. A transition that leaves a copied node is copied with it: from the
+  // copy, on the copy's own button, to the same destination -- or to the destination's copy when that was copied
+  // too. Without them a duplicated screen was a dead end in the prototype, to be wired again by hand.
+  for (const t of Object.values(scene.transitions)) {
+    const from = copyOf.get(t.fromId);
+    if (!from || !scene.nodes.has(t.fromId)) continue;
+    ops.push(makeSetTransitionOp({ ...t, id: uuid(), fromId: from, toId: copyOf.get(t.toId) ?? t.toId, elementId: copyOf.get(t.elementId) ?? t.elementId }));
+  }
   store.beginGesture();
   // The selection goes on the NEW nodes, as in every editor: it is the pasted stuff that
   // gets moved right after. Set before endGesture, which reconciles it against

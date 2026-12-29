@@ -779,6 +779,27 @@ describe("pasteClipboard", () => {
     expect(at(c!)).toMatchObject({ x: 10 + PASTE_OFFSET, y: 10 + PASTE_OFFSET });
   });
 
+  it("a duplicated screen keeps its links: from its own button, to the same destination", () => {
+    installScene([
+      rect("s1", { kind: "frame", x: 0, y: 0, width: 390, height: 844 }),
+      rect("btn", { parentId: "s1", x: 10, y: 700, width: 100, height: 40 }),
+      rect("s2", { kind: "frame", x: 430, y: 0, width: 390, height: 844 }),
+    ]);
+    const link = { id: "t1", flowId: "flow1", fromId: "s1", toId: "s2", label: "", trigger: "click", elementId: "btn", guard: "", effect: "" };
+    useScene.getState().setScene({ ...useScene.getState().scene!, transitions: { t1: link }, flows: { flow1: { id: "flow1", name: "Flow", description: "", startId: "s1" } } });
+    useScene.getState().setSelection(["s1"]);
+    const [copy] = duplicateSelection();
+    const scene = useScene.getState().scene!;
+    const made = Object.values(scene.transitions).filter((t) => t.id !== "t1");
+    expect(made).toHaveLength(1);
+    const button = [...scene.nodes.values()].find((n) => n.parentId === copy)!;
+    expect(made[0]).toMatchObject({ fromId: copy, toId: "s2", elementId: button.id, trigger: "click", flowId: "flow1" });
+    // The original's link is untouched, and one undo takes screen and link back together.
+    expect(scene.transitions.t1).toEqual(link);
+    useScene.getState().undo();
+    expect(Object.keys(useScene.getState().scene!.transitions)).toEqual(["t1"]);
+  });
+
   it("a large copy survives the trip through the HTML flavour, accents included", () => {
     const big = "é€ " + "a".repeat(600_000);
     expect(fromBase64(toBase64(big))).toBe(big);
