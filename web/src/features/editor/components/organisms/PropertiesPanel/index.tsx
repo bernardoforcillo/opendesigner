@@ -323,7 +323,7 @@ const STROKE_ALIGNMENTS: readonly SegOption<StrokeAlignLite>[] = [
 // The inspector's header: icon and name of the node's TYPE.
 const KIND_ICON: Record<NodeLite["kind"], IconName> = {
   rect: "rect", ellipse: "ellipse", text: "text", image: "image", vector: "pen",
-  unknown: "rect", group: "layers", frame: "frame", instance: "components", polygon: "polygon", star: "star",
+  unknown: "rect", group: "layers", frame: "frame", instance: "instance", polygon: "polygon", star: "star",
 };
 const KIND_LABEL: Record<NodeLite["kind"], string> = {
   rect: "Rectangle", ellipse: "Ellipse", text: "Text", image: "Image", vector: "Vector",
@@ -824,12 +824,14 @@ function PropertiesPanelBody() {
 
   // The header: WHO is selected. A single node = its name and its type;
   // more nodes = the count and the common type (if any).
-  const headerIcon: IconName = summary.kind === MIXED || nodes.length > 1 ? "layers" : KIND_ICON[summary.kind];
+  // Creating a component leaves the layer where and as it is: this line is what says it worked.
+  const isMain = nodes.length === 1 && scene !== null && Object.values(scene.components).some((c) => c.rootNodeId === nodes[0].id);
+  const headerIcon: IconName = summary.kind === MIXED || nodes.length > 1 ? "layers" : isMain ? "components" : KIND_ICON[summary.kind];
   const headerTitle = nodes.length === 1 ? layerDisplayName(nodes[0]) : tn("{n} elements", nodes.length);
   const headerHint =
     nodes.length > 1
       ? (summary.kind === MIXED ? t("Multiple selection") : t("Multiple selection · {kind}", { kind: tx(KIND_LABEL[summary.kind]) }))
-      : (summary.kind === MIXED ? "" : tx(KIND_LABEL[summary.kind]));
+      : (summary.kind === MIXED ? "" : `${isMain ? `${t("Component")} · ` : ""}${tx(KIND_LABEL[summary.kind])}`);
 
   return (
     <div className="flex h-full flex-col overflow-auto bg-surface text-[13px] text-fg">

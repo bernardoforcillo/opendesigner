@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
+import { act, render, screen, cleanup, fireEvent, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toJson, fromJson } from "@bufbuild/protobuf";
 import { OpSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -128,6 +128,15 @@ describe("a selected node", () => {
   // The overlay's handle gives the GESTURE; this field gives the NUMBER. Without it, a
   // rotated node has no place to say what angle it is at, and an
   // exact angle (90, 45, or 0 to set it straight) cannot be written.
+  it("says when the selected layer is a component", () => {
+    installScene(rectNode("a", "a0"));
+    useScene.setState({ selection: ["a"] });
+    render(<PropertiesPanel />);
+    expect(screen.queryByText(/^Component · /)).toBeNull();
+    act(() => useScene.setState((st) => ({ scene: { ...st.scene!, components: { c: { rootNodeId: "a", name: "Card" } } } })));
+    expect(screen.getByText(/^Component · /)).toBeInTheDocument();
+  });
+
   it("the Rot field shows the node's angle", () => {
     installScene(rectNode("a", "a0", { rotation: 45 }));
     useScene.getState().setSelection(["a"]);

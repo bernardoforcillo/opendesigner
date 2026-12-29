@@ -376,7 +376,7 @@ function RenameField({
 
 // The row's icon says WHAT it is at a glance. They are the same
 // icons as the tools: frame -> frame, group -> layers, vector -> pen,
-// component instance -> components. `unknown` (a type this client does not
+// component instance -> an empty diamond (the component itself has the four of the Components panel). `unknown` (a type this client does not
 // know) falls back to the rectangle, as fallbackName falls back to "Shape".
 function kindIcon(kind: NodeLite["kind"]): IconName {
   switch (kind) {
@@ -388,7 +388,7 @@ function kindIcon(kind: NodeLite["kind"]): IconName {
     case "text": return "text";
     case "image": return "image";
     case "vector": return "pen";
-    case "instance": return "components";
+    case "instance": return "instance";
     default: return "rect";
   }
 }
@@ -465,6 +465,9 @@ export function LayersPanel() {
   // It depends on the scene index's structure TOKEN, not on the scene: a
   // drag produces a new scene at every step, but does not change who is
   // where nor the names, and redoing 20,000 rows at every step would freeze the page.
+  // The layers that ARE a component: making one changes no layer, so the panel listens to the list itself.
+  const components = useScene((st) => st.scene?.components);
+  const mains = useMemo(() => new Set(Object.values(components ?? {}).map((c) => c.rootNodeId)), [components]);
   const index = scene ? sceneIndexOf(scene) : null;
   // A long list is VIRTUALIZED: only the visible rows are mounted (and a few
   // around), not one per node. Above the threshold, because the virtualizer decides
@@ -685,7 +688,7 @@ export function LayersPanel() {
       // here the double click / the drop highlight would update the
       // state without the row ever changing. (`collapsed` already changes the identity
       // of `rows`, so it need not be listed.)
-      dependencies={[renamingId, drag]}
+      dependencies={[renamingId, drag, mains]}
       selectionMode="multiple"
       selectionBehavior="replace"
       selectedKeys={selectedKeys}
@@ -845,12 +848,12 @@ export function LayersPanel() {
                 <circle cx="1.5" cy="8" r="0.9" /><circle cx="4.5" cy="8" r="0.9" />
               </svg>
             </button>
-            {/* TYPE ICON: faint; component instances in accent (as
+            {/* TYPE ICON: faint; components and their instances in accent (as
                 in the Components panel). A hidden node is entirely dimmed. */}
             <Icon
-              name={kindIcon(n.kind)}
+              name={mains.has(n.id) ? "components" : kindIcon(n.kind)}
               size={14}
-              className={`shrink-0 ${n.kind === "instance" ? "text-accent" : "text-fg-subtle"} ${n.visible ? "" : "opacity-50"}`}
+              className={`shrink-0 ${n.kind === "instance" || mains.has(n.id) ? "text-accent" : "text-fg-subtle"} ${n.visible ? "" : "opacity-50"}`}
             />
             {renamingId === n.id ? (
               <RenameField

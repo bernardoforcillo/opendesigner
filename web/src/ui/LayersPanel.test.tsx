@@ -134,6 +134,15 @@ describe("elenco", () => {
 });
 
 describe("selection: click on a row", () => {
+  it("marks the layer that becomes a component", () => {
+    installScene(rectNode("a", "a0", { name: "A" }), rectNode("b", "a1", { name: "B" }));
+    render(<LayersPanel />);
+    const marked = () => screen.getAllByRole("row").filter((r) => r.querySelector("svg.text-accent")).map((r) => r.textContent);
+    expect(marked()).toEqual([]);
+    act(() => useScene.setState((st) => ({ scene: { ...st.scene!, components: { c: { rootNodeId: "a", name: "A" } } } })));
+    expect(marked()).toEqual([expect.stringContaining("A")]);
+  });
+
   it("selects the node (the store reflects it)", () => {
     installScene(rectNode("a", "a0", { name: "A" }), rectNode("b", "a1", { name: "B" }));
     render(<LayersPanel />);
