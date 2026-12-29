@@ -296,7 +296,8 @@ function ProgressCard({ steps, connecting = false, onClose, onStep }: { steps: C
   return (
     <section
       aria-label={t("Getting started")}
-      className="pointer-events-auto absolute right-3 top-3 w-[232px] max-w-[calc(100%-1.5rem)] rounded-2xl glass p-3 text-fg @max-[220px]:hidden"
+      // On a narrow Board canvas the facilitation bar takes the whole top edge: the card goes under it.
+      className="pointer-events-auto absolute right-3 top-3 w-[232px] max-w-[calc(100%-1.5rem)] rounded-2xl glass p-3 text-fg @max-[220px]:hidden @max-[639px]:in-data-board:top-[7.75rem]"
     >
       <CloseButton onClose={onClose} label={t("Close getting started")} />
       <h2 className="flex items-baseline gap-1.5 pr-6 text-[13px] font-semibold">
