@@ -1,3 +1,4 @@
+import { removeOps } from "@/tools/tableOps";
 import { swapInstance } from "@/store/instanceOps";
 import { useScene } from "@/store/store";
 import { topmostOf } from "@/store/tree";
@@ -7,7 +8,6 @@ import { copySelection, cutSelection, duplicateSelection, pasteClipboard } from 
 import { selectAllIds, toggleSelectionVisible } from "@/tools/selectionKeys";
 import { groupOps, ungroupOps } from "@/tools/grouping";
 import { detachSelectedInstances, goToMainComponent, mainComponentOf, resetSelectedInstances, swapSelectedInstances } from "@/tools/instanceActions";
-import { makeDeleteOp } from "@/tools/ops";
 import { useContextMenu, type MenuEntry } from "@/ui/contextMenuStore";
 import { MOD } from "@/ui/modKey";
 
@@ -30,10 +30,10 @@ function groupSelection(ungroup: boolean): void {
 function deleteSelection(): void {
   const store = useScene.getState();
   if (!store.scene) return;
-  const ids = topmostOf(store.scene, store.selection);
-  if (ids.length === 0) return;
+  const ops = removeOps(store.scene, topmostOf(store.scene, store.selection));
+  if (ops.length === 0) return;
   store.beginGesture();
-  store.endGesture(ids.map((id) => makeDeleteOp(id)));
+  store.endGesture(ops);
 }
 
 /** The instance entries: swap, reset overrides, detach, go to the main component. Empty unless the whole selection is instances. */

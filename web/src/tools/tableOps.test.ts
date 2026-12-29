@@ -3,7 +3,7 @@ import { applyOp } from "@/store/applyOp";
 import { emptyScene, type SceneState } from "@/store/types";
 import { childrenOf } from "@/store/tree";
 import { makeSetTextOp } from "@/tools/ops";
-import { addColumnOps, addRowOps, cellOf, coverage, createTableOps, deleteColumnOps, deleteRowOps, mergeCellsOps, readTable, resizeTableOps, selectionCellRange, spanOf, splitCellOps, tableIdOf } from "@/tools/tableOps";
+import { addColumnOps, addRowOps, cellOf, coverage, createTableOps, deleteColumnOps, deleteRowOps, mergeCellsOps, readTable, removeOps, resizeTableOps, selectionCellRange, spanOf, splitCellOps, tableIdOf } from "@/tools/tableOps";
 
 const run = (s: SceneState, ops: { length: number }[] | ReturnType<typeof addRowOps>) => (ops as ReturnType<typeof addRowOps>).reduce(applyOp, s);
 
@@ -189,5 +189,21 @@ describe("cell spanning", () => {
     expect(selectionCellRange(scene, ids)).toEqual({ tableId: id, r0: 0, c0: 1, r1: 1, c1: 2 });
     expect(selectionCellRange(scene, [ids[0], "page1"])).toBeNull();
     expect(selectionCellRange(scene, [])).toBeNull();
+  });
+});
+
+describe("removeOps", () => {
+  it("deletes an ordinary layer, empties a cell's text, and leaves a cell's box alone", () => {
+    const base = emptyScene("d", "d");
+    const made = createTableOps(base, "page1", 0, 0, 2, 2, 100, 28, 1)!;
+    let scene = made.ops.reduce(applyOp, base);
+    const cell = readTable(scene, made.selection[0]!)!.cells.get("1,1")!;
+    scene = applyOp(scene, makeSetTextOp(cell.text!.id, "12"));
+    const ops = removeOps(scene, [cell.text!.id, cell.rect!.id]);
+    expect(ops.map((o) => o.kind.case)).toEqual(["setText"]);
+    // Already empty: nothing to do, so no empty undo step.
+    expect(removeOps(ops.reduce(applyOp, scene), [cell.text!.id])).toEqual([]);
+    // The table itself is a layer like any other.
+    expect(removeOps(scene, made.selection).map((o) => o.kind.case)).toEqual(["deleteNode"]);
   });
 });

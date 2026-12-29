@@ -30,7 +30,7 @@ import {
 import { roundToGrid, useViewPrefs } from "@/store/viewPrefs";
 import { type SnapIndex, prepareSnapTargets, snapBounds, snapMoving, snapTargets, spacingSnap, worldThreshold, type SnapGuide } from "@/selection/snap";
 import { useScene } from "@/store/store";
-import { cellOf, readTable, tableIdOf } from "@/tools/tableOps";
+import { cellOf, readTable, removeOps, tableIdOf } from "@/tools/tableOps";
 import { enterTargetOf, selectionTargetOf, selectionTargetsOf, transformTargetsOf } from "@/store/groups";
 import { subtreeOf, topmostOf } from "@/store/tree";
 import { groupOps, ungroupOps } from "@/tools/grouping";
@@ -41,7 +41,7 @@ import { wrapSelectionInFrame } from "@/tools/wrapFrame";
 import { detachSelectedInstances } from "@/tools/instanceActions";
 import { screenDropOps } from "@/tools/drawParent";
 import { computeLayoutDrop, layoutDropOps, reorderableParent, type LayoutDrop } from "@/tools/layoutDrop";
-import { makeCreateComponentOp, makeDeleteOp, makeSetPropsOp, makeSetTextOp, makeSetVectorPathOp, uuid } from "@/tools/ops";
+import { makeCreateComponentOp, makeSetPropsOp, makeSetVectorPathOp, uuid } from "@/tools/ops";
 import type { SceneState } from "@/store/types";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { Tool, ToolContext } from "@/tools/types";
@@ -1184,11 +1184,7 @@ export function createSelectTool(): Tool {
         if (ids.length === 0) return;
         // In a table Delete EMPTIES a cell, as in every sheet: deleting the cell's text layer left a cell nothing
         // could be typed in again, and deleting its box a hole in the grid.
-        const ops = ids.flatMap((id) => {
-          if (cellOf(scene, id) === null) return [makeDeleteOp(id)];
-          const n = scene.nodes.at(id);
-          return n?.kind === "text" && n.text && n.text.content !== "" ? [makeSetTextOp(id, "")] : [];
-        });
+        const ops = removeOps(scene, ids);
         if (ops.length === 0) return;
         store.beginGesture();
         store.endGesture(ops);

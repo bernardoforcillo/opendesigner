@@ -1,3 +1,4 @@
+import { removeOps } from "@/tools/tableOps";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/i18n";
 import { Button, GridList, GridListItem, ListLayout, Virtualizer } from "react-aria-components";
@@ -7,7 +8,7 @@ import { useScene } from "@/store/store";
 import { orderKeyBetween } from "@/store/orderKey";
 import { ancestorsOf, childIndexOf, childrenOf, isAncestorOf, subtreeOf, topmostOf } from "@/store/tree";
 import { sceneIndexOf } from "@/renderer/sceneIndex";
-import { makeDeleteOp, makeReparentOp, makeSetPropsOp } from "@/tools/ops";
+import { makeReparentOp, makeSetPropsOp } from "@/tools/ops";
 import { canWrite, useAccess } from "@/rpc/access";
 import { openContextMenu } from "@/ui/contextMenuItems";
 import type { NodeLite, SceneState } from "@/store/types";
@@ -664,10 +665,10 @@ export function LayersPanel() {
     // Only the TOPMOST nodes of the selection: deleteNode cascades, so a
     // child selected together with its group would produce an op rejected by the
     // server and leave the whole gesture without an undo entry (see topmostOf).
-    const ids = topmostOf(scene, store.selection);
-    if (ids.length === 0) return;
+    const ops = removeOps(scene, topmostOf(scene, store.selection));
+    if (ops.length === 0) return;
     store.beginGesture();
-    store.endGesture(ids.map((id) => makeDeleteOp(id)));
+    store.endGesture(ops);
   }
 
   const list = (

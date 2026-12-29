@@ -17,13 +17,13 @@ import {
   type TextStyleLite,
 } from "@/store/types";
 import { isValidFontFeatures } from "@/store/typography";
-import { makeCreateNodeOp, makeDeleteOp, makeSetTextOp, uuid } from "@/tools/ops";
+import { makeCreateNodeOp, uuid } from "@/tools/ops";
 import { isTextField } from "@/tools/toolManager";
 import { dropImages } from "@/tools/imageDrop";
 import { pasteTextAt } from "@/tools/textTool";
 import { drawTarget } from "@/tools/drawParent";
 import { placeTableOps } from "@/tools/placeDocument";
-import { MAX_TABLE_SIDE, META_TABLE_SPAN, META_TABLE_TEXT, cellOf, readTable } from "@/tools/tableOps";
+import { MAX_TABLE_SIDE, META_TABLE_SPAN, META_TABLE_TEXT, cellOf, readTable, removeOps } from "@/tools/tableOps";
 import { importSvgAt, looksLikeSvg, viewportCenter } from "@/tools/svgImport";
 import { topmostOf } from "@/store/tree";
 import { currentT } from "@/i18n";
@@ -771,11 +771,7 @@ export async function cutSelection(): Promise<boolean> {
   if (ids.length === 0) return false;
   // A cut cell is EMPTIED, not removed (as Delete does: tools/selectTool.ts).
   const scene = store.scene;
-  const ops = ids.flatMap((id) => {
-    if (cellOf(scene, id) === null) return [makeDeleteOp(id)];
-    const n = scene.nodes.at(id);
-    return n?.kind === "text" && n.text && n.text.content !== "" ? [makeSetTextOp(id, "")] : [];
-  });
+  const ops = removeOps(scene, ids);
   if (ops.length === 0) return true;
   store.beginGesture();
   store.endGesture(ops);

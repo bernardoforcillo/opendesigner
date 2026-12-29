@@ -59,6 +59,20 @@ export function cellOf(scene: SceneState, id: string): [number, number] | null {
   return Number.isInteger(r) && Number.isInteger(c) ? [r, c] : null;
 }
 
+/**
+ * The ops that DELETE `ids` (topmost ids of a selection). A table's cell is never removed: its text is emptied,
+ * as in every sheet, and its box is left alone. Removing the text layer left a cell nothing could be typed in
+ * again, removing the box a hole in the grid. Every way of deleting -- the key, cut, the menus, the layers
+ * panel -- goes through here.
+ */
+export function removeOps(scene: SceneState, ids: readonly string[]): Op[] {
+  return ids.flatMap((id) => {
+    if (cellOf(scene, id) === null) return [makeDeleteOp(id)];
+    const n = scene.nodes.get(id);
+    return n?.kind === "text" && n.text && n.text.content !== "" ? [makeSetTextOp(id, "")] : [];
+  });
+}
+
 export function readTable(scene: SceneState, groupId: string): Table | null {
   const group = scene.nodes.get(groupId);
   if (!group || group.kind !== "group" || group.meta?.[META_TABLE_COLS] === undefined) return null;
