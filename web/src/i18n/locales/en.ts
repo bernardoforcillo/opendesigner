@@ -74,6 +74,7 @@ const PLAIN = [
   "New link",
   "Copy",
   "Export page as PNG",
+  "A cell is placed by its table: size it here, by column width and row height.",
   "The copied cells are too many for one table (at most {n} rows and {n} columns): they were pasted as text.",
   "Table \"{name}\" runs past the bottom of its page; the rows below the edge are not printed.",
   "A table holds at most {n} rows: continue in a new table.",

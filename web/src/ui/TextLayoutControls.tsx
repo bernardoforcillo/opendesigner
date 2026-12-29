@@ -158,6 +158,8 @@ export function TableControls() {
           <NumberField label="Row height" minValue={8} value={table.rows[r]} onCommit={(v) => run(resizeTableOps(scene, tableId, "row", r, v))} />
         </div>
       )}
+      {/* Why the position and size fields of a cell take no input (PropertiesPanel, ControlPanel). */}
+      {cell && <p className="text-[11px] text-fg-subtle">{t("A cell is placed by its table: size it here, by column width and row height.")}</p>}
     </Box>
   );
 }

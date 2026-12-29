@@ -137,6 +137,8 @@ describe("layout controls", () => {
     const cell = readTable(scene(), id)!.cells.get("0,0")!.text!;
     useScene.setState({ selection: [cell.id] });
     render(<TableControls />);
+    // Says why the cell's position and size fields take no input.
+    expect(screen.getByText(/A cell is placed by its table/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Row below" }));
     fireEvent.click(screen.getByRole("button", { name: "Column right" }));
     expect(readTable(scene(), id)).toMatchObject({ rows: [36, 36, 36], cols: [120, 120, 120] });

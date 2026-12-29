@@ -222,6 +222,7 @@ export const it: Record<MessageKey, Message> = {
   "A table holds at most {n} rows: continue in a new table.": "Una tabella contiene al massimo {n} righe: continua in una nuova tabella.",
   "Table \"{name}\" runs past the bottom of its page; the rows below the edge are not printed.": "La tabella «{name}» supera il fondo della pagina; le righe sotto il bordo non vengono stampate.",
   "The copied cells are too many for one table (at most {n} rows and {n} columns): they were pasted as text.": "Le celle copiate sono troppe per una tabella (al massimo {n} righe e {n} colonne): sono state incollate come testo.",
+  "A cell is placed by its table: size it here, by column width and row height.": "Una cella è posizionata dalla sua tabella: si dimensiona qui, con larghezza colonna e altezza riga.",
   "Export page as PNG": "Esporta la pagina come PNG",
   "Export page as SVG": "Esporta la pagina come SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Inviato. Nessun agente è ancora collegato: la richiesta resta qui in attesa finché non se ne collega uno.",

@@ -222,6 +222,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "A table holds at most {n} rows: continue in a new table.": "Uma tabela comporta no máximo {n} linhas: continue em uma nova tabela.",
   "Table \"{name}\" runs past the bottom of its page; the rows below the edge are not printed.": "A tabela “{name}” ultrapassa a parte inferior da página; as linhas abaixo da borda não são impressas.",
   "The copied cells are too many for one table (at most {n} rows and {n} columns): they were pasted as text.": "As células copiadas são muitas para uma tabela (no máximo {n} linhas e {n} colunas): foram coladas como texto.",
+  "A cell is placed by its table: size it here, by column width and row height.": "A célula é posicionada pela tabela: o tamanho é definido aqui, pela largura da coluna e pela altura da linha.",
   "Export page as PNG": "Exportar a página como PNG",
   "Export page as SVG": "Exportar a página como SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Enviado. Nenhum agente está conectado ainda: o pedido aguarda aqui até que um entre.",
