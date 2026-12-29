@@ -1,3 +1,4 @@
+import { useFlowUi } from "@/store/flowUi";
 import { cameraToFit, isFullyVisible } from "@/flow/camera";
 import { verticalOf } from "@/store/docSettings";
 import { fromJson, toJson, type JsonValue } from "@bufbuild/protobuf";
@@ -1162,6 +1163,11 @@ export function attachClipboardShortcuts(target: ShortcutTarget = window): () =>
     // copying the selected rectangle instead of the highlighted word.
     if (isTypingField(e.target)) return;
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+    // In Develop the code covers the page: cutting, pasting or duplicating there would work out of sight.
+    if (useFlowUi.getState().mode === "dev" && e.key.toLowerCase() !== "c") {
+      if (e.key.toLowerCase() === "d") e.preventDefault(); // the browser's bookmark
+      return;
+    }
     switch (e.key.toLowerCase()) {
       case "c": {
         // With text highlighted in the page (layers panel, notices) the

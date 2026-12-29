@@ -5,7 +5,7 @@ import { useT } from "@/i18n";
 import { rankActions, useActionsPalette, type PaletteAction } from "@/store/actions";
 import { useScene } from "@/store/store";
 import { agentNames, usePresence } from "@/store/presence";
-import { useFlowUi } from "@/store/flowUi";
+import { useFlowUi, type EditorMode } from "@/store/flowUi";
 import { useDocumentActions } from "@/ui/shell/documentActions";
 import { useAccess, canWrite, canComment, type Role } from "@/rpc/access";
 import { EDIT_ONLY } from "@/features/editor/components/organisms/DocMenu";
@@ -38,12 +38,20 @@ export function offeredTo(role: Role | null, id: string): boolean {
   return entry === undefined || !EDIT_ONLY.includes(entry);
 }
 
+// In Develop the code covers the page: a command that changes the drawing would work out of sight ("delete"
+// after "select all" emptied the page behind the code). Undo and redo stay, as their keys do.
+export function offeredIn(mode: EditorMode, id: string): boolean {
+  if (mode !== "dev" || id === "edit:undo" || id === "edit:redo") return true;
+  return !/^(edit|text|arrange|align):/.test(id);
+}
+
 export function ActionsPalette({ actions: given }: { actions: readonly PaletteAction[] }) {
   const { t } = useT();
   // The editor's tools and views come from the caller; the document's own commands are added here.
   const docActions = useDocumentActions();
   const role0 = useAccess((s) => s.role);
-  const actions = useMemo(() => [...given, ...docActions].filter((a) => offeredTo(role0, a.id)), [given, docActions, role0]);
+  const mode = useFlowUi((s) => s.mode);
+  const actions = useMemo(() => [...given, ...docActions].filter((a) => offeredTo(role0, a.id) && offeredIn(mode, a.id)), [given, docActions, role0, mode]);
   const open = useActionsPalette((s) => s.open);
   const setOpen = useActionsPalette((s) => s.setOpen);
   const [query, setQuery] = useState("");

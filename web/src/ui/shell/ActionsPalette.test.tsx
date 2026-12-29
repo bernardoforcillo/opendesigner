@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup, act } from "@testing-library/react";
-import { ActionsPalette, offeredTo } from "@/ui/shell/ActionsPalette";
+import { ActionsPalette, offeredIn, offeredTo } from "@/ui/shell/ActionsPalette";
 import { useAccess } from "@/rpc/access";
 import { buildPaletteActions } from "@/ui/shell/paletteActions";
 import { rankActions, useActionsPalette, type PaletteAction } from "@/store/actions";
@@ -297,6 +297,13 @@ describe("the palette for a link that cannot edit", () => {
       expect(offered.filter((id) => !/^(mode|zoom|panel|view|dock|select|export-page|flow):/.test(id)).sort()).toEqual(["edit:copy", "edit:selectAll"]);
       expect(ids.filter((id) => !offeredTo("edit", id))).toEqual([]);
     }
+  });
+
+  it("offers nothing that changes the drawing in Develop, where the code covers the page", () => {
+    const ids = buildPaletteActions({ tools: [], chooseTool: () => {}, modes: ["design", "flows", "dev"], publishing: false }).map((a) => a.id);
+    expect(ids.filter((id) => /^(edit|text|arrange|align):/.test(id) && offeredIn("dev", id)).sort()).toEqual(["edit:redo", "edit:undo"]);
+    for (const m of ["design", "flows", "board"] as const) expect(ids.every((id) => offeredIn(m, id))).toBe(true);
+    for (const id of ["mode:design", "zoom:fit", "export:pdf", "doc:share"]) expect(offeredIn("dev", id)).toBe(true);
   });
 
   it("does not list a refused command", () => {

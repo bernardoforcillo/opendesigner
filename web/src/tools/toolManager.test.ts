@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { attachTools, eventToCanvasPoint, isTextField, isTypingField, wheelZoomFactor } from "@/tools/toolManager";
+import { useFlowUi } from "@/store/flowUi";
 import type { Tool, ToolContext, ToolId } from "@/tools/types";
 import type { Camera } from "@/canvas/camera";
 import { screenToWorld } from "@/canvas/camera";
@@ -217,6 +218,26 @@ describe("attachTools routing", () => {
     expect(canvas.total()).toBe(0);
     expect(canvas.view.total()).toBe(0);
     expect(active.onDeactivate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("keys in Develop", () => {
+  it("do not reach the tool: the code covers the page", () => {
+    const { canvas, ctx } = setup();
+    const detach = attachTools(ctx, getActive);
+    useFlowUi.setState({ mode: "dev" });
+    try {
+      const all = key("KeyA", { key: "a", ctrlKey: true });
+      canvas.view.dispatch("keydown", all);
+      canvas.view.dispatch("keydown", key("Delete", { key: "Delete" }));
+      expect(active.onKeyDown).not.toHaveBeenCalled();
+      expect(all.preventDefault).toHaveBeenCalled(); // nor does the browser select the whole interface
+    } finally {
+      useFlowUi.setState({ mode: "design" });
+    }
+    canvas.view.dispatch("keydown", key("Delete", { key: "Delete" }));
+    expect(active.onKeyDown).toHaveBeenCalledTimes(1);
+    detach();
   });
 });
 

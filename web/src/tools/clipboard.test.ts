@@ -1,3 +1,4 @@
+import { useFlowUi } from "@/store/flowUi";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
 // The upload is the server's: here only "which files reach the canvas, and when" is under test.
@@ -1083,6 +1084,20 @@ describe("attachClipboardShortcuts", () => {
 
     press("d");
     expect([...useScene.getState().scene!.nodes.ids()]).toHaveLength(2);
+  });
+
+  it("in Develop, where the code covers the page, does not duplicate or cut", () => {
+    detach = attachClipboardShortcuts();
+    installScene([rect("n1")]);
+    useScene.getState().setSelection(["n1"]);
+    useFlowUi.setState({ mode: "dev" });
+    try {
+      press("d");
+      press("x");
+      expect([...useScene.getState().scene!.nodes.ids()]).toEqual(["n1"]);
+    } finally {
+      useFlowUi.setState({ mode: "design" });
+    }
   });
 
   it("Ctrl+C then Ctrl+V copy and paste", async () => {

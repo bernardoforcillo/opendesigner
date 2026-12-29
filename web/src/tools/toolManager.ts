@@ -1,3 +1,4 @@
+import { useFlowUi } from "@/store/flowUi";
 import { zoomAt } from "@/canvas/camera";
 import { handTool } from "@/tools/handTool";
 import type { Tool, ToolContext } from "@/tools/types";
@@ -270,6 +271,12 @@ export function attachTools(ctx: ToolContext, getActive: () => Tool): () => void
         temp = handTool;
         active();
       }
+      return;
+    }
+    // In Develop the code covers the page: Ctrl/Cmd+A and Delete, natural keys over a text, emptied the page
+    // behind it with nothing to see. The canvas takes no key there.
+    if (useFlowUi.getState().mode === "dev") {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") e.preventDefault(); // not the whole interface either
       return;
     }
     active().onKeyDown?.(e, ctx);
