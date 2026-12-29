@@ -137,6 +137,8 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
               {([[t("Paragraph styles"), paragraphs], [t("Character styles"), characters]] as const).map(([title, list]) => (
                 <div key={title} className="flex flex-col gap-1">
                   <span className={cls.label}>{title}</span>
+                  {/* An empty list left the heading with nothing under it, and the two headings read as one block. */}
+                  {list.length === 0 && <span className="px-2 text-fg-subtle">{t("None")}</span>}
                   <ul aria-label={title} className="flex flex-col gap-px">
                     {list.map((d) => (
                       <li key={d.id}>

@@ -29,6 +29,14 @@ const styles = () => useScene.getState().scene!.textStyles;
 const open = () => render(<StylesDialog isOpen onOpenChange={() => {}} />);
 
 describe("StylesDialog — type settings", () => {
+  it("says None under a kind with no style, until one is made", () => {
+    useScene.getState().setScene(emptyScene("doc-1", "Untitled"));
+    open();
+    expect(screen.getAllByText("None")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "New paragraph style" }));
+    expect(screen.getAllByText("None")).toHaveLength(1);
+  });
+
   it("a paragraph style carries case, script, scale, features, list and indent", () => {
     open();
     fireEvent.click(screen.getByRole("button", { name: "Body" }));
