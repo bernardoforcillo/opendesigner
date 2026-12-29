@@ -414,6 +414,14 @@ describe("place_document", () => {
     expect(r.ok).toBe(true);
     expect(r.data.paragraphs).toBe(4);
     expect(useScene.getState().scene!.nodes.get(r.data.nodeId)!.text!.content).toContain("Chapter One");
+    // With no position, on a page that has a sheet, the text goes into the text area and takes its width.
+    const sc = useScene.getState().scene!;
+    const pid = useScene.getState().currentPageId ?? sc.pages[0]!.id;
+    useScene.setState({ scene: { ...sc, pages: sc.pages.map((p) => (p.id === pid ? { ...p, width: 400, height: 600, marginTop: 50, marginLeft: 40, marginRight: 30, marginBottom: 50 } : p)) } });
+    const inArea = await cmd({ name: "place_document" }, d);
+    const placed = useScene.getState().scene!.nodes.get(inArea.data.nodeId)!;
+    expect([placed.x, placed.y, placed.width]).toEqual([40, 50, 330]);
+    useScene.setState({ scene: { ...useScene.getState().scene!, pages: sc.pages } });
     const x = await fx("sample.xlsx", "");
     const t = await cmd({ name: "place_document" }, x);
     expect(t.data.kind).toBe("table");

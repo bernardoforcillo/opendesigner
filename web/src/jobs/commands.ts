@@ -37,6 +37,8 @@ import { generateContentsOps } from "@/tools/contents";
 import { overrideMasterItemOps } from "@/tools/pageOps";
 import { MAX_TABLE_SIDE, addColumnOps, addRowOps, createTableOps, deleteColumnOps, deleteRowOps, resizeTableOps, tableIdOf } from "@/tools/tableOps";
 import type { JobResult } from "@/jobs/editorJobs";
+import { pageTextArea } from "@/store/docSettings";
+import { isLeftPage } from "@/store/masters";
 
 // COMMANDS an agent runs over MCP that edit the document through the editor's own code: the same functions
 // the menus and dialogs use build the ops (so there is ONE implementation of a table, a contents page, a
@@ -175,6 +177,11 @@ async function runFileCommand(o: Record<string, unknown>, file: File): Promise<J
       const page = useScene.getState().currentPageId ?? scene.pages.find((p) => !p.isMaster)?.id ?? scene.pages[0]!.id;
       try {
         const bytes = new Uint8Array(await file.arrayBuffer());
+        // With no position given, a file placed on a page that has a sheet goes into its text area (inside the
+        // margins) and takes its width: at the page's corner it sat outside the margins, 400 wide whatever the page.
+        const sheet = scene.pages.find((p) => p.id === page);
+        const area = !isNum(o.x) && !isNum(o.y) && sheet && (sheet.width ?? 0) > 0 ? pageTextArea(sheet, isLeftPage(scene, sheet)) : null;
+        if (area) { point.x = area.x; point.y = area.y; }
         if (ext === "xlsx") {
           const made = placeTableOps(scene, await parseXlsx(bytes), page, point.x, point.y);
           if (typeof made === "string") return fail(made);
@@ -182,7 +189,7 @@ async function runFileCommand(o: Record<string, unknown>, file: File): Promise<J
           return ok({ nodeId: made.tableId, kind: "table" });
         }
         const paragraphs = ext === "docx" ? await parseDocx(bytes) : parseRtf(new TextDecoder().decode(bytes));
-        const made = placeTextOps(scene, paragraphs, page, point.x, point.y, isNum(o.width) ? o.width : 400);
+        const made = placeTextOps(scene, paragraphs, page, point.x, point.y, isNum(o.width) ? o.width : area && area.width > 0 ? area.width : 400);
         if (typeof made === "string") return fail(made);
         commit(made.ops);
         return ok({ nodeId: made.nodeId, kind: "text", paragraphs: made.paragraphs, message: "Text and headings (bold, italic) were placed; images, tables, footnotes, fonts and colours of the file were not carried over." });
