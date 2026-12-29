@@ -321,7 +321,7 @@ describe("drawOverlay smoke test", () => {
     expect(calls.filter((c) => c === "fillRect")).toHaveLength(1);
   });
 
-  it("on a low box the two side handles are not drawn, on a narrow one the top and bottom ones", () => {
+  it("a small box shows its corner handles only", () => {
     const handles = (w: number, h: number) => {
       const s = emptyScene("d", "n");
       s.nodes = s.nodes.set("a", rect("a", 0, 0, w, h));
@@ -330,9 +330,8 @@ describe("drawOverlay smoke test", () => {
       return calls.filter((c) => c === "fillRect").length;
     };
     expect(handles(100, 100)).toBe(8);
-    expect(handles(100, 24)).toBe(6); // a line of text: nothing sits on its first letter
-    expect(handles(24, 100)).toBe(6);
-    expect(handles(24, 24)).toBe(4);
+    expect(handles(100, 24)).toBe(4); // a line of text: nothing sits on its letters
+    expect(handles(24, 100)).toBe(4);
   });
 
   it("draws both the selection bbox/handles and the marquee together", () => {

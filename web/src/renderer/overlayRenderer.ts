@@ -30,7 +30,7 @@ import { META_NEXT, nextOf } from "@/store/threads";
 import { baselineLines, pageColumns, pageTextArea } from "@/store/docSettings";
 import type { DocSettingsLite, GuideLite, PageLite } from "@/store/types";
 
-/** Under this many screen px along an axis, the handles in the middle of that axis's two sides are not drawn. */
+/** A box under this many screen px on either axis shows its corner handles only. */
 export const SIDE_HANDLE_MIN_PX = 32;
 
 // The handles' geometry (positions, hit-test, resize) is ONE only and lives
@@ -578,12 +578,12 @@ export function drawOverlay(
     ctx.strokeRect(box.x + 0.5, box.y + 0.5, box.width, box.height);
 
     const half = HANDLE_SIZE / 2;
-    // On a LOW box the two side handles are not drawn, on a NARROW one the top and bottom ones: there they
-    // sat on the content itself -- the left one over the first letter of a table cell or a label -- with the
-    // corners 8 px away saying the same thing. The edges still resize; only the squares are gone.
-    const low = box.height < SIDE_HANDLE_MIN_PX, narrow = box.width < SIDE_HANDLE_MIN_PX;
+    // On a SMALL box only the corners are drawn. The handles in the middle of the sides sat on the content
+    // itself: the left one over the first letter of a table cell, the top and bottom ones through the middle of
+    // a one-line label, with the corners a few px away saying the same thing. The edges still resize.
+    const small = box.height < SIDE_HANDLE_MIN_PX || box.width < SIDE_HANDLE_MIN_PX;
     for (const [id, p] of Object.entries(handlePositions(box))) {
-      if ((low && (id === "e" || id === "w")) || (narrow && (id === "n" || id === "s"))) continue;
+      if (small && id.length === 1) continue;
       // WHITE square with an accent border and 2px corners, on both themes:
       // the handles sit above the design (which is light even in dark), not
       // above the interface.
