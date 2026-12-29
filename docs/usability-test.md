@@ -213,6 +213,26 @@ A later pass, on what a participant meets around the edges of the tasks (links, 
 - **Refusals.** Messages no longer start with the protocol's code in brackets; deleting a document that is open
   says so plainly. The server's own sentences are still English in every language.
 
+A third pass, on the dialogs of the document menu and on importing (every dialog was opened in both kinds of
+document, at 1440 and 390 px, in English and German, then on a phone in French, Spanish and Japanese):
+
+- **Find and change.** The two fields are named, and after "Change all" the dialog says how many were changed
+  (it used to read "No match.").
+- **Dialogs that hid a control.** In Book metadata Save was below the fold; the buttons now stay at the bottom.
+  In Object tools the QR text field was 25 px wide. On a phone, Page setup, Insert table and Object tools lost
+  their numbers behind long labels. All fixed; the check measures widths and overflow, it does not judge layout.
+- **Deleting a saved version** asks first: it is the one "×" in those dialogs that cannot be undone.
+- **Empty states.** Styles says "None" under a kind with no style; Swatches says a gradient needs swatches
+  first, and names its two pickers.
+- **Command palette.** The HTML export has the menu's name, and the renderer switch is there.
+- **Other languages, again.** A label translated twice showed the left margin as "Verknüpfungen" in German:
+  fixed at the root. Words spoken by a screen reader ("Greeting selected.") now follow the chosen language and
+  not the browser's. Numbers keep the decimal point in every language and take a comma when typed. Text checks,
+  import banners and import warnings are translated. Every string added here is a draft: the list a native
+  reader has to go through is longer than before.
+- **Importing.** A PDF of two pages and an SVG were imported from the menu. The imported PDF page now opens
+  framed (it opened at 1:1 with its corner mid-window). A .fig and a Word file were not tried: none at hand.
+
 ## After the round
 
 List the problems by how many participants hit them. Fix the ones that stopped a task first, then the ones
