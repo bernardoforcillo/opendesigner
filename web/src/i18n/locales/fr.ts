@@ -658,6 +658,7 @@ export const fr: Record<MessageKey, Message> = {
   "Bold": "Gras",
   "Thickness": "Épaisseur",
   "{n} elements": { one: "{n} élément", other: "{n} éléments" },
+  "The component is gone. Its {n} copies are now ordinary layers.": { one: "Le composant n’existe plus. Sa copie est maintenant un calque ordinaire.", other: "Le composant n’existe plus. Ses {n} copies sont maintenant des calques ordinaires." },
   // Per-section controls
   "Horizontal": "Horizontal",
   "Vertical": "Vertical",

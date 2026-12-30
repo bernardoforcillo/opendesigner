@@ -31,7 +31,8 @@ export function ComponentsPanel() {
   const { t } = useT();
   const role = useAccess((s) => s.role);
   const scene = useScene((s) => s.scene);
-  const entries = scene ? Object.entries(scene.components) : [];
+  // A component whose layer was deleted stays registered, and comes back with an undo; there is nothing to place.
+  const entries = scene ? Object.entries(scene.components).filter(([, c]) => scene.nodes.at(c.rootNodeId) !== undefined) : [];
   // The component whose variants and properties are being edited (ComponentDialog).
   const [editing, setEditing] = useState<string | null>(null);
   // "Create component" is CONTEXTUAL: it exists only with exactly one node

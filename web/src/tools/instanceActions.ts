@@ -44,7 +44,13 @@ export function resetInstanceOps(scene: SceneState, ids: readonly string[], mast
 export function detachInstanceOps(scene: SceneState, ids: readonly string[]): Op[] {
   return instanceIds(scene, ids).flatMap((id) => {
     const nodes = detachInstance(scene, id, uuid);
-    return nodes ? [makeDeleteOp(id), ...nodes.map((n) => makeCreateNodeOp(toPbNode(n)))] : [];
+    if (!nodes) return [];
+    // An instance is drawn at the size its component has NOW; its own box may still say the size of the day it was
+    // placed. Detached at that size, the copy shrank under the user's eyes.
+    const inst = scene.nodes.at(id)!.instance!;
+    const root = scene.nodes.at(scene.components[effectiveComponentId(scene, inst)]?.rootNodeId ?? "");
+    if (root) nodes[0] = { ...nodes[0], width: root.width, height: root.height };
+    return [makeDeleteOp(id), ...nodes.map((n) => makeCreateNodeOp(toPbNode(n)))];
   });
 }
 

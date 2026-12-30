@@ -657,6 +657,7 @@ export const de: Record<MessageKey, Message> = {
   "Bold": "Fett",
   "Thickness": "Stärke",
   "{n} elements": { one: "{n} Element", other: "{n} Elemente" },
+  "The component is gone. Its {n} copies are now ordinary layers.": { one: "Die Komponente ist gelöscht. Ihre Kopie ist jetzt eine normale Ebene.", other: "Die Komponente ist gelöscht. Ihre {n} Kopien sind jetzt normale Ebenen." },
   // Per-section controls
   "Horizontal": "Horizontal",
   "Vertical": "Vertikal",

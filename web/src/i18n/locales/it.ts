@@ -657,6 +657,7 @@ export const it: Record<MessageKey, Message> = {
   "Bold": "Grassetto",
   "Thickness": "Spessore",
   "{n} elements": { one: "{n} elemento", other: "{n} elementi" },
+  "The component is gone. Its {n} copies are now ordinary layers.": { one: "Il componente non c'è più. La sua copia ora è un livello normale.", other: "Il componente non c'è più. Le sue {n} copie ora sono livelli normali." },
   // Per-section controls
   "Horizontal": "Orizzontale",
   "Vertical": "Verticale",

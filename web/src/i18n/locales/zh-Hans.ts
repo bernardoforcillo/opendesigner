@@ -657,6 +657,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Bold": "粗体",
   "Thickness": "粗细",
   "{n} elements": { one: "{n} 个元素", other: "{n} 个元素" },
+  "The component is gone. Its {n} copies are now ordinary layers.": { one: "组件已删除。它的 {n} 个副本现在是普通图层。", other: "组件已删除。它的 {n} 个副本现在是普通图层。" },
   // Per-section controls
   "Horizontal": "水平",
   "Vertical": "垂直",

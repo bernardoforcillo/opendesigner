@@ -1,5 +1,7 @@
+import { copiesKept, keepCopiesOps, noteKeptCopies } from "@/tools/keepCopies";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { orderKeyBetween } from "@/store/orderKey";
+import { useScene } from "@/store/store";
 import { childrenOf } from "@/store/tree";
 import { toPbNode, type NodeLite, type SceneState, type TableStyleLite, type TextStyleLite } from "@/store/types";
 import { applyObjectStyleOps } from "@/tools/objectStyles";
@@ -89,14 +91,26 @@ export function cellTextNeed(cell: NodeLite, value: string): number {
  * The ops that DELETE `ids` (topmost ids of a selection). A table's cell is never removed: its text is emptied,
  * as in every sheet, and its box is left alone. Removing the text layer left a cell nothing could be typed in
  * again, removing the box a hole in the grid. Every way of deleting -- the key, cut, the menus, the layers
- * panel -- goes through here.
+ * panel -- goes through here. A main component leaves its copies behind as ordinary layers (tools/keepCopies.ts).
  */
 export function removeOps(scene: SceneState, ids: readonly string[]): Op[] {
-  return ids.flatMap((id) => {
+  const deleted = ids.filter((id) => cellOf(scene, id) === null);
+  return [...keepCopiesOps(scene, deleted).ops, ...ids.flatMap((id) => {
     if (cellOf(scene, id) === null) return [makeDeleteOp(id)];
     const n = scene.nodes.get(id);
     return n?.kind === "text" && n.text && n.text.content !== "" ? [makeSetTextOp(id, "")] : [];
-  });
+  })];
+}
+
+/** What every "delete" of the editor does: the ops above as one gesture, and a word about the copies kept. */
+export function removeInOneStep(scene: SceneState, ids: readonly string[]): boolean {
+  const ops = removeOps(scene, ids);
+  if (ops.length === 0) return false;
+  const store = useScene.getState();
+  store.beginGesture();
+  store.endGesture(ops);
+  noteKeptCopies(copiesKept(scene, ids));
+  return true;
 }
 
 export function readTable(scene: SceneState, groupId: string): Table | null {

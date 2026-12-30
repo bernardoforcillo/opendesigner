@@ -657,6 +657,7 @@ export const ja: Record<MessageKey, Message> = {
   "Bold": "太字",
   "Thickness": "太さ",
   "{n} elements": { one: "{n} 個の要素", other: "{n} 個の要素" },
+  "The component is gone. Its {n} copies are now ordinary layers.": { one: "コンポーネントを削除しました。{n} 個のコピーは通常のレイヤーになりました。", other: "コンポーネントを削除しました。{n} 個のコピーは通常のレイヤーになりました。" },
   // Per-section controls
   "Horizontal": "水平",
   "Vertical": "垂直",

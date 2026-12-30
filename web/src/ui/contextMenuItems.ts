@@ -1,4 +1,4 @@
-import { removeOps } from "@/tools/tableOps";
+import { removeInOneStep } from "@/tools/tableOps";
 import { swapInstance } from "@/store/instanceOps";
 import { useScene } from "@/store/store";
 import { topmostOf } from "@/store/tree";
@@ -30,10 +30,7 @@ export function groupSelection(ungroup: boolean): void {
 export function deleteSelection(): void {
   const store = useScene.getState();
   if (!store.scene) return;
-  const ops = removeOps(store.scene, topmostOf(store.scene, store.selection));
-  if (ops.length === 0) return;
-  store.beginGesture();
-  store.endGesture(ops);
+  removeInOneStep(store.scene, topmostOf(store.scene, store.selection));
 }
 
 /** The instance entries: swap, reset overrides, detach, go to the main component. Empty unless the whole selection is instances. */

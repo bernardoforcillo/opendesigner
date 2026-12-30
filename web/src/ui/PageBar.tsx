@@ -1,8 +1,10 @@
+import { keepCopiesOps, noteKeptCopies } from "@/tools/keepCopies";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n";
 import { Dialog, DialogTrigger, Popover } from "react-aria-components";
 import { Button, Icon, IconButton, cls } from "@/ui/ds";
 import { useScene } from "@/store/store";
+import { childrenOf } from "@/store/tree";
 import { makeCreatePageWithMasterOp, makeDeletePageOp, makeRenamePageOp, makeUpdatePageOp, uuid } from "@/tools/ops";
 import { masterFieldsValid, regularPages } from "@/store/masters";
 import { PageSetupDialog } from "@/ui/PageSetupDialog";
@@ -160,7 +162,10 @@ export function PageBar({ compact = false }: { compact?: boolean } = {}) {
   const canDelete = (id: string | null) => id !== null && pages.some((p) => p.id === id) && regularPages(pages, id).length > 0;
   function deletePage(id: string | null) {
     if (!canDelete(id) || id === null) return;
-    submit(...detachMasterOps(pages, id), makeDeletePageOp(id));
+    const cur = useScene.getState().scene;
+    const kept = cur ? keepCopiesOps(cur, childrenOf(cur, id).map((n) => n.id)) : { ops: [], copies: 0 };
+    submit(...kept.ops, ...detachMasterOps(pages, id), makeDeletePageOp(id));
+    noteKeptCopies(kept.copies);
   }
 
   // The master a page applies (`masterId`), the one for its left-hand pages of a spread (`leftMasterId`), or the

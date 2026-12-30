@@ -657,6 +657,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Bold": "Negrito",
   "Thickness": "Espessura",
   "{n} elements": { one: "{n} elemento", other: "{n} elementos" },
+  "The component is gone. Its {n} copies are now ordinary layers.": { one: "O componente não existe mais. Sua cópia agora é uma camada comum.", other: "O componente não existe mais. Suas {n} cópias agora são camadas comuns." },
   // Per-section controls
   "Horizontal": "Horizontal",
   "Vertical": "Vertical",

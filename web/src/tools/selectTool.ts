@@ -33,7 +33,7 @@ import { type SnapIndex, prepareSnapTargets, snapBounds, snapMoving, snapTargets
 import { useScene } from "@/store/store";
 import { useOverrideFocus } from "@/store/overrideFocus";
 import { usePanels } from "@/ui/shell/panels";
-import { cellOf, readTable, removeOps, tableIdOf } from "@/tools/tableOps";
+import { cellOf, readTable, removeInOneStep, tableIdOf } from "@/tools/tableOps";
 import { enterTargetOf, selectionTargetOf, selectionTargetsOf, transformTargetsOf } from "@/store/groups";
 import { subtreeOf, topmostOf } from "@/store/tree";
 import { groupOps, noteCellStays, ungroupOps } from "@/tools/grouping";
@@ -1207,10 +1207,7 @@ export function createSelectTool(): Tool {
         if (ids.length === 0) return;
         // In a table Delete EMPTIES a cell, as in every sheet: deleting the cell's text layer left a cell nothing
         // could be typed in again, and deleting its box a hole in the grid.
-        const ops = removeOps(scene, ids);
-        if (ops.length === 0) return;
-        store.beginGesture();
-        store.endGesture(ops);
+        removeInOneStep(scene, ids);
       }
     },
 

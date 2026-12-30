@@ -31,7 +31,7 @@ import { dropImages } from "@/tools/imageDrop";
 import { pasteTextAt } from "@/tools/textTool";
 import { drawTarget } from "@/tools/drawParent";
 import { placeTableOps } from "@/tools/placeDocument";
-import { MAX_TABLE_SIDE, META_TABLE_SPAN, META_TABLE_TEXT, addRowOps, cellOf, cellTextNeed, resizeTableOps, readTable, removeOps, tableIdOf } from "@/tools/tableOps";
+import { MAX_TABLE_SIDE, META_TABLE_SPAN, META_TABLE_TEXT, addRowOps, cellOf, cellTextNeed, resizeTableOps, readTable, removeInOneStep, tableIdOf } from "@/tools/tableOps";
 import { importSvgAt, looksLikeSvg, viewportCenter } from "@/tools/svgImport";
 import { childrenOf, topmostOf } from "@/store/tree";
 import { currentT } from "@/i18n";
@@ -1143,10 +1143,7 @@ export async function cutSelection(): Promise<boolean> {
   if (ids.length === 0) return false;
   // A cut cell is EMPTIED, not removed (as Delete does: tools/selectTool.ts).
   const scene = store.scene;
-  const ops = removeOps(scene, ids);
-  if (ops.length === 0) return true;
-  store.beginGesture();
-  store.endGesture(ops);
+  removeInOneStep(scene, ids);
   return true;
 }
 

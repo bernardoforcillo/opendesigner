@@ -2030,6 +2030,7 @@ const PLURALS = {
   "Used by {n} objects": { one: "Used by {n} object", other: "Used by {n} objects" },
   "{n} selected": { one: "{n} selected", other: "{n} selected" },
   "{n} elements": { one: "{n} element", other: "{n} elements" },
+  "The component is gone. Its {n} copies are now ordinary layers.": { one: "The component is gone. Its copy is now an ordinary layer.", other: "The component is gone. Its {n} copies are now ordinary layers." },
   "{n} chapters": { one: "{n} chapter", other: "{n} chapters" },
   "{n} pages": { one: "{n} page", other: "{n} pages" },
   "{n} styles behind": { one: "{n} style behind", other: "{n} styles behind" },
