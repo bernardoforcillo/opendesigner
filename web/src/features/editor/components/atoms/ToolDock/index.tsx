@@ -27,7 +27,9 @@ const ICON: Record<string, IconName> = {
 // App; here are the drawing ones. Never inside a text field nor with a
 // modifier pressed.
 export const TOOL_KEYS: Partial<Record<ToolId, string>> = {
-  select: "V", frame: "A", rect: "R", ellipse: "O", text: "T", pen: "P", hand: "H", connect: "K", comment: "C", sticky: "N", link: "L", vote: "Y", node: "D", width: "W", builder: "M",
+  select: "V", frame: "A", rect: "R", ellipse: "O", text: "T", pen: "P", hand: "H", connect: "K", comment: "C", sticky: "N", link: "L", vote: "Y", node: "D", width: "W",
+  // ⇧M, as in Illustrator: M alone is the animation's, and one press used to do both.
+  builder: "⇧M",
 };
 
 // SHAPE tools live in a single place in the dock: the button shows
@@ -89,13 +91,13 @@ export function ToolDock({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (isTextField(e.target) || isInDialog(e.target) || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
-      if (e.key === "[" || e.key === "]") {
+      if (isTextField(e.target) || isInDialog(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!e.shiftKey && (e.key === "[" || e.key === "]")) {
         e.preventDefault();
         usePanels.getState().toggle(e.key === "[" ? "left" : "right");
         return;
       }
-      const k = e.key.toUpperCase();
+      const k = (e.shiftKey ? "⇧" : "") + e.key.toUpperCase();
       const hit = tools.find((t) => TOOL_KEYS[t.id] === k && t.id !== "connect");
       if (hit) { e.preventDefault(); choose(hit.id); }
     };

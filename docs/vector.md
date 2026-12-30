@@ -61,7 +61,7 @@ A vector's stroke can be drawn as a row of **tips stamped along the path** inste
 
 ## Shape builder
 
-**Shape builder** (`M`, in the dock): select two or more overlapping shapes (rectangles, ellipses, polygons, vectors, groups of them; all in the same parent), then **click** a region to take it as a shape of its own or **drag across** several regions to merge them into one shape; hold **Alt** to remove the regions instead. A tinted preview follows the pointer (red when Alt will remove). With fewer than two shapes selected a click on a shape adds it to the selection.
+**Shape builder** (`Shift+M`, in the dock): select two or more overlapping shapes (rectangles, ellipses, polygons, vectors, groups of them; all in the same parent), then **click** a region to take it as a shape of its own or **drag across** several regions to merge them into one shape; hold **Alt** to remove the regions instead. A tinted preview follows the pointer (red when Alt will remove). With fewer than two shapes selected a click on a shape adds it to the selection.
 
 The shapes are cut along each other's outlines into **regions**: the disjoint pieces of the plane that the same set of shapes covers (two crossing squares make three regions; a shape cut in two by another makes two; a hole stays a hole) (`vector/shapeBuilder.ts`, using the boolean code's `polygon-clipping`). One gesture replaces the source shapes by vectors, one per region, the regions you crossed merged into one (or dropped), each in the style of the topmost shape that covers it, and is one undo step. Limits: only fills make regions (strokes are not cut), and the unmerged regions are separated too, because the sources are replaced.
 
