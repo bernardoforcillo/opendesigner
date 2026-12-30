@@ -1869,7 +1869,6 @@ export const ja: Record<MessageKey, Message> = {
   "Height sizing": "高さのサイズ調整",
   "Rot": "回転",
   "Radius": "半径",
-  "No variables yet. Create them from the document menu → Variables.": "変数はまだありません。ドキュメントメニュー → 変数で作成します。",
   "Inherit ({name} by default)": "継承（既定は {name}）",
   "No overridable elements": "上書きできる要素はありません",
   "Reset {name}": "{name} をリセット",

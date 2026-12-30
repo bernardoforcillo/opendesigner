@@ -1869,7 +1869,6 @@ export const ptBR: Record<MessageKey, Message> = {
   "Height sizing": "Dimensionamento da altura",
   "Rot": "Rot.",
   "Radius": "Raio",
-  "No variables yet. Create them from the document menu → Variables.": "Ainda não há variáveis. Crie-as no menu do documento → Variáveis.",
   "Inherit ({name} by default)": "Herdar ({name} por padrão)",
   "No overridable elements": "Nenhum elemento substituível",
   "Reset {name}": "Redefinir {name}",

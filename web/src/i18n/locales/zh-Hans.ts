@@ -1869,7 +1869,6 @@ export const zhHans: Record<MessageKey, Message> = {
   "Height sizing": "高度尺寸方式",
   "Rot": "旋转",
   "Radius": "圆角",
-  "No variables yet. Create them from the document menu → Variables.": "还没有变量。请在文档菜单 → 变量中创建。",
   "Inherit ({name} by default)": "继承（默认为 {name}）",
   "No overridable elements": "没有可覆盖的元素",
   "Reset {name}": "重置 {name}",

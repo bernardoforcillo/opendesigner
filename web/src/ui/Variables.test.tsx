@@ -1,6 +1,7 @@
+import { useVariablesDialog } from "@/store/dialogs";
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
+import { act, render, screen, cleanup, fireEvent, within } from "@testing-library/react";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
 import { emptyScene, type CollectionLite, type NodeLite, type VariableLite } from "@/store/types";
@@ -125,18 +126,30 @@ describe("VariablesSection", () => {
     useScene.setState({ selection: ["a"] });
     render(<VariablesSection />);
     const fill = screen.getByRole("combobox", { name: "Fill" });
-    expect(within(fill).getAllByRole("option").map((o) => o.textContent)).toEqual(["None", "Theme / color/bg"]);
+    expect(within(fill).getAllByRole("option").map((o) => o.textContent)).toEqual(["None", "color/bg"]);
+    expect(within(fill).getByRole("group", { name: "Theme" })).toBeInTheDocument();
     fireEvent.change(screen.getByRole("combobox", { name: "Theme" }), { target: { value: "dark" } });
     expect(useScene.getState().scene!.nodes.at("a").modes).toEqual({ theme: "dark" });
   });
 
-  it("explains how to create variables when the document has none", () => {
+  it("opens the variables from here when the document has none", () => {
     install(rect("a"));
     const scene = useScene.getState().scene!;
     useScene.getState().setScene({ ...scene, collections: {}, variables: {} });
     useScene.setState({ selection: ["a"] });
     render(<VariablesSection />);
-    expect(screen.getByText(/No variables yet/)).toBeInTheDocument();
+    expect(screen.getByText("No variables yet")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Variables…" }));
+    expect(useVariablesDialog.getState().open).toBe(true);
+    act(() => useVariablesDialog.getState().setOpen(false));
+  });
+
+  it("leaves out the properties no variable can be bound to", () => {
+    install(rect("a"));
+    useScene.setState({ selection: ["a"] });
+    render(<VariablesSection />);
+    expect(screen.getByRole("combobox", { name: "Opacity" })).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Visible" })).toBeNull();
   });
 });
 

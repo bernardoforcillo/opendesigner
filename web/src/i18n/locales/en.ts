@@ -1739,7 +1739,6 @@ const PLAIN = [
   "Height sizing",
   "Rot",
   "Radius",
-  "No variables yet. Create them from the document menu → Variables.",
   "Inherit ({name} by default)",
   "No overridable elements",
   "Reset {name}",

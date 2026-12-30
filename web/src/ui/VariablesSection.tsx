@@ -1,8 +1,9 @@
 import { withTextBoxes } from "@/ui/textBox";
+import { useVariablesDialog } from "@/store/dialogs";
 import { useScene } from "@/store/store";
 import { useT, type MessageKey } from "@/i18n";
 import type { NodeLite, SceneState, VariableTypeLite } from "@/store/types";
-import { cls, Section } from "@/ui/ds";
+import { Button, cls, Section } from "@/ui/ds";
 import { MIXED, bindingOps, boundVariable, modeOps, pinnedMode, variablesOfType } from "@/ui/variableOps";
 
 // THE VARIABLES SECTION of the properties panel: binds a property of the
@@ -69,13 +70,16 @@ export function VariablesSection() {
   const hasVariables = Object.keys(scene.variables ?? {}).length > 0;
   const boundCount = nodes.reduce((n, node) => n + Object.keys(node.bindings ?? {}).length, 0);
 
+  // A property nothing can be bound to was a menu with one choice, "None": it shows once there is a variable of its type.
+  const rows = ROWS.filter((r) => nodes.some(r.applies) && (nodes.some((n) => n.bindings?.[r.key]) || variablesOfType(scene, r.type).length > 0));
+
   return (
     <Section title="Variables" count={boundCount || undefined} defaultOpen={boundCount > 0}>
       {!hasVariables ? (
-        <p className="text-[12px] text-fg-subtle">{t("No variables yet. Create them from the document menu → Variables.")}</p>
+        <p className="text-[12px] text-fg-subtle">{t("No variables yet")}</p>
       ) : (
         <div className="flex flex-col gap-1.5">
-          {ROWS.filter((r) => nodes.some(r.applies)).map((r) => (
+          {rows.map((r) => (
             <BindRow key={r.key} row={r} scene={scene} ids={ids} />
           ))}
           {collections.filter((c) => c.modes.length > 1).map((c) => {
@@ -95,6 +99,9 @@ export function VariablesSection() {
           })}
         </div>
       )}
+      <div className="mt-1.5">
+        <Button onPress={() => useVariablesDialog.getState().setOpen(true)}>{t("Variables…")}</Button>
+      </div>
     </Section>
   );
 }
@@ -110,8 +117,11 @@ function BindRow({ row, scene, ids }: { row: Row; scene: SceneState; ids: readon
     <Pick label={t(row.label)} value={value} onChange={(v) => commit(bindingOps(scene, ids, row.key, v === "" ? null : v))}>
       {bound === MIXED && <option value="__mixed" disabled>{t("Mixed")}</option>}
       <option value="">{t("None")}</option>
-      {options.map((v) => (
-        <option key={v.id} value={v.id}>{scene.collections[v.collectionId]?.name ?? "?"} / {v.name}</option>
+      {/* Under its collection's name, not after it: in a menu this narrow the collection hid the variable. */}
+      {[...new Set(options.map((v) => v.collectionId))].map((c) => (
+        <optgroup key={c} label={scene.collections[c]?.name ?? "?"}>
+          {options.filter((v) => v.collectionId === c).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+        </optgroup>
       ))}
     </Pick>
   );

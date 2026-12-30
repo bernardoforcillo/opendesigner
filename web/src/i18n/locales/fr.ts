@@ -1870,7 +1870,6 @@ export const fr: Record<MessageKey, Message> = {
   "Height sizing": "Dimensionnement de la hauteur",
   "Rot": "Rot.",
   "Radius": "Rayon",
-  "No variables yet. Create them from the document menu → Variables.": "Aucune variable pour l’instant. Créez-les depuis le menu du document → Variables.",
   "Inherit ({name} by default)": "Hériter ({name} par défaut)",
   "No overridable elements": "Aucun élément remplaçable",
   "Reset {name}": "Réinitialiser {name}",
