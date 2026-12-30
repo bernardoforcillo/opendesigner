@@ -117,7 +117,9 @@ export function replacementFor(m: Match, opts: FindOptions, replacement: string)
   // From the groups of the match itself. Matching its text again, on its own, failed for a pattern that looks at what
   // is around it ("(?<=pag\. )\d+"): the text stayed as it was and was counted as changed.
   const groups = m.groups ?? [];
-  return replacement.replace(/\$(?:([$&])|(\d{1,2})|<([^>]*)>)/g, (whole, sign: string | undefined, digits: string | undefined, name: string | undefined) => {
+  // A break or a tab can be asked for as in the pattern: neither can be typed in the field.
+  return replacement.replace(/\\([nt\\])|\$(?:([$&])|(\d{1,2})|<([^>]*)>)/g, (whole, esc: string | undefined, sign: string | undefined, digits: string | undefined, name: string | undefined) => {
+    if (esc) return esc === "n" ? "\n" : esc === "t" ? "\t" : "\\";
     if (sign) return sign === "$" ? "$" : m.text;
     if (name !== undefined) return m.named ? m.named[name] ?? "" : whole;
     // "$12" is group 12, or group 1 followed by a 2 when there are fewer.

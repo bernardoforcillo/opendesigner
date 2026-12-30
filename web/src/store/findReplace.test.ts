@@ -69,6 +69,7 @@ describe("change", () => {
     };
     expect(run("(?<=pag\\. )\\d+", "[$&]")).toBe("pag. [12] e 34, pag. [5]");
     expect(run("(?<=pag\\. )(\\d)(\\d)?", "$2$10")).toBe("pag. 210 e 34, pag. 50");
+    expect(run(" e ", "\\n\\t\\\\")).toBe("pag. 12\n\t\\34, pag. 5");
     expect(run("pag\\. (?<n>\\d+)", "p.$<n> $$ $7")).toBe("p.12 $ $7 e 34, p.5 $ $7");
   });
   it("can delete matches with an empty replacement", () => {
