@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useT } from "@/i18n";
+import { leaveTyped } from "@/shared/hooks/leaveField";
 import { useScene } from "@/store/store";
 import { addVariantOfSelection, componentRootedAt, nameVariantOps } from "@/tools/addVariant";
 import { ComponentDialog } from "@/ui/ComponentDialog";
@@ -38,7 +39,7 @@ export function MainComponentControls() {
               key={`${id} ${comp.variant?.[a.name]}`} aria-label={t("{name} of this variant", { name: a.name })} className={cls.input}
               defaultValue={comp.variant?.[a.name] ?? ""}
               onBlur={(e) => commit(a.name, e.currentTarget)}
-              onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+              onKeyDown={leaveTyped}
             />
           </label>
         ))}

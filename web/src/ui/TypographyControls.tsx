@@ -1,4 +1,5 @@
 import { useT } from "@/i18n";
+import { leaveTyped } from "@/shared/hooks/leaveField";
 import { useStylesDialog } from "@/store/dialogs";
 import { useScene } from "@/store/store";
 import type { NodeLite, TextStyleLite } from "@/store/types";
@@ -228,7 +229,8 @@ export function TypographyControls() {
             const cur = features === MIXED ? "" : String(features);
             if (v === cur || !isValidFontFeatures(v)) { e.target.value = cur; return; }
             run(styleOps(scene, selection, { fontFeatures: v === "" ? undefined : v }));
-          }} />
+          }}
+          onKeyDown={leaveTyped} />
       </div>
         </div>
       </details>

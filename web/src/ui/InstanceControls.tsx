@@ -1,4 +1,5 @@
 import { useT } from "@/i18n";
+import { leaveTyped } from "@/shared/hooks/leaveField";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useOverrideFocus } from "@/store/overrideFocus";
 import { useScene } from "@/store/store";
@@ -96,7 +97,7 @@ export function InstanceControls() {
               const ops = setPropertyValueOps(scene, n.id, p.name, e.target.value);
               if (ops.length === 0) e.target.value = value; else run(ops);
             }}
-            onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />);
+            onKeyDown={leaveTyped} />);
         })}
       </div>
     </Section>
