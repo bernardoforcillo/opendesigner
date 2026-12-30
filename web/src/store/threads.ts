@@ -3,6 +3,8 @@ import { fontString, insetOf, layoutRich, layoutText, lineHeightOf, fontSizeOf, 
 import { worldTransformOf } from "@/canvas/transform";
 import { paragraphCount, resolveRich } from "@/store/richText";
 import { keepBreak } from "@/store/keeps";
+import { StoryNotes, footNodes, pageOf } from "@/store/footnotes";
+import { tokensOf } from "@/store/textTokens";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { makeSetPropsOp, makeSetTextOp } from "@/tools/ops";
 import { recordDelta } from "@/store/sceneDelta";
@@ -51,19 +53,31 @@ function linkedTargets(scene: SceneState): Set<string> {
  * last frame ends with the story. [] when the frames cannot be matched to the text.
  */
 const isSpace = (c: number) => c === 32 || c === 10 || c === 13 || c === 9 || c === 160 || c === 0x2028 || c === 0x2029;
+const isDrawnMark = (c: string) => /[⁰¹²³⁴⁵⁶⁷⁸⁹\uFFFC]/.test(c);
 export function storyFrameEnds(flowed: SceneState, headId: string, content: string): { id: string; end: number }[] {
   const head = flowed.nodes.get(headId);
   if (!head) return [];
   const chain = chainFrom(flowed, head);
   const out: { id: string; end: number }[] = [];
   let pos = 0;
+  // A marker is drawn as a number, or not at all: neither side counts it.
+  const tokens = tokensOf(content);
+  let ti = 0;
+  const skip = () => { while (ti < tokens.length && tokens[ti]!.at <= pos) { if (tokens[ti]!.end > pos) pos = tokens[ti]!.end; ti++; } };
   for (const f of chain) {
     // Counted in characters that are not white space: those are the story's, in order, whatever the flow did
     // to the spaces and line breaks between them.
     const piece = f.text?.content ?? "";
     let left = 0;
-    for (let i = 0; i < piece.length; i++) if (!isSpace(piece.charCodeAt(i))) left++;
-    while (left > 0 && pos < content.length) if (!isSpace(content.charCodeAt(pos++))) left--;
+    for (let i = 0; i < piece.length; i++) if (!isSpace(piece.charCodeAt(i)) && !isDrawnMark(piece[i]!)) left++;
+    while (left > 0) {
+      skip();
+      if (pos >= content.length) break;
+      const c = content[pos++]!;
+      if (!isSpace(c.charCodeAt(0)) && !isDrawnMark(c)) left--;
+    }
+    // The number the frame ends with is its own.
+    if (piece !== "" && isDrawnMark(piece.trimEnd().slice(-1))) skip();
     if (left > 0) return [];
     out.push({ id: f.id, end: pos });
   }
@@ -164,16 +178,26 @@ export function flowStory(
   frames: readonly { width: number; height: number }[],
   style: TextStyleLite,
   measure: (s: string) => number,
+  notes: StoryNotes | null = null,
 ): { slices: string[]; overset: boolean } {
   let rest = story.replace(/\r\n?/g, "\n");
   const lh = lineHeightOf(style);
   const slices: string[] = [];
-  for (const f of frames) {
+  let gone = 0;
+  for (const [fi, f] of frames.entries()) {
     if (rest === "" || !(f.width > 0)) { slices.push(""); continue; }
     const lay = layoutText(measure, rest, style, f.width);
     const cap = Math.max(0, Math.floor(f.height / lh + 1e-6));
-    if (lay.lines.length <= cap) { slices.push(lay.lines.join("\n")); rest = ""; continue; }
-    const take = lay.lines.slice(0, cap);
+    let fit = Math.min(cap, lay.lines.length);
+    if (notes) {
+      const ends: number[] = [];
+      let at = 0;
+      for (const line of lay.lines.slice(0, fit)) { ends.push(at + line.length); at += line.length; if (rest[at] === " " || rest[at] === "\n") at++; }
+      fit = notes.fit(fi, fit, gone, (i) => gone + ends[i]!, (i) => (i + 1) * lh);
+      notes.take(fi, gone, fit === lay.lines.length ? gone + rest.length : gone + (ends[fit - 1] ?? 0));
+    }
+    if (lay.lines.length <= fit) { slices.push(lay.lines.join("\n")); rest = ""; continue; }
+    const take = lay.lines.slice(0, fit);
     // Where the taken lines end in the source: each line is a slice of it, and a soft break swallowed
     // one space (a hard break the newline) between lines.
     let cursor = 0;
@@ -184,6 +208,7 @@ export function flowStory(
     }
     slices.push(take.join("\n"));
     rest = rest.slice(cursor);
+    gone += cursor;
   }
   return { slices, overset: rest.trim() !== "" };
 }
@@ -209,7 +234,7 @@ function paragraphsEnd(content: string, count: number): number {
   return at;
 }
 
-type RichFlow = { texts: TextLite[]; overset: boolean };
+type RichFlow = { texts: TextLite[]; overset: boolean; notes?: StoryNotes };
 
 // WHAT A FLOW WAS COMPUTED FROM. A scene is a new object after every op, also after one that only confirms
 // what is already drawn: an import's hundreds of ops come back from the server one at a time, and each one laid
@@ -217,7 +242,7 @@ type RichFlow = { texts: TextLite[]; overset: boolean };
 // frames, styles and measure are what they were last time has the flow it had last time.
 interface FlowInputs {
   content: string; style: string; paras: readonly string[]; runs: readonly TextRunLite[];
-  frames: string; wraps: string; textStyles: SceneState["textStyles"]; settings: string;
+  frames: string; wraps: string; notes: string; textStyles: SceneState["textStyles"]; settings: string;
   variables: SceneState["variables"]; fonts: SceneState["fonts"]; measure: MeasureFor;
 }
 /**
@@ -225,7 +250,7 @@ interface FlowInputs {
  * of it: the frames before hold what they held, and those after start from the same words as long as the break
  * before them did not move. A frame whose piece and box are what they were keeps its text without a layout.
  */
-interface FrameFlow { geom: string; take: number; all: boolean; piece: string; paras: readonly string[]; runs: readonly TextRunLite[]; end: number; text: TextLite }
+interface FrameFlow { geom: string; notes: string; take: number; all: boolean; piece: string; paras: readonly string[]; runs: readonly TextRunLite[]; end: number; text: TextLite }
 const flows = new Map<string, { inputs: FlowInputs; result: RichFlow | null; frames: (FrameFlow | undefined)[] }>();
 /** Forgets the remembered flows (a font that finished loading measures differently with the same inputs). */
 export function forgetFlows(): void { flows.clear(); for (const m of measured.values()) m.clear(); canvasFont = ""; }
@@ -238,19 +263,20 @@ const sameIds = (a: readonly string[], b: readonly string[]) => a === b || (a.le
 function flowRich(scene: SceneState, chain: NodeLite[]): RichFlow | null {
   const head = chain[0].text!;
   // Inline objects take their size from other nodes: such a story is always flowed afresh.
-  if ((head.inlineObjects?.length ?? 0) > 0) return flowRichNow(scene, chain);
+  if ((head.inlineObjects?.length ?? 0) > 0) return flowWithNotes(scene, chain, (notes) => { const flow = flowRichNow(scene, chain, notes); return flow && { ...flow, ...(notes ? { notes } : {}) }; });
   const wrapRects = chain.map((f) => wrapRectsOf(scene, f));
   const inputs: FlowInputs = {
     content: head.content, style: JSON.stringify(head.style), paras: head.paragraphStyles ?? [], runs: head.runs ?? [],
     frames: chain.map((f) => `${f.id}:${f.width}:${f.height}:${f.rotation}:${f.y + worldTransformOf(scene, f.parentId).f}`).join("|"),
     wraps: wrapRects.some((r) => r.length > 0) ? JSON.stringify(wrapRects) : "",
+    notes: head.footnotes?.length ? new StoryNotes(scene, chain, head.footnotes).signature : "",
     textStyles: scene.textStyles, settings: JSON.stringify(scene.settings ?? null),
     variables: scene.variables, fonts: scene.fonts, measure: injected ?? defaultMeasureFor,
   };
   const was = flows.get(chain[0].id);
   if (was) {
     const p = was.inputs;
-    if (p.content === inputs.content && p.style === inputs.style && p.frames === inputs.frames && p.wraps === inputs.wraps
+    if (p.content === inputs.content && p.style === inputs.style && p.frames === inputs.frames && p.wraps === inputs.wraps && p.notes === inputs.notes
       && p.settings === inputs.settings && p.variables === inputs.variables && p.fonts === inputs.fonts && p.measure === inputs.measure
       && (p.textStyles === inputs.textStyles || JSON.stringify(p.textStyles) === JSON.stringify(inputs.textStyles))
       && sameIds(p.paras, inputs.paras) && sameRuns(p.runs, inputs.runs)) {
@@ -262,14 +288,32 @@ function flowRich(scene: SceneState, chain: NodeLite[]): RichFlow | null {
   const kept = was && was.inputs.style === inputs.style && was.inputs.settings === inputs.settings && was.inputs.variables === inputs.variables
     && was.inputs.fonts === inputs.fonts && was.inputs.measure === inputs.measure
     && (was.inputs.textStyles === inputs.textStyles || JSON.stringify(was.inputs.textStyles) === JSON.stringify(inputs.textStyles)) ? was.frames : [];
-  const frames: (FrameFlow | undefined)[] = [];
-  const result = flowRichNow(scene, chain, kept, frames);
+  let frames: (FrameFlow | undefined)[] = [];
+  const result = flowWithNotes(scene, chain, (notes) => {
+    frames = [];
+    const flow = flowRichNow(scene, chain, notes, kept, frames);
+    return flow && { ...flow, ...(notes ? { notes } : {}) };
+  });
   if (flows.size > 64) flows.clear();
   flows.set(chain[0].id, { inputs, result, frames });
   return result;
 }
 
-function flowRichNow(scene: SceneState, chain: NodeLite[], kept: readonly (FrameFlow | undefined)[] = [], made: (FrameFlow | undefined)[] = []): RichFlow | null {
+/** Runs a flow, again while the notes of a page's later frames take room from the earlier ones (two columns share one foot). */
+function flowWithNotes<T extends { notes?: StoryNotes }>(scene: SceneState, chain: NodeLite[], flow: (notes: StoryNotes | null) => T | null): T | null {
+  const list = chain[0].text!.footnotes ?? [];
+  if (list.length === 0) return flow(null);
+  let held = new Map<string, number>();
+  for (let pass = 0; ; pass++) {
+    const notes = new StoryNotes(scene, chain, list, held);
+    const out = flow(notes);
+    const more = out && pass < 4 ? notes.more() : null;
+    if (!more) return out;
+    held = more;
+  }
+}
+
+function flowRichNow(scene: SceneState, chain: NodeLite[], notes: StoryNotes | null, kept: readonly (FrameFlow | undefined)[] = [], made: (FrameFlow | undefined)[] = []): RichFlow | null {
   const head = chain[0].text!;
   const wrapRects = chain.map((f) => wrapRectsOf(scene, f));
   if ((!head.rich && wrapRects.every((r) => r.length === 0)) || head.content.includes("\r")) return null;
@@ -282,6 +326,8 @@ function flowRichNow(scene: SceneState, chain: NodeLite[], kept: readonly (Frame
   const texts: TextLite[] = [];
   // How many paragraphs the previous frame took: the next one is first laid out from a few more than that.
   let used = FLOW_PARAGRAPHS;
+  // How much of the story the frames before took: the notes are at places in all of it.
+  let gone = 0;
   for (const [fi, frame] of chain.entries()) {
     if (content === "") { texts.push({ content: "", style: base }); continue; }
     const boxY = frame.y + worldTransformOf(scene, frame.parentId).f;
@@ -294,9 +340,10 @@ function flowRichNow(scene: SceneState, chain: NodeLite[], kept: readonly (Frame
       const cut = paragraphsEnd(content, was.take);
       const all = cut >= content.length;
       if (all === was.all && (all ? content === was.piece : cut === was.piece.length && content.startsWith(was.piece))
-        && sameIds(all ? paras : paras.slice(0, was.take), was.paras) && sameRuns(all ? runs : clip(cut), was.runs)) same = was;
+        && sameIds(all ? paras : paras.slice(0, was.take), was.paras) && sameRuns(all ? runs : clip(cut), was.runs)
+        && (notes?.key(fi, gone, gone + cut) ?? "") === was.notes) same = was;
     }
-    let from: Pick<FrameFlow, "take" | "all" | "piece" | "paras" | "runs"> | undefined;
+    let from: Pick<FrameFlow, "notes" | "take" | "all" | "piece" | "paras" | "runs"> | undefined;
     // A frame is laid out from the FIRST PARAGRAPHS of what is left, not from all of it: laying out the whole rest
     // for every frame made a long story cost frames x text (a novel over 230 pages took a minute, on every change).
     // The piece grows until it runs past the frame by a few whole paragraphs, which is all the keep rules look at.
@@ -315,15 +362,17 @@ function flowRichNow(scene: SceneState, chain: NodeLite[], kept: readonly (Frame
       if (!rich) break;
       const inset = insetOf(base);
       const lay = layoutRich(mf, piece.content, base, rich, Math.max(0, frame.width - 2 * inset));
-      const fit = lay.lines.filter((l) => l.top + l.height <= frame.height - 2 * inset + 1e-6).length;
+      const box = lay.lines.filter((l) => l.top + l.height <= frame.height - 2 * inset + 1e-6).length;
+      const fit = notes ? notes.fit(fi, box, gone, (i) => gone + lay.lines[i].end, (i) => lay.lines[i].top + lay.lines[i].height + 2 * inset) : box;
       if (!all && (fit === lay.lines.length || lay.lines[lay.lines.length - 1].para < lay.lines[fit].para + 3)) continue;
       // Keep rules (widows, orphans, keep with next) may move the break up.
       const k = fit === lay.lines.length ? fit : keepBreak(lay.lines, fit, rich.paragraphs);
       end = k === lay.lines.length ? content.length : k > 0 ? lay.lines[k - 1].end : 0;
-      from = { take, all, piece: piece.content, paras: piece.paragraphStyles ?? [], runs: piece.runs ?? [] };
+      from = { notes: notes?.key(fi, gone, gone + cut) ?? "", take, all, piece: piece.content, paras: piece.paragraphStyles ?? [], runs: piece.runs ?? [] };
       break;
     }
     const slice = content.slice(0, end);
+    notes?.take(fi, gone, gone + end);
     if (end > 0) used = paragraphCount(slice);
     if (same) { texts.push(same.text); made[fi] = same; }
     else {
@@ -348,6 +397,7 @@ function flowRichNow(scene: SceneState, chain: NodeLite[], kept: readonly (Frame
     runs = runs.filter((r) => r.end > cursor).map((r) => ({ ...r, start: Math.max(r.start, cursor) - cursor, end: r.end - cursor }));
     inl = inl.filter((o) => o.at >= cursor).map((o) => ({ ...o, at: o.at - cursor }));
     content = content.slice(cursor);
+    gone += cursor;
   }
   return { texts, overset: content.trim() !== "" };
 }
@@ -359,9 +409,20 @@ export function deriveThreads(scene: SceneState): SceneState {
   const hit = derived.get(scene);
   if (hit) return hit;
   const chains = chainsOf(scene);
-  if (chains.length === 0) { derived.set(scene, scene); return scene; }
+  // Marked as flowing, but its link leads nowhere: one frame like any other.
+  const heads = new Set(chains.map((c) => c[0].id));
+  const alone = [...scene.nodes.values()].filter((n) => (n.text?.footnotes?.length ?? 0) > 0 && !heads.has(n.id));
+  if (chains.length === 0 && alone.length === 0) { derived.set(scene, scene); return scene; }
   let edit: ReturnType<SceneState["nodes"]["edit"]> | null = null;
   const changed: string[] = [];
+  const setNotes = (page: string, labels: readonly string[], frame: NodeLite) => {
+    const e = (edit ??= scene.nodes.edit());
+    for (const n of footNodes(scene, page, labels, frame, e.get(`${page}~fn`))) { e.set(n.id, n); changed.push(n.id); }
+  };
+  const settle = (notes: StoryNotes | undefined, chain: NodeLite[]) => {
+    for (const p of notes?.placed() ?? []) setNotes(p.page, p.labels, { ...chain[p.frame]!, text: chain[0].text!, fills: chain[0].fills });
+  };
+  for (const n of alone) setNotes(pageOf(scene, n), n.text!.footnotes!.map((f) => f.label), n);
   for (const chain of chains) {
     // A formatted story keeps its paragraph and character styles as it flows.
     const rich = flowRich(scene, chain);
@@ -372,11 +433,14 @@ export function deriveThreads(scene: SceneState): SceneState {
         });
         changed.push(n.id);
       }
+      settle(rich.notes, chain);
       continue;
     }
     const style = chain[0].text!.style;
     const m = trackedMeasure((injected ?? defaultMeasureFor)(style), style);
-    const { slices, overset } = flowStory(chain[0].text!.content, chain, style, m);
+    let plainNotes: StoryNotes | undefined;
+    const { slices, overset } = flowWithNotes(scene, chain, (notes) => ({ ...flowStory(chain[0].text!.content, chain, style, m, notes), ...(notes ? { notes: (plainNotes = notes) } : {}) }))!;
+    settle(plainNotes, chain);
     for (const [i, n] of chain.entries()) {
       const last = i === chain.length - 1;
       const content = slices[i];

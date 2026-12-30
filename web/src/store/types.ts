@@ -257,6 +257,8 @@ export interface TextLite {
   onPath?: { x: number; y: number }[];
   /** DERIVED (store/textTokens.ts): where objects anchored in the text sit in its content (a U+FFFC each), by node id. */
   inlineObjects?: { at: number; id: string }[];
+  /** DERIVED (store/textTokens.ts): the footnotes of a story that flows, for store/threads.ts to set at the foot of the page each falls on. */
+  footnotes?: { at: number; label: string }[];
   content: string; style: TextStyleLite;
   paragraphStyles?: string[];
   runs?: TextRunLite[];

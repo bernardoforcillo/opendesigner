@@ -1,8 +1,9 @@
 import { worldTransformOf } from "@/canvas/transform";
+import { footNodes } from "@/store/footnotes";
 import { flattenStyle } from "@/store/richText";
 import { pageNumbers } from "@/store/pageNumbers";
 import { recordDelta } from "@/store/sceneDelta";
-import type { NodeLite, PageLite, SceneState, TextLite, TextRunLite } from "@/store/types";
+import type { NodeLite, SceneState, TextLite, TextRunLite } from "@/store/types";
 
 // TOKENS IN TEXT. Four kinds of markers live in the content of a text and are turned into something
 // else when it is drawn -- the document keeps the markers:
@@ -294,13 +295,6 @@ export function anchorTarget(scene: SceneState, ref: string, exceptId: string): 
   return found;
 }
 
-const NOTE_SIZE = 0.8;
-const RULE_GAP = 6;
-
-const blankNode = (over: Partial<NodeLite> & Pick<NodeLite, "id" | "parentId" | "kind" | "x" | "y" | "width" | "height">): NodeLite => ({
-  orderKey: "￿", name: over.id, visible: true, opacity: 1, rotation: 0, fills: [{ r: 0, g: 0, b: 0, a: 1 }], strokes: [], cornerRadius: 0, clipsContent: false, fromMaster: true, ...over,
-});
-
 /**
  * `scene` with footnote markers drawn as superscript numbers (and their notes set at the foot of the page)
  * and index markers removed; `scene` itself when no text has a marker.
@@ -314,7 +308,7 @@ export function deriveTextTokens(scene: SceneState): SceneState {
 
   const edit = scene.nodes.edit();
   const changed: string[] = [];
-  const notes = new Map<string, { n: number; text: string; node: NodeLite }[]>();
+  const notes = new Map<string, { label: string; node: NodeLite }[]>();
   const hidden = hiddenConditions(scene);
   const dests = destinationsOf(scene, hidden);
   const labels = pageNumbers(scene.pages);
@@ -322,6 +316,9 @@ export function deriveTextTokens(scene: SceneState): SceneState {
   for (const { node, pageId } of textNodesInReadingOrder(scene)) {
     if (!hasTokens(node.text!.content)) continue;
     const inline: { at: number; id: string }[] = [];
+    // A story that flows (into another frame, or through columns) learns where its notes go as it flows.
+    const flows = node.meta?.["text.next"] !== undefined || node.meta?.["text.columns"] !== undefined;
+    const footnotes: { at: number; label: string }[] = [];
     const text = rewriteTokens(hideConditions(node.text!, hidden), (tok, _i, offset) => {
       switch (tok.kind) {
         case "index": case "dest": case "note": case "cond": case "endcond": return "";
@@ -341,49 +338,21 @@ export function deriveTextTokens(scene: SceneState): SceneState {
           return superscript(endCounter);
         default:
           counter++;
-          notes.set(pageId, [...(notes.get(pageId) ?? []), { n: counter, text: tok.text, node }]);
+          if (flows) footnotes.push({ at: offset, label: `${superscript(counter)} ${tok.text}` });
+          else notes.set(pageId, [...(notes.get(pageId) ?? []), { label: `${superscript(counter)} ${tok.text}`, node }]);
           return superscript(counter);
       }
     });
-    edit.set(node.id, { ...node, text: inline.length > 0 ? { ...text, inlineObjects: inline } : text });
+    edit.set(node.id, { ...node, text: { ...text, ...(inline.length > 0 ? { inlineObjects: inline } : {}), ...(footnotes.length > 0 ? { footnotes } : {}) } });
     changed.push(node.id);
   }
-  const pagesById = new Map(scene.pages.map((p) => [p.id, p] as const));
   for (const [pageId, list] of notes) {
-    const page = pagesById.get(pageId)!;
-    const anchor = list[0].node;
-    const size = Math.max(6, (anchor.text!.style.fontSize || 16) * NOTE_SIZE);
-    const lh = size * 1.25;
-    // Where the notes go: the foot of the text area of a sheet; for an unbounded page, under the text that holds the first one.
-    const area = footArea(scene, page, anchor);
-    const lines = list.reduce((n, f) => n + Math.max(1, Math.ceil((`${superscript(f.n)} ${f.text}`.length * size * 0.5) / Math.max(1, area.width))), 0);
-    const height = lines * lh;
-    const y = area.bottom !== null ? area.bottom - height : area.y;
-    const style = { ...anchor.text!.style, fontSize: size, lineHeight: 1.25, align: "left" as const, italic: false };
-    const rule = blankNode({ id: `${pageId}~fn-rule`, parentId: pageId, kind: "rect", x: area.x, y: y - RULE_GAP / 2, width: area.width / 3, height: 0.5 });
-    const body = blankNode({
-      id: `${pageId}~fn`, parentId: pageId, kind: "text", x: area.x, y, width: area.width, height,
-      text: { content: list.map((f) => `${superscript(f.n)} ${f.text}`).join("\n"), style },
-      fills: anchor.fills.length > 0 ? anchor.fills : [{ r: 0, g: 0, b: 0, a: 1 }],
-    });
-    edit.set(rule.id, rule);
-    edit.set(body.id, body);
-    changed.push(rule.id, body.id);
+    for (const n of footNodes(scene, pageId, list.map((f) => f.label), list[0].node)) { edit.set(n.id, n); changed.push(n.id); }
   }
   const out: SceneState = { ...scene, nodes: edit.done() };
   recordDelta(out, scene, changed);
   derived.set(scene, out);
   return out;
-}
-
-function footArea(scene: SceneState, page: PageLite, anchor: NodeLite): { x: number; y: number; width: number; bottom: number | null } {
-  const h = page.height ?? 0, w = page.width ?? 0;
-  if (h > 0 && w > 0) {
-    const left = page.marginLeft ?? 0, right = page.marginRight ?? 0;
-    return { x: left, y: 0, width: Math.max(10, w - left - right), bottom: h - (page.marginBottom ?? 0) };
-  }
-  const wt = worldTransformOf(scene, anchor.parentId);
-  return { x: anchor.x + wt.e - 0, y: anchor.y + anchor.height + wt.f + 12, width: Math.max(10, anchor.width), bottom: null };
 }
 
 // --- cross-references, editorial notes, endnotes -------------------------------------------------

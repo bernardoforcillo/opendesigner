@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { deriveThreads, setThreadMeasure, storyFrameEnds } from "@/store/threads";
+import { deriveColumns } from "@/store/columns";
+import { afterAll, beforeAll, describe, it, expect } from "vitest";
 import { deriveMasters } from "@/store/masters";
 import { resolveScene } from "@/store/variables";
 import { deriveTextTokens, headingsOf, indexEntries, rewriteTokens, runningHeads, substituteVariables, superscript, tokensOf } from "@/store/textTokens";
@@ -65,6 +67,45 @@ describe("footnotes", () => {
     const x = scene([{ id: "p1", name: "1" }], [text("a", "p1", "A word[#word] here")]);
     expect(deriveTextTokens(x).nodes.get("a")!.text!.content).toBe("A word here");
     expect(deriveTextTokens(x).nodes.get("p1~fn")).toBeUndefined();
+  });
+});
+
+describe("the footnotes of a story that flows", () => {
+  const sheet = (id: string): PageLite => ({ id, name: id, width: 200, height: 200, marginLeft: 10, marginRight: 10, marginTop: 10, marginBottom: 10 });
+  const line = (i: number, note = "") => `line ${i}${note}`;
+  const frame = (id: string, page: string, content: string, next?: string, over: Partial<NodeLite> = {}) =>
+    text(id, page, content, { x: 10, y: 10, width: 180, height: 180, ...(next ? { meta: { "text.next": next } } : {}), ...over });
+  const lines = (id: string, s: SceneState) => s.nodes.get(id)!.text!.content.split("\n").filter((l) => l !== "");
+  beforeAll(() => setThreadMeasure(() => (t) => t.length * 5));
+  afterAll(() => setThreadMeasure(null));
+  const content = Array.from({ length: 24 }, (_, i) => line(i + 1, i === 2 ? "[^early]" : i === 20 ? "[^late]" : "")).join("\n");
+  for (const [what, styles] of [["plain", undefined], ["formatted", Array.from({ length: 24 }, () => "h1")]] as const) {
+    it(`sets each at the foot of the page its number is on, clear of the text (${what})`, () => {
+      const s = scene([sheet("p1"), sheet("p2"), sheet("p3")], [
+        frame("a", "p1", content, "b"), frame("b", "p2", "", "c"), frame("c", "p3", ""),
+      ].map((n) => (styles && n.id === "a" ? { ...n, text: { ...n.text!, paragraphStyles: [...styles] } } : n)), [h(1)]);
+      const out = resolveScene(s);
+      const where = ["a", "b", "c"].find((id) => out.nodes.get(id)!.text!.content.includes("²"))!;
+      const page = { a: "p1", b: "p2", c: "p3" }[where]!;
+      expect(page).not.toBe("p1");
+      expect(out.nodes.get("p1~fn")!.text!.content).toBe("¹ early");
+      expect(out.nodes.get(`${page}~fn`)!.text!.content).toBe("² late");
+      // No line is lost, and the frame holds fewer than without a note.
+      expect(["a", "b", "c"].flatMap((id) => lines(id, out)).map((l) => l.replace(/[¹²]/, ""))).toEqual(Array.from({ length: 24 }, (_, i) => line(i + 1)));
+      const bare = resolveScene({ ...s, nodes: s.nodes.set("a", { ...s.nodes.get("a")!, text: { ...s.nodes.get("a")!.text!, content: content.replace(/\[\^\w+\]/g, "") } }) });
+      expect(lines("a", out).length).toBeLessThan(lines("a", bare).length);
+      expect(storyFrameEnds(out, "a", content)[0]!.end).toBe(content.indexOf(`\nline ${lines("a", out).length + 1}`));
+    });
+  }
+  it("shortens the first column too when the note is in the second", () => {
+    const cols = (note: string) => deriveThreads(deriveColumns(deriveTextTokens(scene([sheet("p1")], [frame("a", "p1", Array.from({ length: 24 }, (_, i) => line(i + 1, i === 19 ? note : "")).join("\n"), undefined, { meta: { "text.columns": "2" } })]))));
+    const out = cols("[^second]");
+    expect(out.nodes.get("a#c2")!.text!.content).toContain("line 20¹");
+    expect(out.nodes.get("p1~fn")!.text!.content).toBe("¹ second");
+    expect(lines("a", out).length).toBeLessThan(lines("a", cols("")).length);
+  });
+  it("keeps the notes of a frame whose link leads nowhere", () => {
+    expect(resolveScene(scene([sheet("p1")], [frame("a", "p1", "One[^n]", "gone")])).nodes.get("p1~fn")!.text!.content).toBe("¹ n");
   });
 });
 
