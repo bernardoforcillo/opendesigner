@@ -79,8 +79,8 @@ canvas, not like what you would expect.
 | Ellipse | `border-radius: 50%` |
 | Fill | **only the first**: colour, `linear-gradient` / `radial-gradient` with the right geometry (see below). A shape without a fill is grey `#ccc`; a frame without a fill is transparent |
 | Stroke | `box-shadow` rings: inside = `inset 0 0 0 Wpx`, outside = `0 0 0 Wpx`, center = the two W/2 ones. Several strokes stack in the canvas order |
-| Link | the node's `link.url` (http, https, mailto, tel): the element is an `<a>`, a picture is wrapped in one, a heading holds one. Not inside another link or an element that fires a transition; in SwiftUI and Compose it is a comment |
-| Alternative text | an image's `alt` property (empty = decorative), else its layer name unless that is a file name |
+| Link | the node's `link.url`, **Web link** in the properties panel (http, https, mailto, tel): the element is an `<a>`, a picture is wrapped in one, a heading holds one. Not inside another link or an element that fires a transition; in SwiftUI and Compose it is a comment |
+| Alternative text | an image's `alt` property, written in the same section (empty = decorative), else its layer name unless that is a file name |
 | Shadow | the **first**: `box-shadow` (the canvas blur is the CSS blur-radius); `drop-shadow()` if the fill or the node is translucent, and for images and vectors; `text-shadow` for text |
 | Blur | the **first**: `filter: blur(Rpx)` |
 | Opacity | per node and **not inherited by children** (like the canvas): on leaves `opacity`, on frames with children and on nodes with a shadow the alpha is multiplied into the node's colours |

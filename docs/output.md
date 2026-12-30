@@ -35,7 +35,7 @@ Options, with the preflight of the document beside them:
 ## Interactive PDF
 
 - **Bookmarks** from the headings (paragraphs in a paragraph style with an outline level), nested by level.
-- **Links**: a URL stored in a node's `link.url` property, and prototype transitions whose element sits on one page and whose target is on another (a click goes to that page). No form fields.
+- **Links**: a URL stored in a node's `link.url` property (**Web link** in the properties panel), and prototype transitions whose element sits on one page and whose target is on another (a click goes to that page). No form fields.
 
 ## Preflight
 

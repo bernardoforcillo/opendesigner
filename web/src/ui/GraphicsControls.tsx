@@ -96,9 +96,10 @@ export function ImageLinkControls() {
   if (!n || n.kind !== "image") return null;
   const ppi = effectivePpi(n);
   const status = ppiStatus(ppi);
+  const grows = "!h-auto min-h-7 py-1 leading-tight"; // "Print size (300 ppi)" takes two lines, more in other languages
   const known = (n.image?.pixelWidth ?? 0) > 0;
   return (
-    <Box title={t("Link")}>
+    <Box title={t("Image file")}>
       <p className="truncate text-[12px]" title={n.image?.originalName}>{n.image?.originalName || t("Unknown file")}</p>
       <p className="text-[12px] text-fg-subtle">
         {known ? `${n.image!.pixelWidth} × ${n.image!.pixelHeight} px` : t("Size in pixels unknown")}
@@ -106,10 +107,10 @@ export function ImageLinkControls() {
       </p>
       {status === "low" && <p role="status" className="text-[12px] text-danger">{t("Low resolution for print: under 150 ppi at this size.")}</p>}
       <div className="grid grid-cols-2 gap-1.5">
-        <Button isDisabled={!known} onPress={() => run(fitImageOps(scene, selection, "proportions"))}>Restore shape</Button>
-        <Button isDisabled={!known} onPress={() => run(fitImageOps(scene, selection, "actual"))}>Actual size</Button>
-        <Button isDisabled={!known} onPress={() => run(fitImageOps(scene, selection, "print"))}>Print size (300 ppi)</Button>
-        <Button onPress={() => { void pickImageFile().then((f) => { if (f) void relinkImage(n.id, f); }); }}>Relink…</Button>
+        <Button className={grows} isDisabled={!known} onPress={() => run(fitImageOps(scene, selection, "proportions"))}>Restore shape</Button>
+        <Button className={grows} isDisabled={!known} onPress={() => run(fitImageOps(scene, selection, "actual"))}>Actual size</Button>
+        <Button className={grows} isDisabled={!known} onPress={() => run(fitImageOps(scene, selection, "print"))}>Print size (300 ppi)</Button>
+        <Button className={grows} onPress={() => { void pickImageFile().then((f) => { if (f) void relinkImage(n.id, f); }); }}>Relink…</Button>
       </div>
     </Box>
   );

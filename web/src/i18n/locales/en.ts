@@ -1809,6 +1809,7 @@ const PLAIN = [
   "No paragraph styles yet.",
   "No character styles yet.",
   "Nothing selected",
+  "Web link", "Description and web link", "Alternative text", "What the picture shows, for who cannot see it", "Web address", "Not an address: use a site, an e-mail or a phone number.",
   "Nothing to undo.", "Nothing to redo.",
   "Nothing was pasted: the clipboard is empty, or the browser does not let it be read.",
   "Control",

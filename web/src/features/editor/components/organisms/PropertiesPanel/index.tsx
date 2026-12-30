@@ -29,6 +29,7 @@ import { TypographyControls } from "@/ui/TypographyControls";
 import { AnchorControls, TableControls, TextOnPathControls, WrapControls } from "@/ui/TextLayoutControls";
 import { ImageLinkControls, LayerControls, ObjectStyleControls } from "@/ui/GraphicsControls";
 import { ThreadControls } from "@/ui/ThreadControls";
+import { LinkControls } from "@features/editor/components/molecules/LinkControls";
 import { LayerPropertyControls } from "@features/editor/components/molecules/LayerPropertyControls";
 import { MainComponentControls } from "@features/editor/components/molecules/MainComponentControls";
 import { InstanceControls } from "@/ui/InstanceControls";
@@ -1277,6 +1278,7 @@ function PropertiesPanelBody() {
       <LayerControls />
 
       <VariablesSection />
+      <LinkControls />
 
       <Section title="Export" defaultOpen={false}>
         <ExportSection />
