@@ -210,3 +210,31 @@ describe("tables in the reflowable book", () => {
     expect(html.indexOf("Book 3<")).toBeLessThan(html.indexOf("Book 11<"));
   });
 });
+
+describe("lists and images inside a story", () => {
+  const png = "a".repeat(64);
+  const story = (): SceneState => {
+    const s = book();
+    const pb = { ...style };
+    s.textStyles = {
+      ...s.textStyles,
+      ul: { id: "ul", name: "Bullets", style: pb, listKind: "bullet" }, ol: { id: "ol", name: "Letters", style: pb, listKind: "number", listMarker: "#)", listNumberStyle: "a" },
+    };
+    const content = "One\ntwo\nfirst\nsecond\nSee [@pic12345] here\n[@pic12345]\nThe end";
+    s.nodes = s.nodes.set("a", text("a", 0, content, { text: { content, style, paragraphStyles: ["ul", "ul", "ol", "ol", "body", "body", "body"] } }))
+      .set("pic12345xyz", { ...text("pic12345xyz", 900, ""), kind: "image", text: undefined, name: "cat.png", meta: { alt: "A cat" }, image: { assetHash: png } } as NodeLite);
+    return s;
+  };
+  const images = new Map([[png, { bytes: new Uint8Array([1]), mime: "image/png" }]]);
+  it("writes real lists with the marks of the document, and each image where it stands", () => {
+    const ch = unzip(buildReflowEpub(story(), { title: "B" }, images)).get("OEBPS/chapter-001.xhtml")!;
+    expect(ch.replace(/ class="p\d+"/g, "")).toContain('<ul class="list">\n<li><span class="marker">•</span> One</li>\n<li><span class="marker">•</span> two</li>\n</ul>\n<ol class="list">\n<li><span class="marker">a)</span> first</li>\n<li><span class="marker">b)</span> second</li>\n</ol>');
+    expect(ch).toMatch(/See <img src="images\/img-1\.png" alt="A cat"\/> here<\/p>\n<figure><img src="images\/img-1\.png" alt="A cat"\/><\/figure>\n<p[^>]*>The end/);
+    expect(ch.match(/<img/g)).toHaveLength(2);
+  });
+  it("carries them in the one HTML file too", () => {
+    const html = buildReflowHtml(story(), { title: "B" }, images);
+    expect(html.match(/<img src="data:image\/png;base64,AQ=="/g)).toHaveLength(2);
+    expect(html).not.toContain("images/img-1");
+  });
+});
