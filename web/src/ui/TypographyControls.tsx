@@ -1,11 +1,12 @@
 import { useT } from "@/i18n";
+import { useStylesDialog } from "@/store/dialogs";
 import { useScene } from "@/store/store";
 import type { NodeLite, TextStyleLite } from "@/store/types";
 import { Button, cls } from "@/ui/ds";
 import { NumberField } from "@/ui/fields/NumberField";
 import { DEFAULT_LINE_HEIGHT } from "@/renderer/text";
 import {
-  applyStyleOps, characterStyleOf, createStyleOps, effectiveStyle, familyChoices, formatOps, paragraphStyleOf, sharedStyleOf, styleOps, updateStyleOps,
+  applyStyleOps, characterStyleOf, createStyleOps, effectiveStyle, familyChoices, formatOps, paragraphStyleOf, sharedStyleOf, styleOps,
 } from "@/ui/typographyOps";
 import { withTextBoxes } from "@/ui/textBox";
 import { featureValue, withFeature } from "@/ui/fontFeatures";
@@ -266,7 +267,8 @@ export function TypographyControls() {
           )}
           {single && single.textStyleId && scene.textStyles[single.textStyleId] && (
             <>
-              <Button onPress={() => run(updateStyleOps(scene, single.textStyleId!, single))}>Update style</Button>
+              {/* "Update style" stood here and could never do anything: any change to the text detaches it first. */}
+              <Button onPress={() => useStylesDialog.getState().edit(single.textStyleId!)}>{t("Edit styles…")}</Button>
               <Button variant="danger" onPress={() => run([makeDeleteTextStyleDefOp(single.textStyleId!)])}>Delete style</Button>
             </>
           )}

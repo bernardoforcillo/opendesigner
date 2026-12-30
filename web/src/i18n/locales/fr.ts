@@ -1858,7 +1858,7 @@ export const fr: Record<MessageKey, Message> = {
   "Tabular figures": "Chiffres tabulaires",
   "Text style": "Style de texte",
   "No text style": "Aucun style de texte",
-  "Update style": "Mettre à jour le style",
+  
   "Stroke cap": "Extrémité du contour",
   "Stroke join": "Angle du contour",
   "Butt": "Droite",

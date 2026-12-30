@@ -1857,7 +1857,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Tabular figures": "Algarismos tabulares",
   "Text style": "Estilo de texto",
   "No text style": "Sem estilo de texto",
-  "Update style": "Atualizar estilo",
+  
   "Stroke cap": "Extremidade do contorno",
   "Stroke join": "Junção do contorno",
   "Butt": "Reta",

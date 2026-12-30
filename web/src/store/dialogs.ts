@@ -21,7 +21,13 @@ const dialog = () => create<{ open: boolean; setOpen: (open: boolean) => void }>
 }));
 export const useVersionsDialog = dialog();
 export const useFontsDialog = dialog();
-export const useStylesDialog = dialog();
+/** The Styles dialog; `edit` opens it on the style a text already has. */
+export const useStylesDialog = create<{ open: boolean; styleId: string | null; setOpen: (open: boolean) => void; edit: (styleId: string) => void }>((set) => ({
+  open: false,
+  styleId: null,
+  setOpen: (open) => set({ open, styleId: null }),
+  edit: (styleId) => set({ open: true, styleId }),
+}));
 // Find, the page's size and a book's metadata: asked for by name ("find", "page size", "isbn") more often than
 // looked for in a menu.
 export const useFindDialog = dialog();

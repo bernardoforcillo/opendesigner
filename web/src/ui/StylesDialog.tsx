@@ -1,7 +1,8 @@
 import { withTextBoxes } from "@/ui/textBox";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
+import { useStylesDialog } from "@/store/dialogs";
 import { useScene } from "@/store/store";
 import { makeDeleteTextStyleDefOp, makeSetTextStyleDefOp, uuid } from "@/tools/ops";
 import type { NestedStyleLite, NumberStyle, TabStopLite, TextStyleDefLite, TextStyleLite } from "@/store/types";
@@ -92,6 +93,8 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
   const scene = useScene((s) => s.scene);
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const wanted = useStylesDialog((s) => s.styleId);
+  useEffect(() => { if (isOpen && wanted) { setSelected(wanted); setError(null); } }, [isOpen, wanted]);
 
   const all = isOpen && scene ? Object.values(scene.textStyles).sort((a, b) => a.name.localeCompare(b.name)) : [];
   const paragraphs = all.filter((d) => d.kind !== "character");

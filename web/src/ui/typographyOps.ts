@@ -78,13 +78,6 @@ export function createStyleOps(scene: SceneState, node: NodeLite, name: string):
   return { id: def.id, ops: [makeSetTextStyleDefOp(def), makeSetPropsOp(node.id, { textStyleId: def.id }, ["text_style_id"])] };
 }
 
-/** Overwrites the shared style `styleId` with the style `node` is drawn with (so every node using it follows). */
-export function updateStyleOps(scene: SceneState, styleId: string, node: NodeLite): Op[] {
-  const def = scene.textStyles[styleId];
-  if (!def || node.kind !== "text" || !node.text) return [];
-  return [makeSetTextStyleDefOp({ ...def, style: effectiveStyle(scene, node) ?? node.text.style })];
-}
-
 // ---------- paragraph and character styles ----------
 
 /** Text nodes of `ids` (others are skipped). */

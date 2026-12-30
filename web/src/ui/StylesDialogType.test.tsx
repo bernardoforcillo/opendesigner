@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
+import { useStylesDialog } from "@/store/dialogs";
 import { StylesDialog } from "@/ui/StylesDialog";
 import { useScene } from "@/store/store";
 import { emptyScene, type TextStyleDefLite } from "@/store/types";
@@ -35,6 +36,15 @@ describe("StylesDialog — type settings", () => {
     expect(screen.getAllByText("None")).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "New paragraph style" }));
     expect(screen.getAllByText("None")).toHaveLength(1);
+  });
+
+  // The button under a styled text rewrote the style with itself; it opens the style now.
+  it("opens on the style of the text it was asked from", () => {
+    useStylesDialog.getState().edit("p");
+    open();
+    expect(screen.getByRole("textbox", { name: "Style name" })).toHaveValue("Body");
+    useStylesDialog.getState().setOpen(false);
+    expect(useStylesDialog.getState().styleId).toBeNull();
   });
 
   it("a paragraph style carries case, script, scale, features, list and indent", () => {

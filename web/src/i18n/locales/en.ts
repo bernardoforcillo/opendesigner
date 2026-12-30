@@ -1727,7 +1727,7 @@ const PLAIN = [
   "Tabular figures",
   "Text style",
   "No text style",
-  "Update style",
+  
   "Stroke cap",
   "Stroke join",
   "Butt",

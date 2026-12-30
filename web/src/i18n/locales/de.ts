@@ -1857,7 +1857,7 @@ export const de: Record<MessageKey, Message> = {
   "Tabular figures": "Tabellenziffern",
   "Text style": "Textformat",
   "No text style": "Kein Textformat",
-  "Update style": "Format aktualisieren",
+  
   "Stroke cap": "Linienende",
   "Stroke join": "Eckenform",
   "Butt": "Abgeflacht",

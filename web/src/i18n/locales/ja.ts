@@ -1857,7 +1857,7 @@ export const ja: Record<MessageKey, Message> = {
   "Tabular figures": "等幅数字",
   "Text style": "テキストスタイル",
   "No text style": "テキストスタイルなし",
-  "Update style": "スタイルを更新",
+  
   "Stroke cap": "線端",
   "Stroke join": "線の角",
   "Butt": "バット",

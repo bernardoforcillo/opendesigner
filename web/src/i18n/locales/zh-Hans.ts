@@ -1857,7 +1857,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Tabular figures": "等宽数字",
   "Text style": "文本样式",
   "No text style": "无文本样式",
-  "Update style": "更新样式",
+  
   "Stroke cap": "描边端点",
   "Stroke join": "描边拐角",
   "Butt": "平头",

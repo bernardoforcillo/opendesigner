@@ -237,7 +237,7 @@ describe("TypographyControls in another language", () => {
     expect(options("Stile di testo").map((o) => o.textContent)).toEqual(["Nessuno stile di testo", "Heading"]);
     expect(options("Stile di paragrafo")[0]).toHaveTextContent("Nessuno stile di paragrafo");
     expect(options("Stile di carattere")[0]).toHaveTextContent("Nessuno stile di carattere");
-    expect(screen.getByRole("button", { name: "Aggiorna stile" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Modifica stili…" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Elimina stile" })).toBeInTheDocument();
   });
 
