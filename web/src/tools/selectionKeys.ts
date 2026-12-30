@@ -1,3 +1,4 @@
+import { isAnchored } from "@/store/variables";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { canWrite, useAccess } from "@/rpc/access";
 import { childrenOf } from "@/store/tree";
@@ -29,7 +30,7 @@ export function nudgeOps(scene: SceneState, selection: readonly string[], dx: nu
   const ops: Op[] = [];
   for (const id of selection) {
     const n = scene.nodes.at(id);
-    if (!n || n.locked || cellOf(scene, id) !== null) continue; // a table's cell stays in its table
+    if (!n || n.locked || cellOf(scene, id) !== null || isAnchored(scene, id)) continue; // a table's cell stays in its table, an anchored object in its text
     let up = n.parentId, inside = false;
     while (up && scene.nodes.has(up)) {
       if (chosen.has(up)) { inside = true; break; }

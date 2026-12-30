@@ -21,7 +21,7 @@ import {
 import type { NodeLite, SceneState, TextRunLite, TextStyleDefLite } from "@/store/types";
 import { applyParagraphRange, applyRun, paragraphsTouched, reconcileRich } from "@/store/richText";
 import { META_NEXT, headOf, isThreaded, storyFrameEnds } from "@/store/threads";
-import { resolveScene } from "@/store/variables";
+import { resolveScene, seenScene } from "@/store/variables";
 import { cls } from "@/ui/ds";
 import { currentT, useT } from "@/i18n";
 
@@ -95,12 +95,12 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
   });
   const box = useScene((s) => s.scene?.nodes.at(frameId)) ?? node;
   const worldX = useScene((s) => {
-    const n = s.scene?.nodes.at(frameId);
-    return s.scene && n ? applyTransform(worldTransformOf(s.scene, n.parentId), n.x, n.y).x : 0;
+    const at = s.scene && seenScene(s.scene), n = at?.nodes.at(frameId);
+    return at && n ? applyTransform(worldTransformOf(at, n.parentId), n.x, n.y).x : 0;
   });
   const worldY = useScene((s) => {
-    const n = s.scene?.nodes.at(frameId);
-    return s.scene && n ? applyTransform(worldTransformOf(s.scene, n.parentId), n.x, n.y).y : 0;
+    const at = s.scene && seenScene(s.scene), n = at?.nodes.at(frameId);
+    return at && n ? applyTransform(worldTransformOf(at, n.parentId), n.x, n.y).y : 0;
   });
 
   const ref = useRef<HTMLTextAreaElement | null>(null);

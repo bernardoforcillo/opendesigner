@@ -4,6 +4,8 @@ import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { makeSetTextOp } from "@/tools/ops";
 import { pageOf } from "@/store/footnotes";
 import { contentWorldBounds } from "@/store/groups";
+import { orderKeyBetween } from "@/store/orderKey";
+import { childrenOf } from "@/store/tree";
 import { recordDelta } from "@/store/sceneDelta";
 import { derivedMeasureFor } from "@/store/threads";
 import { anchorTarget, tokensOf } from "@/store/textTokens";
@@ -19,6 +21,16 @@ import type { NodeLite, SceneState } from "@/store/types";
 // frame the marker falls in. See docs/graphics-colour.md.
 
 const derived = new WeakMap<SceneState, SceneState>();
+const moved = new WeakMap<SceneState, readonly string[]>();
+
+/** The anchored objects `deriveAnchored` put somewhere else, given the scene it returned. */
+export const movedByAnchor = (out: SceneState): readonly string[] => moved.get(out) ?? [];
+
+const placed = new WeakMap<SceneState, ReadonlySet<string>>();
+const NONE: ReadonlySet<string> = new Set();
+
+/** The objects a text places, given the scene `deriveAnchored` returned: their own x and y mean nothing. */
+export const placedByText = (out: SceneState): ReadonlySet<string> => placed.get(out) ?? NONE;
 
 /** `scene` with the anchored objects placed where their markers fall in the laid-out text; `scene` itself when there are none. */
 export function deriveAnchored(scene: SceneState): SceneState {
@@ -26,13 +38,21 @@ export function deriveAnchored(scene: SceneState): SceneState {
   if (hit) return hit;
   let edit: ReturnType<SceneState["nodes"]["edit"]> | null = null;
   const changed: string[] = [];
+  const all = new Set<string>();
   const measureFor = derivedMeasureFor();
   for (const n of scene.nodes.values()) {
     if (n.kind !== "text" || !n.text?.rich?.inlines?.length) continue;
     const toWorld = worldTransformOf(scene, n.parentId);
+    // On a page it was not put on, the object goes right over its text: under it, a click could not reach it.
+    let over = n.orderKey;
+    const overText = () => {
+      const next = childrenOf(scene, n.parentId).find((c) => c.orderKey > n.orderKey);
+      return (over = orderKeyBetween(over, next?.orderKey ?? null));
+    };
     for (const [id, p] of inlinePositions(measureFor, n)) {
       const target = scene.nodes.get(id);
       if (!target) continue;
+      all.add(id);
       const w = applyTransform(toWorld, p.x, p.y);
       // A page draws only what is on it: an object on a page of its own goes along to the page the text has reached.
       const page = pageOf(scene, n);
@@ -47,13 +67,15 @@ export function deriveAnchored(scene: SceneState): SceneState {
         y = target.y + (w.y - b.y);
       }
       if (parentId === target.parentId && Math.abs(x - target.x) < 1e-6 && Math.abs(y - target.y) < 1e-6) continue;
-      (edit ??= scene.nodes.edit()).set(id, { ...target, parentId, x, y });
+      (edit ??= scene.nodes.edit()).set(id, { ...target, parentId, x, y, ...(parentId !== target.parentId && parentId === n.parentId ? { orderKey: overText() } : {}) });
       changed.push(id);
     }
   }
-  if (!edit) { derived.set(scene, scene); return scene; }
+  if (!edit) { derived.set(scene, scene); placed.set(scene, all); return scene; }
   const out: SceneState = { ...scene, nodes: edit.done() };
   recordDelta(out, scene, changed);
+  moved.set(out, changed);
+  placed.set(out, all);
   derived.set(scene, out);
   return out;
 }

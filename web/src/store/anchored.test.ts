@@ -2,8 +2,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { layoutRich, type MeasureFor } from "@/renderer/text";
 import { applyOp } from "@/store/applyOp";
 import { anchorOps, anchorRef, anchorsOf, releaseAnchorOps } from "@/store/anchored";
-import { resolveScene } from "@/store/variables";
+import { isAnchored, resolveScene, seenScene } from "@/store/variables";
 import { setThreadMeasure } from "@/store/threads";
+import { hitTest } from "@/renderer/canvasRenderer";
+import { nudgeOps } from "@/tools/selectionKeys";
 import { emptyScene, type NodeLite, type SceneState, type TextStyleLite } from "@/store/types";
 
 const STYLE: TextStyleLite = { fontFamily: "", fontSize: 10, fontWeight: "", lineHeight: 1, align: "left" };
@@ -100,8 +102,24 @@ describe("anchored objects", () => {
     const pic = resolveScene(s).nodes.get("pic12345xyz")!;
     expect(pic.parentId).toBe("page2");
     expect(pic.x).toBeGreaterThanOrEqual(20);
+    // Over the frame it is in, where a click reaches it.
+    expect(pic.orderKey > s.nodes.get("b")!.orderKey).toBe(true);
+    // The tools find it there, with everything else as the document has it.
+    const seen = seenScene(s);
+    expect(hitTest(seen, pic.x + 2, pic.y + 2, 1, "page2")).toBe("pic12345xyz");
+    expect(seen.nodes.get("b")).toBe(s.nodes.get("b"));
+    // Its place is the text's: it is not moved by hand.
+    expect(isAnchored(s, "pic12345xyz")).toBe(true);
+    expect(nudgeOps(seen, ["pic12345xyz"], 1, 0)).toEqual([]);
+    expect(nudgeOps(seen, ["box"], 1, 0)).toHaveLength(1);
     // The document keeps it where it was put.
     expect(s.nodes.get("pic12345xyz")!.parentId).toBe("page1");
+  });
+
+  it("gives the tools the document itself when nothing is anchored", () => {
+    const s = scene([text("t", "hello"), node({ id: "box" })]);
+    expect(seenScene(s)).toBe(s);
+    expect(isAnchored(s, "box")).toBe(false);
   });
 
   it("leaves room for a group, which has no size of its own", () => {

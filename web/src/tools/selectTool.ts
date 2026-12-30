@@ -11,6 +11,7 @@ import {
 } from "@/canvas/transform";
 import { worldToScreen } from "@/canvas/camera";
 import { angleOf, centerOf, normalizeDegrees, rotateAround, snapDegrees } from "@/canvas/transform";
+import { isAnchored } from "@/store/variables";
 import { selectionFrame, selectionWorldBounds } from "@/renderer/overlayRenderer";
 import { resizeVector } from "@/store/vectorGeometry";
 import { withTextBoxes } from "@/ui/textBox";
@@ -906,7 +907,8 @@ export function createSelectTool(): Tool {
         const n = scene.nodes.at(sid);
         // A table's CELL stays where its table puts it: dragged, its text left its box and the table was broken
         // for good. (The table as a whole moves; a cell is sized from the panel.)
-        if (n && cellOf(scene, sid) === null) start[sid] = { x: n.x, y: n.y, toLocal: parentToLocal(scene, n.parentId) };
+        // Nor does an object anchored in a text: the text places it.
+        if (n && cellOf(scene, sid) === null && !isAnchored(scene, sid)) start[sid] = { x: n.x, y: n.y, toLocal: parentToLocal(scene, n.parentId) };
       }
       dragAnchor = world;
       dragStart = start;

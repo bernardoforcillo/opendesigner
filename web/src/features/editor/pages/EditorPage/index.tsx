@@ -49,6 +49,7 @@ import { attachImageRecovery, imageCache } from "@/renderer/imageCache";
 import { SETTLE_MS } from "@/renderer/layerCache";
 import { SceneSurface } from "@/renderer/sceneSurface";
 import { useRenderer } from "@/store/rendererChoice";
+import { seenScene } from "@/store/variables";
 import { drawOverlay, drawNodeEdit } from "@/renderer/overlayRenderer";
 import { drawBuilderPreview, drawWidthEdit } from "@/renderer/vectorToolsOverlay";
 import { screenToWorld } from "@/canvas/camera";
@@ -319,8 +320,9 @@ export function App() {
           canvas,
           // The scene that is SEEN: with the timeline posed it is the derived one (so
           // what is on screen is dragged, not the base value); otherwise it is
-          // the same instance as the store (animation/posedScene.ts).
-          getScene: () => posedScene(),
+          // the same instance as the store (animation/posedScene.ts). Objects
+          // anchored in a text are where the text puts them (seenScene).
+          getScene: () => { const s = posedScene(); return s && seenScene(s); },
           getCamera: () => useScene.getState().camera,
           setCamera: (c) => useScene.getState().setCamera(c),
           toWorld: (e) => {

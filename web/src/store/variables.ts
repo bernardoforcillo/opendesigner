@@ -14,7 +14,7 @@ import { deriveTextTokens } from "@/store/textTokens";
 import { deriveWrap } from "@/store/wrap";
 import { deriveLayers, isValidSwatch, resolveObjectStyleNode } from "@/store/graphics";
 import { deriveTextPaths } from "@/store/textPath";
-import { deriveAnchored } from "@/store/anchored";
+import { deriveAnchored, movedByAnchor, placedByText } from "@/store/anchored";
 import type { CollectionLite, FillLite, NodeLite, SceneState, VariableLite, VariableTypeLite } from "@/store/types";
 
 // VARIABLES (design tokens) -- the TypeScript twin of internal/core/variables.go.
@@ -324,6 +324,40 @@ const resolved = new WeakMap<SceneState, SceneState>();
 export function resolveScene(raw: SceneState): SceneState {
   // Threaded text flows last, over the final styles.
   return deriveAnchored(deriveThreads(deriveColumns(deriveTextPaths(deriveWrap(resolveBase(raw))))));
+}
+
+/** Whether a text decides where this object is: it cannot be moved, only its place in the text can. */
+export const isAnchored = (raw: SceneState, id: string): boolean => placedByText(resolveScene(raw)).has(id);
+
+const seen = new WeakMap<SceneState, SceneState>();
+
+/**
+ * The document as the tools read it: the unresolved scene, with each anchored object where the canvas draws it. A click,
+ * the handles and the text field look for an object where it is seen, and an anchored one's own x, y and page are not
+ * that. `raw` itself when nothing is anchored.
+ */
+export function seenScene(raw: SceneState): SceneState {
+  const hit = seen.get(raw);
+  if (hit) return hit;
+  const out = resolveScene(raw);
+  const ids = movedByAnchor(out);
+  let made = raw;
+  if (ids.length > 0) {
+    const edit = raw.nodes.edit();
+    const changed: string[] = [];
+    for (const id of ids) {
+      const own = raw.nodes.get(id), at = out.nodes.get(id);
+      if (!own || !at) continue; // a master page's copy: not in the document
+      edit.set(id, { ...own, parentId: at.parentId, orderKey: at.orderKey, x: at.x, y: at.y });
+      changed.push(id);
+    }
+    if (changed.length > 0) {
+      made = { ...raw, nodes: edit.done() };
+      recordDelta(made, raw, changed);
+    }
+  }
+  seen.set(raw, made);
+  return made;
 }
 
 function resolveBase(raw: SceneState): SceneState {

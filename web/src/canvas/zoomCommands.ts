@@ -5,6 +5,7 @@ import { rotatedAabb } from "@/canvas/transform";
 import { isTextField } from "@/tools/toolManager";
 import { selectionFrame } from "@/renderer/overlayRenderer";
 import { useScene } from "@/store/store";
+import { seenScene } from "@/store/variables";
 import { facingPartner, fitSpreadCamera, useSpreadView } from "@/store/spread";
 import type { Bounds } from "@/canvas/geometry";
 import type { SceneState } from "@/store/types";
@@ -59,7 +60,7 @@ export function runZoom(cmd: ZoomCommand): void {
       return cam ? st.setCamera(cam) : undefined;
     }
     case "selection": {
-      const cam = st.scene && selectionView(st.scene, st.selection, w, h);
+      const cam = st.scene && selectionView(seenScene(st.scene), st.selection, w, h);
       return cam ? st.setCamera(cam) : undefined;
     }
   }

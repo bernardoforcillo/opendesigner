@@ -559,14 +559,16 @@ export function placeTextOps(scene: SceneState, read: readonly PlacedParagraph[]
   // A picture is no wider than the text, and no taller than leaves it a page (of the text's width, half as tall again).
   const boxes = pictures.map((q) => { const k = Math.min(1, width / q.width, maxPicture / q.height); return { q, width: q.width * k, height: q.height * k }; });
   const height = Math.max(40, lines * BODY.fontSize * BODY.lineHeight + paragraphs.length * 8 + boxes.reduce((n, b) => n + b.height, 0) + [...below.values()].reduce((n, t) => n + t.height, 0));
-  const top = childrenOf(tables.reduce(applyOp, scene), parentId).at(-1)?.orderKey ?? null;
+  // The tables go over the text too, though they are made first.
+  const top = childrenOf(scene, parentId).at(-1)?.orderKey ?? null;
+  const above = tables.length > 0 ? childrenOf(tables.reduce(applyOp, scene), parentId).filter((n) => top === null || n.orderKey > top) : [];
   const node: NodeLite = {
-    id: uuid(), parentId, orderKey: orderKeyBetween(top, null), name: "Placed text", visible: true, opacity: 1, x, y, width, height, rotation: 0,
+    id: uuid(), parentId, orderKey: orderKeyBetween(top, above[0]?.orderKey ?? null), name: "Placed text", visible: true, opacity: 1, x, y, width, height, rotation: 0,
     fills: [{ r: 0, g: 0, b: 0, a: 1 }], strokes: [], kind: "text", cornerRadius: 0, clipsContent: false,
     text: { content: "", style: BODY },
   };
   // Before the text that names them, so that it is laid out with their boxes from the start.
-  const key = (() => { let last = node.orderKey; return () => (last = orderKeyBetween(last, null)); })();
+  const key = (() => { let last = above.at(-1)?.orderKey ?? node.orderKey; return () => (last = orderKeyBetween(last, null)); })();
   const images = boxes.map(({ q, ...box }) => makeCreateNodeOp(toPbNode({
     ...node, id: q.node!.id, orderKey: key(), name: q.alt || q.name, ...box, fills: [], kind: "image", text: undefined,
     image: { assetHash: q.node!.assetHash, originalName: q.name }, ...(q.alt ? { meta: { alt: q.alt } } : {}),

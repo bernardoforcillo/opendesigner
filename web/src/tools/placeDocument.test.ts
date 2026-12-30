@@ -213,6 +213,7 @@ describe("a table inside a Word file", () => {
     const after = made.ops.reduce(applyOp, base);
     const group = [...after.nodes.values()].find((n) => n.kind === "group")!;
     expect(readTable(after, group.id)!.rows).toHaveLength(3);
+    expect(group.orderKey > after.nodes.get(made.nodeId)!.orderKey).toBe(true);
     expect(after.nodes.get(made.nodeId)!.text!.content).toBe(`Listino\nPrima della tabella.\n[@${group.id.slice(0, 8)}]\nDopo la tabella.`);
     const ps = read.flatMap((p) => p.table?.lines ?? [p]);
     expect(ps.map((p) => p.text)).toEqual(["Listino", "Prima della tabella.", "Titolo\tAutore\tPrezzo", "Libro 1\tAutrice 1\t10,50", "Libro 2\tAutrice 2\t11,00", "Dopo la tabella."]);
