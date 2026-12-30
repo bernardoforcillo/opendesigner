@@ -224,3 +224,24 @@ func TestInnerShadowOfAStarIsReported(t *testing.T) {
 		t.Errorf("the star's, and only that:\n%s", all)
 	}
 }
+
+// Around a circle, a rounded corner or a turned box the two rings of a centred stroke leave a light line between them: it is
+// one outline there. A straight box keeps its rings, and what can take the focus keeps its outline for it.
+func TestCentredStrokeInOneRing(t *testing.T) {
+	doc := screenDoc(func(b *B, s string) {
+		black := StrokeOpt(6, 1, Solid(C(0, 0, 0)))
+		b.Add("round", s, "Round", 20, 20, 100, 100, Ellipse(), Fill(Solid(C(0, 0, 1))), black)
+		b.Add("straight", s, "Straight", 20, 140, 100, 100, Rect(0), Fill(Solid(C(0, 0, 1))), black)
+		b.Add("link", s, "Link", 20, 260, 100, 100, Rect(8), Fill(Solid(C(0, 0, 1))), black)
+	})
+	doc.Nodes["link"].Meta = map[string]string{"link.url": "https://example.com"}
+	html := screenHTML(t, doc)
+	wantAll(t, html, "outline: 6px solid #000;", "outline-offset: -3px;", "box-shadow: 0 0 0 3px #000,inset 0 0 0 3px #000;")
+	if strings.Count(html, "outline:") != 1 || strings.Count(html, "box-shadow:") != 2 {
+		t.Errorf("one outline and two pairs of rings:\n%s", html)
+	}
+	swift := string(file(t, gen(t, doc, codegen.TargetSwiftUI, nil), "Sources/Screens/Screen.swift"))
+	if strings.Count(swift, "lineWidth: 6") != 3 {
+		t.Errorf("the native targets draw the three strokes:\n%s", swift)
+	}
+}

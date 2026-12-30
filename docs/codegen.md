@@ -78,10 +78,10 @@ canvas, not like what you would expect.
 | Rectangle | `border-radius` clamped to half the shorter side |
 | Ellipse | `border-radius: 50%` |
 | Fill | **only the first**: colour, `linear-gradient` / `radial-gradient` with the right geometry (see below). A shape without a fill is grey `#ccc`; a frame without a fill is transparent |
-| Stroke | `box-shadow` rings: inside = `inset 0 0 0 Wpx`, outside = `0 0 0 Wpx`, center = the two W/2 ones. Several strokes stack in the canvas order |
+| Stroke | `box-shadow` rings: inside = `inset 0 0 0 Wpx`, outside = `0 0 0 Wpx`, center = the two W/2 ones, or one `outline` where they would leave a light line between them (an ellipse, rounded corners, a turned box) and the node cannot take the focus. Several strokes stack in the canvas order |
 | Link | the node's `link.url`, **Web link** in the properties panel (http, https, mailto, tel): the element is an `<a>`, a picture is wrapped in one, a heading holds one. Not inside another link or an element that fires a transition; in SwiftUI and Compose it is a comment |
 | Alternative text | an image's `alt` property, written in the same section (empty = decorative), else its layer name unless that is a file name |
-| Shadow | the **first**: `box-shadow` (the canvas blur is the CSS blur-radius); `drop-shadow()` if the fill or the node is translucent, and for images and vectors; `text-shadow` for text |
+| Shadow | the **first**: `box-shadow` (the canvas blur is the CSS blur-radius); `drop-shadow()` if the fill is translucent, and for images and vectors; `text-shadow` for text |
 | Blur | the **first**: `filter: blur(Rpx)` |
 | Opacity | per node and **not inherited by children** (like the canvas): on leaves `opacity`, of the whole node (its border and its shadow do not show through its fill, `web/src/renderer/opacityGroup.ts`), on frames with children the alpha is multiplied into the frame's own colours |
 | Text | `div` with `font-family` (the document's family + generic fallback; default `Inter, sans-serif`), `font-size` (16), `font-weight` (400), `line-height` (multiplier, 1.2), `text-align`, colour, `white-space: pre-wrap`, fixed width; `letter-spacing`, `text-decoration`, `font-kerning` and small caps when set. A text with paragraph or character styles is one block per paragraph with its words in `span`s (`richtext.go`; what is left out is in [rich-text.md](rich-text.md)). Gradient -> `background-clip: text`; stroke -> `-webkit-text-stroke` |

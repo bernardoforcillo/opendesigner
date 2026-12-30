@@ -641,7 +641,9 @@ func (b *builder) shapeElement(n *opendesignerv1.Node, c bctx) *Element {
 	rotation(el, eff)
 	dropShadow := ""
 	if paintable {
-		dropShadow = boxPaint(el, eff, isFrame, isEllipse, mul, container, b.assetURL)
+		// Something to press or to follow keeps its outline for the focus.
+		plain := !container && len(b.triggers[n.GetId()]) == 0 && webLink(n) == ""
+		dropShadow = boxPaint(el, eff, isFrame, isEllipse, mul, container, plain, b.assetURL)
 	}
 	if !container && eff.GetOpacity() != 1 {
 		el.addStyle("opacity", num(eff.GetOpacity()))
@@ -778,7 +780,7 @@ func translucent(f fill) bool {
 // boxPaint: fill, radius, strokes, shadow of rect/ellipse/frame. It returns the
 // drop-shadow() to put in the `filter` when the shadow cannot be a
 // box-shadow (see below), "" otherwise.
-func boxPaint(el *Element, n *opendesignerv1.Node, isFrame, isEllipse bool, mul float64, container bool, assetURL func(string) (string, bool)) string {
+func boxPaint(el *Element, n *opendesignerv1.Node, isFrame, isEllipse bool, mul float64, container, outline bool, assetURL func(string) (string, bool)) string {
 	w, h := n.GetWidth(), n.GetHeight()
 	switch {
 	case isEllipse:
@@ -827,6 +829,13 @@ func boxPaint(el *Element, n *opendesignerv1.Node, isFrame, isEllipse bool, mul 
 		}
 	}
 	shadows := strokeRings(n.GetStrokes(), mul)
+	// The two rings of a centred stroke meet on the edge of the box, and where that is not straight on the pixels a light
+	// line shows between them. An outline is one ring.
+	if s := loneCentredStroke(n.GetStrokes()); outline && s != nil && (isEllipse || el.style("border-radius") != "" || math.Mod(n.GetRotation(), 90) != 0) {
+		shadows = nil
+		el.addStyle("outline", px(s.GetWeight())+" solid "+colorCSS(toFill(s.GetPaint()).color, mul))
+		el.addStyle("outline-offset", px(-s.GetWeight()/2))
+	}
 	dropShadow := ""
 	// The shadow follows the fill: without one, the canvas would cast it from the
 	// stroke alone, and box-shadow cannot do that (it shades the whole box). Documented.
@@ -850,6 +859,22 @@ func boxPaint(el *Element, n *opendesignerv1.Node, isFrame, isEllipse bool, mul 
 		el.addStyle("box-shadow", strings.Join(shadows, ","))
 	}
 	return dropShadow
+}
+
+// loneCentredStroke: the only stroke of a box when it is centred on its edge and as wide on every side, else nil.
+func loneCentredStroke(strokes []*opendesignerv1.Stroke) *opendesignerv1.Stroke {
+	var only *opendesignerv1.Stroke
+	for _, s := range strokes {
+		if !(s.GetWeight() > 0) {
+			continue
+		}
+		align := strokeAlign(s.GetAlign())
+		if only != nil || s.GetSides() != nil || align == opendesignerv1.StrokeAlign_STROKE_ALIGN_INSIDE || align == opendesignerv1.StrokeAlign_STROKE_ALIGN_OUTSIDE {
+			return nil
+		}
+		only = s
+	}
+	return only
 }
 
 // ---------------------------------------------------------------------------

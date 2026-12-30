@@ -361,6 +361,12 @@ func parseNative(e *Element) *nbox {
 		n.fill = &nfill{c: c}
 	}
 	n.parseShadows(e.style("box-shadow"))
+	if f := fieldsTop(e.style("outline")); len(f) == 3 { // a centred stroke in one ring (boxPaint)
+		w, ok := cssNum(f[0])
+		if c, okc := parseColor(f[2]); ok && okc {
+			n.strokes = append(n.strokes, nstroke{w, c, "center"})
+		}
+	}
 	// filter: drop-shadow(...) blur(...)
 	for _, f := range fieldsTop(e.style("filter")) {
 		switch {
