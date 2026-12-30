@@ -468,8 +468,8 @@ describe("FlowPanel: in another language", () => {
     expect(screen.getByRole("button", { name: "Nuovo flusso" })).toBeInTheDocument();
     expect(screen.getByLabelText("Nome del flusso")).toHaveValue("Purchase");
     expect(screen.getByLabelText("Mostra anche gli altri flussi")).toBeInTheDocument();
-    // The server's message stays as the server wrote it; the summary around it is translated.
-    expect(await screen.findByText("«C» is a dead end.")).toBeInTheDocument();
+    // The server writes its sentence in English: here it is said again in the language of the interface.
+    expect(await screen.findByText("La schermata «C» è un vicolo cieco: non ha uscite e il suo tipo non è «Fine».")).toBeInTheDocument();
     for (const title of ["Flussi", "Flusso corrente", "Transizioni", "Problemi", "Percorsi"]) expect(screen.getByText(title)).toBeInTheDocument();
     expect(screen.getByLabelText("Riepilogo dei problemi")).toHaveTextContent("vicoli ciechi: 1");
     expect(screen.getByRole("list", { name: "Percorsi dei flussi" })).toBeInTheDocument();

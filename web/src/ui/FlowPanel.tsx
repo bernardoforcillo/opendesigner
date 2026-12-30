@@ -20,7 +20,7 @@ import { worldBoundsOfNode } from "@/canvas/transform";
 import { CommitField } from "@/ui/fields/CommitField";
 import { Badge, Button, EmptyState, Icon, IconButton, Section, cls } from "@/ui/ds";
 import { Field, FlowIcon, SwitchRow } from "@/ui/ds/flow-parts";
-import { useT, type MessageKey } from "@/i18n";
+import { useT, type MessageKey, type Translator } from "@/i18n";
 
 // THE FLOWS PANEL (replaces the layers on the left in Flows mode).
 // From the top: the document's flows, the current flow's transitions with
@@ -54,6 +54,25 @@ const ISSUE_LABELS: Record<string, MessageKey> = {
   else_orphan: "else with no if",
   shadowed: "unreachable branch",
 };
+
+// The server writes a problem's sentence in English, with the names inside it. In another language the
+// sentence is written here from the kind and the document; the press still goes to the step it speaks of.
+const ISSUE_SENTENCES: Record<string, MessageKey> = {
+  no_start: "This flow has steps but no start screen.",
+  unreachable: "Screen “{screen}” cannot be reached from the start screen.",
+  dead_end: "Screen “{screen}” is a dead end: it has no exit and its type is not “End”.",
+  ambiguous: "Two steps leave “{screen}” with the same trigger: it is unclear which one fires.",
+  empty: "This flow has no transitions.",
+  else_orphan: "An else leaves “{screen}”, but no other step has the same trigger: it is the else of nothing.",
+  shadowed: "A step leaving “{screen}” can never fire: an earlier branch of the chain always wins.",
+};
+
+function issueSentence(scene: SceneState, i: FlowIssue, tr: Translator): string {
+  const key = ISSUE_SENTENCES[i.kind];
+  const from = i.nodeId || scene.transitions[i.transitionId]?.fromId || "";
+  if (tr.lang === "en" || !key || (key.includes("{screen}") && !scene.nodes.has(from))) return i.message;
+  return tr.t(key, { screen: tr.tx(screenName(scene, from)) });
+}
 
 // Severity of a problem, for the color: ambiguity, empty and the if / else chain problems are
 // warnings (the flow works, but needs review); the rest breaks the path (error).
@@ -113,17 +132,19 @@ function ChainRow({ scene, t }: { scene: SceneState; t: TransitionLite }) {
   if (at < 0) {
     return (
       <Field label={tt("Chain")} wide>
-        <Button aria-label={tt("Add to if / else chain")} onPress={() => submit(joinChainOps(scene, t))}>Add to if / else chain</Button>
+        <Button aria-label={tt("Add to if / else chain")} className="h-auto! min-h-7 min-w-0 shrink! whitespace-normal py-1 text-left leading-snug" onPress={() => submit(joinChainOps(scene, t))}>Add to if / else chain</Button>
       </Field>
     );
   }
   const role = /^(else|otherwise)$/i.test(t.guard.trim()) ? "else" : at === 0 ? "if" : t.guard.trim() === "" ? tt("else (no condition)") : "else if";
   return (
-    <Field label={tt("Chain")} wide className="flex-wrap">
-      <span className="text-[12px] text-fg-muted" aria-label={tt("Chain position")}>{tt("{role}, {n} of {total}", { role, n: at + 1, total: chain.length })}</span>
-      <Button aria-label={tt("Earlier in the chain")} isDisabled={at === 0} onPress={() => submit(moveInChainOps(scene, t, -1))}>Earlier</Button>
-      <Button aria-label={tt("Later in the chain")} isDisabled={at === chain.length - 1} onPress={() => submit(moveInChainOps(scene, t, 1))}>Later</Button>
-      <Button aria-label={tt("Leave the chain")} onPress={() => submit(leaveChainOps(scene, t))}>Leave</Button>
+    <Field label={tt("Chain")} wide>
+      <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+        <span className="text-[12px] text-fg-muted" aria-label={tt("Chain position")}>{tt("{role}, {n} of {total}", { role, n: at + 1, total: chain.length })}</span>
+        <Button aria-label={tt("Earlier in the chain")} isDisabled={at === 0} onPress={() => submit(moveInChainOps(scene, t, -1))}>Earlier</Button>
+        <Button aria-label={tt("Later in the chain")} isDisabled={at === chain.length - 1} onPress={() => submit(moveInChainOps(scene, t, 1))}>Later</Button>
+        <Button aria-label={tt("Leave the chain")} onPress={() => submit(leaveChainOps(scene, t))}>Leave</Button>
+      </span>
     </Field>
   );
 }
@@ -313,7 +334,8 @@ function Transitions({ scene, flow }: { scene: SceneState; flow: FlowLite }) {
 // --- PROBLEMI E PERCORSI -----------------------------------------------------
 
 function Issues({ scene, report }: { scene: SceneState; report: FlowReport | undefined }) {
-  const { t: tt, tx } = useT();
+  const tr = useT();
+  const { t: tt, tx } = tr;
   const status = useAnalysis((s) => s.status);
   const error = useAnalysis((s) => s.error);
   const issues = report?.issues ?? [];
@@ -366,7 +388,7 @@ function Issues({ scene, report }: { scene: SceneState; report: FlowReport | und
                   >
                     <Icon name="warning" size={12} />
                   </span>
-                  <span className="min-w-0 pt-0.5">{i.message}</span>
+                  <span className="min-w-0 pt-0.5">{issueSentence(scene, i, tr)}</span>
                 </RacButton>
               </li>
             );
