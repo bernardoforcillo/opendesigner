@@ -110,14 +110,17 @@ export function meshSizeOps(ids: readonly string[], lookup: NodeLookup, rows: nu
   });
 }
 
-/** Color (without alpha) of a stop, which keeps its OWN alpha. */
+/**
+ * Color (without alpha) of a stop, which keeps its OWN alpha, unless that is 0: a new gradient fades to nothing, and
+ * a colour picked for its end stayed invisible, so a gradient between two colours could not be made.
+ */
 export function gradientStopOps(ids: readonly string[], lookup: NodeLookup, index: number, rgb: RgbLite, target: PaintTarget = "fill"): Op[] {
   return ids.flatMap((id) => {
     const n = lookup(id);
     const cur = n ? paintOf(n, target) : undefined;
     const g = cur?.gradient;
     if (!n || !cur || !g || index < 0 || index >= g.stops.length) return [];
-    const stops = g.stops.map((st, i) => (i === index ? { ...st, color: { ...rgb, a: st.color.a } } : st));
+    const stops = g.stops.map((st, i) => (i === index ? { ...st, color: { ...rgb, a: st.color.a || 1 } } : st));
     const first = stops[0].color;
     return [withFirst(n, { r: first.r, g: first.g, b: first.b, a: first.a, gradient: { ...g, stops } }, target)];
   });

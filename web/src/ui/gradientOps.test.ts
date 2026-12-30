@@ -56,11 +56,13 @@ describe("gradientOps", () => {
     expect(n.fills[1]).toEqual(extra);
   });
 
-  it("a stop's color: changes RGB and keeps the stop's alpha", () => {
-    let s = sceneWith();
+  it("a stop's color: changes RGB and keeps the stop's alpha; one that could not be seen becomes opaque", () => {
+    let s = sceneWith({ fills: [{ r: 1, g: 0, b: 0, a: 0.5 }] });
     s = { ...s, nodes: nodesOf({ a: run(s, fillKindOps(["a"], (id) => s.nodes.at(id), "linear")) }) };
     const n = run(s, gradientStopOps(["a"], (id) => s.nodes.at(id), 1, { r: 0, g: 0, b: 1 }));
-    expect(n.fills[0].gradient?.stops[1].color).toEqual({ r: 0, g: 0, b: 1, a: 0 });
+    expect(n.fills[0].gradient?.stops[1].color).toEqual({ r: 0, g: 0, b: 1, a: 1 });
+    const from = run(s, gradientStopOps(["a"], (id) => s.nodes.at(id), 0, { r: 0, g: 0, b: 1 }));
+    expect(from.fills[0].gradient?.stops[0].color).toEqual({ r: 0, g: 0, b: 1, a: 0.5 });
     expect(gradientStopOps(["a"], (id) => s.nodes.at(id), 5, { r: 0, g: 0, b: 1 })).toEqual([]);
   });
 
