@@ -15,7 +15,7 @@ export function Home() {
       <div
         // flow: t2
         data-node-id="homeCard"
-        className="absolute left-[24px] top-[112px] w-[312px] h-[160px] flex flex-col justify-start items-start gap-[8px] p-[16px] bg-[#fff] shadow-[0_0_0_0.5px_#e0e0eb,inset_0_0_0_0.5px_#e0e0eb,0_4px_12px_rgba(0,0,0,0.12)] cursor-pointer"
+        className="absolute left-[24px] top-[112px] w-[312px] h-[160px] flex flex-col justify-start items-start gap-[8px] p-[16px] bg-[#fff] shadow-[0_0_0_0.5px_#e0e0eb,inset_0_0_0_0.5px_#e0e0eb,0_4px_12px_0.5px_rgba(0,0,0,0.12)] cursor-pointer"
         role="button"
         tabIndex={0}
         aria-label="Open detail"

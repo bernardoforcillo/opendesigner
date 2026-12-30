@@ -838,12 +838,12 @@ func boxPaint(el *Element, n *opendesignerv1.Node, isFrame, isEllipse bool, mul 
 		if !container && translucent(resolvedFill(n.GetFills())) {
 			dropShadow = dropShadowFilter(sh, 1)
 		} else {
-			shadows = append(shadows, shadowCSS(sh, mul))
+			shadows = append(shadows, shadowCSS(sh, borderReach(n.GetStrokes()), mul))
 		}
 	}
 	// The other drop shadows (box-shadow only: they cast from the box) and the inner ones.
 	if hasFill {
-		shadows = append(shadows, extraShadows(n.GetEffects(), mul)...)
+		shadows = append(shadows, extraShadows(n.GetEffects(), borderReach(n.GetStrokes()), mul)...)
 	}
 	shadows = append(shadows, innerShadows(n.GetEffects(), mul)...)
 	if len(shadows) > 0 {
@@ -1010,7 +1010,7 @@ func (b *builder) textElement(n, eff *opendesignerv1.Node, c bctx) *Element {
 		}
 	}
 	if sh := firstShadow(eff.GetEffects()); sh != nil && gradient == "" {
-		el.addStyle("text-shadow", shadowCSS(sh, 1))
+		el.addStyle("text-shadow", shadowCSS(sh, 0, 1))
 	}
 	rotation(el, eff)
 	if eff.GetOpacity() != 1 {

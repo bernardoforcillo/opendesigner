@@ -195,3 +195,16 @@ func TestOpacityOfAFilledAndStrokedPath(t *testing.T) {
 		t.Errorf("one opacity, on the drawing:\n%s", html)
 	}
 }
+
+// The shadow is of the box and its border: it starts where the border ends.
+func TestShadowOfABorderedBox(t *testing.T) {
+	doc := screenDoc(func(b *B, s string) {
+		b.Add("out", s, "Out", 20, 20, 100, 100, Rect(0), Fill(Solid(C(0, 0, 1))), StrokeOpt(6, 3, Solid(C(0, 0, 0))), Shadow(C(0, 0, 0), 4, 6, 8))
+		b.Add("in", s, "In", 20, 20, 100, 100, Rect(0), Fill(Solid(C(0, 0, 1))), StrokeOpt(6, 2, Solid(C(0, 0, 0))), Shadow(C(0, 0, 0), 4, 6, 8))
+	})
+	wantAll(t, screenHTML(t, doc), "box-shadow: 0 0 0 6px #000,4px 6px 8px 6px #000;", "box-shadow: inset 0 0 0 6px #000,4px 6px 8px #000;")
+	swift := string(file(t, gen(t, doc, codegen.TargetSwiftUI, nil), "Sources/Screens/Screen.swift"))
+	if strings.Count(swift, ".shadow(color:") != 2 {
+		t.Errorf("both cast one:\n%s", swift)
+	}
+}

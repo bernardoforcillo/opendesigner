@@ -256,7 +256,8 @@ func (n *nbox) parseShadows(v string) {
 			rings = append(rings, ring{inset, nums[3], c})
 		case inset:
 			n.inner = true
-		case len(nums) == 3:
+		case len(nums) >= 3:
+			// The spread stands for the border, which the native shadows follow by themselves.
 			n.shadows = append(n.shadows, nshadow{nums[0], nums[1], nums[2], c})
 		}
 	}

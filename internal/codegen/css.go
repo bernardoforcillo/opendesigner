@@ -385,14 +385,37 @@ func rotates(deg float64) bool { return math.Mod(deg, 360) != 0 }
 // shadowCSS: "dx dy blur color" for box-shadow and text-shadow. The canvas
 // shadowBlur has the same definition as the CSS blur-radius (standard deviation
 // = half), so the value passes through unchanged.
-func shadowCSS(s *opendesignerv1.DropShadow, mul float64) string {
+// `spread` is how far the border goes outside the box: the shadow is of the two (borderReach).
+func shadowCSS(s *opendesignerv1.DropShadow, spread, mul float64) string {
+	if spread > 0 && (s.GetOffsetX() != 0 || s.GetOffsetY() != 0 || s.GetBlur() > 0) {
+		return fmt.Sprintf("%s %s %s %s %s", px(s.GetOffsetX()), px(s.GetOffsetY()), px(math.Max(0, s.GetBlur())), px(spread), colorCSS(s.GetColor(), mul))
+	}
 	return fmt.Sprintf("%s %s %s %s", px(s.GetOffsetX()), px(s.GetOffsetY()), px(math.Max(0, s.GetBlur())), colorCSS(s.GetColor(), mul))
+}
+
+// borderReach is how far the borders of a box go outside it, 0 when one has a weight on each side
+// (web/src/renderer/opacityGroup.ts::borderReach).
+func borderReach(strokes []*opendesignerv1.Stroke) float64 {
+	out := 0.0
+	for _, s := range strokes {
+		if s.GetSides() != nil {
+			return 0
+		}
+		switch strokeAlign(s.GetAlign()) {
+		case opendesignerv1.StrokeAlign_STROKE_ALIGN_INSIDE:
+		case opendesignerv1.StrokeAlign_STROKE_ALIGN_OUTSIDE:
+			out = math.Max(out, s.GetWeight())
+		default:
+			out = math.Max(out, s.GetWeight()/2)
+		}
+	}
+	return out
 }
 
 // extraShadows: the drop shadows after the first, as box-shadow entries; innerShadows:
 // the inner shadows as `inset` entries. Both are in list order, the topmost first,
 // like CSS.
-func extraShadows(effects []*opendesignerv1.Effect, mul float64) []string {
+func extraShadows(effects []*opendesignerv1.Effect, spread, mul float64) []string {
 	var out []string
 	first := true
 	for _, e := range effects {
@@ -401,7 +424,7 @@ func extraShadows(effects []*opendesignerv1.Effect, mul float64) []string {
 				first = false
 				continue
 			}
-			out = append(out, shadowCSS(s, mul))
+			out = append(out, shadowCSS(s, spread, mul))
 		}
 	}
 	return out

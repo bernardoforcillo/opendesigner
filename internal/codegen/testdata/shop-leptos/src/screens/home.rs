@@ -22,7 +22,7 @@ pub fn Home() -> impl IntoView {
             // flow: t2
             <div
                 data-node-id="homeCard"
-                style="position: absolute; left: 24px; top: 112px; width: 312px; height: 160px; display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; gap: 8px; padding: 16px; background-color: #fff; box-shadow: 0 0 0 0.5px #e0e0eb,inset 0 0 0 0.5px #e0e0eb,0 4px 12px rgba(0,0,0,0.12); cursor: pointer"
+                style="position: absolute; left: 24px; top: 112px; width: 312px; height: 160px; display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; gap: 8px; padding: 16px; background-color: #fff; box-shadow: 0 0 0 0.5px #e0e0eb,inset 0 0 0 0.5px #e0e0eb,0 4px 12px 0.5px rgba(0,0,0,0.12); cursor: pointer"
                 role="button"
                 tabindex="0"
                 aria-label="Open detail"
