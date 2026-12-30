@@ -1,3 +1,4 @@
+import { keepStoryOps } from "@/tools/keepStory";
 import { copiesKept, keepCopiesOps, noteKeptCopies } from "@/tools/keepCopies";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { orderKeyBetween } from "@/store/orderKey";
@@ -95,7 +96,7 @@ export function cellTextNeed(cell: NodeLite, value: string): number {
  */
 export function removeOps(scene: SceneState, ids: readonly string[]): Op[] {
   const deleted = ids.filter((id) => cellOf(scene, id) === null);
-  return [...keepCopiesOps(scene, deleted).ops, ...ids.flatMap((id) => {
+  return [...keepCopiesOps(scene, deleted).ops, ...keepStoryOps(scene, deleted), ...ids.flatMap((id) => {
     if (cellOf(scene, id) === null) return [makeDeleteOp(id)];
     const n = scene.nodes.get(id);
     return n?.kind === "text" && n.text && n.text.content !== "" ? [makeSetTextOp(id, "")] : [];
