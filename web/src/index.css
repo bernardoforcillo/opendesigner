@@ -2,6 +2,15 @@
 @import "./ui/ds/tokens.css";
 
 /* The browser's blue is nobody's colour here. */
+/* The arrow of a <select> drawn without its native look (ui/ds: cls.select). */
+@layer components {
+  .select-arrow {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%237b8291' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4.2 6.2L8 10l3.8-3.8'/></svg>");
+    background-size: 12px;
+    background-position: right 6px center;
+    background-repeat: no-repeat;
+  }
+}
 @layer base { input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); } }
 
 /* Inter, the model's default typeface (renderer/text.ts). The same file

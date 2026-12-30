@@ -20,12 +20,12 @@ export const cls = {
     "h-7 w-full min-w-0 rounded-md border border-line bg-surface-2 px-2 font-mono text-[12px] text-fg " +
     "placeholder:text-fg-subtle hover:border-line-strong focus:border-accent focus:bg-surface " +
     "focus:outline-none disabled:opacity-50 tabular-nums",
-  // Native <select> but dressed up (appearance-none + arrow from the background chevron).
+  // Native <select> but dressed up (appearance-none + the arrow of index.css: an image
+  // written here, in a class, was split at its spaces and never drawn, and a menu looked like a text field).
   select:
     "h-7 w-full min-w-0 appearance-none rounded-md border border-line bg-surface-2 pl-2 pr-6 text-[12px] text-fg " +
     "hover:border-line-strong focus:border-accent focus:outline-none " +
-    "bg-[length:12px] bg-[right_6px_center] bg-no-repeat " +
-    "bg-[url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%237b8291' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4.2 6.2L8 10l3.8-3.8'/></svg>\")]",
+    "select-arrow",
   // A Button in a narrow column: it grows when its words take two lines, instead of losing them at the edge.
   wraps: "h-auto! min-h-7 py-1 leading-tight",
   label: "font-mono text-[10px] uppercase tracking-[0.05em] text-fg-subtle",
