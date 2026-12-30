@@ -379,6 +379,7 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
     <textarea
       ref={ref}
       aria-label={t("Text content")}
+      data-own-focus
       value={value}
       // The browser's own spell checker underlines misspellings as you type (it uses the language of the page).
       spellCheck

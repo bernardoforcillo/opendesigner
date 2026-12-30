@@ -1,3 +1,4 @@
+import { useSettleFieldOnPress } from "@/shared/hooks/settleField";
 import { withoutTyped } from "@/canvas/typingGround";
 import { uuid } from "@/shared/uuid";
 import { effectiveGuides, isLeftPage } from "@/store/masters";
@@ -218,6 +219,7 @@ export function App() {
   const [leftTab, setLeftTab] = useState("layers");
   // The Publishing workspace has no left panel: its dock (Properties, Pages, Layers, Comments) is on the right.
   useZoomShortcuts();
+  useSettleFieldOnPress();
   const dockTab = useDock((d) => d.tab);
   const setDockTab = useDock((d) => d.setTab);
   const reveal = useCommentsUi((c) => c.revealRequested);
