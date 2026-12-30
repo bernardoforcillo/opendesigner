@@ -563,8 +563,10 @@ export function placeTextOps(scene: SceneState, read: readonly PlacedParagraph[]
   // The tables go over the text too, though they are made first.
   const top = childrenOf(scene, parentId).at(-1)?.orderKey ?? null;
   const above = tables.length > 0 ? childrenOf(tables.reduce(applyOp, scene), parentId).filter((n) => top === null || n.orderKey > top) : [];
+  // It goes by its first words, as a text typed by hand does: every file placed was called the same.
+  const said = paragraphs.filter((p) => !below.has(p)).map((p) => p.text.replace(new RegExp(PICTURE, "g"), "").replace(/\[[\^@*][^\]\n]*\]/g, "").replace(/\s+/g, " ").trim().slice(0, 40)).find((line) => line !== "");
   const node: NodeLite = {
-    id: uuid(), parentId, orderKey: orderKeyBetween(top, above[0]?.orderKey ?? null), name: "Placed text", visible: true, opacity: 1, x, y, width, height, rotation: 0,
+    id: uuid(), parentId, orderKey: orderKeyBetween(top, above[0]?.orderKey ?? null), name: said ?? "Text", visible: true, opacity: 1, x, y, width, height, rotation: 0,
     fills: [{ r: 0, g: 0, b: 0, a: 1 }], strokes: [], kind: "text", cornerRadius: 0, clipsContent: false,
     text: { content: "", style: BODY },
   };

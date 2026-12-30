@@ -38,6 +38,13 @@ describe("place Word", () => {
 });
 
 describe("placed character styles", () => {
+  it("names the frame by the first words of the file, without its notes", () => {
+    const base = emptyScene("d", "d");
+    const read = [{ text: "", level: 0, runs: [] }, { text: "Chapter one[^A note.] begins[*Another.]", level: 1, runs: [] }, { text: "It was late.", level: 0, runs: [] }];
+    const made = placeTextOps(base, read, "page1", 0, 0, 300) as PlacedText;
+    expect(made.ops.reduce(applyOp, base).nodes.get(made.nodeId)!.name).toBe("Chapter one begins");
+  });
+
   it("say only what they change: a bold word in a heading keeps the heading's size", () => {
     const base = emptyScene("d", "d");
     const made = placeTextOps(base, [
