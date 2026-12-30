@@ -1176,6 +1176,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "that snippet is damaged": "esse trecho está danificado",
   "A change that looked lost was saved after all: it is back, and you can undo it.": "Uma alteração que parecia perdida foi salva: ela voltou e você pode desfazê-la.",
   "Someone else changed the same elements: your earlier changes to them can no longer be undone.": "Outra pessoa alterou os mesmos elementos: suas alterações anteriores neles não podem mais ser desfeitas.",
+  "Someone else deleted the text you were writing: it was put back, with your words.": "Outra pessoa excluiu o texto que você estava escrevendo: ele foi recuperado, com as suas palavras.",
   "Nothing changed: this command has no effect on the selection.": "Nada mudou: este comando não tem efeito na seleção.",
   "From selection": "Da seleção",
   "Snippet placed.": "Trecho colocado.",

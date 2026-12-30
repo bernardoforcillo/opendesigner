@@ -1176,6 +1176,7 @@ export const ja: Record<MessageKey, Message> = {
   "that snippet is damaged": "スニペットが壊れています",
   "A change that looked lost was saved after all: it is back, and you can undo it.": "失われたと思われた変更は保存されていました。元に戻っており、取り消すこともできます。",
   "Someone else changed the same elements: your earlier changes to them can no longer be undone.": "ほかの人が同じ要素を変更したため、それらに対する以前の変更は取り消せなくなりました。",
+  "Someone else deleted the text you were writing: it was put back, with your words.": "入力中のテキストをほかの人が削除したため、入力した内容のまま元に戻しました。",
   "Nothing changed: this command has no effect on the selection.": "変更はありません。このコマンドは選択範囲に効果がありません。",
   "From selection": "選択範囲から",
   "Snippet placed.": "スニペットを配置しました。",

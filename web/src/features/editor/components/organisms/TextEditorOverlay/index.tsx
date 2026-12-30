@@ -6,7 +6,7 @@ import { worldToScreen } from "@/canvas/camera";
 import { applyTransform, worldTransformOf } from "@/canvas/transform";
 import { applyOp } from "@/store/applyOp";
 import { MAX_TABLE_SIDE, addRowOps, cellOf, readTable, resizeTableOps, tableIdOf } from "@/tools/tableOps";
-import { makeSetPropsOp, makeSetTextOp, makeSetTextStyleDefOp, trimEmpty, uuid } from "@/tools/ops";
+import { makeCreateNodeOp, makeSetPropsOp, makeSetTextOp, makeSetTextStyleDefOp, trimEmpty, uuid } from "@/tools/ops";
 import { toggleCharFormat, type CharFormat } from "@/store/charFormat";
 import { effectiveStyle } from "@/ui/typographyOps";
 import { fieldGround, typingGround } from "@/canvas/typingGround";
@@ -22,6 +22,7 @@ import {
 import type { NodeLite, SceneState, TextRunLite, TextStyleDefLite } from "@/store/types";
 import { applyParagraphRange, applyRun, paragraphsTouched, reconcileRich } from "@/store/richText";
 import { META_NEXT, headOf, isThreaded, storyFrameEnds } from "@/store/threads";
+import { toPbNode } from "@/store/types";
 import { resolveScene, seenScene } from "@/store/variables";
 import { cls } from "@/ui/ds";
 import { currentT, useT } from "@/i18n";
@@ -229,14 +230,52 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
     };
   }, [nodeId]);
 
-  // The node vanished under the fingers (deleted by another client, or by the
-  // rollback of its own creation): the session no longer has a target.
-  // Closing it by canceling is the only honest exit -- a setText on an id that
-  // does not exist would be rejected by the server and, even before that, would leave the gesture
-  // open forever.
   const editable = node !== undefined && node.kind === "text" && node.text !== undefined;
-  useEffect(() => {
-    if (!editable) finish(false);
+  // The node as it was last seen, and where it stood on the page.
+  const last = useRef({ node, x: worldX, y: worldY });
+  if (editable) last.current = { node, x: worldX, y: worldY };
+  // Where the cursor was when the field was taken away (null: it was not).
+  const putBack = useRef<{ start: number; end: number } | null>(null);
+  const rescued = useRef(false);
+
+  // The node vanished under the fingers. Someone deleted it while it was being written: the words typed so far were
+  // lost, and the next keys fell on the canvas as shortcuts. It is put back with them and the writing goes on;
+  // undoing takes it away. Only once a session, so that a node the server itself refuses is not made again
+  // and again, and only if something was typed: otherwise the deletion stands and the session just closes.
+  const rescue = (): boolean => {
+    const { start, value: text, rich, made } = session.current;
+    const was = last.current.node, st = useScene.getState();
+    if (rescued.current || done.current || !was?.text || text === start || text.trim() === "" || !st.confirmed || !st.currentPageId) return false;
+    rescued.current = true;
+    st.cancelGesture();
+    st.beginGesture();
+    const now = useScene.getState().scene!;
+    // Its container may be gone too: then it stays where it was seen, on the page.
+    const home = now.nodes.has(was.parentId) || now.pages.some((pg) => pg.id === was.parentId);
+    // The links to the frames of a story or to the cells of a table did not survive the deletion.
+    const meta = Object.fromEntries(Object.entries(was.meta ?? {}).filter(([k]) => k !== META_NEXT && !k.startsWith("table.")));
+    st.endGesture([
+      ...made.filter((d) => rich.runs.some((run) => run.styleId === d.id)).map(makeSetTextStyleDefOp),
+      makeCreateNodeOp(toPbNode({
+        ...was, meta, text: { ...was.text, content: text, paragraphStyles: rich.paragraphStyles, runs: rich.runs },
+        ...(home ? {} : { parentId: st.currentPageId, x: last.current.x, y: last.current.y }),
+      })),
+    ]);
+    session.current = { ...session.current, start: text, startRich: { paragraphStyles: [...rich.paragraphStyles], runs: rich.runs.map((run) => ({ ...run })) }, made: [] };
+    putBack.current = selection;
+    st.setSelection([nodeId]);
+    st.beginGesture();
+    useScene.setState({ notice: t("Someone else deleted the text you were writing: it was put back, with your words.") });
+    return true;
+  };
+  useLayoutEffect(() => {
+    if (!editable) { if (!rescue()) finish(false); return; }
+    const at = putBack.current, el = ref.current;
+    if (!at || !el) return;
+    putBack.current = null;
+    el.focus();
+    el.setSelectionRange(at.start, at.end);
+    // Only the coming and going of the node matters: `rescue` reads what it needs from refs and from the store.
   }, [editable, finish]);
 
   // The field must COVER the text the canvas draws: if the content

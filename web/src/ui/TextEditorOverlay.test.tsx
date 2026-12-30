@@ -772,9 +772,35 @@ describe("App mounts the overlay", () => {
 // --- robustness -------------------------------------------------------------
 
 describe("the node disappears while it is being edited", () => {
-  it("a remote delete closes the session without leaving a gesture open", async () => {
+  it("the words typed so far are kept and the writing goes on; undoing takes the text away", async () => {
     render(<TextEditorOverlay nodeId="t1" />);
     await userEvent.type(field(), " world");
+    act(() => useScene.getState().apply(deleteOp("t1")));
+
+    expect(field()).toHaveFocus();
+    expect(field()).toHaveValue("hello world");
+    expect(sync.sent.map((o) => o.kind.case)).toEqual(["createNode"]);
+    expect(useScene.getState().notice).toMatch(/it was put back, with your words/);
+    await userEvent.keyboard("!");
+    act(() => field().blur());
+    expect(useScene.getState().scene!.nodes.at("t1")!.text!.content).toBe("hello world!");
+    act(() => { useScene.getState().undo(); useScene.getState().undo(); });
+    expect(useScene.getState().scene!.nodes.at("t1")).toBeUndefined();
+  });
+
+  it("when its frame is gone too, the text stays on the page where it was seen", async () => {
+    installScene(textNode("f", "", { kind: "frame", text: undefined, x: 100, y: 50 }), textNode("t1", "hello", { parentId: "f", x: 10, y: 20 }));
+    useScene.setState({ editingNodeId: "t1" });
+    render(<TextEditorOverlay nodeId="t1" />);
+    await userEvent.type(field(), " world");
+    act(() => useScene.getState().apply(deleteOp("f")));
+
+    expect(useScene.getState().scene!.nodes.at("t1")).toMatchObject({ parentId: useScene.getState().currentPageId, x: 110, y: 70, text: { content: "hello world" } });
+    expect(field()).toHaveValue("hello world");
+  });
+
+  it("with nothing typed, a remote delete closes the session without leaving a gesture open", () => {
+    render(<TextEditorOverlay nodeId="t1" />);
 
     act(() => useScene.getState().apply(deleteOp("t1")));
 

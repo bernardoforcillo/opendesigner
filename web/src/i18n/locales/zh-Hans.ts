@@ -1176,6 +1176,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "that snippet is damaged": "该片段已损坏",
   "A change that looked lost was saved after all: it is back, and you can undo it.": "一项看似丢失的更改其实已保存：它已恢复，您可以撤销。",
   "Someone else changed the same elements: your earlier changes to them can no longer be undone.": "其他人更改了相同的元素：您之前对它们的更改无法再撤销。",
+  "Someone else deleted the text you were writing: it was put back, with your words.": "其他人删除了您正在输入的文本：已连同您输入的内容一起恢复。",
   "Nothing changed: this command has no effect on the selection.": "没有更改：此命令对所选内容无效。",
   "From selection": "从选区",
   "Snippet placed.": "已放置片段。",
