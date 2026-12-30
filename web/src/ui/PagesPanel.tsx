@@ -174,7 +174,7 @@ export function PagesPanel() {
         </ul>
         {masters.length > 0 && (
           <>
-            <h3 className="mt-3 px-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">{t("Masters")}</h3>
+            <h2 className="mt-3 px-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">{t("Masters")}</h2>
             <ul aria-label={t("Masters")} className="mt-1 flex flex-col gap-1">
               {masters.map((p) => item(p, p.name.slice(0, 1)))}
             </ul>

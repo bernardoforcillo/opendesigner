@@ -73,7 +73,7 @@ export function StylesPanel() {
         {!writable && <p className="min-w-0 flex-1 text-[12px] text-fg-subtle">{t("The styles this document uses.")}</p>}
       </div>
       <section aria-label={t("Paragraph styles")} className="border-b border-line py-1">
-        <h3 className="px-3 pb-1 pt-2 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">{t("Paragraph styles")}</h3>
+        <h2 className="px-3 pb-1 pt-2 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">{t("Paragraph styles")}</h2>
         <ul>
           <Row def={null} active={curP === ""} disabled={noText} onPress={() => applyStyle(textIds, { paragraph: "" })} />
           {paragraph.map((d) => <Row key={d.id} def={d} active={curP === d.id} disabled={noText} onPress={() => applyStyle(textIds, { paragraph: d.id })} />)}
@@ -81,7 +81,7 @@ export function StylesPanel() {
         {paragraph.length === 0 && <p className="px-3 py-1 text-[12px] text-fg-subtle">{t("No paragraph styles yet.")}</p>}
       </section>
       <section aria-label={t("Character styles")} className="py-1">
-        <h3 className="px-3 pb-1 pt-2 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">{t("Character styles")}</h3>
+        <h2 className="px-3 pb-1 pt-2 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">{t("Character styles")}</h2>
         <ul>
           <Row def={null} active={curC === ""} disabled={noText} onPress={() => applyStyle(textIds, { character: "" })} />
           {character.map((d) => <Row key={d.id} def={d} active={curC === d.id} disabled={noText} onPress={() => applyStyle(textIds, { character: d.id })} />)}

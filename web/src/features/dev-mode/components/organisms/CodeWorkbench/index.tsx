@@ -145,7 +145,7 @@ function CodeView({ file }: { file: CodeFile }) {
         <span className="ml-auto" />
         {!binary && <CopyButton text={text} label={t("Copy the code")} doneLabel={t("Copied")} />}
       </div>
-      <div ref={code} className="relative min-h-0 flex-1 overflow-auto bg-surface pb-16" tabIndex={0} aria-label={t("Code of {path}", { path: file.path })}>
+      <div ref={code} className="relative min-h-0 flex-1 overflow-auto bg-surface pb-16" tabIndex={0} role="region" aria-label={t("Code of {path}", { path: file.path })}>
         {binary ? (
           <EmptyState icon="image" title={t("Binary file")} hint={t("{size} KB: it goes into the zip, it is not shown here.", { size: (file.bytes.length / 1024).toFixed(1) })} />
         ) : (

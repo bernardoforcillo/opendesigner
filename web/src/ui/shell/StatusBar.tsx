@@ -101,7 +101,7 @@ export function StatusBar() {
       {pages.length > 0 && (
         <div className="flex items-center gap-0.5">
           <IconButton icon="chevronLeft" label="Previous page" size={20} isDisabled={at <= 0} onPress={() => go(at - 1)} />
-          <span className="min-w-16 text-center text-fg max-sm:min-w-0 max-sm:px-1" aria-label={t("Page")}>
+          <span className="min-w-16 text-center text-fg max-sm:min-w-0 max-sm:px-1" role="group" aria-label={t("Page")}>
             {pageLabel} <span className="text-fg-subtle">/ {pages.length}</span>
           </span>
           <IconButton icon="chevronRight" label="Next page" size={20} isDisabled={at >= pages.length - 1} onPress={() => go(at + 1)} />

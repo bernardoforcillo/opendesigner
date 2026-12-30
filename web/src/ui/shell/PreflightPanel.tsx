@@ -62,7 +62,7 @@ export function PreflightPanel() {
           if (rows.length === 0) return null;
           return (
             <section key={severity} aria-label={tx(title)} className="border-b border-line py-1">
-              <h3 className="px-3 pb-1 pt-2 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">{tx(title)} · {rows.length}</h3>
+              <h2 className="px-3 pb-1 pt-2 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">{tx(title)} · {rows.length}</h2>
               <ul>
                 {rows.map((issue, i) => (
                   <li key={`${issue.code}-${issue.nodeId ?? issue.pageId ?? ""}-${i}`}>

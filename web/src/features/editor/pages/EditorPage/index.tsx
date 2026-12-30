@@ -744,6 +744,8 @@ export function App() {
   const presenceBar = <PresenceBar compact nickname={nickname} onNickname={(n) => { nicknameRef.current = n; setNickname(n); presenceRef.current?.setNickname(n); }} />;
   // The palette's entries are built in the language in force and rebuilt on a switch (ui/shell/paletteActions.ts).
   const { t, tx, lang } = useT();
+  const docName = useScene((s) => s.scene?.name) || t("Untitled");
+  const pageName = useScene((s) => s.scene?.pages.find((p) => p.id === s.currentPageId)?.name) || t("Page");
   const paletteActions = useMemo(
     () => buildPaletteActions({ tools: toolsForMode(mode, role), chooseTool, modes: verticalDef(vertical).modes, publishing }, translator(lang)),
     // chooseTool is recreated every render but only writes a ref and a setState: the list is stable enough.
@@ -831,7 +833,12 @@ export function App() {
       )}
       {notice && <Banner tone="info" onClose={clearNotice}>{tx(notice)}</Banner>}
       {/* The document bar: a full-width island above the columns. */}
-      <TopBar mode={mode} presence={vertical === "publishing" ? presenceBar : null} onNewDocument={() => navigate(HOME_TEMPLATES_PATH)} connection={connection} statusLabel={statusLabel} />
+      {/* Landmarks (header, main) let a screen reader jump between the bar, the panels and the drawing;
+          `contents`, so they take no part in the layout. */}
+      <header className="contents">
+        <TopBar mode={mode} presence={vertical === "publishing" ? presenceBar : null} onNewDocument={() => navigate(HOME_TEMPLATES_PATH)} connection={connection} statusLabel={statusLabel} />
+        {publishing && <ControlPanel />}
+      </header>
       {/* THE THREE COLUMNS: left panel, canvas in the middle, properties on the right.
           `min-h-0` on the row and `min-w-0` on the central column are not
           decorations: without them, a flex child NEVER shrinks below its own
@@ -842,7 +849,6 @@ export function App() {
           resizes on its own: resizeCanvasToDisplaySize reads clientWidth on
           every frame and eventToCanvasPoint starts from getBoundingClientRect).
           Each column is an island (ISLAND_CLS) set apart from the others by the gap. */}
-      {publishing && <ControlPanel />}
       <div className="flex min-h-0 flex-1 gap-px">
         {publishing && <ToolDock variant="rail" tools={toolsForMode(mode, role)} toolId={toolId} onChoose={chooseTool} mode={mode} />}
         {publishing ? null : mode === "dev" ? (
@@ -904,7 +910,8 @@ export function App() {
         {/* The central column: the canvas and, below, the timeline (only in Design, opened
             with M or from the dock). The timeline is a SIBLING of the canvas like the side
             panels: the canvas resizes on its own (resize -> invalidation). */}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-px">
+        <main className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-px">
+        <h1 className="sr-only">{docName}</h1>
         <div data-board={mode === "board" ? "" : undefined} className="@container relative min-h-0 min-w-0 flex-1 overflow-hidden bg-canvas">
           {/* The cursor comes from the active tool; during a temporary pan (space
               or middle button) the tool manager overrides it on the DOM. */}
@@ -919,6 +926,8 @@ export function App() {
           <canvas
             id="scene"
             ref={canvasRef}
+            role="img"
+            aria-label={pageName}
             style={{ cursor: (TOOLS[toolId] ?? selectTool).cursor }}
             className="absolute inset-0 block h-full w-full touch-none"
             // A press on the facing page of a spread makes it the page on screen (its coordinates become
@@ -967,7 +976,7 @@ export function App() {
           {!publishing && mode !== "dev" && <ToolDock tools={toolsForMode(mode, role)} toolId={toolId} onChoose={chooseTool} mode={mode} />}
         </div>
         {mode === "design" && !publishing && <TimelinePanel />}
-        </div>
+        </main>
         {/* Six tabs in one row: at 320 px the last one, Comments, fell off the window in German and Portuguese. */}
         {publishing ? (
           <aside aria-label={t("Dock")} className={`${rightOpen ? "flex" : "hidden"} w-[356px] shrink-0 flex-col overflow-hidden ${ISLAND_CLS}`}>

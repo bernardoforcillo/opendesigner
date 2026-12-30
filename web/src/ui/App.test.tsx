@@ -432,3 +432,15 @@ describe("the connection banner", () => {
     expect(screen.queryByText(/what you already changed/)).toBeNull();
   });
 });
+
+// A screen reader moves by landmarks and headings: the editor had neither, and the drawing had no name.
+describe("editor landmarks", () => {
+  it("has a bar, one main area titled with the document, and a named drawing", () => {
+    useScene.setState({ scene: { ...emptyScene("doc-1", "Checkout") } });
+    render(<App />);
+    expect(screen.getByRole("toolbar", { name: "Document" }).closest("header")).not.toBeNull();
+    const main = screen.getByRole("main");
+    expect(within(main).getByRole("heading", { level: 1, name: "Checkout" })).toBeInTheDocument();
+    expect(within(main).getByRole("img", { name: useScene.getState().scene!.pages[0]!.name })).toHaveAttribute("id", "scene");
+  });
+});

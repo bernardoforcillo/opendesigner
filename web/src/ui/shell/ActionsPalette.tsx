@@ -172,7 +172,7 @@ export function ActionsPalette({ actions: given }: { actions: readonly PaletteAc
           {(request !== "" || recent.length > 0) && (
             // A quiet footnote, not an alert: whether anyone can take the request. Presence says an agent is in the document, not that it is
             // listening for requests, so the connected state says "connected", never "ready".
-            <p aria-label={t("Agent connection")} className="px-4 pb-1.5 pt-1 text-[11px] text-fg-subtle">
+            <p role="note" aria-label={t("Agent connection")} className="px-4 pb-1.5 pt-1 text-[11px] text-fg-subtle">
               {agents === "" ? t("No agent connected. Requests wait until one joins.") : t("Agent connected: {names}", { names: agents.split("\u0000").join(", ") })}
             </p>
           )}
