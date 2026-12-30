@@ -460,6 +460,8 @@ describe("penTool", () => {
     // An already concluded gesture to undo (a path finished before this one).
     tool.onPointerDown!(at(0, 0), ctx);
     tool.onPointerUp!(at(0, 0), ctx);
+    tool.onPointerDown!(at(50, 0), ctx);
+    tool.onPointerUp!(at(50, 0), ctx);
     tool.onKeyDown!(key("Enter"), ctx);
     expect(useScene.getState().undoStack).toHaveLength(1);
 
@@ -467,6 +469,8 @@ describe("penTool", () => {
     // would undo something different from what the user is looking at.
     tool.onPointerDown!(at(200, 200), ctx);
     tool.onPointerUp!(at(200, 200), ctx);
+    tool.onPointerDown!(at(250, 200), ctx);
+    tool.onPointerUp!(at(250, 200), ctx);
     useScene.getState().undo();
     expect(useScene.getState().undoStack).toHaveLength(1);
 
@@ -756,10 +760,22 @@ describe("penTool", () => {
 
     tool.onPointerDown!(at(200, 200), ctx);
     tool.onPointerUp!(at(200, 200), ctx);
+    tool.onPointerDown!(at(250, 200), ctx);
+    tool.onPointerUp!(at(250, 200), ctx);
     tool.onKeyDown!(key("Enter"), ctx);
 
     expect(submitted).toHaveLength(1);
-    expect(createdSubpath(submitted[0]).anchors).toHaveLength(1);
+    expect(createdSubpath(submitted[0]).anchors).toHaveLength(2);
+  });
+
+  it("a single point leaves no layer: it would be of size zero and invisible", () => {
+    const tool = createPenTool();
+    const { ctx, submitted } = fakeCtx();
+    tool.onPointerDown!(at(0, 0), ctx);
+    tool.onPointerUp!(at(0, 0), ctx);
+    tool.onKeyDown!(key("Escape"), ctx);
+    expect(submitted).toHaveLength(0);
+    expect(useScene.getState().undoStack).toHaveLength(0);
   });
 
   it("the click/drag threshold is in SCREEN px: at zoom 10 two world units ARE a drag", () => {
@@ -769,6 +785,8 @@ describe("penTool", () => {
     tool.onPointerDown!(at(0, 0), ctx);
     tool.onPointerMove!(at(0, 2), ctx); // 20 screen px: beyond the threshold
     tool.onPointerUp!(at(0, 2), ctx);
+    tool.onPointerDown!(at(50, 0), ctx);
+    tool.onPointerUp!(at(50, 0), ctx);
     tool.onKeyDown!(key("Enter"), ctx);
 
     expect(createdSubpath(submitted[0]).anchors[0].outY).toBe(2);

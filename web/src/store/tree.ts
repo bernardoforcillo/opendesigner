@@ -25,7 +25,7 @@ import type { NodeLite, SceneState } from "@/store/types";
 // Comparison by code unit as in Go (byte-wise), not localeCompare: order
 // keys are ASCII fractional indices, and a locale collation would sort them
 // differently from the server.
-export function bySiblingOrder(a: NodeLite, b: NodeLite): number {
+export function bySiblingOrder(a: Pick<NodeLite, "id" | "orderKey">, b: Pick<NodeLite, "id" | "orderKey">): number {
   if (a.orderKey !== b.orderKey) return a.orderKey < b.orderKey ? -1 : 1;
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }

@@ -1,11 +1,12 @@
 import { drawTarget } from "@/tools/drawParent";
 import { create } from "@bufbuild/protobuf";
 import { NodeSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
+import { newInkColor } from "@/canvas/typingGround";
 import { normalizeRect } from "@/canvas/geometry";
 import { nextOrderKey } from "@/store/orderKey";
 import { useScene } from "@/store/store";
 import { toPbTextStyle } from "@/store/types";
-import type { TextStyleLite } from "@/store/types";
+import type { SceneState, TextStyleLite } from "@/store/types";
 import {
   DEFAULT_FONT_FAMILY,
   DEFAULT_FONT_SIZE,
@@ -42,12 +43,11 @@ const DEFAULT_TEXT_STYLE: TextStyleLite = {
   align: "left",
 };
 
-// Solid black: without an explicit fill the node would fall back to the 0.8 gray
-// shared with shapes (renderer/canvasRenderer.ts::cssColor) -- unreadable
-// for text. See Task 3, divergence 7.
-const DEFAULT_TEXT_FILL = {
-  kind: { case: "solid" as const, value: { color: { r: 0, g: 0, b: 0, a: 1 } } },
-};
+// An explicit fill: without one the node would fall back to the 0.8 gray shared with shapes
+// (renderer/canvasRenderer.ts::cssColor), unreadable for text. Which colour: canvas/typingGround.ts.
+const textFill = (scene: SceneState | null, parentId: string, orderKey: string, x: number, y: number) => ({
+  kind: { case: "solid" as const, value: { color: scene ? newInkColor(scene, { id: "", parentId, orderKey, x, y, width: 0, height: 0 }) : { r: 0, g: 0, b: 0, a: 1 } } },
+});
 
 /** How wide pasted text is set before it wraps. */
 export const PASTED_TEXT_WIDTH = 320;
@@ -80,7 +80,7 @@ export function pasteTextAt(text: string, point: { x: number; y: number }): stri
   const node = create(NodeSchema, {
     id, parentId: target.parentId, orderKey: nextOrderKey(scene), name: content.split("\n")[0].slice(0, 40),
     visible: true, opacity: 1, x: target.x, y: target.y, width, height,
-    fills: [DEFAULT_TEXT_FILL],
+    fills: [textFill(scene, target.parentId, nextOrderKey(scene), target.x, target.y)],
     shape: { case: "text", value: { content, style: toPbTextStyle(DEFAULT_TEXT_STYLE) } },
   });
   store.endTextEditing();
@@ -155,7 +155,7 @@ export function createTextTool(): Tool {
         // A clicked text on a screen stops at the screen's edge instead of sticking out of it.
         width: box.width < slop && target.room !== undefined ? Math.min(width, Math.max(MIN_TEXT_WIDTH, target.room)) : width,
         height,
-        fills: [DEFAULT_TEXT_FILL],
+        fills: [textFill(ctx.getScene(), target.parentId, nextOrderKey(ctx.getScene()), target.x, target.y)],
         shape: { case: "text", value: { content: "", style: toPbTextStyle(DEFAULT_TEXT_STYLE) } },
       });
 

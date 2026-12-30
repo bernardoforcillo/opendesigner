@@ -3,6 +3,7 @@ import { META_COLUMNS } from "@/store/columns";
 import { deltaOf, recordDelta } from "@/store/sceneDelta";
 import { isThreaded } from "@/store/threads";
 import { bySiblingOrder, childrenOf } from "@/store/tree";
+import { themeColors } from "@/renderer/themeColors";
 import type { FillLite, NodeLite, SceneState } from "@/store/types";
 
 // WHAT IS BEHIND A TEXT WHILE IT IS TYPED. Asked by the typing field (TextEditorOverlay) and by the draw loop
@@ -13,13 +14,15 @@ const luminance = (r: number, g: number, b: number) => {
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 };
 
+type Placed = Pick<NodeLite, "id" | "parentId" | "orderKey" | "x" | "y" | "width" | "height">;
+
 // What is PAINTED BEHIND the text, when that is one flat colour: the nearest layer under the text's centre
 // with a fill -- an earlier sibling, else the container, and so on up. null when nothing is
 // (bare page), "picture" when the nearest thing there is a gradient, an image or half see-through.
 // Rotation is ignored: this is a colour for a field, not a hit test.
-function backdropOf(scene: SceneState, node: NodeLite): FillLite | "picture" | null {
+function backdropOf(scene: SceneState, node: Placed): FillLite | "picture" | null {
   let cx = node.x + node.width / 2, cy = node.y + node.height / 2;
-  let below: NodeLite = node;
+  let below: Placed = node;
   for (let depth = 0; depth < 32; depth++) {
     const under = childrenOf(scene, below.parentId).filter((n) => n.id !== below.id && bySiblingOrder(n, below) < 0).reverse();
     for (const n of under) {
@@ -62,6 +65,27 @@ export function typingGround(scene: SceneState, node: NodeLite): string | null {
   if (behind === null || !m) return fieldGround(css);
   if (behind === "picture") return null;
   return contrast(luminance(+m[1] / 255, +m[2] / 255, +m[3] / 255), luminance(behind.r, behind.g, behind.b)) >= 3 ? null : fieldGround(css);
+}
+
+interface Ink { r: number; g: number; b: number; a: number }
+const BLACK = { r: 0, g: 0, b: 0, a: 1 }, WHITE = { r: 1, g: 1, b: 1, a: 1 };
+// Reads on white, on the light canvas and on the dark one (3.7:1 or more each): the ground here is the editor's, and
+// the next person, or the same one in the evening, may see the other theme.
+const BOTH = { r: 0.45, g: 0.48, b: 0.52, a: 1 };
+
+/**
+ * The colour a new text or line is born with: `dark` (black), unless that could not be read where it is put. Typing hid it, since the
+ * field has a ground of its own, and the words vanished at the first click elsewhere.
+ */
+export function newInkColor(scene: SceneState, at: Placed, dark: Ink = BLACK): Ink {
+  const behind = backdropOf(scene, at);
+  if (behind === "picture") return dark;
+  if (behind) return contrast(0, luminance(behind.r, behind.g, behind.b)) >= 3 ? dark : WHITE;
+  let top = at.parentId;
+  for (let n = scene.nodes.at(top), i = 0; n && i < 64; n = scene.nodes.at(top), i++) top = n.parentId;
+  const page = scene.pages.find((p) => p.id === top);
+  // A page with a size is white paper; any other shows the editor's own canvas.
+  return page?.width && page.height ? dark : themeColors().dark ? BOTH : dark;
 }
 
 let memo: { scene: SceneState; id: string; out: SceneState } | null = null;

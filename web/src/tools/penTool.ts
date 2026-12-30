@@ -1,3 +1,4 @@
+import { newInkColor } from "@/canvas/typingGround";
 import { drawTarget } from "@/tools/drawParent";
 import { create } from "@bufbuild/protobuf";
 import { NodeSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -342,6 +343,8 @@ export function createPenTool(): Tool {
   // WORLD coordinates: the node did not exist, so there was no origin to
   // measure them from.
   function finish(path: PenPath, ctx: ToolContext): void {
+    // A single point draws nothing: it was left as a layer nobody could see, selected and of size zero.
+    if (path.anchors.length < 2) return;
     const { subpaths, box } = normalizeVector({ x: 0, y: 0 }, [
       { anchors: [...path.anchors], closed: path.closed },
     ]);
@@ -350,10 +353,12 @@ export function createPenTool(): Tool {
     // used to be a fixed "page1", so a path drawn on the second page appeared on the first.
     const first = path.anchors[0] ?? box;
     const target = drawTarget(ctx.getScene(), useScene.getState().currentPageId ?? "page1", { x: first.x, y: first.y }, box);
+    const scene = ctx.getScene(), orderKey = nextOrderKey(scene);
+    const ink = scene ? newInkColor(scene, { id: "", parentId: target.parentId, orderKey, x: target.x, y: target.y, width: box.width, height: box.height }, PEN_FILL) : PEN_FILL;
     const node = create(NodeSchema, {
       id,
       parentId: target.parentId,
-      orderKey: nextOrderKey(ctx.getScene()),
+      orderKey,
       name: "Path",
       visible: true,
       opacity: 1,
@@ -361,7 +366,7 @@ export function createPenTool(): Tool {
       y: target.y,
       width: box.width,
       height: box.height,
-      fills: toPbFills([PEN_FILL]),
+      fills: toPbFills([ink]),
       shape: { case: "vector", value: { subpaths: toPbSubPaths(subpaths) } },
     });
     const store = useScene.getState();

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { typingGround, withoutTyped } from "@/canvas/typingGround";
+import { afterEach, describe, expect, it } from "vitest";
+import { newInkColor, typingGround, withoutTyped } from "@/canvas/typingGround";
 import { emptyScene, type NodeLite, type SceneState } from "@/store/types";
 
 const node = (id: string, over: Partial<NodeLite>): NodeLite => ({
@@ -35,5 +35,26 @@ describe("the scene drawn while a text is typed", () => {
   it("a text in columns keeps its ground: its pieces are drawn by several nodes", () => {
     const scene = poster({ meta: { "text.columns": "2" } });
     expect(typingGround(scene, scene.nodes.get("b")!)).toBe("#ffffff");
+  });
+});
+
+describe("the colour of a new text or line", () => {
+  afterEach(() => { document.documentElement.removeAttribute("data-theme"); dispatchEvent(new Event("resize")); });
+  const at = { id: "", parentId: "page1", orderKey: "z", x: 20, y: 20, width: 0, height: 0 };
+  const theme = async (t: string) => { document.documentElement.setAttribute("data-theme", t); await new Promise((r) => setTimeout(r, 0)); };
+  const black = { r: 0, g: 0, b: 0, a: 1 };
+
+  it("is black on a light layer and white on a dark one, in either theme", () => {
+    expect(newInkColor(poster(), at)).toEqual(black);
+    expect(newInkColor(poster({}, { r: 0.05, g: 0.05, b: 0.05, a: 1 }), at)).toEqual({ r: 1, g: 1, b: 1, a: 1 });
+  });
+
+  it("on the bare canvas of the dark theme is a tone both themes can read; on paper stays black", async () => {
+    const bare = emptyScene("d", "d");
+    expect(newInkColor(bare, at)).toEqual(black);
+    await theme("dark");
+    expect(newInkColor(bare, at)).not.toEqual(black);
+    const paper = { ...bare, pages: bare.pages.map((p) => ({ ...p, width: 400, height: 600 })) };
+    expect(newInkColor(paper, at)).toEqual(black);
   });
 });
