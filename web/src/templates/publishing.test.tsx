@@ -143,6 +143,12 @@ describe("the design templates", () => {
     const brand = applyTemplate("brand-sheet").scene;
     expect(brand.pages[0].width).toBeUndefined();
     expect(brand.nodes.size).toBeGreaterThan(10);
+    // Near-black text on the bare canvas is not there in the dark theme: everything lies on a white ground, at the back.
+    const back = [...brand.nodes.values()].sort((x, y) => (x.orderKey < y.orderKey ? -1 : 1))[0];
+    expect(back).toMatchObject({ name: "Background", fills: [{ r: 1, g: 1, b: 1, a: 1 }] });
+    for (const n of brand.nodes.values()) {
+      expect(n.x >= back.x && n.y >= back.y && n.x + n.width <= back.x + back.width && n.y + n.height <= back.y + back.height, n.name).toBe(true);
+    }
     expect(applyTemplate("blank-design").scene.settings).toEqual({ vertical: "design" });
   });
 });

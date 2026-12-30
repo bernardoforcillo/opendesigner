@@ -28,11 +28,14 @@ export function buildPoster(pageId: string, newId: IdGen): PublishingBuilt {
 }
 
 // ---------------------------------------------------------------------------------------------------
-// BRAND SHEET -- an open canvas: logo mark, palette and type specimen.
+// BRAND SHEET -- a white ground on the open canvas: logo mark, palette and type specimen.
 // ---------------------------------------------------------------------------------------------------
 export function buildBrandSheet(pageId: string, newId: IdGen): PublishingBuilt {
   const p = new Pager(pageId, newId);
   const page = p.page({ name: "Brand sheet" });
+
+  // Its own white ground: on the bare canvas the dark theme shows through, and the near-black title was not there.
+  p.rect(page, -64, -64, 892, 700, "#ffffff", "Background");
 
   p.text(page, "Brand", 0, 0, 480, 64, { family: SANS, size: 56, weight: "800", color: "#111827", name: "Title", letterSpacing: -1.5 });
   p.text(page, "Logo, palette and type in one place.", 0, 76, 480, 24, { family: SANS, size: 16, color: "#6b7280", name: "Subtitle" });
