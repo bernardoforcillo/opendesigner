@@ -1,3 +1,6 @@
+import { canWrite, useAccess } from "@/rpc/access";
+import { runStoryOn, storyToRunOn } from "@/ui/ThreadControls";
+import { Button } from "@/ui/ds";
 import { useMenuCommand } from "@/store/dialogs";
 import { useDocNameEditing } from "@/features/editor/components/atoms/DocName";
 import { useScene } from "@/store/store";
@@ -48,6 +51,10 @@ export function PreflightPanel() {
   const tr = useT();
   const { t, tx } = tr;
   const issues = usePreflight();
+  const scene = useScene((s) => s.scene);
+  const writable = canWrite(useAccess((st) => st.role));
+  // Text left over has one remedy nearly always, and it sat at the bottom of another panel.
+  const runOn = (issue: PreflightIssue) => (writable && scene && issue.code === "overset-story" && issue.nodeId ? storyToRunOn(scene, issue.nodeId) : null);
   return (
     <div role="region" aria-label={t("Preflight")} className="relative flex h-full flex-col overflow-y-auto">
       {issues.length === 0 ? (
@@ -64,8 +71,9 @@ export function PreflightPanel() {
             <section key={severity} aria-label={tx(title)} className="border-b border-line py-1">
               <h2 className="px-3 pb-1 pt-2 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">{tx(title)} · {rows.length}</h2>
               <ul>
-                {rows.map((issue, i) => (
-                  <li key={`${issue.code}-${issue.nodeId ?? issue.pageId ?? ""}-${i}`}>
+                {rows.map((issue, i) => {
+                  const last = runOn(issue);
+                  return <li key={`${issue.code}-${issue.nodeId ?? issue.pageId ?? ""}-${i}`}>
                     <button
                       type="button"
                       disabled={!leadsSomewhere(issue)}
@@ -75,8 +83,9 @@ export function PreflightPanel() {
                       <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${dot}`} aria-hidden="true" />
                       <span className="min-w-0 flex-1">{issueText(issue, tr)}</span>
                     </button>
-                  </li>
-                ))}
+                    {last && <div className="pb-2 pl-7 pr-3 pt-0.5"><Button variant="primary" onPress={() => runStoryOn(last.id)} className="h-7 w-full">Add pages for the rest of the text</Button></div>}
+                  </li>;
+                })}
               </ul>
             </section>
           );

@@ -2,11 +2,11 @@ import { panelShows } from "@/verticals";
 import { verticalOf } from "@/store/docSettings";
 import { useState } from "react";
 import { useScene } from "@/store/store";
-import { useT } from "@/i18n";
+import { currentT, useT } from "@/i18n";
 import { StoryDialog } from "@/ui/StoryDialog";
 import { nextOrderKey } from "@/store/orderKey";
 import { META_NEXT, chainsOf, headOf, isThreaded, nextOf, threadOps, unlinkOps } from "@/store/threads";
-import { toPbNode, type NodeLite } from "@/store/types";
+import { toPbNode, type NodeLite, type SceneState } from "@/store/types";
 import { withMeta } from "@/flow/meta";
 import { makeCreateNodeOp, makeSetPropsOp, uuid } from "@/tools/ops";
 import { resolveScene } from "@/store/variables";
@@ -31,13 +31,29 @@ function run(ops: Ops | null) {
   store.endGesture(ops);
 }
 
+/** The last frame of the story `id` is in, when text is left over there and its page has a size: pages for the rest can be added. */
+export function storyToRunOn(scene: SceneState, id: string): NodeLite | null {
+  const last = isThreaded(scene, id) ? chainsOf(resolveScene(scene)).find((c) => c.some((f) => f.id === id))?.at(-1) : undefined;
+  const page = last?.overset ? scene.pages.find((p) => p.id === last.parentId) : undefined;
+  return last && (page?.width ?? 0) > 0 && (page?.height ?? 0) > 0 ? last : null;
+}
+
+/** Adds, in one undo step, the pages the rest of the story needs, and says how many. */
+export function runStoryOn(lastId: string): void {
+  const { scene } = useScene.getState();
+  const more = scene ? runOnOps(scene, lastId) : null;
+  if (!more || more.pages === 0) return;
+  run(more.ops);
+  useScene.setState({ notice: currentT().tn("The text runs on over {n} new pages.", more.pages) });
+}
+
 const GAP = 24;
 
 export function ThreadControls() {
   const [storyOpen, setStoryOpen] = useState(false);
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
-  const { t, tn } = useT();
+  const { t } = useT();
   if (!scene || selection.length === 0) return null;
   const nodes = selection.map((id) => scene.nodes.at(id)).filter((n): n is NodeLite => n !== undefined);
   if (nodes.length !== selection.length || nodes.some((n) => n.kind !== "text" || !n.text)) return null;
@@ -83,15 +99,7 @@ export function ThreadControls() {
 
   const n = nodes[0];
   // Text left over at the end of the story, on a page that has a sheet: pages for it can be added in one step.
-  const last = isThreaded(scene, n.id) ? chainsOf(resolveScene(scene)).find((c) => c.some((f) => f.id === n.id))?.at(-1) : undefined;
-  const lastPage = last?.overset ? scene.pages.find((p) => p.id === last.parentId) : undefined;
-  const canRunOn = !!last && !!lastPage && (lastPage.width ?? 0) > 0 && (lastPage.height ?? 0) > 0;
-  function runOn() {
-    const more = runOnOps(scene!, last!.id);
-    if (more.pages === 0) return;
-    run(more.ops);
-    useScene.setState({ notice: tn("The text runs on over {n} new pages.", more.pages) });
-  }
+  const last = storyToRunOn(scene, n.id);
   const hasNext = nextOf(scene, n) !== null;
   const info = status(n);
   const cols = columnsOf(n);
@@ -120,7 +128,7 @@ export function ThreadControls() {
       <Button onPress={() => setStoryOpen(true)} className="h-7 w-full">Edit story…</Button>
       <StoryDialog id={n.id} isOpen={storyOpen} onOpenChange={setStoryOpen} />
       {info && <p className="text-[11px] text-fg-subtle">{info}{headOf(scene, n.id) !== n.id ? ` · ${t("edit the text in the first frame")}` : ""}</p>}
-      {canRunOn && <Button variant="primary" onPress={runOn} className="h-7 w-full">Add pages for the rest of the text</Button>}
+      {last && <Button variant="primary" onPress={() => runStoryOn(last.id)} className="h-7 w-full">Add pages for the rest of the text</Button>}
       {!hasNext && <Button onPress={() => addNext(n)} className="h-7 w-full">Add next frame</Button>}
       {hasNext && <Button onPress={() => run(unlinkOps(scene, n.id))} className="h-7 w-full">Unlink after this frame</Button>}
     </div>

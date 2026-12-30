@@ -1,6 +1,8 @@
+import { useAccess } from "@/rpc/access";
+import { PreflightPanel } from "@/ui/shell/PreflightPanel";
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { act, waitFor, render, screen, cleanup, fireEvent } from "@testing-library/react";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
 import { emptyScene, type NodeLite } from "@/store/types";
@@ -106,6 +108,20 @@ describe("ThreadControls", () => {
     cleanup();
     render(<ThreadControls />);
     expect(screen.queryByRole("button", { name: "Add pages for the rest of the text" })).toBeNull();
+  });
+
+  it("the preflight offers those pages under its warning, to who can write", async () => {
+    install([], frame("a", { meta: { [META_NEXT]: "b" } }, "word0 word1 word2 word3 word4 word5 word6 word7 word8 word9"), frame("b", { x: 200 }));
+    const sc = useScene.getState().scene!;
+    useScene.getState().setScene({ ...sc, pages: sc.pages.map((p) => ({ ...p, width: 120, height: 60, marginTop: 10, marginBottom: 10, marginLeft: 10, marginRight: 10 })) });
+    useAccess.setState({ role: "view" });
+    render(<PreflightPanel />);
+    expect(screen.getByText(/has more text than its frames hold/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add pages for the rest of the text" })).toBeNull();
+    act(() => useAccess.setState({ role: "owner" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add pages for the rest of the text" }));
+    await waitFor(() => expect(screen.queryByText(/has more text than its frames hold/)).toBeNull());
+    expect(useScene.getState().scene!.pages.length).toBeGreaterThan(1);
   });
 
   it("renders nothing for a non-text selection", () => {
