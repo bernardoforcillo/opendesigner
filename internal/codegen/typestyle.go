@@ -28,6 +28,19 @@ func scriptScale(st *opendesignerv1.TextStyle) float64 {
 	return 1
 }
 
+// stretchOf is how wide the glyphs are drawn, as a factor. A style says it in two fields, and both count
+// (renderer/text.ts::stretchOf).
+func stretchOf(st *opendesignerv1.TextStyle) float64 {
+	k := 1.0
+	if h := st.GetHorizontalScale(); h >= 0.1 && h <= 10 {
+		k = h
+	}
+	if sc := st.GetTextScale(); sc > 0 && sc <= 1000 {
+		k *= sc / 100
+	}
+	return k
+}
+
 // textExtras adds the declarations for the style's type extras to a text element.
 // `size` is the unscaled font size and `lh` the line-height multiplier (both resolved);
 // `listable` is false when the text is bound to a component property (its content
@@ -64,8 +77,7 @@ func textExtras(el *Element, st *opendesignerv1.TextStyle, size, lh float64, hei
 
 	// Horizontal scale: scaleX about the edge the text hangs from, with the width divided so the box
 	// keeps its size. A rotated text keeps the rotation transform alone (declared approximation).
-	if sc := st.GetTextScale(); sc > 0 && sc != 100 && sc <= 1000 && !rotated {
-		k := sc / 100
+	if k := stretchOf(st); k != 1 && !rotated {
 		origin := "left top"
 		switch st.GetAlign() {
 		case opendesignerv1.TextAlign_TEXT_ALIGN_CENTER:

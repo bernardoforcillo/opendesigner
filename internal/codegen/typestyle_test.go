@@ -85,6 +85,10 @@ func TestTextScaleInTheExport(t *testing.T) {
 			t.Errorf("missing %q in:\n%s", w, html)
 		}
 	}
+	// The other field of the style that says it was not in the export at all.
+	if h := typeHTML(t, "wide", &opendesignerv1.TextStyle{FontSize: 20, HorizontalScale: 1.5, TextScale: 200}); !strings.Contains(h, "scaleX(3)") {
+		t.Errorf("the two fields do not count together:\n%s", h)
+	}
 	centered := typeHTML(t, "wide", &opendesignerv1.TextStyle{FontSize: 20, TextScale: 50, Align: opendesignerv1.TextAlign_TEXT_ALIGN_CENTER})
 	if !strings.Contains(centered, "transform-origin: center top;") || !strings.Contains(centered, "scaleX(0.5)") {
 		t.Errorf("centred scale:\n%s", centered)
