@@ -743,6 +743,7 @@ export const it: Record<MessageKey, Message> = {
   "Default": "Predefinito",
   "Flatten": "Appiattisci",
   "Use as mask": "Usa come maschera",
+  "Mask": "Maschera",
   "Outline stroke": "Contorna tratto",
   "Left & right": "Sinistra e destra",
   "Top & bottom": "Alto e basso",

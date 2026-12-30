@@ -744,6 +744,7 @@ export const fr: Record<MessageKey, Message> = {
   "Default": "Par défaut",
   "Flatten": "Aplatir",
   "Use as mask": "Utiliser comme masque",
+  "Mask": "Masque",
   "Outline stroke": "Vectoriser le contour",
   "Left & right": "Gauche et droite",
   "Top & bottom": "Haut et bas",

@@ -86,4 +86,13 @@ describe("BooleanControls", () => {
     fireEvent.click(screen.getByRole("button", { name: "Use as mask" }));
     expect(useScene.getState().scene!.nodes.at("a").isMask).toBeUndefined();
   });
+
+  it("a shape and something that is not one can only be masked", () => {
+    useScene.getState().setScene({ ...emptyScene("d", "t"), nodes: nodesOf({ a: rect("a", 0), b: { ...rect("b", 0), kind: "image" } }) });
+    useScene.setState({ selection: ["a", "b"] });
+    render(<BooleanControls />);
+    expect(screen.queryByRole("button", { name: "Union" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Use as mask" }));
+    expect(useScene.getState().scene!.nodes.at("a").isMask).toBe(true);
+  });
 });

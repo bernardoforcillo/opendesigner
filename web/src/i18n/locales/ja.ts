@@ -743,6 +743,7 @@ export const ja: Record<MessageKey, Message> = {
   "Default": "デフォルト",
   "Flatten": "統合",
   "Use as mask": "マスクとして使う",
+  "Mask": "マスク",
   "Outline stroke": "線をアウトライン化",
   "Left & right": "左右",
   "Top & bottom": "上下",

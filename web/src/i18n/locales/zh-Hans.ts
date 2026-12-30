@@ -743,6 +743,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Default": "默认",
   "Flatten": "拼合",
   "Use as mask": "用作蒙版",
+  "Mask": "蒙版",
   "Outline stroke": "轮廓化描边",
   "Left & right": "左右",
   "Top & bottom": "上下",

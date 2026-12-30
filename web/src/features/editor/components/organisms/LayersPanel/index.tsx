@@ -848,7 +848,7 @@ export function LayersPanel() {
             {/* TYPE ICON: faint; components and their instances in accent (as
                 in the Components panel). A hidden node is entirely dimmed. */}
             <Icon
-              name={mains.has(n.id) ? "components" : kindIcon(n.kind)}
+              name={mains.has(n.id) ? "components" : n.isMask ? "mask" : kindIcon(n.kind)}
               size={14}
               className={`shrink-0 ${n.kind === "instance" || mains.has(n.id) ? "text-accent" : "text-fg-subtle"} ${n.visible ? "" : "opacity-50"}`}
             />
@@ -872,6 +872,7 @@ export function LayersPanel() {
                 {label}
               </span>
             )}
+            {n.isMask && <span className="shrink-0 text-[11px] text-fg-subtle">{t("Mask")}</span>}
             {/* stopPropagation: a click here is "hide/show THIS
                 row", not "select this row" -- without it, the Button's
                 pointerdown would still reach the row below and the

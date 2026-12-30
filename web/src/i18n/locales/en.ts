@@ -686,6 +686,7 @@ const PLAIN = [
   "Default",
   "Flatten",
   "Use as mask",
+  "Mask",
   "Outline stroke",
   "Left & right",
   "Top & bottom",

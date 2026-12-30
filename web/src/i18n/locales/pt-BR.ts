@@ -743,6 +743,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Default": "Padrão",
   "Flatten": "Nivelar",
   "Use as mask": "Usar como máscara",
+  "Mask": "Máscara",
   "Outline stroke": "Converter traço em contorno",
   "Left & right": "Esquerda e direita",
   "Top & bottom": "Superior e inferior",

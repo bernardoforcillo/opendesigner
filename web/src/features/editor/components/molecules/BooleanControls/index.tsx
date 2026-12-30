@@ -1,6 +1,7 @@
 import { useScene } from "@/store/store";
 import { useT } from "@/i18n";
-import { makeSetPropsOp } from "@/tools/ops";
+import { isMaskShape } from "@/renderer/canvasRenderer";
+import { maskIn, toggleMaskOps } from "@/tools/mask";
 import { canOutlineStroke, outlineStrokeOps } from "@/vector/outlineStroke";
 import { flattenGroupOps, isBooleanSource, liveBooleanOps, setBooleanOpOps, BOOLEAN_NAMES, type BooleanOp } from "@/vector/boolean";
 import { booleanOpOf } from "@/vector/regions";
@@ -55,15 +56,15 @@ export function runOutlineStroke(): void {
   store.endGesture(res.ops);
 }
 
-/** Toggles the selected shape between mask and normal node (ONE gesture). */
+/** Makes a mask of the selection, or releases it (ONE gesture): see tools/mask.ts. */
 export function toggleMask(): void {
   const store = useScene.getState();
   const scene = store.scene;
-  if (!scene || store.selection.length !== 1) return;
-  const n = scene.nodes.at(store.selection[0]);
-  if (!n) return;
+  const res = scene ? toggleMaskOps(scene, store.selection) : null;
+  if (!res) return;
   store.beginGesture();
-  store.endGesture([makeSetPropsOp(n.id, { isMask: !n.isMask }, ["is_mask"])]);
+  store.setSelection(res.selection);
+  store.endGesture(res.ops);
 }
 
 // Two overlapping squares with the result filled, per operation.
@@ -100,8 +101,13 @@ export function BooleanControls() {
   });
   const maskable = useScene((s) => {
     const n = s.selection.length === 1 ? s.scene?.nodes.at(s.selection[0]) : undefined;
-    return !!n && (n.kind === "rect" || n.kind === "ellipse" || n.kind === "frame" || n.kind === "vector" || n.kind === "polygon" || n.kind === "star") ? (n.isMask ? "on" : "off") : null;
+    return !n ? null : maskIn(s.scene!, n) ? "on" : isMaskShape(n) ? "off" : null;
   });
+  // A shape over (or under) anything else: a photo, a text, a group.
+  const masksOthers = useScene((s) => s.selection.length >= 2 && s.selection.some((id) => {
+    const n = s.scene?.nodes.get(id);
+    return !!n && isMaskShape(n);
+  }));
   const outlinable = useScene((s) => {
     const n = s.selection.length === 1 ? s.scene?.nodes.at(s.selection[0]) : undefined;
     return !!n && canOutlineStroke(n);
@@ -143,10 +149,10 @@ export function BooleanControls() {
       </div>
     );
   }
-  if (count < 2) return null;
+  if (count < 2 && !masksOthers) return null;
   return (
-    <div role="group" aria-label={t("Boolean operations")} className="flex shrink-0 items-center gap-0.5 border-b border-line px-2 py-1.5">
-      {OPS.map((op) => (
+    <div role="group" aria-label={count < 2 ? t("Vector tools") : t("Boolean operations")} className="flex shrink-0 items-center gap-0.5 border-b border-line px-2 py-1.5">
+      {count >= 2 && OPS.map((op) => (
         <button
           key={op}
           type="button"
@@ -158,6 +164,11 @@ export function BooleanControls() {
           <OpIcon op={op} />
         </button>
       ))}
+      {masksOthers && (
+        <button type="button" className="h-7 flex-[2] whitespace-nowrap rounded-md px-1 text-[12px] text-fg-muted outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]" onClick={toggleMask}>
+          {t("Use as mask")}
+        </button>
+      )}
     </div>
   );
 }
