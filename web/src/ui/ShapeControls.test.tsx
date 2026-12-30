@@ -5,6 +5,8 @@ import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
 import { emptyScene, type NodeLite } from "@/store/types";
 import { ArrowheadControls, ShapeControls, StrokeSidesControls } from "@/ui/ShapeControls";
+import { blurOps } from "@/ui/effectOps";
+import { effectsIntoStyles, withDrawnEffects } from "@/ui/styleOps";
 import { EffectStyleControls, PaintStyleControls } from "@/ui/StyleControls";
 
 class FakeSync {
@@ -166,6 +168,38 @@ describe("style controls", () => {
     fireEvent.click(screen.getByRole("button", { name: "New style" }));
     const id = Object.keys(useScene.getState().scene!.effectStyles)[0];
     expect(current().effectStyleId).toBe(id);
+  });
+
+  // A shared colour could be made and deleted, never changed.
+  it("renames and recolours a fill style in place, for every layer that uses it", () => {
+    install(node("a"));
+    render(<PaintStyleControls target="fill" />);
+    fireEvent.click(screen.getByRole("button", { name: "New style" }));
+    const style = () => Object.values(useScene.getState().scene!.paintStyles)[0];
+    const name = screen.getByRole("textbox", { name: "Style name" });
+    fireEvent.change(name, { target: { value: "Brand" } });
+    fireEvent.blur(name);
+    expect(style().name).toBe("Brand");
+    const color = screen.getByRole("textbox", { name: "Color" });
+    fireEvent.change(color, { target: { value: "#0000FF" } });
+    fireEvent.blur(color);
+    expect(style().paints).toEqual([{ r: 0, g: 0, b: 1, a: 1 }]);
+    useScene.getState().undo();
+    expect(style().paints[0].r).toBe(1);
+  });
+
+  // They wrote on the node's own effects, which the style covers: nothing moved on the canvas.
+  it("the effect controls change the style a layer is drawn with", () => {
+    install(node("a", { effects: [{ kind: "layerBlur", radius: 3 }] }));
+    render(<EffectStyleControls />);
+    fireEvent.click(screen.getByRole("button", { name: "New style" }));
+    const scene = useScene.getState().scene!;
+    const drawn = withDrawnEffects(scene, current())!;
+    const ops = effectsIntoStyles(scene, blurOps(["a"], () => drawn, 9));
+    expect(ops.map((o) => o.kind.case)).toEqual(["setEffectStyleDef"]);
+    useScene.getState().beginGesture();
+    useScene.getState().endGesture(ops);
+    expect(Object.values(useScene.getState().scene!.effectStyles)[0].effects).toEqual([{ kind: "layerBlur", radius: 9 }]);
   });
 
   it("the paint style row hides when there is nothing to choose or make", () => {

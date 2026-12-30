@@ -979,6 +979,8 @@ export const it: Record<MessageKey, Message> = {
   "Snippet": "Snippet",
   "Snippet made from the selection.": "Snippet creato dalla selezione.",
   "Select something first.": "Seleziona prima qualcosa.",
+  "Paint {n}": "Colore {n}",
+  "Changes here reach every layer that uses this style.": "Le modifiche valgono per tutti i livelli che usano questo stile.",
   "Instances can change": "Le istanze possono cambiare",
   "To let instances change a layer, select it: the properties panel offers it under “Instances can change”.": "Per far cambiare un livello nelle istanze, selezionalo: il pannello delle proprietà lo propone sotto «Le istanze possono cambiare».",
   "Add variant": "Aggiungi variante",

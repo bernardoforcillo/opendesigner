@@ -979,6 +979,8 @@ export const es: Record<MessageKey, Message> = {
   "Snippet": "Fragmento",
   "Snippet made from the selection.": "Fragmento creado a partir de la selección.",
   "Select something first.": "Seleccione algo primero.",
+  "Paint {n}": "Pintura {n}",
+  "Changes here reach every layer that uses this style.": "Los cambios llegan a todas las capas que usan este estilo.",
   "Instances can change": "Las instancias pueden cambiar",
   "To let instances change a layer, select it: the properties panel offers it under “Instances can change”.": "Para que las instancias puedan cambiar una capa, selecciónala: el panel de propiedades lo ofrece en «Las instancias pueden cambiar».",
   "Add variant": "Añadir variante",

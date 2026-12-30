@@ -1,16 +1,18 @@
+import type { ReactNode } from "react";
 import { useScene } from "@/store/store";
 import { useT } from "@/i18n";
 import type { FillLite, NodeLite } from "@/store/types";
 import { Button, cls, Section } from "@/ui/ds";
+import { ColorField } from "@/ui/fields/ColorField";
 import { CHECKER } from "@/ui/ds/props-controls";
 import {
   applyEffectStyleOps, applyPaintStyleOps, createEffectStyleOps, createPaintStyleOps, deleteEffectStyleOps, deletePaintStyleOps,
-  paintStyleIdOf, type PaintTarget,
+  paintStyleIdOf, recolorPaintStyleOps, renameEffectStyleOps, renamePaintStyleOps, type PaintTarget,
 } from "@/ui/styleOps";
 
 // SHARED PAINT AND EFFECT STYLES in the properties panel (docs/shapes.md): pick a style from the document's list,
 // make a new one from what the node has, detach (the node keeps what was drawn) or delete. A node that uses a
-// paint style is drawn with the style's paints, so the panel shows them read-only until it is detached.
+// paint style is drawn with the style's paints: changing them here changes the style, for every node that uses it.
 // Every choice is ONE gesture = one undo step.
 
 type Ops = Parameters<ReturnType<typeof useScene.getState>["endGesture"]>[0];
@@ -46,11 +48,31 @@ export function usesPaintStyleFor(scene: { paintStyles: Record<string, unknown> 
   });
 }
 
+/** What the picked style is, to be changed in place: until here a shared colour could be made and deleted, never edited. */
+function SharedStyle({ name, onRename, children }: { name: string; onRename: (name: string) => void; children?: ReactNode }) {
+  const { t } = useT();
+  return (
+    <div className="flex flex-col gap-1.5 rounded-lg border border-line p-2">
+      <input
+        aria-label={t("Style name")} className={cls.input} defaultValue={name} key={name} maxLength={80} spellCheck={false}
+        onBlur={(e) => { if (e.target.value.trim() === "") e.target.value = name; else onRename(e.target.value); }}
+        onKeyDown={(e) => {
+          e.stopPropagation(); // the canvas shortcuts must not act while typing
+          if (e.key === "Escape") e.currentTarget.value = name;
+          if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
+        }}
+      />
+      {children}
+      <p className="text-[12px] text-fg-subtle">{t("Changes here reach every layer that uses this style.")}</p>
+    </div>
+  );
+}
+
 /** The style row of the Fill or Stroke section: the picker, New / Delete, and the style's paints when attached. */
 export function PaintStyleControls({ target }: { target: PaintTarget }) {
   const scene = useScene((s) => s.scene);
   const sel = useSelected();
-  const { t, tn } = useT();
+  const { t } = useT();
   if (!scene || !sel) return null;
   const styles = Object.values(scene.paintStyles).sort((a, b) => a.name.localeCompare(b.name));
   const label = target === "fill" ? t("Fill style") : t("Stroke style");
@@ -75,14 +97,17 @@ export function PaintStyleControls({ target }: { target: PaintTarget }) {
         </select>
       )}
       {attached && (
-        <div className="flex gap-1" role="img" aria-label={tn("{name}: {n} paints", attached.paints.length, { name: attached.name })}>
-          {attached.paints.map((p, i) => (
-            <span key={i} className="relative h-5 min-w-0 flex-1 overflow-hidden rounded shadow-[inset_0_0_0_1px_var(--line-strong)]">
+        <SharedStyle key={attached.id} name={attached.name} onRename={(v) => run(renamePaintStyleOps(scene, attached.id, v))}>
+          {attached.paints.map((p, i) => (p.gradient || p.image || p.mesh ? (
+            <span key={i} role="img" aria-label={t("Paint {n}", { n: i + 1 })} className="relative h-5 overflow-hidden rounded shadow-[inset_0_0_0_1px_var(--line-strong)]">
               <span className="absolute inset-0" style={{ background: CHECKER }} />
               <span className="absolute inset-0" style={{ background: css(p) }} />
             </span>
-          ))}
-        </div>
+          ) : (
+            <ColorField key={i} literal label={attached.paints.length > 1 ? t("Paint {n}", { n: i + 1 }) : t("Color")} value={p}
+              onCommit={(rgb) => run(recolorPaintStyleOps(useScene.getState().scene!, attached.id, i, rgb))} />
+          )))}
+        </SharedStyle>
       )}
       <div className="flex flex-wrap gap-1.5">
         {canMake && (
@@ -112,6 +137,7 @@ export function EffectStyleControls() {
   const current = same(sel.nodes.map((n) => n.effectStyleId ?? ""));
   const single = sel.nodes.length === 1 ? sel.nodes[0] : null;
   const attachedId = current !== MIXED && current !== "" ? current : null;
+  const attached = attachedId ? scene.effectStyles[attachedId] : undefined;
   const canMake = single && !attachedId && (single.effects?.length ?? 0) > 0;
   if (styles.length === 0 && !canMake) return null;
   return (
@@ -125,6 +151,7 @@ export function EffectStyleControls() {
           <option value="">{t("No style")}</option>
           {styles.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
+        {attached && <SharedStyle key={attached.id} name={attached.name} onRename={(v) => run(renameEffectStyleOps(scene, attached.id, v))} />}
         <div className="flex flex-wrap gap-1.5">
           {canMake && (
             <Button onPress={() => {

@@ -5,12 +5,16 @@ import type { NoiseModeLite } from "@/store/types";
 import { cls } from "@/ui/ds";
 import { ColorField } from "@/ui/fields/ColorField";
 import { NumberField } from "@/ui/fields/NumberField";
+import { withDrawnEffects } from "@/ui/styleOps";
 import {
   DEFAULT_NOISE, RAMP_DIRECTIONS, fxOf, glassOps, noiseOps, progressiveOf, progressiveOps, progressiveTargetOps, rampDirectionOf, textureOps,
   type RampDirection,
 } from "@/ui/effectFxOps";
 
-const lookup = (id: string) => useScene.getState().scene?.nodes.at(id);
+const lookup = (id: string) => {
+  const { scene } = useScene.getState();
+  return withDrawnEffects(scene, scene?.nodes.at(id));
+};
 
 type Run = (build: (ids: readonly string[]) => Op[]) => void;
 
@@ -23,7 +27,10 @@ const pct = (v: number) => Math.round(v * 100);
 export function EffectsFxControls({ run }: { run: Run }) {
   // NumberField and ColorField translate their own label; options and text nodes are translated here.
   const { t } = useT();
-  const first = useScene((s) => (s.selection[0] ? s.scene?.nodes.at(s.selection[0]) : undefined));
+  const own = useScene((s) => (s.selection[0] ? s.scene?.nodes.at(s.selection[0]) : undefined));
+  // The effects it is drawn with: a style's, when it has one.
+  const style = useScene((s) => (own?.effectStyleId ? s.scene?.effectStyles[own.effectStyleId] : undefined));
+  const first = own && style ? { ...own, effects: style.effects } : own;
   const layerRamp = progressiveOf(first, false);
   const backdropRamp = progressiveOf(first, true);
   // The panel shows one ramp at a time: the layer's if there is one, else the backdrop's.

@@ -979,6 +979,8 @@ export const ja: Record<MessageKey, Message> = {
   "Snippet": "スニペット",
   "Snippet made from the selection.": "選択範囲からスニペットを作成しました。",
   "Select something first.": "先に何かを選択してください。",
+  "Paint {n}": "ペイント {n}",
+  "Changes here reach every layer that uses this style.": "ここでの変更は、このスタイルを使うすべてのレイヤーに反映されます。",
   "Instances can change": "インスタンスで変更できる項目",
   "To let instances change a layer, select it: the properties panel offers it under “Instances can change”.": "インスタンスでレイヤーを変更できるようにするには、そのレイヤーを選択します。プロパティパネルの「インスタンスで変更できる項目」に表示されます。",
   "Add variant": "バリアントを追加",

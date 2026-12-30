@@ -980,6 +980,8 @@ export const fr: Record<MessageKey, Message> = {
   "Snippet": "Extrait",
   "Snippet made from the selection.": "Extrait créé à partir de la sélection.",
   "Select something first.": "Sélectionnez d’abord quelque chose.",
+  "Paint {n}": "Peinture {n}",
+  "Changes here reach every layer that uses this style.": "Les modifications touchent tous les calques qui utilisent ce style.",
   "Instances can change": "Les instances peuvent modifier",
   "To let instances change a layer, select it: the properties panel offers it under “Instances can change”.": "Pour que les instances puissent modifier un calque, sélectionnez-le : le panneau des propriétés le propose sous « Les instances peuvent modifier ».",
   "Add variant": "Ajouter une variante",

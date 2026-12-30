@@ -1,6 +1,6 @@
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { makeDeleteEffectStyleDefOp, makeDeletePaintStyleDefOp, makeSetEffectStyleDefOp, makeSetPaintStyleDefOp, makeSetPropsOp, uuid } from "@/tools/ops";
-import { toPbEffects, toPbFills, toPbStrokes } from "@/store/types";
+import { toEffectLite, toPbEffects, toPbFills, toPbStrokes } from "@/store/types";
 import type { NodeLite, SceneState } from "@/store/types";
 import type { NodeLookup } from "@/ui/gradientOps";
 
@@ -56,7 +56,48 @@ export function deletePaintStyleOps(scene: SceneState, styleId: string): Op[] {
   return scene.paintStyles[styleId] ? [makeDeletePaintStyleDefOp(styleId)] : [];
 }
 
+/** Renames a paint style. */
+export function renamePaintStyleOps(scene: SceneState, styleId: string, name: string): Op[] {
+  const def = scene.paintStyles[styleId], next = name.trim();
+  return def && next !== "" && next !== def.name ? [makeSetPaintStyleDefOp({ ...def, name: next })] : [];
+}
+
+/** Gives paint `index` of a paint style another colour (its opacity stays): every node that uses the style follows. */
+export function recolorPaintStyleOps(scene: SceneState, styleId: string, index: number, rgb: { r: number; g: number; b: number }): Op[] {
+  const def = scene.paintStyles[styleId];
+  if (!def?.paints[index]) return [];
+  return [makeSetPaintStyleDefOp({ ...def, paints: def.paints.map((p, i) => (i === index ? { ...p, ...rgb } : p)) })];
+}
+
 // ---------- effect styles ----------
+
+/** Renames an effect style. */
+export function renameEffectStyleOps(scene: SceneState, styleId: string, name: string): Op[] {
+  const def = scene.effectStyles[styleId], next = name.trim();
+  return def && next !== "" && next !== def.name ? [makeSetEffectStyleDefOp({ ...def, name: next })] : [];
+}
+
+/** `n` with the effects it is DRAWN with: those of its effect style, when it has one. */
+export function withDrawnEffects(scene: SceneState | null, n: NodeLite | undefined): NodeLite | undefined {
+  const def = n?.effectStyleId ? scene?.effectStyles[n.effectStyleId] : undefined;
+  return n && def ? { ...n, effects: def.effects } : n;
+}
+
+/**
+ * Effects written on a node that has an effect style go to the STYLE: on the node they would be covered by it, and
+ * the change would not be seen. Each style is written once, however many of its nodes are selected.
+ */
+export function effectsIntoStyles(scene: SceneState | null, ops: readonly Op[]): Op[] {
+  const done = new Set<string>();
+  return ops.flatMap((op) => {
+    if (op.kind.case !== "setProps" || !op.kind.value.mask?.paths.includes("effects")) return [op];
+    const def = scene?.effectStyles[scene.nodes.at(op.kind.value.id)?.effectStyleId ?? ""];
+    if (!def) return [op];
+    if (done.has(def.id)) return [];
+    done.add(def.id);
+    return [makeSetEffectStyleDefOp({ ...def, effects: (op.kind.value.patch?.effects ?? []).map(toEffectLite) })];
+  });
+}
 
 /** A new effect style from the node's effects, applied to that node. */
 export function createEffectStyleOps(node: NodeLite, name: string): { id: string; ops: Op[] } | null {

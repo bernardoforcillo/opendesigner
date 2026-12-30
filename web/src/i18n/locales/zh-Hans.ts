@@ -979,6 +979,8 @@ export const zhHans: Record<MessageKey, Message> = {
   "Snippet": "片段",
   "Snippet made from the selection.": "已根据选区生成片段。",
   "Select something first.": "请先选择内容。",
+  "Paint {n}": "颜料 {n}",
+  "Changes here reach every layer that uses this style.": "此处的更改会应用到使用此样式的所有图层。",
   "Instances can change": "实例可以更改",
   "To let instances change a layer, select it: the properties panel offers it under “Instances can change”.": "要让实例可以更改某个图层，请选中它：属性面板的“实例可以更改”中会提供该选项。",
   "Add variant": "添加变体",

@@ -6,6 +6,7 @@ import { cls, IconButton, Section } from "@/ui/ds";
 import { EffectsFxControls } from "@/ui/EffectsFxControls";
 import { ColorField } from "@/ui/fields/ColorField";
 import { NumberField } from "@/ui/fields/NumberField";
+import { effectsIntoStyles, withDrawnEffects } from "@/ui/styleOps";
 import {
   addShadowOps, backgroundBlurOf, backgroundBlurOps, blendModeOps, blurOf, blurOps, editShadowOps, removeEffectOps,
   shadowsOf,
@@ -19,7 +20,10 @@ export const BLEND_LABELS: Record<BlendModeLite, MessageKey> = {
   difference: "Difference", exclusion: "Exclusion", hue: "Hue", saturation: "Saturation", color: "Color", luminosity: "Luminosity",
 };
 
-const lookup = (id: string) => useScene.getState().scene?.nodes.at(id);
+const lookup = (id: string) => {
+  const { scene } = useScene.getState();
+  return withDrawnEffects(scene, scene?.nodes.at(id));
+};
 
 /**
  * The EFFECTS section: any number of shadows (drop and inner), the layer blur,
@@ -27,10 +31,14 @@ const lookup = (id: string) => useScene.getState().scene?.nodes.at(id);
  * know gestures: it emits ops through `run`, the same `runGesture` as the
  * panel, so every change is ONE undo step.
  */
-export function EffectsControls({ run }: { run: (build: (ids: readonly string[]) => Op[]) => void }) {
+export function EffectsControls({ run: runOps }: { run: (build: (ids: readonly string[]) => Op[]) => void }) {
+  const run = (build: (ids: readonly string[]) => Op[]) => runOps((ids) => effectsIntoStyles(useScene.getState().scene, build(ids)));
   // Selectors that return stable primitives/references: the panel
   // redraws only when the first selected node's effects change.
-  const first = useScene((s) => (s.selection[0] ? s.scene?.nodes.at(s.selection[0]) : undefined));
+  const own = useScene((s) => (s.selection[0] ? s.scene?.nodes.at(s.selection[0]) : undefined));
+  // The effects it is drawn with: a style's, when it has one.
+  const style = useScene((s) => (own?.effectStyleId ? s.scene?.effectStyles[own.effectStyleId] : undefined));
+  const first = own && style ? { ...own, effects: style.effects } : own;
   const shadows = shadowsOf(first);
   const blur = blurOf(first);
   const backdrop = backgroundBlurOf(first);

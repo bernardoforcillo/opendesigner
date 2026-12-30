@@ -880,6 +880,8 @@ const PLAIN = [
   "Snippet",
   "Snippet made from the selection.",
   "Select something first.",
+  "Paint {n}",
+  "Changes here reach every layer that uses this style.",
   "Instances can change",
   "To let instances change a layer, select it: the properties panel offers it under “Instances can change”.",
   "Add variant",

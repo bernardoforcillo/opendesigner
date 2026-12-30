@@ -979,6 +979,8 @@ export const ptBR: Record<MessageKey, Message> = {
   "Snippet": "Trecho",
   "Snippet made from the selection.": "Trecho criado a partir da seleção.",
   "Select something first.": "Selecione algo primeiro.",
+  "Paint {n}": "Pintura {n}",
+  "Changes here reach every layer that uses this style.": "As alterações valem para todas as camadas que usam este estilo.",
   "Instances can change": "As instâncias podem mudar",
   "To let instances change a layer, select it: the properties panel offers it under “Instances can change”.": "Para que as instâncias possam mudar uma camada, selecione-a: o painel de propriedades oferece isso em “As instâncias podem mudar”.",
   "Add variant": "Adicionar variante",
