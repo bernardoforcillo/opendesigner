@@ -102,6 +102,7 @@ export const fr: Record<MessageKey, Message> = {
   "{text} (+{n} more)": "{text} (+{n} de plus)",
   "{text} Not carried over: {items}.": "{text} Non repris : {items}.",
   "{text} Also left out here: {items}.": "{text} Également omis ici : {items}.",
+  "The end of the text is not in the file: “{names}” is longer than its frames. Preflight can add the pages.": "La fin du texte n'est pas dans le fichier : « {names} » est plus long que ses cadres. Le contrôle en amont peut ajouter les pages.",
   "Package written without: {items} (not reachable).": "Paquet écrit sans : {items} (inaccessibles).",
   "PowerPoint file written ({n} slides). Effects, masks and auto layout are not carried over; fonts are named, not embedded.": { one: "Fichier PowerPoint écrit ({n} diapositive). Les effets, les masques et la mise en page automatique ne sont pas repris ; les polices sont nommées, pas incorporées.", other: "Fichier PowerPoint écrit ({n} diapositives). Les effets, les masques et la mise en page automatique ne sont pas repris ; les polices sont nommées, pas incorporées." },
   "IDML written ({n} pages). Images are embedded as PNG/JPEG. Not carried over: effects, master pages' items, tables.": { one: "IDML écrit ({n} page). Les images sont incorporées en PNG/JPEG. Non repris : effets, éléments des gabarits, tableaux.", other: "IDML écrit ({n} pages). Les images sont incorporées en PNG/JPEG. Non repris : effets, éléments des gabarits, tableaux." },

@@ -101,6 +101,7 @@ export const ja: Record<MessageKey, Message> = {
   "{text} (+{n} more)": "{text}（ほか {n} 件）",
   "{text} Not carried over: {items}.": "{text} 引き継がれなかったもの：{items}。",
   "{text} Also left out here: {items}.": "{text} ここではさらに省かれたもの：{items}。",
+  "The end of the text is not in the file: “{names}” is longer than its frames. Preflight can add the pages.": "テキストの末尾がファイルに含まれていません：「{names}」がフレームより長くなっています。プリフライトでページを追加できます。",
   "Package written without: {items} (not reachable).": "パッケージを書き出しましたが、次のものは含まれていません：{items}（取得できません）。",
   "PowerPoint file written ({n} slides). Effects, masks and auto layout are not carried over; fonts are named, not embedded.": { one: "PowerPoint ファイルを書き出しました（{n} スライド）。エフェクト、マスク、オートレイアウトは引き継がれません。フォントは名前のみで、埋め込まれません。", other: "PowerPoint ファイルを書き出しました（{n} スライド）。エフェクト、マスク、オートレイアウトは引き継がれません。フォントは名前のみで、埋め込まれません。" },
   "IDML written ({n} pages). Images are embedded as PNG/JPEG. Not carried over: effects, master pages' items, tables.": { one: "IDML を書き出しました（{n} ページ）。画像は PNG/JPEG として埋め込まれます。引き継がれないもの：エフェクト、マスターページの要素、表。", other: "IDML を書き出しました（{n} ページ）。画像は PNG/JPEG として埋め込まれます。引き継がれないもの：エフェクト、マスターページの要素、表。" },

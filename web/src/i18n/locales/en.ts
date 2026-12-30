@@ -211,6 +211,7 @@ const PLAIN = [
   "{text} (+{n} more)",
   "{text} Not carried over: {items}.",
   "{text} Also left out here: {items}.",
+  "The end of the text is not in the file: “{names}” is longer than its frames. Preflight can add the pages.",
   "Package written without: {items} (not reachable).",
   "Select the container",
   "Select what is inside",

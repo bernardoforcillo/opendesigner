@@ -5,6 +5,8 @@ import { fontString } from "@/renderer/text";
 import { assetUrl } from "@/rpc/assets";
 import type { ImageSource } from "@/renderer/canvasRenderer";
 import type { NodeLite, PageLite, SceneState } from "@/store/types";
+import { layerDisplayName } from "@/store/layerName";
+import { headOf } from "@/store/threads";
 import { NodeMap } from "@/store/nodeMap";
 import { isReachableFrom } from "@/store/tree";
 import { exportRegion, type ExportRegion, type ExportScope } from "@/export/region";
@@ -480,6 +482,32 @@ export async function runDocumentExport(
   deps: DocumentExportDeps = {},
   opts: PrintPdfOptions = {},
 ): Promise<boolean> {
+  const written = await writeDocument(format, deps, opts);
+  // The formats that set a story as running text carry all of it, whatever the frames hold.
+  if (written && format !== "epub-reflow" && format !== "html-text") sayTextLeftOut();
+  return written;
+}
+
+/**
+ * A file made of pages ends where the frames end: a manuscript pasted in a four-page book came out as four pages, and
+ * nothing said the rest was missing. Preflight knew, for whoever opened it. Said first, before any other limit.
+ */
+function sayTextLeftOut(): void {
+  const { scene, notice } = useScene.getState();
+  if (!scene) return;
+  const cut = [...fileScene(scene).nodes.values()].filter((n) => n.overset && n.visible && !n.fromMaster);
+  if (cut.length === 0) return;
+  const names = new Set(cut.map((n) => {
+    const own = scene.nodes.get(n.id.split("#c")[0]!) ?? n;
+    return layerDisplayName(scene.nodes.get(headOf(scene, own.id)) ?? own);
+  }));
+  const tr = currentT();
+  const said = tr.t("The end of the text is not in the file: “{names}” is longer than its frames. Preflight can add the pages.", { names: [...names].join(", ") });
+  // A notice of the store may be a catalog key: joined to another sentence it is no longer one, so it is said here.
+  useScene.setState({ notice: notice ? `${said} ${tr.tx(notice)}` : said });
+}
+
+async function writeDocument(format: DocumentExportFormat, deps: DocumentExportDeps, opts: PrintPdfOptions): Promise<boolean> {
   const { scene: raw } = useScene.getState();
   if (!raw) return false;
   const scene = fileScene(raw);
@@ -613,6 +641,7 @@ export async function runPackage(deps: DocumentExportDeps = {}, opts: PrintPdfOp
     const pkg = await buildPackage({ scene, pdf: pdf.bytes, report: pdf.report, issues, now: deps.now?.() ?? new Date() }, { loadAssetDataUrl: pd.loadAssetDataUrl });
     (deps.download ?? downloadBlob)(new Blob([pkg.bytes as BlobPart], { type: "application/zip" }), documentFileName(scene.name, "pdf").replace(/\.pdf$/, "-package.zip"));
     if (pkg.missing.length > 0) useScene.setState({ notice: currentT().t("Package written without: {items} (not reachable).", { items: pkg.missing.join(", ") }) });
+    sayTextLeftOut();
     return true;
   } catch (err) {
     useScene.setState({ notice: err instanceof NothingToFlowError ? nothingToFlow() : exportFailed(errorText(err)) });

@@ -569,6 +569,20 @@ describe("runDocumentExport", () => {
     } finally { useLanguage.getState().set("en"); }
   });
 
+  it("says that the end of a story is not in the file, except where the text runs free", async () => {
+    const style = { fontFamily: "Inter", fontSize: 12, fontWeight: "", lineHeight: 1.2, align: "left" as const };
+    const long = "words that go on and on ".repeat(60);
+    install(sceneWith("Book",
+      node({ id: "a", name: "Story", kind: "text", width: 200, height: 40, meta: { "text.next": "b" }, text: { content: long, style } }),
+      node({ id: "b", name: "Story 2", kind: "text", y: 60, width: 200, height: 40, meta: { "text.prev": "a" }, text: { content: "", style } })));
+    for (const format of ["pdf", "epub", "pptx", "idml"] as const) {
+      expect(await runDocumentExport(format, { ...fakeDeps(), loadBuiltinFont: async () => null })).toBe(true);
+      expect(useScene.getState().notice, format).toMatch(/^The end of the text is not in the file: “Story” is longer than its frames\./);
+    }
+    expect(await runDocumentExport("epub-reflow", fakeDeps())).toBe(true);
+    expect(useScene.getState().notice).toBeNull();
+  });
+
   it("writes every non-empty page with its own size", async () => {
     install(twoPages());
     const d = fakeDeps();

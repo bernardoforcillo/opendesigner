@@ -101,6 +101,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "{text} (+{n} more)": "{text}（另有 {n} 条）",
   "{text} Not carried over: {items}.": "{text} 未带入：{items}。",
   "{text} Also left out here: {items}.": "{text} 此处还略去了：{items}。",
+  "The end of the text is not in the file: “{names}” is longer than its frames. Preflight can add the pages.": "文件中缺少文本的结尾部分：“{names}”超出了文本框的容量。可在预检中添加页面。",
   "Package written without: {items} (not reachable).": "资源包已写出，但不包含：{items}（无法访问）。",
   "PowerPoint file written ({n} slides). Effects, masks and auto layout are not carried over; fonts are named, not embedded.": { one: "PowerPoint 文件已写出（{n} 张幻灯片）。效果、蒙版和自动布局不会带入；字体只记名称，不嵌入。", other: "PowerPoint 文件已写出（{n} 张幻灯片）。效果、蒙版和自动布局不会带入；字体只记名称，不嵌入。" },
   "IDML written ({n} pages). Images are embedded as PNG/JPEG. Not carried over: effects, master pages' items, tables.": { one: "IDML 已写出（{n} 页）。图像以 PNG/JPEG 嵌入。未带入：效果、主页上的项目、表格。", other: "IDML 已写出（{n} 页）。图像以 PNG/JPEG 嵌入。未带入：效果、主页上的项目、表格。" },

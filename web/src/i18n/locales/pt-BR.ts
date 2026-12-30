@@ -101,6 +101,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "{text} (+{n} more)": "{text} (+{n} a mais)",
   "{text} Not carried over: {items}.": "{text} Não transferidos: {items}.",
   "{text} Also left out here: {items}.": "{text} Também deixados de fora aqui: {items}.",
+  "The end of the text is not in the file: “{names}” is longer than its frames. Preflight can add the pages.": "O fim do texto não está no arquivo: “{names}” é mais longo que seus quadros. A verificação prévia pode adicionar as páginas.",
   "Package written without: {items} (not reachable).": "Pacote gravado sem: {items} (inacessíveis).",
   "PowerPoint file written ({n} slides). Effects, masks and auto layout are not carried over; fonts are named, not embedded.": { one: "Arquivo do PowerPoint gravado ({n} slide). Efeitos, máscaras e layout automático não são transferidos; as fontes são indicadas pelo nome, não incorporadas.", other: "Arquivo do PowerPoint gravado ({n} slides). Efeitos, máscaras e layout automático não são transferidos; as fontes são indicadas pelo nome, não incorporadas." },
   "IDML written ({n} pages). Images are embedded as PNG/JPEG. Not carried over: effects, master pages' items, tables.": { one: "IDML gravado ({n} página). As imagens são incorporadas como PNG/JPEG. Não transferidos: efeitos, itens das páginas-mestre, tabelas.", other: "IDML gravado ({n} páginas). As imagens são incorporadas como PNG/JPEG. Não transferidos: efeitos, itens das páginas-mestre, tabelas." },
