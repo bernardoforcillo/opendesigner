@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "./ui/ds/tokens.css";
 
+/* The browser's blue is nobody's colour here. */
+@layer base { input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); } }
+
 /* Inter, the model's default typeface (renderer/text.ts). The same file
    is used by the GPU renderer (renderer/ck): so text with the default
    family looks the same with both renderers. */
