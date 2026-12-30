@@ -34,6 +34,7 @@ export function drawCommentPins(
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(label, sx, cy + 0.5);
+      ctx.textAlign = "start";
     }
   };
   for (const p of pins) {

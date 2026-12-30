@@ -43,6 +43,15 @@ describe("drawPeers", () => {
     expect(calls).toContain("label:Bea");
   });
 
+  it("keeps the name inside its tag when something drawn before left the text centred", () => {
+    const { ctx, raw } = ctxMock();
+    ctx.textAlign = "center";
+    let align = "";
+    raw.fillText.mockImplementation(() => { align = ctx.textAlign; return 0; });
+    drawPeers(ctx, scene(), cam, peers(peer()), null);
+    expect(align).toBe("left");
+  });
+
   it("shows what an agent is working on after its name, on the pointer's tag and on the outline's", () => {
     const a = ctxMock();
     drawPeers(a.ctx, scene(), cam, peers(peer({ clientId: "mcp-1", nickname: "Claude" })), null, { "mcp-1": "round the buttons" });

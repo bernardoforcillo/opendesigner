@@ -35,6 +35,8 @@ function drawLabel(ctx: CanvasRenderingContext2D, text: string, x: number, y: nu
   ctx.fill();
   ctx.fillStyle = "#ffffff";
   ctx.textBaseline = "middle";
+  // Said here: the pins and the flows drawn before leave the text centred, and the name slid out of its tag.
+  ctx.textAlign = "left";
   ctx.fillText(text, x + LABEL_PAD_X, y + LABEL_H / 2);
 }
 
@@ -148,6 +150,7 @@ function drawBubble(ctx: CanvasRenderingContext2D, text: string, x: number, y: n
   ctx.stroke();
   ctx.fillStyle = themeColors().fg;
   ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
   ctx.fillText(shown, x + LABEL_PAD_X + 2, y + (LABEL_H + 6) / 2);
 }
 
