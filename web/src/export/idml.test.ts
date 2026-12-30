@@ -44,6 +44,13 @@ describe("IDML", () => {
     expect(v.subpaths![0]!.closed).toBe(true);
   });
 
+  it("writes a sheet in points: a page of 400 x 600 is as large in InDesign", async () => {
+    const zip = openZip(buildIdml(scene(), "Doc")!.bytes);
+    const read = async (dir: string) => (await readZipText(zip, zip.names.find((n) => n.startsWith(dir))!))!;
+    expect(await read("Spreads/")).toContain('GeometricBounds="0 0 600 400"');
+    expect(await read("Stories/")).toContain('PointSize="24"');
+  });
+
   it("turns an imported file into pages and nodes of the document", async () => {
     const { pages } = await parseIdml(buildIdml(scene(), "Doc")!.bytes);
     const made = idmlOps(emptyScene("n", "n"), pages);
@@ -65,10 +72,10 @@ describe("IDML", () => {
       { name: "Spreads/Spread_s1.xml", data: t(spread) },
     ]);
     const { pages, notes } = await parseIdml(zip);
-    expect(pages.map((p) => [p.name, p.width, p.height])).toEqual([["1", 100 / 0.75, 200 / 0.75], ["2", 100 / 0.75, 200 / 0.75]]);
+    expect(pages.map((p) => [p.name, p.width, p.height])).toEqual([["1", 100, 200], ["2", 100, 200]]);
     // the group moves "Left" by 10pt: spread x = -80 + 10 = -70 -> page 1 starts at -100 -> 30pt in
-    expect(pages[0]!.items[0]).toMatchObject({ name: "Left", x: 30 / 0.75, y: 50 / 0.75, width: 60 / 0.75, fill: { r: 0, g: 1, b: 1 } });
-    expect(pages[1]!.items[0]).toMatchObject({ name: "Right", x: 20 / 0.75, fill: { r: 0, g: 0, b: 0 } });
+    expect(pages[0]!.items[0]).toMatchObject({ name: "Left", x: 30, y: 50, width: 60, fill: { r: 0, g: 1, b: 1 } });
+    expect(pages[1]!.items[0]).toMatchObject({ name: "Right", x: 20, fill: { r: 0, g: 0, b: 0 } });
     expect(notes).toEqual([]);
   });
 
@@ -138,6 +145,6 @@ describe("IDML", () => {
     expect(spread).toContain('ContentType="GraphicType"');
     expect(spread).toContain("<![CDATA[AQID]]>");
     expect(spread).toContain('LinkResourceURI="file:p.png"');
-    expect(spread).toContain('ItemTransform="1.5 0 0 1.5 0 0"');
+    expect(spread).toContain('ItemTransform="2 0 0 2 0 0"');
   });
 });

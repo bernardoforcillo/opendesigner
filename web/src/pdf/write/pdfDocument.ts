@@ -32,6 +32,8 @@ export interface PdfPageSpec {
   /** The finished page, and the bleed around it (0 = none). */
   trim: Bounds;
   bleed: number;
+  /** Points per world unit (default: a CSS pixel, 0.75; 1 on a sheet). */
+  unit?: number;
   nodes: readonly NodeLite[];
   links?: readonly PdfLink[];
 }
@@ -94,8 +96,10 @@ const MARK_OFFSET = 9, MARK_LENGTH = 28;
 /** The extra world margin around the bleed box that print marks need. */
 export const MARKS_MARGIN = MARK_OFFSET + MARK_LENGTH + 2;
 
+const unitOf = (spec: PdfPageSpec) => spec.unit ?? PT;
+
 /** The box `b` (world) as a PDF rectangle, relative to the media box of the page. */
-function box(b: Bounds, media: Bounds): string {
+function box(b: Bounds, media: Bounds, PT: number): string {
   const x0 = (b.x - media.x) * PT, x1 = (b.x + b.width - media.x) * PT;
   const y0 = (media.y + media.height - (b.y + b.height)) * PT, y1 = (media.y + media.height - b.y) * PT;
   return `[${num(x0)} ${num(y0)} ${num(x1)} ${num(y1)}]`;
@@ -133,14 +137,14 @@ export async function buildPdf(b: PdfBuild): Promise<{ bytes: Uint8Array; report
   let usesMarks = false;
 
   const rendered = b.pages.map((spec) => {
-    const r = renderPage({ file, fonts, colors, measure: b.measure, images: b.images, imageObjs, flatten: mode === "x1a" || mode === "x3", ...(b.tagged ? { tagged: { headingOf: b.headingOf ?? (() => 0) } } : {}) }, spec.nodes, spec.media, b.skip);
+    const r = renderPage({ file, fonts, colors, measure: b.measure, images: b.images, imageObjs, flatten: mode === "x1a" || mode === "x3", ...(b.tagged ? { tagged: { headingOf: b.headingOf ?? (() => 0) } } : {}) }, spec.nodes, spec.media, b.skip, unitOf(spec));
     transparency ||= r.transparency;
     baked ||= r.baked;
     flattened.push(...r.flattened);
     for (const pl of r.placed) {
       const img = b.images.get(pl.assetHash);
       if (!img) continue;
-      const ppi = effectivePpi(img, pl.width, pl.height);
+      const ppi = effectivePpi(img, pl.width * unitOf(spec), pl.height * unitOf(spec));
       if (ppi < 150) lowResolution.push({ page: spec.name, hash: pl.assetHash, ppi: Math.round(ppi) });
     }
     let content = r.content;
@@ -160,16 +164,16 @@ export async function buildPdf(b: PdfBuild): Promise<{ bytes: Uint8Array; report
   rendered.forEach(({ spec, r, content }, i) => {
     const contentId = file.stream("", content);
     const annots = (spec.links ?? []).map((l) => {
-      const rect = box(l.rect, spec.media).slice(1, -1);
+      const rect = box(l.rect, spec.media, unitOf(spec)).slice(1, -1);
       const action = l.url !== undefined ? `/A<</S/URI/URI${pdfText(l.url)}>>` : `/Dest[${pageIds[l.page ?? 0]} 0 R/Fit]`;
       const key = b.pages.length + linkAnnots.length;
       const id = file.add(`<</Type/Annot/Subtype/Link/Rect[${rect}]/Border[0 0 0]${action}${b.tagged ? `/Contents${pdfText(l.label || l.url || spec.name)}/StructParent ${key}` : ""}>>`);
       if (b.tagged) linkAnnots.push({ page: i, id, key, nodeId: l.nodeId });
       return `${id} 0 R`;
     });
-    const media = box(spec.media, spec.media);
+    const media = box(spec.media, spec.media, unitOf(spec));
     const xBoxes = spec.bleed > 0 || mode !== "none" || b.marks
-      ? `/TrimBox${box(spec.trim, spec.media)}/BleedBox${box({ x: spec.trim.x - spec.bleed, y: spec.trim.y - spec.bleed, width: spec.trim.width + 2 * spec.bleed, height: spec.trim.height + 2 * spec.bleed }, spec.media)}/ArtBox${box(spec.trim, spec.media)}`
+      ? `/TrimBox${box(spec.trim, spec.media, unitOf(spec))}/BleedBox${box({ x: spec.trim.x - spec.bleed, y: spec.trim.y - spec.bleed, width: spec.trim.width + 2 * spec.bleed, height: spec.trim.height + 2 * spec.bleed }, spec.media, unitOf(spec))}/ArtBox${box(spec.trim, spec.media, unitOf(spec))}`
       : "";
     file.set(
       pageIds[i]!,
@@ -196,7 +200,7 @@ export async function buildPdf(b: PdfBuild): Promise<{ bytes: Uint8Array; report
     const siblings = (list: number[], parentId: number) => list.forEach((idx, k) => {
       const it = items[idx]!;
       const spec = b.pages[it.page];
-      const y = spec ? (spec.media.y + spec.media.height - it.top) * PT : 0;
+      const y = spec ? (spec.media.y + spec.media.height - it.top) * unitOf(spec) : 0;
       file.set(
         it.id,
         `<</Title${pdfText(it.title)}/Parent ${parentId} 0 R${k > 0 ? `/Prev ${items[list[k - 1]!]!.id} 0 R` : ""}${k < list.length - 1 ? `/Next ${items[list[k + 1]!]!.id} 0 R` : ""}` +

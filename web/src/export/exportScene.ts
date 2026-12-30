@@ -24,7 +24,7 @@ import { nodesToSvg, type MeasureText, type ResolveImageHref } from "@/export/sv
 import { canvasToPngBlob, renderRegionToCanvas, type ExportScale } from "@/export/png";
 import { hasErrors, preflightReport, preflightScene, type PreflightIssue } from "@/export/preflight";
 import { buildPackage } from "@/export/packageForPrint";
-import { buildDocumentPdf, buildRegionPdf, canvasRasterize, imageHashes, type PrintPdfOptions } from "@/export/printPdf";
+import { buildDocumentPdf, buildRegionPdf, canvasRasterize, imageHashes, regionUnit, type PrintPdfOptions } from "@/export/printPdf";
 import type { Rasterize } from "@/pdf/write/pdfImages";
 import { currentT, refText } from "@/i18n";
 import { limitList } from "@/i18n/limits";
@@ -394,7 +394,7 @@ export async function runExport(req: ExportRequest, deps: ExportDeps = {}): Prom
       return true;
     }
     if (req.format === "eps") {
-      const { eps, warnings } = nodesToEps(apart(region.nodes), region.bounds, measure, scene.name);
+      const { eps, warnings } = nodesToEps(apart(region.nodes), region.bounds, measure, scene.name, regionUnit(scene, region));
       (deps.download ?? downloadBlob)(new Blob([eps], { type: EPS_MIME }), fileName);
       if (warnings.length > 0) useScene.setState({ notice: currentT().t("EPS written with limits: {details}", { details: limitList(currentT(), warnings) }) });
       return true;

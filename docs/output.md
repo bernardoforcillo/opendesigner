@@ -4,7 +4,7 @@ Everything here lives in the **document menu**, except the single-page **Downloa
 
 ## The PDF writer
 
-`web/src/pdf/write/*` writes the PDF itself (no print dialog, no server). It draws from the same nodes as the SVG export, in the same order, with the same text layout as the canvas, so the file shows what the editor shows. One document unit is one CSS pixel = 0.75 pt.
+`web/src/pdf/write/*` writes the PDF itself (no print dialog, no server). It draws from the same nodes as the SVG export, in the same order, with the same text layout as the canvas, so the file shows what the editor shows. On a page with a size (a sheet: A4 is 595 × 842) one document unit is one point, so it prints at its size; on a page without one it is a CSS pixel = 0.75 pt. EPS and IDML follow the same rule, and an imported IDML page becomes a sheet in points.
 
 | Carried into the PDF | How |
 |---|---|

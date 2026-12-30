@@ -627,7 +627,7 @@ describe("runDocumentExport", () => {
     // 2 pages -> padded to 4 -> two sheet sides: (blank | 1) and (2 | blank)
     expect(doc.numPages).toBe(2);
     const widths = [(await doc.getPage(1)).view[2], (await doc.getPage(2)).view[2]];
-    expect(widths).toEqual([150, 150]); // two pages of 100 px = 75 pt, side by side
+    expect(widths).toEqual([200, 200]); // two sheets of 100 pt, side by side
   });
 
   it("a document with no text says there is nothing to export, not that the export failed", async () => {
@@ -773,6 +773,20 @@ describe("sized pages in the export", () => {
     expect(svg).toContain('viewBox="0 0 400 600"');
   });
 
+  it("prints what is on a sheet at its size, and a canvas without one in CSS pixels", async () => {
+    install(sheetScene());
+    const sc = useScene.getState().scene!;
+    useScene.getState().setScene({ ...sc, nodes: sc.nodes.set("loose", node({ id: "loose", parentId: "free", width: 40, height: 80 })) });
+    const viewOf = async (id: string, currentPageId: string) => {
+      const d = fakeDeps2();
+      useScene.setState({ selection: [id], currentPageId });
+      expect(await runExport({ format: "pdf", scope: "selection", scale: 1 }, d)).toBe(true);
+      return (await (await openPdf(d.saved[0].blob)).getPage(1)).view;
+    };
+    expect(await viewOf("a", "page1")).toEqual([0, 0, 10, 10]);
+    expect(await viewOf("loose", "free")).toEqual([0, 0, 30, 60]);
+  });
+
   it("keeps an empty sheet as a page of the document export, and adds the bleed for print", async () => {
     install(sheetScene());
     const d = fakeDeps2();
@@ -780,12 +794,12 @@ describe("sized pages in the export", () => {
     // Two sheets (the empty one counts); the unbounded page is empty and is left out.
     const plain = await openPdf(d.saved[0].blob);
     expect(plain.numPages).toBe(2);
-    expect((await plain.getPage(1)).view).toEqual([0, 0, 300, 450]);
+    expect((await plain.getPage(1)).view).toEqual([0, 0, 400, 600]); // a sheet is measured in points
     expect(await runDocumentExport("pdf", d, { bleed: true })).toBe(true);
     const bled = await openPdf(d.saved[1].blob);
-    expect((await bled.getPage(1)).view).toEqual([0, 0, 313.5, 463.5]); // 418 x 618 px
+    expect((await bled.getPage(1)).view).toEqual([0, 0, 418, 618]);
     const raw = Buffer.from(await d.saved[1].blob.arrayBuffer()).toString("latin1");
-    expect(raw).toContain("/TrimBox[6.75 6.75 306.75 456.75]");
+    expect(raw).toContain("/TrimBox[9 9 409 609]");
   });
 });
 

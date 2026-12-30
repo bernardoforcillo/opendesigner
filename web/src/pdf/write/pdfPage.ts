@@ -19,7 +19,7 @@ import type { PdfColors } from "@/pdf/write/pdfColor";
 import type { PdfFonts } from "@/pdf/write/pdfFonts";
 
 // A PAGE'S CONTENT STREAM, from the same nodes the SVG export draws (export/region.ts picks and orders
-// them). One world unit is one CSS pixel = 0.75 pt; the page's initial matrix flips y so nodes keep
+// them). One world unit is a point on a sheet, a CSS pixel = 0.75 pt on a page without a size; the page's initial matrix flips y so nodes keep
 // their document coordinates and the bounds' top-left is the page's top-left.
 //
 // What carries over: rectangles (rounded), ellipses, vectors (fill rule, caps, joins, miter, dash),
@@ -33,6 +33,7 @@ import type { PdfFonts } from "@/pdf/write/pdfFonts";
 // What does not: those effects on texts, pictures and dashed borders (a hard offset copy stands in for a drop shadow), the
 // layer blur of a gradient or an image, background and progressive blur, per-glyph OpenType features. The preflight lists these.
 
+/** The points of a world unit where the page has no size: a CSS pixel. On a sheet it is 1 (store/docSettings.ts, `pointsPerUnit`). */
 export const PT = 0.75;
 
 const KAPPA = 0.5522847498;
@@ -635,7 +636,7 @@ function maskOutline(n: NodeLite): string | null {
  * Renders `nodes` (already in draw order) into a content stream for a page whose top-left is `bounds`' top-left.
  * `noPrint` ids are skipped: nodes on a no-print layer do not reach the output.
  */
-export function renderPage(deps: PageDeps, nodes: readonly NodeLite[], bounds: Bounds, skip: (n: NodeLite) => boolean = () => false): PageRender {
+export function renderPage(deps: PageDeps, nodes: readonly NodeLite[], bounds: Bounds, skip: (n: NodeLite) => boolean = () => false, unit = PT): PageRender {
   const pg = new Page(deps);
   const clipOf = new Map<string, string>();
   const maskClip = new Map<string, string>();
@@ -644,7 +645,7 @@ export function renderPage(deps: PageDeps, nodes: readonly NodeLite[], bounds: B
   // Reading order: top to bottom, left to right by OBJECT; within a text its paragraphs, each followed by what is anchored in it.
   const reading: { id: string; parentId: string; x: number; y: number; items: (PdfTag | string)[] }[] = [];
   // y flipped, origin at the bounds' top-left, scaled to points.
-  const page: Matrix = [PT, 0, 0, -PT, -bounds.x * PT, (bounds.y + bounds.height) * PT];
+  const page: Matrix = [unit, 0, 0, -unit, -bounds.x * unit, (bounds.y + bounds.height) * unit];
   pg.out.push(`${page.map(num).join(" ")} cm\n`);
   // What the groups draw with is known at the end of the page: they share its resources.
   let shared = 0;

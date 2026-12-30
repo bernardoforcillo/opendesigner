@@ -155,6 +155,11 @@ export function pageColumns(p: PageLite, left = false): { x: number; width: numb
   return Array.from({ length: n }, (_, i) => ({ x: area.x + i * (width + gutter), width }));
 }
 
+/** Points per document unit: a page with a size is a sheet measured in points, an unbounded one is a canvas in CSS pixels. */
+export function pointsPerUnit(p: { width?: number; height?: number } | undefined): number {
+  return (p?.width ?? 0) > 0 && (p?.height ?? 0) > 0 ? 1 : 0.75;
+}
+
 /** Common sheet sizes in points (1/72 in), portrait. */
 export const PAGE_PRESETS: readonly { id: string; name: string; width: number; height: number }[] = [
   { id: "a3", name: "A3", width: 842, height: 1191 },

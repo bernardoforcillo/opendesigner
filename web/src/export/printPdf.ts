@@ -1,3 +1,4 @@
+import { pointsPerUnit } from "@/store/docSettings";
 import { linkOf } from "@/store/webLink";
 import { drawnStyles, mainFamily } from "@/renderer/text";
 import { outlineLevelOf } from "@/store/richText";
@@ -233,7 +234,7 @@ export async function buildDocumentPdf(
     if (opts.booklet && nodes.length === 0 && group.every((p) => p.id.startsWith(BLANK_PAGE))) continue;
     specs.push({
       name: group.map((p) => p.name).join(" + "),
-      trim, bleed,
+      trim, bleed, unit: sized ? 1 : undefined,
       media: { x: trim.x - margin, y: trim.y - margin, width: trim.width + 2 * margin, height: trim.height + 2 * margin },
       nodes,
     });
@@ -307,12 +308,19 @@ function addInteractivity(scene: SceneState, specs: PdfPageSpec[], pageIndex: Ma
   }
 }
 
+/** Points per unit where the region is: a selection on a sheet is as large as it is there. */
+export function regionUnit(scene: SceneState, region: ExportRegion): number {
+  let id = region.nodes[0]?.id;
+  while (id !== undefined && scene.nodes.has(id)) id = scene.nodes.get(id)!.parentId;
+  return pointsPerUnit(scene.pages.find((p) => p.id === id));
+}
+
 /** A single region (a selection, or the page on screen) as a one-page PDF. */
 export async function buildRegionPdf(scene: SceneState, region: ExportRegion, deps: PrintPdfDeps): Promise<PrintPdfResult> {
   const noPrint = new Set(scene.layers.filter((l) => l.noPrint).map((l) => l.id));
   const [{ images, missing }, { faces, missing: missingFonts }, profile] = await Promise.all([loadImages(region.nodes, scene.id, deps), loadFaces(scene.fonts, scene.id, deps, usesBuiltinFont(region.nodes)), loadOutputProfile(scene, deps)]);
   const { bytes, report } = await buildPdf({
-    pages: [{ name: scene.name, media: region.bounds, trim: region.bounds, bleed: 0, nodes: region.nodes }],
+    pages: [{ name: scene.name, media: region.bounds, trim: region.bounds, bleed: 0, nodes: region.nodes, unit: regionUnit(scene, region) }],
     images, faces, scene, measure: deps.measure, title: scene.settings?.book?.title || scene.name || "opendesigner", created: deps.now?.() ?? new Date(),
     author: contributorNames(scene.settings?.book).join(", ") || undefined, subject: scene.settings?.book?.description,
     profile: profile ?? undefined, cmyk: scene.settings?.colorMode === "cmyk", docId: scene.id, skip: (n) => !!n.layerId && noPrint.has(n.layerId),

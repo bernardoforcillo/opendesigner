@@ -11,7 +11,7 @@ import { fontSizeOf, paragraphDecorations, piecesOfSegment, placeTextLines, stre
 // SVG and PDF exports draw (export/region.ts picks and orders them), so Illustrator, Affinity, Ghostscript and
 // print workflows can open a page as vector artwork. It is a plain-text, hand-written file: no library.
 //
-// One world unit is one CSS pixel = 0.75 pt. The PostScript origin is bottom-left, so the prolog flips y and the
+// One world unit is a point on a sheet, a CSS pixel = 0.75 pt on a page without a size. The PostScript origin is bottom-left, so the prolog flips y and the
 // nodes keep their document coordinates (as the PDF writer does).
 //
 // What carries over: rectangles (rounded, smoothed, per-corner radii), ellipses (arcs, rings), polygons, stars,
@@ -147,7 +147,7 @@ export function psString(s: string): string {
  * The EPS of `nodes` (already in draw order) inside the region `bounds`.
  * `measure` lays text out exactly as the canvas does.
  */
-export function nodesToEps(nodes: readonly NodeLite[], bounds: Bounds, measure: MeasureText, title = "opendesigner"): EpsResult {
+export function nodesToEps(nodes: readonly NodeLite[], bounds: Bounds, measure: MeasureText, title = "opendesigner", unit = EPS_PT): EpsResult {
   const warnings = new Set<string>();
   const warn = (s: string) => warnings.add(s);
   const body: string[] = [];
@@ -285,8 +285,8 @@ export function nodesToEps(nodes: readonly NodeLite[], bounds: Bounds, measure: 
     "%!PS-Adobe-3.0 EPSF-3.0",
     "%%Creator: opendesigner",
     `%%Title: ${title.replace(/[^\x20-\x7e]/g, "?")}`,
-    `%%BoundingBox: 0 0 ${Math.ceil(w * EPS_PT)} ${Math.ceil(h * EPS_PT)}`,
-    `%%HiResBoundingBox: 0 0 ${num(w * EPS_PT)} ${num(h * EPS_PT)}`,
+    `%%BoundingBox: 0 0 ${Math.ceil(w * unit)} ${Math.ceil(h * unit)}`,
+    `%%HiResBoundingBox: 0 0 ${num(w * unit)} ${num(h * unit)}`,
     "%%LanguageLevel: 2",
     "%%EndComments",
     "%%BeginProlog",
@@ -297,7 +297,7 @@ export function nodesToEps(nodes: readonly NodeLite[], bounds: Bounds, measure: 
     // Each used font is re-encoded to Latin-1 once, and F<n> pushes it.
     ...[...fonts].map(([name, id]) => `/${name}-L1 /${name} reencode /${id} { /${name}-L1 findfont } bind def`),
     "%%EndSetup",
-    `${num(-bounds.x * EPS_PT)} ${num((bounds.y + bounds.height) * EPS_PT)} translate ${num(EPS_PT)} ${num(-EPS_PT)} scale`,
+    `${num(-bounds.x * unit)} ${num((bounds.y + bounds.height) * unit)} translate ${num(unit)} ${num(-unit)} scale`,
     // The drawing area clip, in document coordinates.
     `newpath ${pt(bounds.x, bounds.y)} moveto ${pt(bounds.x + w, bounds.y)} lineto ${pt(bounds.x + w, bounds.y + h)} lineto ${pt(bounds.x, bounds.y + h)} lineto closepath clip newpath`,
   ];

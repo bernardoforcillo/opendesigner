@@ -1,3 +1,4 @@
+import { pointsPerUnit } from "@/store/docSettings";
 import { stretchOf } from "@/renderer/text";
 import type { MessageKey } from "@/i18n";
 import { simpleNodes } from "@/export/region";
@@ -21,7 +22,6 @@ import { zipStore, type ZipEntry } from "@/export/zip";
 // and OpenType features; import also drops placed pictures and tracking. The package follows the IDML structure but was NOT opened in InDesign; the tests read it back
 // with the importer below.
 
-const PT = 0.75; // one document px in points
 const IDPKG = 'xmlns:idPkg="http://ns.adobe.com/AdobeInDesign/idml/1.0/packaging"';
 const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const enc = new TextEncoder();
@@ -41,10 +41,11 @@ function base64(b: Uint8Array): string {
   return btoa(s);
 }
 
-export function buildIdml(scene: SceneState, title: string, fallback = { width: 612 / PT, height: 792 / PT }, images: ReadonlyMap<string, IdmlImage> = new Map()): IdmlResult | null {
+export function buildIdml(scene: SceneState, title: string, fallback = { width: 816, height: 1056 }, images: ReadonlyMap<string, IdmlImage> = new Map()): IdmlResult | null {
   const pages = scene.pages.filter((p) => !p.isMaster);
   if (pages.length === 0) return null;
   const skipped = new Set<MessageKey>();
+  let unit = 1; // points per document unit on the page being written
   const colors = new Map<string, string>(); // swatch id -> "r g b"
   const colorRef = (c: { r: number; g: number; b: number }) => {
     const v = `${Math.round(c.r * 255)} ${Math.round(c.g * 255)} ${Math.round(c.b * 255)}`;
@@ -73,9 +74,10 @@ export function buildIdml(scene: SceneState, title: string, fallback = { width: 
     if (!img || !size || !(size.width > 0) || !(size.height > 0) || photo.mode === "tile") { skipped.add(photo.mode === "tile" ? "photos repeated as a pattern" : "photos used as a fill"); return ""; }
     const rx = n.width / size.width, ry = n.height / size.height;
     const k = photo.mode === "fit" ? Math.min(rx, ry) : Math.max(rx, ry);
-    return placed(img, "", n.name, size.width, size.height, k * PT, k * PT, ((n.width - size.width * k) / 2) * PT, ((n.height - size.height * k) / 2) * PT);
+    return placed(img, "", n.name, size.width, size.height, k * unit, k * unit, ((n.width - size.width * k) / 2) * unit, ((n.height - size.height * k) / 2) * unit);
   };
   pages.forEach((page, pi) => {
+    unit = pointsPerUnit(page);
     const W = page.width || fallback.width, H = page.height || fallback.height;
     const spreadId = nextId(), pageId = nextId();
     let items = "";
@@ -84,9 +86,9 @@ export function buildIdml(scene: SceneState, title: string, fallback = { width: 
       // The matrix turns around the item's own corner and the document around its centre: the corner goes where the turn takes it.
       const rot = n.rotation ? (n.rotation * Math.PI) / 180 : 0;
       const hw = n.width / 2, hh = n.height / 2;
-      const tx = f((n.x + hw - hw * Math.cos(rot) + hh * Math.sin(rot) - W / 2) * PT), ty = f((n.y + hh - hw * Math.sin(rot) - hh * Math.cos(rot) - H / 2) * PT);
+      const tx = f((n.x + hw - hw * Math.cos(rot) + hh * Math.sin(rot) - W / 2) * unit), ty = f((n.y + hh - hw * Math.sin(rot) - hh * Math.cos(rot) - H / 2) * unit);
       const m = `${f(Math.cos(rot))} ${f(Math.sin(rot))} ${f(-Math.sin(rot))} ${f(Math.cos(rot))} ${tx} ${ty}`;
-      const w1 = f(n.width * PT), h1 = f(n.height * PT);
+      const w1 = f(n.width * unit), h1 = f(n.height * unit);
       const rectPath = `<PathGeometry><GeometryPathType PathOpen="false"><PathPointArray>${[[0, 0], [0, h1], [w1, h1], [w1, 0]].map(([x, y]) => `<PathPointType Anchor="${x} ${y}" LeftDirection="${x} ${y}" RightDirection="${x} ${y}"/>`).join("")}</PathPointArray></GeometryPathType></PathGeometry>`;
       const fill = n.fills.find((x) => !x.image && !x.gradient) ?? n.fills[0];
       if (n.fills.some((x) => x.gradient)) skipped.add("gradients (first colour used)");
@@ -94,18 +96,18 @@ export function buildIdml(scene: SceneState, title: string, fallback = { width: 
       const content = photo ? "GraphicType" : "Unassigned";
       if (n.effects?.length) skipped.add("effects");
       const line = n.strokes.find((x) => x.weight > 0);
-      const paint = `FillColor="${fill && !fill.image && fill.a > 0 ? colorRef(fill) : "Swatch/None"}" ${line ? `StrokeColor="${colorRef(line.color)}" StrokeWeight="${f(line.weight * PT)}" StrokeAlignment="${{ center: "Center", inside: "Inside", outside: "Outside" }[line.align]}Alignment"` : 'StrokeColor="Swatch/None" StrokeWeight="0"'}`;
+      const paint = `FillColor="${fill && !fill.image && fill.a > 0 ? colorRef(fill) : "Swatch/None"}" ${line ? `StrokeColor="${colorRef(line.color)}" StrokeWeight="${f(line.weight * unit)}" StrokeAlignment="${{ center: "Center", inside: "Inside", outside: "Outside" }[line.align]}Alignment"` : 'StrokeColor="Swatch/None" StrokeWeight="0"'}`;
       const id = nextId();
       const common = `Self="${id}" Name="${xmlEscape(n.name)}" ItemTransform="${m}" ContentType=`;
       if (n.kind === "rect") items += `<Rectangle ${common}"${content}" ${paint}>${rectPath}${photo}</Rectangle>`;
       else if (n.kind === "ellipse") {
         const k = 0.5522847498;
-        const cx = n.width * PT / 2, cy = n.height * PT / 2;
+        const cx = n.width * unit / 2, cy = n.height * unit / 2;
         const P = (ax: number, ay: number, lx: number, ly: number, rx: number, ry: number) => `<PathPointType Anchor="${f(ax)} ${f(ay)}" LeftDirection="${f(lx)} ${f(ly)}" RightDirection="${f(rx)} ${f(ry)}"/>`;
         items += `<Oval ${common}"${content}" ${paint}><PathGeometry><GeometryPathType PathOpen="false"><PathPointArray>${P(cx, 0, cx - k * cx, 0, cx + k * cx, 0)}${P(2 * cx, cy, 2 * cx, cy - k * cy, 2 * cx, cy + k * cy)}${P(cx, 2 * cy, cx + k * cx, 2 * cy, cx - k * cx, 2 * cy)}${P(0, cy, 0, cy + k * cy, 0, cy - k * cy)}</PathPointArray></GeometryPathType></PathGeometry>${photo}</Oval>`;
       } else if (n.kind === "vector" && n.vector) {
         const paths = n.vector.subpaths.filter((s) => s.anchors.length >= 2).map((sp) => {
-          const pt = (p: { x: number; y: number }) => `${f((p.x - n.x) * PT)} ${f((p.y - n.y) * PT)}`;
+          const pt = (p: { x: number; y: number }) => `${f((p.x - n.x) * unit)} ${f((p.y - n.y) * unit)}`;
           return `<GeometryPathType PathOpen="${sp.closed ? "false" : "true"}"><PathPointArray>${sp.anchors.map((a) => `<PathPointType Anchor="${pt(anchorPoint(n, a))}" LeftDirection="${pt(inHandlePoint(n, a))}" RightDirection="${pt(outHandlePoint(n, a))}"/>`).join("")}</PathPointArray></GeometryPathType>`;
         }).join("");
         if (paths) items += `<Polygon ${common}"${content}" ${paint}><PathGeometry>${paths}</PathGeometry>${photo}</Polygon>`;
@@ -122,8 +124,8 @@ export function buildIdml(scene: SceneState, title: string, fallback = { width: 
           const left = para.indentLeft + (para.list ? listGap(own) : 0), first = para.list ? -listGap(own) : para.indentFirst;
           const layout = [
             `Justification="${own.align === "center" ? "CenterAlign" : own.align === "right" ? "RightAlign" : own.align === "justify" ? "LeftJustified" : "LeftAlign"}"`,
-            left ? `LeftIndent="${f(left * PT)}"` : "", first ? `FirstLineIndent="${f(first * PT)}"` : "",
-            para.spaceBefore ? `SpaceBefore="${f(para.spaceBefore * PT)}"` : "", para.spaceAfter ? `SpaceAfter="${f(para.spaceAfter * PT)}"` : "",
+            left ? `LeftIndent="${f(left * unit)}"` : "", first ? `FirstLineIndent="${f(first * unit)}"` : "",
+            para.spaceBefore ? `SpaceBefore="${f(para.spaceBefore * unit)}"` : "", para.spaceAfter ? `SpaceAfter="${f(para.spaceAfter * unit)}"` : "",
             para.list ? `BulletsAndNumberingListType="${para.list.kind === "bullet" ? "BulletList" : "NumberedList"}"` : "",
           ].filter(Boolean).join(" ");
           const br = i < paras.length - 1 ? "<Br/>" : "";
@@ -131,8 +133,8 @@ export function buildIdml(scene: SceneState, title: string, fallback = { width: 
           const runs = pieces.map(({ text, style: s }, k) => {
             const script = scriptOf(s);
             const look = [
-              `FillColor="${colorRef(s.color ?? color)}" PointSize="${f(s.fontSize * PT)}" FontStyle="${[isBold(s) ? "Bold" : "", s.italic ? "Italic" : ""].filter(Boolean).join(" ") || "Regular"}"`,
-              s.lineHeight ? `Leading="${f(s.fontSize * s.lineHeight * PT)}"` : "", s.underline ? 'Underline="true"' : "", s.strikethrough ? 'StrikeThru="true"' : "",
+              `FillColor="${colorRef(s.color ?? color)}" PointSize="${f(s.fontSize * unit)}" FontStyle="${[isBold(s) ? "Bold" : "", s.italic ? "Italic" : ""].filter(Boolean).join(" ") || "Regular"}"`,
+              s.lineHeight ? `Leading="${f(s.fontSize * s.lineHeight * unit)}"` : "", s.underline ? 'Underline="true"' : "", s.strikethrough ? 'StrikeThru="true"' : "",
               isSmallCapsStyle(s) ? 'Capitalization="SmallCaps"' : "", script ? `Position="${script === "super" ? "Superscript" : "Subscript"}"` : "",
               stretchOf(s) !== 1 ? `HorizontalScale="${Math.round(stretchOf(s) * 100)}"` : "",
               s.letterSpacing ? `Tracking="${Math.round((s.letterSpacing / s.fontSize) * 1000)}"` : "",
@@ -148,12 +150,12 @@ export function buildIdml(scene: SceneState, title: string, fallback = { width: 
         if (!img || (img.mime !== "image/png" && img.mime !== "image/jpeg")) { skipped.add(img ? "images that are not PNG or JPEG" : "missing images"); continue; }
         // The picture is placed at 1 px = 1 pt, then scaled to stretch over the frame.
         const pw = Math.max(1, n.image?.pixelWidth || 1), ph = Math.max(1, n.image?.pixelHeight || 1);
-        items += `<Rectangle ${common}"GraphicType" FillColor="Swatch/None" StrokeColor="Swatch/None" StrokeWeight="0">${rectPath}${placed(img, n.image?.originalName || "", n.name, pw, ph, (n.width * PT) / pw, (n.height * PT) / ph)}</Rectangle>`;
+        items += `<Rectangle ${common}"GraphicType" FillColor="Swatch/None" StrokeColor="Swatch/None" StrokeWeight="0">${rectPath}${placed(img, n.image?.originalName || "", n.name, pw, ph, (n.width * unit) / pw, (n.height * unit) / ph)}</Rectangle>`;
       }
     }
     spreads.push({
       name: `Spreads/Spread_${spreadId}.xml`,
-      data: enc.encode(`${XML}<idPkg:Spread ${IDPKG} DOMVersion="8.0"><Spread Self="${spreadId}" PageCount="1" BindingLocation="0" AllowPageShuffle="true" ShowMasterItems="true" ItemTransform="1 0 0 1 0 0"><Page Self="${pageId}" Name="${pi + 1}" AppliedMaster="n" GeometricBounds="0 0 ${f(H * PT)} ${f(W * PT)}" ItemTransform="1 0 0 1 ${f((-W * PT) / 2)} ${f((-H * PT) / 2)}" MasterPageTransform="1 0 0 1 0 0" OverrideList="" TabOrder="" AppliedTrapPreset="n"><Properties><Descriptor type="list"><ListItem type="string">${xmlEscape(page.name)}</ListItem></Descriptor></Properties></Page>${items}</Spread></idPkg:Spread>`),
+      data: enc.encode(`${XML}<idPkg:Spread ${IDPKG} DOMVersion="8.0"><Spread Self="${spreadId}" PageCount="1" BindingLocation="0" AllowPageShuffle="true" ShowMasterItems="true" ItemTransform="1 0 0 1 0 0"><Page Self="${pageId}" Name="${pi + 1}" AppliedMaster="n" GeometricBounds="0 0 ${f(H * unit)} ${f(W * unit)}" ItemTransform="1 0 0 1 ${f((-W * unit) / 2)} ${f((-H * unit) / 2)}" MasterPageTransform="1 0 0 1 0 0" OverrideList="" TabOrder="" AppliedTrapPreset="n"><Properties><Descriptor type="list"><ListItem type="string">${xmlEscape(page.name)}</ListItem></Descriptor></Properties></Page>${items}</Spread></idPkg:Spread>`),
     });
   });
 
@@ -162,7 +164,8 @@ export function buildIdml(scene: SceneState, title: string, fallback = { width: 
   const styleList = [...pstyles].map(([, name]) => `<ParagraphStyle Self="ParagraphStyle/${xmlEscape(name)}" Name="${xmlEscape(name)}"/>`).join("");
   const styles = `${XML}<idPkg:Styles ${IDPKG} DOMVersion="8.0"><RootCharacterStyleGroup Self="rcsg"><CharacterStyle Self="CharacterStyle/$ID/[No character style]" Name="$ID/[No character style]"/></RootCharacterStyleGroup><RootParagraphStyleGroup Self="rpsg"><ParagraphStyle Self="ParagraphStyle/$ID/NormalParagraphStyle" Name="$ID/NormalParagraphStyle"/>${styleList}</RootParagraphStyleGroup></idPkg:Styles>`;
   const first = pages[0]!;
-  const prefs = `${XML}<idPkg:Preferences ${IDPKG} DOMVersion="8.0"><DocumentPreference PageHeight="${f((first.height || fallback.height) * PT)}" PageWidth="${f((first.width || fallback.width) * PT)}" PagesPerDocument="${pages.length}" FacingPages="false" DocumentBleedTopOffset="0" DocumentBleedBottomOffset="0" DocumentBleedInsideOrLeftOffset="0" DocumentBleedOutsideOrRightOffset="0"/></idPkg:Preferences>`;
+  unit = pointsPerUnit(first);
+  const prefs = `${XML}<idPkg:Preferences ${IDPKG} DOMVersion="8.0"><DocumentPreference PageHeight="${f((first.height || fallback.height) * unit)}" PageWidth="${f((first.width || fallback.width) * unit)}" PagesPerDocument="${pages.length}" FacingPages="false" DocumentBleedTopOffset="0" DocumentBleedBottomOffset="0" DocumentBleedInsideOrLeftOffset="0" DocumentBleedOutsideOrRightOffset="0"/></idPkg:Preferences>`;
   const designmap = `${XML}<Document ${IDPKG} DOMVersion="8.0" Self="d" StoryList="${stories.map((s) => /Story_(\w+)\.xml/.exec(s.name)![1]).join(" ")}" Name="${xmlEscape(title)}"><idPkg:Graphic src="Resources/Graphic.xml"/><idPkg:Fonts src="Resources/Fonts.xml"/><idPkg:Styles src="Resources/Styles.xml"/><idPkg:Preferences src="Resources/Preferences.xml"/>${spreads.map((s) => `<idPkg:Spread src="${s.name}"/>`).join("")}${stories.map((s) => `<idPkg:Story src="${s.name}"/>`).join("")}</Document>`;
   const entries: ZipEntry[] = [
     { name: "mimetype", data: enc.encode("application/vnd.adobe.indesign-idml-package") },
@@ -243,7 +246,7 @@ export async function parseIdml(bytes: Uint8Array): Promise<{ pages: IdmlPage[];
             const font = deep(csr, "AppliedFont")[0]?.textContent ?? csr.getAttribute("AppliedFont") ?? "";
             const ptSize = Number(csr.getAttribute("PointSize"));
             const lead = Number(csr.getAttribute("Leading"));
-            style = { fontFamily: font, fontSize: Number.isFinite(ptSize) && ptSize > 0 ? ptSize / PT : 16, fontWeight: /bold|black|heavy/i.test(fs) ? "700" : "", lineHeight: Number.isFinite(lead) && ptSize > 0 ? lead / ptSize : 1.3, align: psr.getAttribute("Justification") === "CenterAlign" ? "center" : psr.getAttribute("Justification") === "RightAlign" ? "right" : "left", ...(/italic|oblique/i.test(fs) ? { italic: true } : {}) };
+            style = { fontFamily: font, fontSize: Number.isFinite(ptSize) && ptSize > 0 ? ptSize : 12, fontWeight: /bold|black|heavy/i.test(fs) ? "700" : "", lineHeight: Number.isFinite(lead) && ptSize > 0 ? lead / ptSize : 1.3, align: psr.getAttribute("Justification") === "CenterAlign" ? "center" : psr.getAttribute("Justification") === "RightAlign" ? "right" : "left", ...(/italic|oblique/i.test(fs) ? { italic: true } : {}) };
           }
           for (const c of csr.children) {
             if (c.localName === "Content") paragraphs[paragraphs.length - 1] += c.textContent ?? "";
@@ -269,7 +272,7 @@ export async function parseIdml(bytes: Uint8Array): Promise<{ pages: IdmlPage[];
         if (b.length !== 4 || !b.every(Number.isFinite)) continue;
         const pm = mul(sm, matrix(pg.getAttribute("ItemTransform")));
         const [ox, oy] = apply(pm, b[1]!, b[0]!);
-        const page: IdmlPage = { name: deep(pg, "ListItem")[0]?.textContent || pg.getAttribute("Name") || `Page ${pages.length + 1}`, width: (b[3]! - b[1]!) / PT, height: (b[2]! - b[0]!) / PT, items: [] };
+        const page: IdmlPage = { name: deep(pg, "ListItem")[0]?.textContent || pg.getAttribute("Name") || `Page ${pages.length + 1}`, width: b[3]! - b[1]!, height: b[2]! - b[0]!, items: [] };
         here.push({ page, ox, oy, w: b[3]! - b[1]!, h: b[2]! - b[0]! });
         pages.push(page);
       }
@@ -294,11 +297,11 @@ export async function parseIdml(bytes: Uint8Array): Promise<{ pages: IdmlPage[];
         const minX = Math.min(...all.map((q) => q[0])), maxX = Math.max(...all.map((q) => q[0])), minY = Math.min(...all.map((q) => q[1])), maxY = Math.max(...all.map((q) => q[1]));
         const cx = (minX + maxX) / 2;
         const target = here.find((h) => cx >= h.ox && cx <= h.ox + h.w) ?? here[0]!;
-        const px = (x: number) => (x - target.ox) / PT, py = (y: number) => (y - target.oy) / PT;
+        const px = (x: number) => x - target.ox, py = (y: number) => y - target.oy;
         const fillRef = el.getAttribute("FillColor") ?? "";
         const strokeRef = el.getAttribute("StrokeColor") ?? "";
         if (fillRef.startsWith("Gradient/")) notes.add("gradients");
-        const item: IdmlItem = { kind, name: el.getAttribute("Name") ?? "", x: px(minX), y: py(minY), width: (maxX - minX) / PT, height: (maxY - minY) / PT, ...(colors.has(fillRef) ? { fill: colors.get(fillRef)! } : {}), ...(colors.has(strokeRef) && Number(el.getAttribute("StrokeWeight")) > 0 ? { stroke: { color: colors.get(strokeRef)!, weight: Number(el.getAttribute("StrokeWeight")) / PT } } : {}) };
+        const item: IdmlItem = { kind, name: el.getAttribute("Name") ?? "", x: px(minX), y: py(minY), width: maxX - minX, height: maxY - minY, ...(colors.has(fillRef) ? { fill: colors.get(fillRef)! } : {}), ...(colors.has(strokeRef) && Number(el.getAttribute("StrokeWeight")) > 0 ? { stroke: { color: colors.get(strokeRef)!, weight: Number(el.getAttribute("StrokeWeight")) } } : {}) };
         if (kind === "vector") {
           item.subpaths = paths.map((p) => ({ closed: !p.open, anchors: p.pts.map((q): AnchorLite => ({ x: px(q.a[0]), y: py(q.a[1]), inX: px(q.l[0]) - px(q.a[0]), inY: py(q.l[1]) - py(q.a[1]), outX: px(q.r[0]) - px(q.a[0]), outY: py(q.r[1]) - py(q.a[1]) })) }));
         }

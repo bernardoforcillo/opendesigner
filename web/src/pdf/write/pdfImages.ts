@@ -119,9 +119,9 @@ export function writeImage(file: PdfFile, img: PreparedImage): number {
   return file.stream(`${base}/ColorSpace/DeviceRGB/BitsPerComponent 8${mask ? `/SMask ${mask} 0 R` : ""}`, rgb);
 }
 
-/** Effective resolution of an image drawn into a box of `w` x `h` document units (96 per inch). */
+/** Effective resolution of an image drawn into a box of `w` x `h` points. */
 export function effectivePpi(img: { width: number; height: number }, w: number, h: number): number {
   if (!(w > 0) || !(h > 0)) return Infinity;
-  return Math.min((img.width / w) * 96, (img.height / h) * 96);
+  return Math.min((img.width / w) * 72, (img.height / h) * 72);
 }
 
