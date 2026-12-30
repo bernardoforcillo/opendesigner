@@ -330,6 +330,7 @@ async function exportBlob(
   createCanvas: () => HTMLCanvasElement,
   measure: MeasureText,
   assets: ResolvedAssets,
+  scene: SceneState,
 ): Promise<Blob> {
   if (req.format === "png") {
     // Images come from here and NOT from the renderer's cache: they are already
@@ -337,12 +338,12 @@ async function exportBlob(
     const canvas = renderRegionToCanvas(region, req.scale, createCanvas, assets.images);
     return (deps.toPngBlob ?? canvasToPngBlob)(canvas);
   }
-  return new Blob([nodesToSvg(region.nodes, region.bounds, measure, assets.href)], { type: SVG_MIME });
+  return new Blob([svgMarkup(region, measure, assets, scene)], { type: SVG_MIME });
 }
 
-// The SVG markup of a region (the PDF's source).
-function svgMarkup(region: ExportRegion, measure: MeasureText, assets: ResolvedAssets): string {
-  return nodesToSvg(region.nodes, region.bounds, measure, assets.href);
+// The SVG markup of a region.
+function svgMarkup(region: ExportRegion, measure: MeasureText, assets: ResolvedAssets, scene: SceneState): string {
+  return nodesToSvg(region.nodes, region.bounds, measure, assets.href, Object.values(scene.fonts).map((f) => f.family));
 }
 
 /**
@@ -399,7 +400,7 @@ export async function runExport(req: ExportRequest, deps: ExportDeps = {}): Prom
       return true;
     }
     const assets = await resolveAssets(region.nodes, scene.id, req.format, deps);
-    const blob = await exportBlob(region, req, deps, createCanvas, measure, assets);
+    const blob = await exportBlob(region, req, deps, createCanvas, measure, assets, scene);
     (deps.download ?? downloadBlob)(blob, fileName);
     // The file is there and is the requested one, but it contains placeholders in place of
     // photographs: an export that succeeds HALFWAY and does not say so is the
@@ -600,7 +601,7 @@ async function writeDocument(format: DocumentExportFormat, deps: DocumentExportD
     }
     const all = pages.flatMap((p) => p.region.nodes);
     const assets = await resolveAssets(all, scene.id, "svg", deps);
-    for (const p of pages) p.svg = svgMarkup(p.region, measure, assets);
+    for (const p of pages) p.svg = svgMarkup(p.region, measure, assets, scene);
 
     const loadAssetDataUrl = deps.loadAssetDataUrl ?? fetchAssetDataUrl;
     if (format === "html") {

@@ -144,6 +144,14 @@ describe("nodesToSvg — text", () => {
     expect(svg).toContain('font-weight="400"');
   });
 
+  it("asks for the weight the page draws: the app's font has four, a font of the document its own", () => {
+    const heavy = text({ id: "t" }, "ciao", style({ fontFamily: "Inter, sans-serif", fontWeight: "800" }));
+    expect(nodesToSvg([heavy], FULL, measure)).toContain('font-weight="700"');
+    expect(nodesToSvg([heavy], FULL, measure, undefined, ["Inter"])).toContain('font-weight="800"');
+    const other = text({ id: "t" }, "ciao", style({ fontFamily: "Georgia", fontWeight: "800" }));
+    expect(nodesToSvg([other], FULL, measure)).toContain('font-weight="800"');
+  });
+
   it("an explicit style wins over the defaults", () => {
     const svg = nodesToSvg(
       [text({ id: "t" }, "ciao", style({ fontFamily: "Georgia", fontSize: 32, fontWeight: "700" }))],

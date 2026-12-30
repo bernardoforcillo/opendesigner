@@ -1,5 +1,5 @@
 import { linkAround, linkOf, META_ALT } from "@/store/webLink";
-import type { EffectLite, FillLite, GradientLite, NodeLite } from "@/store/types";
+import type { EffectLite, FillLite, GradientLite, NodeLite, TextStyleLite } from "@/store/types";
 import { gradientBitmap } from "@/renderer/gradientBitmap";
 import { commandsToD, outlineCommands } from "@/renderer/shapeGeometry";
 import { strokeHeads } from "@/renderer/arrowheads";
@@ -7,7 +7,9 @@ import { solidOf, strokeReach } from "@/renderer/opacityGroup";
 import { strokeInk } from "@/renderer/strokeInk";
 import type { Bounds } from "@/canvas/geometry";
 import { firstBlur, firstShadow, resolvedFill } from "@/renderer/canvasRenderer";
-import { cssFeatureSettings, cssVariationSettings, fontFamilyOf, fontFeaturesOf, fontSizeOf, fontWeightOf, paragraphDecorations, piecesOfSegment, placeTextLines, stretchOf } from "@/renderer/text";
+import { cssFeatureSettings, cssVariationSettings, fontFamilyOf, fontFeaturesOf, fontSizeOf, fontWeightOf, mainFamily, paragraphDecorations, piecesOfSegment, placeTextLines, stretchOf } from "@/renderer/text";
+import { nearestWeight } from "@/renderer/ck/canvaskit";
+import { BUILTIN_FAMILY } from "@/export/printPdf";
 import type { MeasureText } from "@/renderer/text";
 import { directionOf } from "@/renderer/textIntl";
 import { hasRealStroke, vectorStyleOf } from "@/renderer/vectorStyle";
@@ -190,6 +192,14 @@ function effectsRef(n: NodeLite, defs: string[]): string | null {
 // have, so it is drawn as FILL. With no resolvable file the paint is the flat base color, like
 // the canvas before the image arrives.
 let svgHref: ResolveImageHref = () => null;
+
+// The app's own font has four weights and the page draws any other as the nearest one; a reader that has the font installed
+// would take the very one the file asks for, and the text would come out blacker or thinner than it was drawn.
+let ownFamilies: ReadonlySet<string> = new Set();
+function drawnWeight(style: TextStyleLite | undefined): string {
+  const family = style ? mainFamily(style).toLowerCase() : "";
+  return family === BUILTIN_FAMILY.toLowerCase() && !ownFamilies.has(family) ? String(nearestWeight(fontWeightOf(style))) : fontWeightOf(style);
+}
 
 function imagePatternRef(n: NodeLite, f: FillLite, defs: string[]): string | null {
   const uri = svgHref(f.image!.assetHash);
@@ -450,7 +460,7 @@ function textElement(n: NodeLite, measure: MeasureText, defs: string[]): string 
           ...(seg.style.color && seg.style.color.a < 1 ? [attr("fill-opacity", seg.style.color.a)] : []),
           ...(fontFamilyOf(seg.style) !== fontFamilyOf(style) ? [attr("font-family", fontFamilyOf(seg.style))] : []),
           ...(size !== fontSizeOf(style) ? [attr("font-size", size)] : []),
-          ...(fontWeightOf(seg.style) !== fontWeightOf(style) ? [attr("font-weight", fontWeightOf(seg.style))] : []),
+          ...(drawnWeight(seg.style) !== drawnWeight(style) ? [attr("font-weight", drawnWeight(seg.style))] : []),
           ...(!!seg.style.italic !== !!style.italic ? [attr("font-style", seg.style.italic ? "italic" : "normal")] : []),
           ...declarations([
             seg.style.noKerning ? "font-kerning:none" : "",
@@ -471,7 +481,7 @@ function textElement(n: NodeLite, measure: MeasureText, defs: string[]): string 
   return boxes + scales.map((h) => `<text${attrs([
     attr("font-family", fontFamilyOf(style)),
     attr("font-size", fontSizeOf(style)),
-    attr("font-weight", fontWeightOf(style)),
+    attr("font-weight", drawnWeight(style)),
     ...(style.italic ? [attr("font-style", "italic")] : []),
     ...(style.letterSpacing ? [attr("letter-spacing", spacing(style))] : []),
     h === 1 ? null : attr("transform", `scale(${h} 1)`),
@@ -679,8 +689,11 @@ export function nodesToSvg(
   // who forgets to pass the resolver gets an HONEST file instead of
   // one that references local URLs destined to break elsewhere.
   href: ResolveImageHref = () => null,
+  // The families the document brings its own files of.
+  families: readonly string[] = [],
 ): string {
   svgHref = href;
+  ownFamilies = new Set(families.map((f) => f.toLowerCase()));
   const defs: string[] = [];
   // MASKS: a mask node is not drawn; its outline becomes a <clipPath> and the nodes
   // above it under the same parent are wrapped in a <g clip-path>.
