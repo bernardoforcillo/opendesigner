@@ -212,6 +212,8 @@ A transition can animate how the player (**Present**) goes from its source scree
 
 **Smart animate** matches nodes of the two screens by name along the same path (`card` inside `A` with `card` inside `B`; several nodes with the same name match in order). Matched nodes move, resize, turn, fade and change fill color from the source's values to the destination's; nodes only in the destination fade in and nodes only in the source fade out in place.
 
+For who asked their system to reduce motion, every animated change of screen is a dissolve of the same duration.
+
 The values are validated by the core (an unknown animation, a duration or delay out of range or a bad easing rejects the op; golden fixture `testdata/golden/transition_anim.json`). They are edited in the Flows panel (transition editor) or with the MCP tool `set_transition` (`animation`, `durationMs`, `easing`, `delayMs`). Exported code does not animate screen changes.
 
 ## Variables, expressions and if / else in the player

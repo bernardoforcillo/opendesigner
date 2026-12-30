@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { nodesOf } from "@/store/nodeMap";
 import { emptyScene } from "@/store/types";
 import type { NodeLite, SceneState, TransitionLite } from "@/store/types";
-import { animOf, layersAt, progressOf, smartScene, DEFAULT_DURATION_MS } from "@/flow/transitionAnim";
+import { animOf, layersAt, progressOf, smartScene, withoutMovement, DEFAULT_DURATION_MS } from "@/flow/transitionAnim";
 import { PROTO_PAGE_ID } from "@/flow/protoScene";
 
 const t = (over: Partial<TransitionLite> = {}): TransitionLite => ({
@@ -19,6 +19,9 @@ describe("animOf", () => {
     expect(animOf(t({ animation: "dissolve" }))).toMatchObject({ kind: "dissolve", durationMs: DEFAULT_DURATION_MS, easing: "easeInOut" });
     expect(animOf(t({ animation: "push-up", durationMs: 500, easing: "linear" }))).toEqual({ kind: "push", dir: "up", durationMs: 500, easing: "linear" });
     expect(animOf(t({ animation: "wipe" }))).toBeNull();
+    // less movement asked: the same time, but nothing travels
+    expect(withoutMovement(animOf(t({ animation: "push-up", durationMs: 500 })))).toMatchObject({ kind: "dissolve", durationMs: 500 });
+    expect(withoutMovement(null)).toBeNull();
   });
 });
 

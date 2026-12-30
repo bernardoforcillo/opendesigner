@@ -216,6 +216,9 @@ box and last as long as it does (like `:hover` / `:active` in the exported code)
 A finished clip stays on its last value. Here too the frame loop runs only
 while a clip is running.
 
+With the system's "reduce motion" setting Present does what the exported code does: a clip that
+ends is at its end at once and an endless one does not start. The timeline still plays everything.
+
 
 ## Effect tracks (EffectCraft)
 

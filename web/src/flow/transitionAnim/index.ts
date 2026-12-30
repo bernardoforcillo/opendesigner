@@ -31,6 +31,11 @@ export function animOf(t: TransitionLite): TransitionAnim | null {
   return null;
 }
 
+/** The same change of screen for who asked their system for less movement: a fade, nothing travels. */
+export function withoutMovement(a: TransitionAnim | null): TransitionAnim | null {
+  return a && a.kind !== "dissolve" ? { ...a, kind: "dissolve" } : a;
+}
+
 /** The eased progress 0..1 after `elapsedMs`. */
 export function progressOf(a: TransitionAnim, elapsedMs: number): number {
   const raw = Math.min(1, Math.max(0, elapsedMs / a.durationMs));

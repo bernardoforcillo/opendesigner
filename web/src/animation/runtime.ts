@@ -53,9 +53,15 @@ export function asPlayed(clip: ClipLite): ClipLite {
   return clip.trigger === "loop" && clip.repeat >= 0 ? { ...clip, repeat: -1 } : clip;
 }
 
-/** The runs that start together at `now` for the given clips. */
-export function startRuns(clips: readonly ClipLite[], now: number): ClipRun[] {
-  return clips.map((clip) => ({ clip: asPlayed(clip), startedAt: now }));
+/**
+ * The runs that start together at `now` for the given clips. `still` (the system's
+ * "reduce motion") does what the exported code does: a clip that ends is at its end
+ * at once, an endless one does not start.
+ */
+export function startRuns(clips: readonly ClipLite[], now: number, still = false): ClipRun[] {
+  const played = clips.map(asPlayed);
+  if (!still) return played.map((clip) => ({ clip, startedAt: now }));
+  return played.filter((c) => c.repeat >= 0).map((clip) => ({ clip, startedAt: now - clip.delay - clip.duration * (clip.repeat + 1) }));
 }
 
 /**

@@ -61,6 +61,14 @@ describe("sampleRuns", () => {
     expect(y.anim.get("btn")!.opacity).toBeCloseTo(0.75);
   });
 
+  it("with less movement asked, a clip is at its end at once and an endless one does not start", () => {
+    const runs = startRuns([clip("a", { delay: 200, repeat: 1 }), clip("l", { trigger: "loop" })], 5000, true);
+    expect(runs.map((r) => r.clip.id)).toEqual(["a"]);
+    const s = sampleRuns(runs, 5000);
+    expect(s.anim.get("btn")!.opacity).toBe(1);
+    expect(s.live).toBe(false);
+  });
+
   it("several clips: the last ones win on the same property", () => {
     const hold = clip("b", { tracks: [{ nodeId: "btn", prop: "opacity", keyframes: [{ time: 0, value: 0.3, easing: "" }] }] });
     const a = sampleRuns(startRuns([clip("a"), hold], 0), 500);

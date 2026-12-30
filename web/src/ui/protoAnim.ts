@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Camera } from "@/canvas/camera";
 import type { SceneState } from "@/store/types";
 import { poseScene } from "@/animation/pose";
+import { reducedMotion } from "@/animation/reducedMotion";
 import {
   autoClipsForScreen, clipsUnder, pointerClipsForScreen, sampleRuns, startRuns, type ClipRun,
 } from "@/animation/runtime";
@@ -42,7 +43,7 @@ export function useProtoAnimation(
   // The screen changes (or the document): the enter and loop clips restart.
   useEffect(() => {
     hovering.current = new Map();
-    runs.current = scene && screenId ? startRuns(autoClipsForScreen(scene, screenId), now()) : [];
+    runs.current = scene && screenId ? startRuns(autoClipsForScreen(scene, screenId), now(), reducedMotion()) : [];
     if (runs.current.length > 0) kick();
     return () => {
       if (raf.current) cancelAnimationFrame(raf.current);
@@ -72,8 +73,8 @@ export function useProtoAnimation(
     }
     for (const c of hover) {
       if (under.has(c.id) && !hovering.current.has(c.id)) {
-        hovering.current.set(c.id, startRuns([c], now())[0]);
-        changed = true;
+        const run = startRuns([c], now(), reducedMotion())[0];
+        if (run) { hovering.current.set(c.id, run); changed = true; }
       }
     }
     if (changed) kick();
@@ -92,7 +93,10 @@ export function useProtoAnimation(
     const hit = clipsUnder(scene, taps, p.x, p.y);
     if (hit.length === 0) return;
     // The touch holds while it stays pressed (like `:active` in the exported code).
-    for (const c of hit) hovering.current.set(`tap:${c.id}`, startRuns([c], now())[0]);
+    for (const c of hit) {
+      const run = startRuns([c], now(), reducedMotion())[0];
+      if (run) hovering.current.set(`tap:${c.id}`, run);
+    }
     kick();
   };
   const onPointerUp = () => {
