@@ -98,6 +98,25 @@ describe("CommentsPanel", () => {
     expect(screen.getByLabelText("New comment")).toHaveValue("");
   });
 
+  it("a comment the server never took gives its words back, with its pin", () => {
+    const at = { nodeId: "", pageId: "page1", x: 7, y: 8 };
+    const ops: Op[] = [];
+    useScene.setState({ sync: { submit: (op: Op) => { ops.push(op); useScene.getState().applyPending(op); } } as never });
+    useCommentsUi.getState().setDraft(at);
+    render(<CommentsPanel />);
+    fireEvent.change(screen.getByLabelText("New comment"), { target: { value: "Too big" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(screen.queryByLabelText("New comment")).toBeNull();
+    act(() => useScene.getState().rejectPending(ops[0].opId, "Failed to fetch"));
+    expect(screen.getByLabelText("New comment")).toHaveValue("Too big");
+    expect(useCommentsUi.getState().draft).toEqual(at);
+
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    act(() => useScene.getState().apply(ops[1]));
+    expect(useCommentsUi.getState().unsent).toEqual({});
+    expect(screen.queryByLabelText("New comment")).toBeNull();
+  });
+
   it("an empty text is not sent", () => {
     useCommentsUi.getState().setDraft({ nodeId: "", pageId: "page1", x: 0, y: 0 });
     render(<CommentsPanel />);

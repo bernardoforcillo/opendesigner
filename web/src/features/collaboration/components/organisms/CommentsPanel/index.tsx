@@ -22,6 +22,22 @@ import { IS_MAC, modKey } from "@/ui/modKey";
 // are handled by the store. The inverse of a comment op is none, so nothing is added to undo.
 const send = (op: ReturnType<typeof makeSetCommentOp>) => submitOps([op]);
 
+/**
+ * Sends a comment and, if the server never takes it (the connection is down), runs `lost`: the box was emptied on
+ * sending, and the comment is taken off the page again, so the words were nowhere.
+ */
+function sendWords(op: ReturnType<typeof makeSetCommentOp>, id: string, lost: () => void) {
+  send(op);
+  const settled = (): boolean => {
+    const st = useScene.getState();
+    if (st.pending.some((p) => p.opId === op.opId)) return false;
+    if (st.confirmed && !(id in st.confirmed.comments)) lost();
+    return true;
+  };
+  if (settled()) return;
+  const off = useScene.subscribe(() => { if (settled()) off(); });
+}
+
 const now = () => Math.floor(Date.now() / 1000);
 
 function when(sec: number): string {
@@ -52,8 +68,9 @@ function Composer({
   const send = () => {
     const t = text.trim();
     if (t === "") return;
-    onSend(t);
+    // Emptied first: words the server refuses at once come back into the box.
     setText("");
+    onSend(t);
   };
   return (
     <div className="flex flex-col gap-1.5">
@@ -125,10 +142,16 @@ export function CommentsPanel() {
   const create = (text: string) => {
     if (!draft) return;
     const id = uuid();
-    send(makeSetCommentOp({
+    const key = unsentKey(scene.id);
+    sendWords(makeSetCommentOp({
       id, parentId: "", nodeId: draft.nodeId, pageId: draft.pageId, x: draft.x, y: draft.y,
       author, text, createdAt: now(), resolved: false,
-    }));
+    }), id, () => {
+      const ui = useCommentsUi.getState();
+      // Something else was started meanwhile: that stays, and these words wait below it.
+      ui.setUnsent(key, [ui.unsent[key], text].filter(Boolean).join("\n"));
+      if (!ui.draft) ui.setDraft(draft);
+    });
     useCommentsUi.getState().setDraft(null);
     useCommentsUi.getState().setActive(id);
   };
@@ -182,12 +205,16 @@ export function CommentsPanel() {
                     id={unsentKey(scene.id, root.id)}
                     label={t("Reply to {name}", { name: root.author || t("thread") })}
                     placeholder={t("Reply…")}
-                    onSend={(text) =>
-                      send(makeSetCommentOp({
-                        id: uuid(), parentId: root.id, nodeId: "", pageId: "", x: 0, y: 0,
+                    onSend={(text) => {
+                      const id = uuid(), key = unsentKey(scene.id, root.id);
+                      sendWords(makeSetCommentOp({
+                        id, parentId: root.id, nodeId: "", pageId: "", x: 0, y: 0,
                         author, text, createdAt: now(), resolved: false,
-                      }))
-                    }
+                      }), id, () => {
+                        const ui = useCommentsUi.getState();
+                        ui.setUnsent(key, [ui.unsent[key], text].filter(Boolean).join("\n"));
+                      });
+                    }}
                   />
                   <div className="flex items-center justify-between">
                     <button
