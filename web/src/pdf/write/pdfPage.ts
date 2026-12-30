@@ -547,7 +547,7 @@ export function renderPage(deps: PageDeps, nodes: readonly NodeLite[], bounds: B
   const clipOpen = new Set<string>();
   const tags: PdfTag[] = [];
   // Reading order: top to bottom, left to right by OBJECT; within a text its paragraphs, each followed by what is anchored in it.
-  const reading: { x: number; y: number; items: (PdfTag | string)[] }[] = [];
+  const reading: { id: string; parentId: string; x: number; y: number; items: (PdfTag | string)[] }[] = [];
   // y flipped, origin at the bounds' top-left, scaled to points.
   pg.out.push(`${num(PT)} 0 0 ${num(-PT)} ${num(-bounds.x * PT)} ${num((bounds.y + bounds.height) * PT)} cm\n`);
   for (const n of nodes) {
@@ -587,7 +587,7 @@ export function renderPage(deps: PageDeps, nodes: readonly NodeLite[], bounds: B
           anchored: (id) => items.push(id),
         };
       } else pg.out.push("/Artifact BMC\n");
-      reading.push({ x: n.x, y: n.y, items });
+      reading.push({ id: n.id, parentId: n.parentId, x: n.x, y: n.y, items });
     }
     pg.out.push("q\n");
     if (n.meta?.["overprint"]) pg.out.push(pg.overprint(n.meta["overprint"]));
@@ -611,9 +611,15 @@ export function renderPage(deps: PageDeps, nodes: readonly NodeLite[], bounds: B
   if (pg.xobjects.size) res.push(`/XObject<<${[...pg.xobjects].map(([k, v]) => `${pdfName(k)} ${v} 0 R`).join(" ")}>>`);
   if (pg.gstates.length) res.push(`/ExtGState<<${pg.gstates.join(" ")}>>`);
   if (pg.shadings.length) res.push(`/Shading<<${pg.shadings.join(" ")}>>`);
-  const figures = new Map(tags.filter((t) => t.role === "Figure").map((t) => [t.nodeId, t]));
-  const anchored = new Set(reading.flatMap((r) => r.items.filter((i) => typeof i === "string")));
-  const inOrder = reading.sort((a, b) => a.y - b.y || a.x - b.x)
-    .flatMap((r) => r.items.flatMap((i) => (typeof i === "string" ? figures.get(i) ?? [] : i.role === "Figure" && anchored.has(i.nodeId) ? [] : i)));
+  // What is anchored in a text is read there: an image, or a group (a table) with all it holds.
+  const anchored = new Set(reading.flatMap((r) => r.items.filter((i): i is string => typeof i === "string")));
+  const ordered = reading.sort((a, b) => a.y - b.y || a.x - b.x);
+  const done = new Set<string>();
+  const read = (r: (typeof reading)[number]): PdfTag[] => {
+    if (done.has(r.id)) return [];
+    done.add(r.id);
+    return r.items.flatMap((i) => (typeof i === "string" ? ordered.filter((o) => o.id === i || o.parentId === i).flatMap(read) : i));
+  };
+  const inOrder = ordered.filter((r) => !anchored.has(r.id) && !anchored.has(r.parentId)).flatMap(read);
   return { content: pg.out.join(""), resources: res.join(""), placed: pg.placed, transparency: pg.transparency, baked: pg.baked, flattened: [...new Set(pg.flattened)], tags: inOrder };
 }

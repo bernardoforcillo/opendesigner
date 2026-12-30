@@ -133,11 +133,11 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
   const continuation = new Set<string>();
   for (const n of scene.nodes.values()) { const next = n.meta?.["text.next"]; if (next) continuation.add(next); }
 
-  // The images anchored in a story are written where their marker is, not beside it.
+  // The images and tables anchored in a story are written where their marker is, not beside it.
   const inText = new Set<string>();
   for (const { node } of textNodesInReadingOrder(scene)) {
     if (continuation.has(node.id)) continue;
-    for (const tok of tokensOf(node.text!.content)) if (tok.kind === "anchor") { const target = anchorTarget(scene, tok.text, node.id); if (target?.kind === "image") inText.add(target.id); }
+    for (const tok of tokensOf(node.text!.content)) if (tok.kind === "anchor") { const target = anchorTarget(scene, tok.text, node.id); if (target?.kind === "image" || (target && readTable(scene, target.id))) inText.add(target.id); }
   }
 
   type Item = { n: NodeLite; page: number };
@@ -146,7 +146,7 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
     // came out as one word a line, "Title", "Author", "Price", "Book 1"..., with nothing to say which went with which.
     ...textNodesInReadingOrder(scene).filter(({ node }) => !continuation.has(node.id) && node.text!.content.trim() !== "" && tableIdOf(scene, node.id) === null).map(({ node }) => ({ n: node, page: pageOf(node) })),
     ...[...scene.nodes.values()].filter((n) => n.kind === "image" && !n.fromMaster && !inText.has(n.id) && n.image?.assetHash && images.has(n.image.assetHash)).map((n) => ({ n, page: pageOf(n) })),
-    ...[...scene.nodes.values()].filter((n) => n.kind === "group" && !n.fromMaster && readTable(scene, n.id) !== null).map((n) => ({ n, page: pageOf(n) })),
+    ...[...scene.nodes.values()].filter((n) => n.kind === "group" && !n.fromMaster && !inText.has(n.id) && readTable(scene, n.id) !== null).map((n) => ({ n, page: pageOf(n) })),
   ].filter((i) => i.page >= 0);
   // Text keeps the order textNodesInReadingOrder gave it; images slot in by position on their page.
   items.sort((a, b) => a.page - b.page || a.n.y - b.n.y || a.n.x - b.n.x);
@@ -159,6 +159,18 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
   let footnoteCount = 0;
   let headingCount = 0;
   const described: boolean[] = [];
+  const tableOfGroup = (id: string): Tbl | null => {
+    const t = readTable(scene, id);
+    if (!t) return null;
+    const rows = t.rows.map((_, r) => t.cols.flatMap((_, c) => {
+      const cell = t.cells.get(`${r},${c}`);
+      if (!cell) return []; // covered by a merged cell
+      const [rowSpan, colSpan] = spanOf(cell);
+      const text = cell.text?.text ? visibleText(scene, cell.text.text).content : "";
+      return [{ text: xmlEscape(text.replace(/\r\n?/g, "\n").trim()).replace(/\n/g, "<br/>"), rowSpan, colSpan }];
+    }));
+    return rows.every((r) => r.every((c) => c.text === "")) ? null : { kind: "table", head: Math.min(t.head, rows.length - 1), rows };
+  };
   const figOf = (n: NodeLite): Fig | null => {
     const hash = n.image?.assetHash ?? "", img = images.get(hash);
     if (!img) return null;
@@ -188,16 +200,8 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
 
   for (const { n, page } of items) {
     if (n.kind === "group") {
-      const t = readTable(scene, n.id)!;
-      const rows = t.rows.map((_, r) => t.cols.flatMap((_, c) => {
-        const cell = t.cells.get(`${r},${c}`);
-        if (!cell) return []; // covered by a merged cell
-        const [rowSpan, colSpan] = spanOf(cell);
-        const text = cell.text?.text ? visibleText(scene, cell.text.text).content : "";
-        return [{ text: xmlEscape(text.replace(/\r\n?/g, "\n").trim()).replace(/\n/g, "<br/>"), rowSpan, colSpan }];
-      }));
-      if (rows.every((r) => r.every((c) => c.text === ""))) continue;
-      (chapters[chapters.length - 1] ?? open(scene.pages.filter((p) => !p.isMaster)[page]?.name || "Start")).blocks.push({ kind: "table", head: Math.min(t.head, rows.length - 1), rows });
+      const table = tableOfGroup(n.id);
+      if (table) (chapters[chapters.length - 1] ?? open(scene.pages.filter((p) => !p.isMaster)[page]?.name || "Start")).blocks.push(table);
       continue;
     }
     if (n.kind === "image") {
@@ -216,7 +220,7 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
       const level = flat?.outlineLevel ?? 0;
       // Walk the paragraph's characters, applying character-style runs and turning footnote tokens into notes.
       let html = "", plain = "", current = "";
-      const figs: Fig[] = [];
+      const figs: Fig[] = [], tables: Tbl[] = [];
       const close = () => { if (current) html += "</span>"; current = ""; };
       const styleAt = (i: number) => { let id = ""; for (const r of t.runs ?? []) if (i >= r.start && i < r.end) id = r.styleId; return id; };
       for (let i = start; i < start + para.length;) {
@@ -235,6 +239,8 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
           }
           if (tok.kind === "anchor") {
             const target = anchorTarget(scene, tok.text, n.id), fig = target?.kind === "image" ? figOf(target) : null;
+            const table = target?.kind === "group" ? tableOfGroup(target.id) : null;
+            if (table) tables.push(table);
             if (fig) { figs.push(fig); html += figHtml(fig, fig.src); }
           }
           i = tok.end;
@@ -256,7 +262,7 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
         i += ch.length;
       }
       close();
-      if (plain.trim() === "" && html === "") return;
+      if (plain.trim() === "" && html === "" && tables.length === 0) return;
       // Counted as the editor does (store/richText.ts): the paragraphs of one numbered style, one after the other.
       if (flat?.listKind === "number") { listCount = counting === styleId ? listCount + 1 : 1; counting = styleId; } else counting = "";
       if (flat?.listKind) {
@@ -265,11 +271,14 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
       }
       if (level === 1 || chapters.length === 0) open(level === 1 ? plain.trim() : scene.pages.filter((p) => !p.isMaster)[page]?.name || "Start");
       const ch = chapters[chapters.length - 1]!;
+      // A table cannot stand in a line: it comes after the words it was anchored among.
+      if (tables.length > 0 && plain.trim() === "" && html === "") { ch.blocks.push(...tables); return; }
       // A line that is only its images is a figure.
-      if (figs.length > 0 && plain.trim() === "" && !/<sup>/.test(html)) { ch.blocks.push(...figs); return; }
+      if (figs.length > 0 && plain.trim() === "" && !/<sup>/.test(html)) { ch.blocks.push(...figs, ...tables); return; }
       const c = styleId ? cls("p", styleId, cssOf(flat!.style, flat!, base)) : "";
       if (level > 0) ch.headings.push({ level, text: plain.trim(), id: `h${++headingCount}` });
       ch.blocks.push({ kind: "p", level, cls: c, html, text: plain, ...(flat?.listKind ? { list: flat.listKind === "bullet" ? "ul" as const : "ol" as const } : {}), ...(level > 0 ? { hid: `h${headingCount}` } : {}) });
+      ch.blocks.push(...tables);
     });
   }
   // A table continued over pages (a long sheet placed on a page) is one table again: the reader has no pages.

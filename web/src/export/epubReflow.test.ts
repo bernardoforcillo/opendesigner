@@ -232,6 +232,18 @@ describe("lists and images inside a story", () => {
     expect(ch).toMatch(/See <img src="images\/img-1\.png" alt="A cat"\/> here<\/p>\n<figure><img src="images\/img-1\.png" alt="A cat"\/><\/figure>\n<p[^>]*>The end/);
     expect(ch.match(/<img/g)).toHaveLength(2);
   });
+  it("writes a table anchored in the story in its place, once", () => {
+    let s = book();
+    const placed = placeTableOps(s, [["Name", "Price"], ["Tea", "3"]], "page1", 0, 500);
+    if (typeof placed === "string") throw new Error(placed);
+    s = placed.ops.reduce(applyOp, s);
+    const content = `Before\n[@${placed.tableId.slice(0, 8)}]\nAfter`;
+    s = { ...s, nodes: s.nodes.set("a", text("a", 0, content, { text: { content, style, paragraphStyles: ["body", "body", "body"] } })) };
+    const ch = unzip(buildReflowEpub(s, { title: "B" }, new Map())).get("OEBPS/chapter-001.xhtml")!;
+    expect(ch.match(/<table>/g)).toHaveLength(1);
+    expect(ch.indexOf("Before")).toBeLessThan(ch.indexOf("<table>"));
+    expect(ch.indexOf("</table>")).toBeLessThan(ch.indexOf("After"));
+  });
   it("carries them in the one HTML file too", () => {
     const html = buildReflowHtml(story(), { title: "B" }, images);
     expect(html.match(/<img src="data:image\/png;base64,AQ=="/g)).toHaveLength(2);
