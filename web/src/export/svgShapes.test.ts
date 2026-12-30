@@ -58,7 +58,7 @@ describe("nodesToSvg: per-side strokes and arrowheads", () => {
     const out = svg(node({ id: "r", strokes: [{ color: black, weight: 6, align: "inside", sides: { top: 0, right: 0, bottom: 6, left: 0 } }] }));
     expect(out).not.toContain("stroke=");
     // outer = the box, inner = the box without the bottom 6
-    expect(out).toContain('d="M0 0h100v100h-100zM0 0h100v94h-100z"');
+    expect(out).toContain('d="M0 0L100 0L100 100L0 100ZM0 0L100 0L100 94L0 94Z"');
     expect(out).toContain('fill-rule="evenodd"');
   });
 

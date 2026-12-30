@@ -369,6 +369,8 @@ export interface ClipBox { x: number; y: number; width: number; height: number; 
 export interface NodeLite {
   // DERIVED only (export/region.ts): the clipping frames around this node, outermost first, in world space. Only on export nodes.
   exportClips?: readonly ClipBox[];
+  // DERIVED only (export/region.ts): the masks that cut this node, outermost first, by id. They come before it in the list.
+  maskedBy?: readonly string[];
   // DERIVED only (store/masters.ts), never in a document: a copy of a master page's node drawn on a page that applies it.
   fromMaster?: boolean;
   // DERIVED only (store/threads.ts): the last frame of a text thread that has text left over.

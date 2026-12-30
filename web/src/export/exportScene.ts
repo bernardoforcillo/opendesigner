@@ -1,5 +1,5 @@
 import { errorText } from "@/rpc/errorText";
-import { resolveScene } from "@/store/variables";
+import { fileScene } from "@/export/expand";
 import { useScene } from "@/store/store";
 import { fontString } from "@/renderer/text";
 import { assetUrl } from "@/rpc/assets";
@@ -269,7 +269,9 @@ async function resolveAssets(
   const load = deps.loadAssetDataUrl ?? fetchAssetDataUrl;
   const decode = deps.decodeImage ?? decodeDataUrl;
   const imageNodes = nodes.filter((n) => n.kind === "image");
-  const hashes = [...new Set(imageNodes.map((n) => n.image?.assetHash ?? "").filter((h) => h !== ""))];
+  // Photos used as a fill or a stroke too: only image layers were asked for, and a shape filled with one came out flat.
+  const paints = nodes.flatMap((n) => [...n.fills, ...n.strokes.map((s) => s.color)].map((f) => f.image?.assetHash ?? ""));
+  const hashes = [...new Set([...imageNodes.map((n) => n.image?.assetHash ?? ""), ...paints].filter((h) => h !== ""))];
 
   const uris = new Map<string, string>();
   const decoded = new Map<string, HTMLImageElement>();
@@ -356,7 +358,7 @@ export async function runExport(req: ExportRequest, deps: ExportDeps = {}): Prom
   if (!raw) return false;
   // What is exported is what is drawn: variables resolved for each node's active mode, the
   // master page's content in place, and only the page on screen.
-  const resolved = resolveScene(raw);
+  const resolved = fileScene(raw);
   const scene = onPage(resolved, currentPageId ?? resolved.pages[0]?.id ?? "");
   clearNotice();
 
@@ -478,7 +480,7 @@ export async function runDocumentExport(
 ): Promise<boolean> {
   const { scene: raw } = useScene.getState();
   if (!raw) return false;
-  const scene = resolveScene(raw);
+  const scene = fileScene(raw);
   clearNotice();
   try {
     const measure = deps.measure ?? canvasMeasure(deps.createCanvas ?? defaultCanvas);
@@ -592,7 +594,7 @@ export async function runDocumentExport(
 export async function runPackage(deps: DocumentExportDeps = {}, opts: PrintPdfOptions = {}): Promise<boolean> {
   const { scene: raw } = useScene.getState();
   if (!raw) return false;
-  const scene = resolveScene(raw);
+  const scene = fileScene(raw);
   clearNotice();
   try {
     const measure = deps.measure ?? canvasMeasure(deps.createCanvas ?? defaultCanvas);
@@ -621,7 +623,7 @@ export async function runPackage(deps: DocumentExportDeps = {}, opts: PrintPdfOp
 export async function runPreflight(deps: DocumentExportDeps = {}, opts: PrintPdfOptions = {}): Promise<PreflightIssue[] | null> {
   const { scene: raw } = useScene.getState();
   if (!raw) return null;
-  const scene = resolveScene(raw);
+  const scene = fileScene(raw);
   const measure = deps.measure ?? canvasMeasure(deps.createCanvas ?? defaultCanvas);
   const pdf = await buildDocumentPdf(scene, (pageId, sheet) => exportRegion(onPage(scene, pageId), [], "page", measure, sheet ?? sheetOf(scene.pages.find((p) => p.id === pageId))), opts, { ...printDeps(deps, measure), now: deps.now });
   if (!pdf) return null;

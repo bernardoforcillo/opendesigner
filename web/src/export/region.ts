@@ -1,10 +1,15 @@
 import { NodeMap } from "@/store/nodeMap";
 import type { NodeLite, SceneState } from "@/store/types";
-import { type Bounds, boundsOfNode, intersectBounds, unionBounds } from "@/canvas/geometry";
-import { applyTransform, compose, IDENTITY, localTransformOf, rotatedAabb, type Transform } from "@/canvas/transform";
+import { type Bounds, boundsOfNode, inflateBounds, intersectBounds, strokeOutsetOfNode, unionBounds, worldAabbOfNode } from "@/canvas/geometry";
+import { applyTransform, compose, IDENTITY, localTransformOf, mapBounds, rotatedAabb, type Transform } from "@/canvas/transform";
 import { childIndexOf } from "@/store/tree";
 import type { ClipBox } from "@/store/types";
-import { isPaintable } from "@/renderer/shapes";
+import { strokeHeads } from "@/renderer/arrowheads";
+import { isMaskShape, resolvedFill } from "@/renderer/canvasRenderer";
+import { effectsOutset } from "@/renderer/sceneIndex";
+import { hasInk, isPaintable, VECTOR_STROKE_PX } from "@/renderer/shapes";
+import { hasRealStroke, META_CAP, META_JOIN, vectorStyleOf } from "@/renderer/vectorStyle";
+import { subpathFills } from "@/store/vectorGeometry";
 import { textPaintBounds, type MeasureText } from "@/renderer/text";
 
 // WHAT IS EXPORTED, AND WHERE IT SITS.
@@ -42,17 +47,50 @@ export interface ExportRegion {
   scene: SceneState;
 }
 
-// The rectangle a node occupies IN THE FILE.
-//
-// For every shape it is the model's box, which is also everything the shape
-// paints. Text is the exception, and the only one: it paints the lines the layout
-// produces, which may leave the box in all directions. The branch is
-// explicit here instead of hidden inside `boundsOfNode` because `boundsOfNode`
-// is the MODEL's box -- that of the handles, the selection rectangle and the
-// properties panel -- and must stay so: here the question is another,
-// "what would be cropped away", and the answer needs a measure.
+// The rectangle a node occupies IN THE FILE: everything it paints, or the file crops it. That is the model's box (for
+// text the lines the layout produces, which may leave the box in all directions), plus what a stroke, a shadow, a blur
+// or an arrowhead put outside it, turned with the node. `boundsOfNode` stays the MODEL's box -- that of the handles,
+// the selection rectangle and the properties panel --: here the question is "what would be cropped away".
 function exportBounds(n: NodeLite, measure: MeasureText): Bounds {
-  return n.kind === "text" ? textPaintBounds(measure, n) : boundsOfNode(n);
+  const box = n.kind === "text" ? textPaintBounds(measure, n) : boundsOfNode(n);
+  // Whole pixels: half of a 1 px stroke would move the whole drawing by half a pixel, and blur it.
+  let ink = inflateBounds(box, Math.ceil(strokeOutsetOfNode(n) + effectsOutset(n)));
+  const heads = headBounds(n);
+  if (heads) ink = unionBounds([ink, heads])!;
+  if (n.rotation % 360 === 0) return ink;
+  // Around the centre of the MODEL's box, which is not that of the ink when a text overflows.
+  const turn = localTurn(n);
+  return mapBounds(turn, ink);
+}
+
+// The arrowheads at the ends of a line, wider than its stroke.
+function headBounds(n: NodeLite): Bounds | null {
+  if (n.kind !== "vector") return null;
+  const out: Bounds[] = [];
+  for (const s of n.strokes) {
+    if (!(s.weight > 0) || (!s.startCap && !s.endCap)) continue;
+    for (const g of strokeHeads(n, s.startCap, s.endCap, s.weight)) {
+      for (const c of [...g.filled, ...g.open]) {
+        // Control points too: they contain the curve.
+        for (let i = 1; i + 1 < c.length; i += 2) out.push(inflateBounds({ x: c[i] as number, y: c[i + 1] as number, width: 0, height: 0 }, Math.ceil(s.weight)));
+      }
+    }
+  }
+  return unionBounds(out);
+}
+
+/** The node's own rotation, around the centre of its box, in the space its x and y are in. */
+function localTurn(n: NodeLite): Transform {
+  const a = (n.rotation * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a);
+  const cx = n.x + n.width / 2, cy = n.y + n.height / 2;
+  return { a: cos, b: sin, c: -sin, d: cos, e: cx - cx * cos + cy * sin, f: cy - cx * sin - cy * cos };
+}
+
+// Does this node leave a mark in the file? A container without a box of its own does not, nor an instance (export/expand.ts
+// has put its layers in its place); a horizontal line does, though its box has no height.
+function paints(n: NodeLite): boolean {
+  if (n.kind === "group" || n.kind === "instance") return false;
+  return n.kind === "vector" ? hasInk(n) : isPaintable(n);
 }
 
 /**
@@ -81,15 +119,20 @@ export function exportRegion(
 ): ExportRegion | null {
   const walked = walkTree(scene, scope === "selection" ? new Set(selection) : null);
   // A node clipped away entirely by a frame around it paints nothing: it neither widens the bounds nor reaches the file.
-  const visible = walked.filter((w) => isPaintable(w.flat) && !clippedAway(w.flat, measure));
-  const nodes = visible.map((w) => w.flat);
-  const bounds = scope === "page" && sheet ? sheet : unionBounds(nodes.map((n) => visibleBounds(n, measure)).filter((b): b is Bounds => b !== null));
+  const masks = new Map<string, Bounds>();
+  for (const w of walked) if (isMask(w.flat)) masks.set(w.flat.id, worldAabbOfNode(w.flat));
+  const seen = (n: NodeLite) => visibleBounds(n, masks, measure);
+  const cut = (n: NodeLite) => (n.exportClips !== undefined || n.maskedBy !== undefined) && seen(n) === null;
+  const nodes = walked.map((w) => w.flat).filter((n) => paints(n) && !cut(n));
+  const bounds = scope === "page" && sheet ? sheet : unionBounds(nodes.filter((n) => !isMask(n)).map(seen).filter((b): b is Bounds => b !== null));
   if (bounds === null) return null;
+  const kept = new Set(nodes.map((n) => n.id));
   return {
     scope,
-    nodes,
+    nodes: nodes.map(withHairline).flatMap(splitStroke),
     bounds,
-    scene: { ...scene, nodes: NodeMap.from(visible.map((w) => [w.tree.id, w.tree] as const)) },
+    // With the groups: they paint nothing, but without them what they hold hangs from nowhere, and is not drawn.
+    scene: { ...scene, nodes: NodeMap.from(walked.filter((w) => kept.has(w.flat.id) || w.flat.kind === "group").map((w) => [w.tree.id, w.tree] as const)) },
   };
 }
 
@@ -105,23 +148,35 @@ function walkTree(scene: SceneState, selected: ReadonlySet<string> | null): Walk
   const out: Walked[] = [];
   const seen = new Set<string>();
   const roots = [...scene.nodes.values()].filter((n) => !scene.nodes.has(n.parentId)).sort((a, b) => (a.orderKey < b.orderKey ? -1 : a.orderKey > b.orderKey ? 1 : 0));
-  const visit = (n: NodeLite, t: Transform, clips: readonly ClipBox[], inSel: boolean, lifted: boolean, pageId: string): void => {
+  const visit = (n: NodeLite, t: Transform, clips: readonly ClipBox[], masks: readonly string[], inSel: boolean, pageId: string): void => {
     if (!n.visible || seen.has(n.id)) return;
     seen.add(n.id);
-    let nClips = clips, nInSel = inSel, nLifted = lifted;
-    // A selection root: what is exported starts here, so the frames around it do not cut it.
-    if (selected && !inSel && selected.has(n.id)) { nInSel = true; nClips = []; nLifted = true; }
-    const world = placeInWorld(n, t);
+    let nClips = clips, nMasks = masks, nInSel = inSel;
+    // A selection root: what is exported starts here, so the frames and masks around it do not cut it.
+    const root = !!selected && !inSel && selected.has(n.id);
+    if (root) { nInSel = true; nClips = []; nMasks = []; }
+    let world = placeInWorld(n, t);
+    // A mask on its own is asked for as the shape it is: as a mask it would have nothing to cut, and draw nothing.
+    if (root && world.isMask) world = { ...world, isMask: undefined };
     if (nInSel) {
-      const flat = nClips.length > 0 ? { ...world, exportClips: nClips } : world;
-      const tree = nLifted && !inSel ? { ...world, parentId: pageId } : n;
+      const flat = nClips.length > 0 || nMasks.length > 0
+        ? { ...world, ...(nClips.length > 0 ? { exportClips: nClips } : {}), ...(nMasks.length > 0 ? { maskedBy: nMasks } : {}) } : world;
+      const tree = root ? { ...world, parentId: pageId } : n;
       out.push({ flat, tree });
     }
     const inner = compose(t, localTransformOf(n));
     if (n.kind === "frame" && n.clipsContent) nClips = [...nClips, { x: world.x, y: world.y, width: n.width, height: n.height, rotation: world.rotation }];
-    for (const k of children.get(n.id) ?? []) visit(k, inner, nClips, nInSel, nLifted, pageId);
+    visitAll(children.get(n.id) ?? [], inner, nClips, nMasks, nInSel, pageId);
   };
-  for (const r of roots) visit(r, IDENTITY, [], selected === null, false, r.parentId);
+  // A mask cuts the siblings after it, and all they hold.
+  const visitAll = (siblings: readonly NodeLite[], t: Transform, clips: readonly ClipBox[], masks: readonly string[], inSel: boolean, pageId?: string): void => {
+    let now = masks;
+    for (const k of siblings) {
+      visit(k, t, clips, now, inSel, pageId ?? k.parentId);
+      if (k.visible && isMask(k)) now = [...now, k.id];
+    }
+  };
+  visitAll(roots, IDENTITY, [], [], selected === null);
   return out;
 }
 
@@ -135,13 +190,45 @@ function placeInWorld(n: NodeLite, parent: Transform): NodeLite {
 
 const clipAabb = (c: ClipBox): Bounds => rotatedAabb({ x: c.x, y: c.y, width: c.width, height: c.height }, c.rotation);
 
-// The part of the node inside every clipping frame around it; null when nothing is left.
-function visibleBounds(n: NodeLite, measure: MeasureText): Bounds | null {
+const isMask = (n: NodeLite): boolean => !!n.isMask && isMaskShape(n);
+
+// The part of the node inside every clipping frame and mask around it; null when nothing is left.
+function visibleBounds(n: NodeLite, masks: ReadonlyMap<string, Bounds>, measure: MeasureText): Bounds | null {
   let b: Bounds | null = exportBounds(n, measure);
   for (const c of n.exportClips ?? []) b = b && intersectBounds(b, clipAabb(c));
+  for (const id of n.maskedBy ?? []) { const m = masks.get(id); if (m) b = b && intersectBounds(b, m); }
   return b;
 }
 
-function clippedAway(n: NodeLite, measure: MeasureText): boolean {
-  return n.exportClips !== undefined && visibleBounds(n, measure) === null;
+// AN OPEN LINE WITH NO STROKE is drawn as a hairline, in its fill colour, or nobody would see it (canvasRenderer.ts::
+// drawVector). A file has it too: a line drawn with the pen was missing from every SVG and PDF.
+function withHairline(n: NodeLite): NodeLite {
+  if (n.kind !== "vector" || hasRealStroke(n) || !vectorStyleOf(n).hairline) return n;
+  if (!n.vector?.subpaths.some((sp) => sp.anchors.length > 0 && !subpathFills(sp))) return n;
+  return { ...n, strokes: [{ color: resolvedFill(n), weight: VECTOR_STROKE_PX, align: "center" }], meta: { ...n.meta, [META_CAP]: "round", [META_JOIN]: "round" } };
+}
+
+// INSIDE AND OUTSIDE STROKES. SVG, PDF and EPS only draw a stroke centred on its path, and that is how these came out:
+// half in and half out. On a box or an ellipse the same stroke is a centred one on a path moved by half its weight, so
+// it leaves as a second node, right over the filled one. Other outlines have no such simple path and stay centred.
+function splitStroke(n: NodeLite): NodeLite[] {
+  const s = n.strokes.find((st) => st.weight > 0);
+  if (!s || s.align === "center" || s.sides || s.brush || (s.widthProfile?.length ?? 0) > 0 || isMask(n)) return [n];
+  if (n.kind !== "rect" && n.kind !== "frame" && n.kind !== "ellipse") return [n];
+  if (n.arcStart || n.arcSweep || n.innerRatio) return [n];
+  // An inside stroke thicker than half the shape fills it.
+  const weight = s.align === "inside" ? Math.min(s.weight, Math.min(n.width, n.height) / 2) : s.weight;
+  const by = s.align === "inside" ? -weight / 2 : weight / 2;
+  const radius = (r: number) => (r > 0 ? Math.max(0, r + by) : 0);
+  const { effects: _fx, ...plain } = n;
+  return [
+    { ...n, strokes: [] },
+    {
+      ...plain, id: `${n.id}:stroke`, ...inflateBounds(boundsOfNode(n), by), cornerRadius: radius(n.cornerRadius),
+      ...(n.radii ? { radii: { topLeft: radius(n.radii.topLeft), topRight: radius(n.radii.topRight), bottomRight: radius(n.radii.bottomRight), bottomLeft: radius(n.radii.bottomLeft) } } : {}),
+      // A see-through paint: with none at all a shape is drawn light grey (resolvedFill).
+      fills: n.kind === "frame" ? [] : [{ r: 0, g: 0, b: 0, a: 0 }],
+      strokes: [{ ...s, weight, align: "center" }],
+    },
+  ];
 }

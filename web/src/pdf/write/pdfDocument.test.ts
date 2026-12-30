@@ -320,3 +320,30 @@ describe("buildPdf — right-to-left and CJK text with a real font", () => {
     expect(await textOf(bytes)).toBe("Plain text");
   });
 });
+
+describe("buildPdf — shapes as the canvas draws them", () => {
+  const black = { r: 0, g: 0, b: 0, a: 1 };
+  const drawn = async (...nodes: NodeLite[]) => contentOf((await build([page(nodes)])).bytes);
+  const line = (over: object) => node({
+    id: "l", kind: "vector", x: 20, y: 20, width: 60, height: 0, fills: [], strokes: [{ color: black, weight: 2, align: "center", ...over }],
+    vector: { subpaths: [{ closed: false, anchors: [0, 60].map((x) => ({ x, y: 0, inX: 0, inY: 0, outX: 0, outY: 0 })) }] },
+  });
+
+  it("a star is a star, not the box around it, also as a mask", async () => {
+    const star = node({ id: "s", kind: "star", points: 5, innerRatio: 0.5, x: 10, y: 10, width: 40, height: 40 });
+    const out = await drawn(star);
+    expect(out).toContain("30 10 m");
+    expect(out.match(/ l$/gm)?.length).toBe(9);
+    expect(await drawn({ ...star, isMask: true }, node({ id: "x", width: 100, height: 100 }))).toMatch(/30 10 m[^W]*W\* n/);
+  });
+
+  it("a turned shape is turned around its centre", async () => {
+    expect(await drawn(node({ id: "r", x: 10, y: 10, width: 40, height: 20, rotation: 90 }))).toContain("0 1 -1 0 50 -10 cm");
+  });
+
+  it("arrowheads, brushes and a border on one side are there", async () => {
+    expect(await drawn(line({ endCap: "triangle" }))).toMatch(/80 20 m\n72 23\.6 l\n72 16\.4 l\nh\nf/);
+    expect(await drawn(line({ widthProfile: [{ position: 0, left: 1, right: 1 }, { position: 1, left: 0.2, right: 0.2 }] }))).toMatch(/h\nf\*/);
+    expect(await drawn(node({ id: "b", width: 50, height: 50, strokes: [{ color: black, weight: 4, align: "inside", sides: { top: 0, right: 0, bottom: 4, left: 0 } }] }))).toContain("50 46 l");
+  });
+});

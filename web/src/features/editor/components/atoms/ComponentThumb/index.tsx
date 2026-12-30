@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { fileScene } from "@/export/expand";
 import { canvasMeasure } from "@/export/exportScene";
 import { renderRegionToCanvas } from "@/export/png";
 import { exportRegion } from "@/export/region";
@@ -6,7 +7,6 @@ import { imageCache } from "@/renderer/imageCache";
 import { useScene } from "@/store/store";
 import { subtreeOf } from "@/store/tree";
 import type { NodeLite, SceneState } from "@/store/types";
-import { resolveScene } from "@/store/variables";
 import { Icon } from "@/ui/ds";
 
 // WHAT A COMPONENT LOOKS LIKE, small, in its card: with one icon for all of them twenty components were told apart
@@ -26,7 +26,7 @@ const sameInputs = (a: readonly unknown[] | null, b: readonly unknown[]) => !!a 
 
 /** Draws layer `rootId` into `canvas`, fitted to the card and never enlarged. False when there is nothing to draw. */
 function draw(raw: SceneState, rootId: string, canvas: HTMLCanvasElement): boolean {
-  const region = exportRegion(resolveScene(raw), [rootId], "selection", canvasMeasure(newCanvas));
+  const region = exportRegion(fileScene(raw, rootId), [rootId], "selection", canvasMeasure(newCanvas));
   if (!region || !(region.bounds.width > 0) || !(region.bounds.height > 0)) return false;
   const fit = Math.min(WIDTH / region.bounds.width, HEIGHT / region.bounds.height, 1);
   const dpr = window.devicePixelRatio || 1;

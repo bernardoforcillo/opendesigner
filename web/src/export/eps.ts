@@ -1,6 +1,8 @@
 import type { FillLite, NodeLite, TextStyleLite } from "@/store/types";
 import type { Bounds } from "@/canvas/geometry";
 import { outlineCommands, type PathCmd } from "@/renderer/shapeGeometry";
+import { strokeHeads } from "@/renderer/arrowheads";
+import { strokeInk } from "@/renderer/strokeInk";
 import { resolvedFill } from "@/renderer/canvasRenderer";
 import { hasRealStroke, vectorStyleOf } from "@/renderer/vectorStyle";
 import { fontSizeOf, paragraphDecorations, piecesOfSegment, placeTextLines, type MeasureText } from "@/renderer/text";
@@ -151,6 +153,9 @@ export function nodesToEps(nodes: readonly NodeLite[], bounds: Bounds, measure: 
   const body: string[] = [];
   const fonts = new Map<string, string>();
   const clipOf = new Map<string, string>();
+  const maskClip = new Map<string, string>();
+  const turn = (n: NodeLite, way: 1 | -1) => (n.rotation % 360 === 0 ? ""
+    : `${pt(n.x + n.width / 2, n.y + n.height / 2)} translate ${num(way * n.rotation)} rotate ${pt(-n.x - n.width / 2, -n.y - n.height / 2)} translate\n`);
   const fontRes = (name: string) => {
     let id = fonts.get(name);
     if (!id) { id = `F${fonts.size + 1}`; fonts.set(name, id); }
@@ -177,11 +182,20 @@ export function nodesToEps(nodes: readonly NodeLite[], bounds: Bounds, measure: 
     if (n.isMask) {
       const cmds = n.kind === "ellipse" || n.kind === "rect" || n.kind === "frame" || n.kind === "polygon" || n.kind === "star"
         ? outlineOf(n, true) : n.kind === "vector" ? vectorCommands(n, true) : null;
-      if (cmds && cmds.length > 0) { clipOf.set(n.parentId, cmdsToPs(cmds)); continue; }
+      if (cmds && cmds.length > 0) {
+        const clip = `${turn(n, 1)}newpath\n${cmdsToPs(cmds)}eoclip newpath\n${turn(n, -1)}`;
+        clipOf.set(n.parentId, clip);
+        maskClip.set(n.id, clip);
+        continue;
+      }
     }
-    const clip = clipOf.get(n.parentId);
     body.push("gsave\n");
-    if (clip) body.push("newpath\n", clip, "eoclip newpath\n");
+    body.push(n.maskedBy ? n.maskedBy.map((id) => maskClip.get(id) ?? "").join("") : clipOf.get(n.parentId) ?? "");
+    for (const c of n.exportClips ?? []) {
+      const box = { ...n, ...c };
+      body.push(turn(box, 1), `newpath\n${pt(c.x, c.y)} moveto ${pt(c.x + c.width, c.y)} lineto ${pt(c.x + c.width, c.y + c.height)} lineto ${pt(c.x, c.y + c.height)} lineto closepath clip newpath\n`, turn(box, -1));
+    }
+    body.push(turn(n, 1));
     if (n.effects?.length) warn("blur and shadow effects are not reproduced");
     if (n.blendMode) warn("blend modes are not reproduced");
 
@@ -208,8 +222,12 @@ export function nodesToEps(nodes: readonly NodeLite[], bounds: Bounds, measure: 
     }
     const s = n.strokes.find((st) => st.weight > 0);
     if (!s) return;
-    if (s.align !== "center" && n.kind !== "vector") warn("inside and outside strokes are drawn centred");
-    if (s.brush || s.widthProfile) warn("brush and variable-width strokes are drawn as plain strokes");
+    const ink = strokeInk(n, s);
+    if (ink) {
+      if (ink.cmds.length > 0) body.push("newpath\n", cmdsToPs(ink.cmds), rgb(flatFill(s.color, n.opacity)), ink.rule === "evenodd" ? "eofill\n" : "fill\n");
+      return;
+    }
+    if (s.align !== "center" && n.kind !== "vector") warn("inside and outside strokes of polygons, stars and arcs are drawn centred");
     const strokePath = outlineOf(n, false);
     if (!strokePath || strokePath.length === 0) return;
     const vs = n.kind === "vector" || n.meta ? vectorStyleOf(n) : null;
@@ -222,6 +240,11 @@ export function nodesToEps(nodes: readonly NodeLite[], bounds: Bounds, measure: 
       `[${vs ? vs.dash.map(num).join(" ") : ""}] ${vs ? num(vs.dashOffset) : "0"} setdash\n`,
       "stroke\n",
     );
+    if (n.kind !== "vector") return;
+    for (const g of strokeHeads(n, s.startCap, s.endCap, s.weight)) {
+      if (g.filled.length > 0) body.push("newpath\n", cmdsToPs(g.filled), "fill\n");
+      if (g.open.length > 0) body.push("newpath\n", cmdsToPs(g.open), "0 setlinecap 0 setlinejoin [] 0 setdash stroke\n");
+    }
   }
 
   function drawText(n: NodeLite) {

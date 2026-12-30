@@ -1,11 +1,8 @@
 import type { EffectLite, FillLite, GradientLite, NodeLite } from "@/store/types";
 import { gradientBitmap } from "@/renderer/gradientBitmap";
 import { commandsToD, outlineCommands } from "@/renderer/shapeGeometry";
-import type { PathCmd } from "@/renderer/shapeGeometry";
 import { strokeHeads } from "@/renderer/arrowheads";
-import { sideBandRects } from "@/renderer/strokeSides";
-import { variableStrokeCommands } from "@/vector/widthProfile";
-import { brushStrokeCommands } from "@/vector/brush";
+import { strokeInk } from "@/renderer/strokeInk";
 import type { Bounds } from "@/canvas/geometry";
 import { firstBlur, firstShadow, resolvedFill } from "@/renderer/canvasRenderer";
 import { cssFeatureSettings, cssVariationSettings, fontFamilyOf, fontFeaturesOf, fontSizeOf, fontWeightOf, hscaleOf, paragraphDecorations, piecesOfSegment, placeTextLines } from "@/renderer/text";
@@ -273,12 +270,12 @@ function gradientRef(n: NodeLite, f: FillLite, defs: string[]): string | null {
 
 // A node's STROKE: the first with positive weight (as the canvas draws
 // one per strokes[i], but SVG has only one per element). Only centered
-// alignment: it is the only one SVG can express without clips.
+// alignment, the only one SVG has: export/region.ts turns the others into it.
 function strokeAttrs(n: NodeLite, defs: string[]): (Attr | null)[] {
   const s = n.strokes.find((st) => st.weight > 0);
-  if (!s || s.sides) return []; // per-side weights go out as a band (sideBands)
-  if (s.brush) return []; // a brush goes out as filled stamps (brushStrokeElement)
-  if (s.widthProfile && s.widthProfile.length > 0) return []; // variable width goes out as a filled outline (variableStrokeElement)
+  if (!s || s.sides) return []; // per-side weights go out as an area (inkElements)
+  if (s.brush) return []; // so does a brush
+  if (s.widthProfile && s.widthProfile.length > 0) return []; // and a variable width
   const ref = gradientRef(n, s.color, defs);
   const vs = n.kind === "vector" || n.meta ? vectorStyleOf(n) : null;
   return [
@@ -316,56 +313,17 @@ function vectorElement(n: NodeLite, defs: string[]): string {
   return out.join("");
 }
 
-// PER-SIDE stroke weights have no SVG attribute: the stroke goes out as the band between two rectangles
-// (the same one the canvas fills, renderer/strokeSides.ts), filled even-odd with the stroke's paint. The
-// band is not clipped to rounded corners (SVG has no cheap inside/outside clip), so on a rounded rectangle
-// it keeps square corners.
-function sideBands(n: NodeLite, defs: string[]): string {
-  const s = n.strokes.find((st) => st.weight > 0 && st.sides);
-  if (!s) return "";
-  const { outer, inner } = sideBandRects(n, s);
-  const rect = (r: { x: number; y: number; width: number; height: number }) => `M${fmt(r.x)} ${fmt(r.y)}h${fmt(r.width)}v${fmt(r.height)}h${fmt(-r.width)}z`;
-  const ref = gradientRef(n, s.color, defs);
-  return `<path${attrs([
-    attr("d", rect(outer) + rect(inner)), attr("fill-rule", "evenodd"),
-    attr("fill", ref ?? `rgb(${channel(s.color.r)},${channel(s.color.g)},${channel(s.color.b)})`),
-    s.color.a === 1 || ref !== null ? null : attr("fill-opacity", s.color.a),
-    n.opacity === 1 ? null : attr("opacity", n.opacity),
-  ])}/>`;
-}
-
-// A VARIABLE-WIDTH stroke has no SVG attribute: it goes out as a filled <path> of the stroke's region
-// (vector/widthProfile.ts, the same one the canvas fills), in the stroke's paint.
-function variableStrokeElement(n: NodeLite, defs: string[]): string {
+// The strokes SVG has no attribute for -- a weight per side, a variable width, a brush -- go out as the area they fill
+// (renderer/strokeInk.ts, the same one the canvas fills), in the stroke's paint. A band with a weight per side is not
+// clipped to rounded corners (SVG has no cheap inside/outside clip): on a rounded rectangle it keeps square corners.
+function inkElements(n: NodeLite, defs: string[]): string {
   let out = "";
   for (const s of n.strokes) {
-    if (!(s.weight > 0) || s.brush || !s.widthProfile || s.widthProfile.length === 0) continue;
-    const cmds = variableStrokeCommands(n, s);
-    if (cmds.length === 0) continue;
+    const ink = s.weight > 0 ? strokeInk(n, s) : null;
+    if (!ink || ink.cmds.length === 0) continue;
     const ref = gradientRef(n, s.color, defs);
     out += `<path${attrs([
-      attr("d", commandsToD(cmds.map((c): PathCmd => (c[0] === "M" ? ["M", c[1] + n.x, c[2] + n.y] : c[0] === "L" ? ["L", c[1] + n.x, c[2] + n.y] : c)), DECIMALS)), attr("fill-rule", "evenodd"),
-      attr("fill", ref ?? `rgb(${channel(s.color.r)},${channel(s.color.g)},${channel(s.color.b)})`),
-      s.color.a === 1 || ref !== null ? null : attr("fill-opacity", s.color.a),
-      n.opacity === 1 ? null : attr("opacity", n.opacity),
-    ])}/>`;
-  }
-  return out;
-}
-
-// A BRUSHED stroke goes out as one filled <path> of its stamps (vector/brush.ts, the same ones the canvas
-// fills), NON-ZERO so overlapping stamps merge, in the stroke's paint. The jitter is seeded, so the marks are
-// the ones on the canvas.
-function brushStrokeElement(n: NodeLite, defs: string[]): string {
-  let out = "";
-  for (const s of n.strokes) {
-    if (!(s.weight > 0) || !s.brush) continue;
-    const cmds = brushStrokeCommands(n, s);
-    if (cmds.length === 0) continue;
-    const ref = gradientRef(n, s.color, defs);
-    const moved = cmds.map((c): PathCmd => (c[0] === "Z" ? c : c[0] === "C" ? ["C", c[1] + n.x, c[2] + n.y, c[3] + n.x, c[4] + n.y, c[5] + n.x, c[6] + n.y] : [c[0], c[1] + n.x, c[2] + n.y]));
-    out += `<path${attrs([
-      attr("d", commandsToD(moved, DECIMALS)), attr("fill-rule", "nonzero"),
+      attr("d", commandsToD(ink.cmds, DECIMALS)), attr("fill-rule", ink.rule),
       attr("fill", ref ?? `rgb(${channel(s.color.r)},${channel(s.color.g)},${channel(s.color.b)})`),
       s.color.a === 1 || ref !== null ? null : attr("fill-opacity", s.color.a),
       n.opacity === 1 ? null : attr("opacity", n.opacity),
@@ -403,7 +361,7 @@ function arrowheadElements(n: NodeLite, defs: string[]): string {
 function computedElement(n: NodeLite, defs: string[]): string | null {
   const cmds = outlineCommands(n);
   if (!cmds) return null;
-  return `<path${attrs([attr("d", commandsToD(cmds, DECIMALS)), attr("fill-rule", "evenodd"), ...paintAttrs(n, defs), ...strokeAttrs(n, defs)])}/>` + sideBands(n, defs);
+  return `<path${attrs([attr("d", commandsToD(cmds, DECIMALS)), attr("fill-rule", "evenodd"), ...paintAttrs(n, defs), ...strokeAttrs(n, defs)])}/>` + inkElements(n, defs);
 }
 
 function rectElement(n: NodeLite, defs: string[]): string {
@@ -417,7 +375,7 @@ function rectElement(n: NodeLite, defs: string[]): string {
     r > 0 ? attr("rx", r) : null,
     ...paintAttrs(n, defs),
     ...strokeAttrs(n, defs),
-  ])}/>` + sideBands(n, defs);
+  ])}/>` + inkElements(n, defs);
 }
 
 function ellipseElement(n: NodeLite, defs: string[]): string {
@@ -622,12 +580,19 @@ function elementBody(n: NodeLite, measure: MeasureText, href: ResolveImageHref, 
   const computed = computedElement(n, defs);
   if (computed !== null) return computed;
   if (n.kind === "ellipse") return ellipseElement(n, defs);
-  if (n.kind === "vector") return vectorElement(n, defs) + variableStrokeElement(n, defs) + brushStrokeElement(n, defs) + arrowheadElements(n, defs);
+  if (n.kind === "vector") return vectorElement(n, defs) + inkElements(n, defs) + arrowheadElements(n, defs);
   if (n.kind === "image") {
     const uri = href(n.image?.assetHash ?? "");
     return uri === null ? imagePlaceholderElement(n) : imageElement(n, uri, defs);
   }
   return rectElement(n, defs);
+}
+
+// A node's markup turned around the centre of its box. In a <clipPath> no <g> is allowed: there it goes on the shape itself.
+function turned(n: NodeLite, markup: string, onShape = false): string {
+  if (markup === "" || n.rotation % 360 === 0) return markup;
+  const turn = attrs([attr("transform", `rotate(${fmt(n.rotation)} ${fmt(n.x + n.width / 2)} ${fmt(n.y + n.height / 2)})`)]);
+  return onShape ? markup.replace(/^<\w+/, (tag) => tag + turn) : `<g${turn}>${markup}</g>`;
 }
 
 // The shape of a mask, geometry only (it goes inside a <clipPath>); null for a node that cannot mask.
@@ -675,6 +640,7 @@ export function nodesToSvg(
   // MASKS: a mask node is not drawn; its outline becomes a <clipPath> and the nodes
   // above it under the same parent are wrapped in a <g clip-path>.
   const clipOf = new Map<string, string>();
+  const maskClip = new Map<string, string>();
   const frameClips = new Map<string, string>();
   const body = nodes
     .map((n) => {
@@ -682,14 +648,15 @@ export function nodesToSvg(
         const geometry = maskGeometry(n);
         if (geometry !== null) {
           const id = `m${defs.length}`;
-          defs.push(`<clipPath${attrs([attr("id", id)])}>${geometry}</clipPath>`);
+          defs.push(`<clipPath${attrs([attr("id", id)])}>${turned(n, geometry, true)}</clipPath>`);
           clipOf.set(n.parentId, id);
+          maskClip.set(n.id, id);
           return "";
         }
       }
-      let out = element(n, measure, href, defs);
-      const clip = clipOf.get(n.parentId);
-      if (out !== "" && clip) out = `<g clip-path="url(#${clip})">${out}</g>`;
+      let out = turned(n, element(n, measure, href, defs));
+      const around = n.maskedBy ? n.maskedBy.map((id) => maskClip.get(id)) : [clipOf.get(n.parentId)];
+      for (const clip of around.reverse()) if (out !== "" && clip) out = `<g clip-path="url(#${clip})">${out}</g>`;
       // Frames that clip their content: one nested <g> per frame around the node, innermost last (the clips intersect).
       for (const c of [...(n.exportClips ?? [])].reverse()) {
         if (out === "") break;

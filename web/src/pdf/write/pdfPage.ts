@@ -3,7 +3,10 @@ import { rotatedCorners } from "@/canvas/transform";
 import type { BlendModeLite, ClipBox, FillLite, GradientLite, NodeLite } from "@/store/types";
 import type { Bounds } from "@/canvas/geometry";
 import { decorationBars, fontSizeOf, paragraphDecorations, placeTextLines, type MeasureText } from "@/renderer/text";
-import { resolvedFill } from "@/renderer/canvasRenderer";
+import { strokeHeads } from "@/renderer/arrowheads";
+import { isMaskShape, resolvedFill } from "@/renderer/canvasRenderer";
+import { outlineCommands, type PathCmd } from "@/renderer/shapeGeometry";
+import { strokeInk } from "@/renderer/strokeInk";
 import { hasRealStroke, vectorStyleOf } from "@/renderer/vectorStyle";
 import { meshBitmap } from "@/renderer/mesh";
 import { writeImage, type PreparedImage } from "@/pdf/write/pdfImages";
@@ -195,8 +198,14 @@ function subPaths(n: NodeLite, closedOnly: boolean | null): string {
   return out;
 }
 
+const pathOf = (cmds: readonly PathCmd[]): string => cmds.map((c) =>
+  c[0] === "M" ? `${p(c[1], c[2])} m\n` : c[0] === "L" ? `${p(c[1], c[2])} l\n` : c[0] === "C" ? `${p(c[1], c[2])} ${p(c[3], c[4])} ${p(c[5], c[6])} c\n` : "h\n").join("");
+
 /** The outline of a node as path operators, or "" for kinds with none. `forFill` keeps only closed vector outlines. */
 function outline(n: NodeLite, forFill: boolean): string {
+  // Polygon, star, arc, corners of their own: they were printed as the box or the ellipse around them.
+  const cmds = outlineCommands(n);
+  if (cmds) return pathOf(cmds);
   if (n.kind === "ellipse") return ellipsePath(n.x, n.y, n.width, n.height);
   if (n.kind === "vector") return subPaths(n, forFill ? true : null);
   const r = n.kind === "rect" ? Math.min(n.cornerRadius, n.width / 2, n.height / 2) : 0;
@@ -348,6 +357,7 @@ function strokeOps(pg: Page, n: NodeLite): string {
 
 /** The closed-form outline of a node, for the effect bitmaps; null for vectors. */
 function fxShape(n: NodeLite): FxShape | null {
+  if (outlineCommands(n)) return null;
   if (n.width <= 0 || n.height <= 0) return null;
   if (n.kind === "ellipse") return { kind: "ellipse", w: n.width, h: n.height, r: 0 };
   if (n.kind === "rect") return { kind: "rect", w: n.width, h: n.height, r: Math.min(n.cornerRadius, n.width / 2, n.height / 2) };
@@ -372,7 +382,7 @@ function fxImage(pg: Page, n: NodeLite, shape: FxShape, spec: FxSpec, clip: stri
 
 function drawShape(pg: Page, n: NodeLite): void {
   const fillable = !(n.kind === "frame" && n.fills.length === 0);
-  const evenOdd = n.kind === "vector" ? (vectorStyleOf(n).fillRule ?? "evenodd") === "evenodd" : false;
+  const evenOdd = n.kind === "vector" ? (vectorStyleOf(n).fillRule ?? "evenodd") === "evenodd" : n.kind === "ellipse"; // a ring's hole
   const f = resolvedFill(n);
   const path = outline(n, true);
   const s = strokeOf(n);
@@ -406,7 +416,17 @@ function drawShape(pg: Page, n: NodeLite): void {
     }
   }
   if (s) {
-    pg.out.push(`q\n${pg.gs(1, s.color.a)}${strokeOps(pg, n)}${outline(n, false)}S\nQ\n`);
+    const ink = strokeInk(n, s);
+    const heads = !ink && n.kind === "vector" ? strokeHeads(n, s.startCap, s.endCap, s.weight) : [];
+    const fill = pg.d.colors.ops(pg.d.colors.paintOf(n, `strokes.${n.strokes.indexOf(s)}`, s.color), false);
+    pg.out.push(`q\n${pg.gs(s.color.a, s.color.a)}`);
+    if (ink) pg.out.push(`${fill}${pathOf(ink.cmds)}${ink.rule === "evenodd" ? "f*" : "f"}\n`);
+    else pg.out.push(`${strokeOps(pg, n)}${outline(n, false)}S\n`);
+    for (const g of heads) {
+      if (g.filled.length > 0) pg.out.push(`${fill}${pathOf(g.filled)}f\n`);
+      if (g.open.length > 0) pg.out.push(`0 J 0 j [] 0 d\n${pathOf(g.open)}S\n`);
+    }
+    pg.out.push("Q\n");
   }
 }
 
@@ -478,8 +498,17 @@ function boxPath(c: ClipBox): string {
   return `${num(a.x)} ${num(a.y)} m ${num(b.x)} ${num(b.y)} l ${num(d.x)} ${num(d.y)} l ${num(e.x)} ${num(e.y)} l h\n`;
 }
 
+// Turns the space around the centre of the node's box, one way or back. Nothing for an upright node.
+function turnOp(n: NodeLite, way: 1 | -1): string {
+  if (n.rotation % 360 === 0) return "";
+  const a = (way * n.rotation * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a);
+  const cx = n.x + n.width / 2, cy = n.y + n.height / 2;
+  const m = (v: number) => String(Math.round(v * 1e6) / 1e6 + 0);
+  return `${m(cos)} ${m(sin)} ${m(-sin)} ${m(cos)} ${num(cx - cx * cos + cy * sin)} ${num(cy - cx * sin - cy * cos)} cm\n`;
+}
+
 function maskOutline(n: NodeLite): string | null {
-  if (n.kind === "ellipse" || n.kind === "rect" || n.kind === "frame") return outline(n, true);
+  if (n.kind !== "vector" && isMaskShape(n)) return outline(n, true);
   if (n.kind === "vector") {
     const s = subPaths(n, true);
     return s === "" ? null : s;
@@ -494,6 +523,7 @@ function maskOutline(n: NodeLite): string | null {
 export function renderPage(deps: PageDeps, nodes: readonly NodeLite[], bounds: Bounds, skip: (n: NodeLite) => boolean = () => false): PageRender {
   const pg = new Page(deps);
   const clipOf = new Map<string, string>();
+  const maskClip = new Map<string, string>();
   const clipOpen = new Set<string>();
   const tags: PdfTag[] = [];
   // y flipped, origin at the bounds' top-left, scaled to points.
@@ -502,9 +532,15 @@ export function renderPage(deps: PageDeps, nodes: readonly NodeLite[], bounds: B
     if (skip(n)) continue;
     if (n.isMask) {
       const path = maskOutline(n);
-      if (path !== null) { clipOf.set(n.parentId, path); continue; }
+      if (path !== null) {
+        // A turned mask: its path is written turned, and the space put back as it was. The clip stays.
+        const clip = `${turnOp(n, 1)}${path}W* n\n${turnOp(n, -1)}`;
+        clipOf.set(n.parentId, clip);
+        maskClip.set(n.id, clip);
+        continue;
+      }
     }
-    const clip = clipOf.get(n.parentId);
+    const clip = n.maskedBy ? n.maskedBy.map((id) => maskClip.get(id) ?? "").join("") : clipOf.get(n.parentId);
     // Tagged PDF: a text or image is a structure element; any other drawing is an artifact (not part of the reading content).
     const tagged = deps.tagged && (n.kind === "text" ? (n.text?.content ?? "").trim() !== "" : n.kind === "image");
     if (deps.tagged) {
@@ -517,9 +553,10 @@ export function renderPage(deps: PageDeps, nodes: readonly NodeLite[], bounds: B
     }
     pg.out.push("q\n");
     if (n.meta?.["overprint"]) pg.out.push(pg.overprint(n.meta["overprint"]));
-    if (clip && !clipOpen.has(n.id)) pg.out.push(`${clip}W* n\n`);
+    if (clip && !clipOpen.has(n.id)) pg.out.push(clip);
     // Frames that clip their content: each one's (possibly rotated) box intersects the clip.
     for (const c of n.exportClips ?? []) pg.out.push(`${boxPath(c)}W n\n`);
+    pg.out.push(turnOp(n, 1));
     // Node opacity and blend mode wrap the whole node; the paint's own alpha is applied inside.
     pg.nodeId = n.id;
     pg.nodeOpacity = 1;
