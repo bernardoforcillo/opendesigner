@@ -56,6 +56,11 @@ describe("gradientOps", () => {
     expect(n.fills[1]).toEqual(extra);
   });
 
+  it("a gradient given to a shape without a fill can be seen", () => {
+    const s = sceneWith({ fills: [{ r: 0, g: 0, b: 0, a: 0 }] });
+    expect(run(s, fillKindOps(["a"], (id) => s.nodes.at(id), "linear")).fills[0].gradient?.stops[0].color.a).toBe(1);
+  });
+
   it("a stop's color: changes RGB and keeps the stop's alpha; one that could not be seen becomes opaque", () => {
     let s = sceneWith({ fills: [{ r: 1, g: 0, b: 0, a: 0.5 }] });
     s = { ...s, nodes: nodesOf({ a: run(s, fillKindOps(["a"], (id) => s.nodes.at(id), "linear")) }) };

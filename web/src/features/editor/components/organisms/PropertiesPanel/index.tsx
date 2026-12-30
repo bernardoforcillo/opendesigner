@@ -40,6 +40,7 @@ import { SegRadio, type SegOption } from "@/ui/ds/props-controls";
 import { NumberField } from "@/ui/fields/NumberField";
 import { ColorField } from "@/ui/fields/ColorField";
 import { GradientControls } from "@/ui/GradientControls";
+import { isNoFill } from "@/ui/gradientOps";
 import { BooleanControls } from "@/ui/BooleanControls";
 import { ConnectorControls } from "@/ui/ConnectorControls";
 import { PathControls } from "@/ui/PathControls";
@@ -204,7 +205,8 @@ function fillOps(ids: readonly string[], rgb: RgbLite): Op[] {
   return ids.flatMap((id) => {
     const n = scene.nodes.at(id);
     if (!n) return [];
-    const first = { ...rgb, a: n.fills[0]?.a ?? 1 };
+    // A paint at zero opacity is "no fill" (see removePaintOps): the colour picked for it has to be seen.
+    const first = { ...rgb, a: n.fills[0]?.a || 1 };
     return [makeSetPropsOp(id, { fills: toPbFills([first, ...n.fills.slice(1)]) }, ["fills"])];
   });
 }
@@ -255,6 +257,20 @@ function strokeOps(ids: readonly string[], patch: StrokePatch): Op[] {
     return [makeSetPropsOp(id, { strokes: toPbStrokes([first, ...n.strokes.slice(1)]) }, ["strokes"])];
   });
 }
+
+// NO FILL on a shape is one see-through paint, as the SVG import writes `fill="none"`: a shape with no paints at all is
+// drawn light grey everywhere (canvasRenderer.ts::resolvedFill). A frame without paints is see-through as it is.
+const NO_FILL: FillLite = { r: 0, g: 0, b: 0, a: 0 };
+
+/** Takes the fill (or the stroke) off, its shared style with it: an outline alone, or a plain shape, could not be made. */
+function removePaintOps(ids: readonly string[], target: "fill" | "stroke"): Op[] {
+  const scene = useScene.getState().scene;
+  return ids.map((id) => target === "fill"
+    ? makeSetPropsOp(id, { fills: scene?.nodes.at(id)?.kind === "frame" ? [] : toPbFills([NO_FILL]), fillStyleId: "" }, ["fills", "fill_style_id"])
+    : makeSetPropsOp(id, { strokes: [], strokeStyleId: "" }, ["strokes", "stroke_style_id"]));
+}
+
+const NEW_FILL: RgbLite = { r: 0.6, g: 0.6, b: 0.65 };
 
 // Text STYLE op. SetText and not a mask path: the content and the
 // style live INSIDE the Node's `shape` oneof (see core.applySetText).
@@ -805,7 +821,8 @@ function PropertiesPanelBody() {
   }
 
   const opacity: number | Mixed = summary.opacity;
-  const fill = summary.fills === MIXED ? null : (summary.fills[0] ?? null);
+  const paint = summary.fills === MIXED ? null : (summary.fills[0] ?? null);
+  const fill = paint && isNoFill(paint) ? null : paint;
   // The selection's FIRST stroke, or null if there is no single value to
   // show (mixed selection). A node without strokes is not "mixed": it is a stroke
   // that is not there, and reads as empty color + weight 0 + position at the
@@ -817,6 +834,15 @@ function PropertiesPanelBody() {
   // nothing visible. Detaching is done in the Variables section.
   const boundFill = scene ? boundColor(scene, nodes, "fills.0") : undefined;
   const boundStroke = scene ? boundColor(scene, nodes, "strokes.0") : undefined;
+
+  // In the title of Fill and Stroke: − when there is one, + when there is none, as for Auto layout. Not for a colour
+  // bound to a variable, which is taken off in the Variables section.
+  const paintAction = (target: "fill" | "stroke", has: boolean, bound: boolean) => bound ? undefined : has ? (
+    <IconButton icon="minus" size={24} label={target === "fill" ? "Remove fill" : "Remove stroke"} onPress={() => runGesture((ids) => removePaintOps(ids, target))} />
+  ) : (
+    <IconButton icon="plus" size={24} label={target === "fill" ? "Add fill" : "Add stroke"}
+      onPress={() => runGesture((ids) => (target === "fill" ? fillOps(ids, NEW_FILL) : strokeOps(ids, {})))} />
+  );
 
   // W/H disappear as soon as ONE selected node is a group, not only when all
   // are (`summary.kind === "group"`): the field writes the same value
@@ -1072,7 +1098,7 @@ function PropertiesPanelBody() {
 
       {/* THE FILL: the type (solid / linear / radial) and below the color,
           or the gradient preview with its ends. */}
-      {hasInk && <Section title="Fill">
+      {hasInk && <Section title="Fill" actions={paintAction("fill", summary.fills === MIXED || fill !== null || fillStyled, boundFill !== undefined)}>
         <div className="flex flex-col gap-2">
         <PaintStyleControls target="fill" />
         {fillStyled ? null : summary.fills !== MIXED ? (
@@ -1117,7 +1143,7 @@ function PropertiesPanelBody() {
           It applies to EVERY shape -- `strokes` is a top-level field of the Node,
           not a field inside the `shape` oneof like corner_radius -- so the
           section is always there, text included. */}
-      {hasInk && <Section title="Stroke">
+      {hasInk && <Section title="Stroke" actions={paintAction("stroke", strokesMixed || stroke !== null || strokeStyled, boundStroke !== undefined)}>
         <div className="flex flex-col gap-2">
           <PaintStyleControls target="stroke" />
           <div className="grid grid-cols-[1fr_7.5rem] gap-1.5">

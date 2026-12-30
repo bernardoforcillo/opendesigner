@@ -209,9 +209,9 @@ function MeshEditor({ fill, run, target, lookup }: { lookup: NodeLookup; fill: F
   const m = fill.mesh!;
   const { t } = useT();
   const sizes = [2, 3, 4, 5, 6];
-  const pick = (label: MessageKey, value: number, set: (v: number) => void) => (
+  const pick = (label: MessageKey, short: MessageKey, value: number, set: (v: number) => void) => (
     <label className="flex items-center gap-1 text-[12px] text-fg-muted">
-      {t(label)}
+      {t(short)}
       <select aria-label={t(label)} className="h-7 rounded-md border border-line bg-surface px-1 text-[12px]" value={value} onChange={(e) => set(Number(e.target.value))}>
         {sizes.map((s) => <option key={s} value={s}>{s}</option>)}
       </select>
@@ -220,8 +220,8 @@ function MeshEditor({ fill, run, target, lookup }: { lookup: NodeLookup; fill: F
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-3">
-        {pick("Mesh rows", m.rows, (v) => run((ids) => meshSizeOps(ids, lookup, v, m.cols, target)))}
-        {pick("Mesh columns", m.cols, (v) => run((ids) => meshSizeOps(ids, lookup, m.rows, v, target)))}
+        {pick("Mesh rows", "Rows", m.rows, (v) => run((ids) => meshSizeOps(ids, lookup, v, m.cols, target)))}
+        {pick("Mesh columns", "Columns", m.cols, (v) => run((ids) => meshSizeOps(ids, lookup, m.rows, v, target)))}
       </div>
       <div role="group" aria-label={t("Mesh points")} className="grid gap-1" style={{ gridTemplateColumns: `repeat(${m.cols}, minmax(0, 1fr))` }}>
         {m.colors.map((c, i) => (

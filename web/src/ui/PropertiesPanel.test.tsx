@@ -371,6 +371,26 @@ function maskOf(op: Op): readonly string[] {
 }
 
 describe("fill", () => {
+  it("− takes the fill off, its shared style too, in one undo step; + puts one back", async () => {
+    installScene(rectNode("a", "a0", { fills: [{ r: 1, g: 0, b: 0, a: 1 }] }));
+    useScene.getState().setSelection(["a"]);
+    render(<PropertiesPanel />);
+    const user = userEvent.setup();
+    const node = () => useScene.getState().scene!.nodes.at("a");
+    await user.click(screen.getByRole("button", { name: "New style" }));
+    expect(node().fillStyleId).toBeTruthy();
+    const before = useScene.getState().undoStack.length;
+    await user.click(screen.getByRole("button", { name: "Remove fill" }));
+    // See-through, and not no paint at all, which is drawn grey.
+    expect(node().fills).toEqual([{ r: 0, g: 0, b: 0, a: 0 }]);
+    expect(screen.getByRole("textbox", { name: "Fill" })).toHaveValue("");
+    expect(node().fillStyleId ?? "").toBe("");
+    expect(useScene.getState().undoStack).toHaveLength(before + 1);
+    await user.click(screen.getByRole("button", { name: "Add fill" }));
+    expect(node().fills).toMatchObject([{ a: 1 }]);
+    expect(screen.getByRole("button", { name: "Remove fill" })).toBeInTheDocument();
+  });
+
   it("shows the current tint in hexadecimal", () => {
     installScene(rectNode("a", "a0", { fills: [{ r: 1, g: 0.5, b: 0, a: 1 }] }));
     useScene.getState().setSelection(["a"]);
@@ -1065,6 +1085,17 @@ function radioIn(group: string, name: string): HTMLElement {
 }
 
 describe("stroke", () => {
+  it("+ gives a stroke that shows, − takes it off", async () => {
+    installScene(rectNode("a", "a0"));
+    useScene.getState().setSelection(["a"]);
+    render(<PropertiesPanel />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Add stroke" }));
+    expect(useScene.getState().scene!.nodes.at("a").strokes).toMatchObject([{ weight: 1 }]);
+    await user.click(screen.getByRole("button", { name: "Remove stroke" }));
+    expect(useScene.getState().scene!.nodes.at("a").strokes).toEqual([]);
+  });
+
   it("shows color, thickness and position of the first stroke", () => {
     installScene(rectNode("a", "a0", { strokes: [strokeOf(4, "outside", { r: 1, g: 0.5, b: 0, a: 1 })] }));
     useScene.getState().setSelection(["a"]);

@@ -61,6 +61,15 @@ function withFirst(n: NodeLite, first: FillLite, target: PaintTarget = "fill"): 
   return makeSetPropsOp(n.id, { strokes: toPbStrokes([{ ...cur, color: first }, ...n.strokes.slice(1)]) }, ["strokes"]);
 }
 
+/** A see-through paint stands for "no fill": see removePaintOps in the properties panel. */
+export const isNoFill = (f: FillLite) => f.a === 0 && !f.gradient && !f.image && !f.mesh;
+
+/** The paint a change starts from; where there is none to see, a grey that shows. */
+const startOf = (n: NodeLite, target: PaintTarget): FillLite => {
+  const p = paintOf(n, target);
+  return p && !isNoFill(p) ? p : BASE;
+};
+
 const BASE: FillLite = { r: 0.8, g: 0.8, b: 0.8, a: 1 };
 
 /** Changes the fill TYPE. Going back to "solid" keeps the first stop. */
@@ -68,7 +77,7 @@ export function fillKindOps(ids: readonly string[], lookup: NodeLookup, kind: Fi
   return ids.flatMap((id) => {
     const n = lookup(id);
     if (!n) return [];
-    const cur = paintOf(n, target) ?? BASE;
+    const cur = startOf(n, target);
     if (fillKindOf(cur) === kind || kind === "image") return []; // an image needs a file: see imagePaintOps
     if (kind === "solid") return [withFirst(n, { r: cur.r, g: cur.g, b: cur.b, a: cur.a }, target)];
     if (kind === "mesh") return [withFirst(n, withMesh(defaultMesh(cur)), target)];
@@ -223,7 +232,7 @@ export function imagePaintOps(
   return ids.flatMap((id) => {
     const n = lookup(id);
     if (!n) return [];
-    const cur = paintOf(n, target) ?? BASE;
+    const cur = startOf(n, target);
     const hash = patch.assetHash ?? cur.image?.assetHash;
     if (!hash) return [];
     const image = { assetHash: hash, mode: patch.mode ?? cur.image?.mode ?? "fill" };

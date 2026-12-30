@@ -5,6 +5,7 @@ import type { NodeLite } from "@/store/types";
 import { Button, cls, Section } from "@/ui/ds";
 import { ColorField } from "@/ui/fields/ColorField";
 import { GradientControls } from "@/ui/GradientControls";
+import { isNoFill } from "@/ui/gradientOps";
 import {
   applyEffectStyleOps, applyPaintStyleOps, createEffectStyleOps, createPaintStyleOps, deleteEffectStyleOps, deletePaintStyleOps,
   editPaintStyleOps, paintStyleIdOf, paintStyleLookup, recolorPaintStyleOps, renameEffectStyleOps, renamePaintStyleOps, type PaintTarget,
@@ -79,7 +80,7 @@ export function PaintStyleControls({ target }: { target: PaintTarget }) {
   const attachedId = current !== MIXED && current !== "" ? current : null;
   const attached = attachedId ? scene.paintStyles[attachedId] : undefined;
   // Nothing to show or choose: no styles yet and nothing to make one from.
-  const canMake = single && !attachedId && (target === "fill" ? single.fills.length > 0 : single.strokes.length > 0);
+  const canMake = single && !attachedId && (target === "fill" ? single.fills.some((f) => !isNoFill(f)) : single.strokes.length > 0);
   if (styles.length === 0 && !canMake) return null;
   return (
     <div className="flex flex-col gap-1.5">
