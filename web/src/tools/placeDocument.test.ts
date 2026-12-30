@@ -65,6 +65,16 @@ describe("place RTF", () => {
     expect(ps[0]!.runs).toEqual([{ start: 6, end: 10, bold: true, italic: false }, { start: 15, end: 21, bold: false, italic: true }]);
     expect(() => parseRtf("plain")).toThrow(PlaceError);
   });
+  it("ends bold where the file says plain, and reads headings by their outline level", () => {
+    const ps = parseRtf("{\\rtf1{\\stylesheet{\\s1\\outlinelevel0\\b Heading 1;}}\\pard\\plain \\s1\\outlinelevel0\\b{\\loch Title}\\par \\pard\\plain Text with {\\b one} bold word.\\par}");
+    expect(ps).toEqual([{ level: 1, text: "Title", runs: [] }, { level: 0, text: "Text with one bold word.", runs: [{ start: 10, end: 13, bold: true, italic: false }] }]);
+  });
+  it("reads the mark beside a list item as the item's, not as text", () => {
+    const li = (ls: number, i: number, mark: string, t: string) => `\\pard\\plain {\\listtext\\pard\\plain ${mark}\\tab}\\ls${ls}\\ilvl${i} ${t}\\par `;
+    const ps = parseRtf(`{\\rtf1${li(1, 0, "\\u8226 ?", "a")}${li(1, 1, "\\'b7", "b")}${li(2, 0, "1.", "c")}${li(2, 1, "a.", "d")}\\pard\\plain end\\par}`);
+    expect(ps.map((p) => [p.text, p.list?.kind, p.list?.level, p.list?.marker, p.list?.label])).toEqual([
+      ["a", "bullet", 0, "•", "•"], ["b", "bullet", 1, "•", "·"], ["c", "number", 0, "#.", "1."], ["d", "number", 1, "", "a."], ["end", undefined, undefined, undefined, undefined]]);
+  });
 });
 
 describe("place Excel", () => {

@@ -186,24 +186,49 @@ function paragraphOf(p: Element): PlacedParagraph {
   return { text: text.replace(/\n/g, " "), level, runs };
 }
 
-/** A small RTF reader: paragraphs, \b and \i toggles, \'xx and \uN escapes, \tab; groups for fonts, colours, headers and pictures are skipped. */
+/**
+ * The list item a paragraph of an RTF file is, from the mark the file writes beside it ("•", "3."). Its list tables
+ * are not read: a mark that is not a plain number (a letter, 1.2) is kept as text.
+ */
+function rtfListItem(mark: string, level: number, list: string): PlacedListItem | undefined {
+  const label = mark.trim();
+  if (label === "") return undefined;
+  const at = Math.min(LIST_LEVELS - 1, Math.max(0, level));
+  if (!/[\p{L}\p{N}]/u.test(label) || label === "o") return { kind: "bullet", level: at, marker: label === "o" ? "◦" : /^[^\uE000-\uF8FF·]$/u.test(label) ? label : "•", format: "", number: 0, label, list };
+  const m = /^([^\p{L}\p{N}#%]{0,2})(\d+)([^\p{L}\p{N}#%]{0,2})$/u.exec(label);
+  return { kind: "number", level: at, marker: m ? `${m[1]}#${m[3]}` : "", format: "", number: m ? Number(m[2]) : 0, label, list };
+}
+
+/** A small RTF reader: paragraphs, headings (outline levels), lists, \b and \i toggles, \'xx and \uN escapes, \tab; groups for fonts, colours, headers and pictures are skipped. */
 export function parseRtf(text: string): PlacedParagraph[] {
   if (!text.startsWith("{\\rtf")) throw new PlaceError("that is not an RTF file");
   const out: PlacedParagraph[] = [];
   let cur: PlacedParagraph = { text: "", level: 0, runs: [] };
   let bold = false, italic = false;
-  const stack: { bold: boolean; italic: boolean; skip: boolean }[] = [];
+  // What \pard sets back: the outline level, and the list the paragraph is in.
+  let level = 0, ls = "", depth = 0;
+  // The mark written beside a list item, in a group of its own: kept out of the text.
+  let marking = false, mark = "";
+  const stack: { bold: boolean; italic: boolean; skip: boolean; level: number; ls: string; depth: number; marking: boolean }[] = [];
   let skip = false;
   let runStart = -1;
   const SKIP = new Set(["fonttbl", "colortbl", "stylesheet", "info", "pict", "header", "footer", "footnote", "listtable", "listoverridetable", "generator", "themedata"]);
   const closeRun = () => { if (runStart >= 0 && cur.text.length > runStart && (bold || italic)) cur.runs.push({ start: runStart, end: cur.text.length, bold, italic }); runStart = -1; };
-  const put = (s: string) => { if (skip) return; if (runStart < 0) runStart = cur.text.length; cur.text += s; };
-  const endPara = () => { closeRun(); out.push(cur); cur = { text: "", level: 0, runs: [] }; if (out.length > MAX_PARAGRAPHS) throw new PlaceError("the document has too many paragraphs"); };
+  const put = (s: string) => { if (skip) return; if (marking) { mark += s; return; } if (runStart < 0) runStart = cur.text.length; cur.text += s; };
+  const endPara = () => {
+    closeRun();
+    cur.level = level;
+    // A heading is bold by its style: the file says so again on its words.
+    if (level > 0) cur.runs = cur.runs.map((r) => (r.start === 0 && r.end === cur.text.length ? { ...r, bold: false } : r)).filter((r) => r.bold || r.italic);
+    const list = level === 0 && cur.text.trim() !== "" ? rtfListItem(mark, depth, ls) : undefined;
+    if (list) cur.list = list;
+    mark = "";
+    out.push(cur); cur = { text: "", level: 0, runs: [] }; if (out.length > MAX_PARAGRAPHS) throw new PlaceError("the document has too many paragraphs"); };
   let skipUc = 0;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i]!;
-    if (ch === "{") { closeRun(); stack.push({ bold, italic, skip }); if (text[i + 1] === "\\" && text[i + 2] === "*") skip = true; }
-    else if (ch === "}") { closeRun(); const s = stack.pop(); if (s) { bold = s.bold; italic = s.italic; skip = s.skip; } }
+    if (ch === "{") { closeRun(); stack.push({ bold, italic, skip, level, ls, depth, marking }); if (text[i + 1] === "\\" && text[i + 2] === "*") skip = true; }
+    else if (ch === "}") { closeRun(); const s = stack.pop(); if (s) ({ bold, italic, skip, level, ls, depth, marking } = s); }
     else if (ch === "\\") {
       const next = text[i + 1] ?? "";
       if (next === "'") { const code = parseInt(text.slice(i + 2, i + 4), 16); if (skipUc > 0) skipUc--; else if (Number.isFinite(code)) put(new TextDecoder("windows-1252").decode(new Uint8Array([code]))); i += 3; continue; }
@@ -220,7 +245,12 @@ export function parseRtf(text: string): PlacedParagraph[] {
       else if (word === "line") put(" ");
       else if (word === "tab") put("\t");
       else if (word === "b" || word === "i") { closeRun(); if (word === "b") bold = arg !== 0; else italic = arg !== 0; }
-      else if (word === "pard") { /* new paragraph defaults */ }
+      else if (word === "plain") { closeRun(); bold = italic = false; }
+      else if (word === "pard") { level = 0; ls = ""; depth = 0; }
+      else if (word === "outlinelevel" && arg !== undefined) level = arg >= 0 && arg < 9 ? Math.min(3, arg + 1) : 0;
+      else if (word === "ls") ls = String(arg ?? "");
+      else if (word === "ilvl") depth = arg ?? 0;
+      else if (word === "listtext" || word === "pntext") marking = true;
       else if (word === "u" && arg !== undefined) { put(String.fromCodePoint(arg < 0 ? arg + 65536 : arg)); skipUc = 1; }
       else if (word === "emdash") put("—");
       else if (word === "endash") put("–");
