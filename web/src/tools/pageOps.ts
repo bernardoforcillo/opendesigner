@@ -46,11 +46,17 @@ export function duplicatePageOps(scene: SceneState, pageId: string, newId = uuid
   return ops;
 }
 
-/** Moves page `pageId` by `delta` positions (-1 earlier, +1 later); [] when it cannot move. */
+/**
+ * Moves page `pageId` past its neighbour (-1 earlier, +1 later); [] when it cannot move. Pages and masters are listed
+ * apart, so each moves among its own: past a master in between nothing seemed to happen.
+ */
 export function movePageBy(pages: readonly PageLite[], pageId: string, delta: number): Op[] {
   const i = pages.findIndex((p) => p.id === pageId);
-  const to = i + delta;
-  if (i < 0 || to < 0 || to >= pages.length) return [];
+  if (i < 0) return [];
+  const own = pages.filter((p) => !!p.isMaster === !!pages[i].isMaster);
+  const neighbour = own[own.indexOf(pages[i]) + delta];
+  if (!neighbour) return [];
+  const to = pages.indexOf(neighbour);
   return [makeMovePageOp(pageId, to)];
 }
 

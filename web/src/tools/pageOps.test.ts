@@ -48,6 +48,12 @@ describe("page gestures", () => {
     const s = book();
     expect(run(s, movePageBy(s.pages, "page2", -1)).pages.map((p) => p.id)).toEqual(["page2", "page1", "m1"]);
     expect(movePageBy(s.pages, "page1", -1)).toEqual([]);
+    // Pages and masters are listed apart: a page steps over the master between, a master does not move among pages.
+    const mixed = [{ id: "a", name: "" }, { id: "m", name: "", isMaster: true }, { id: "b", name: "" }];
+    const later = run({ ...s, pages: mixed }, movePageBy(mixed, "a", 1)).pages.filter((p) => !p.isMaster);
+    expect(later.map((p) => p.id)).toEqual(["b", "a"]);
+    expect(movePageBy(mixed, "m", 1)).toEqual([]);
+    expect(movePageBy(mixed, "b", 1)).toEqual([]);
   });
 
   it("detaches pages and masters from a master before it goes", () => {

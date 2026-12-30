@@ -105,9 +105,9 @@ describe("PagesPanel", () => {
     render(<PagesPanel />);
     expect(screen.getByRole("button", { name: "Move page earlier" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Move page later" }));
-    expect(useScene.getState().scene!.pages.map((p) => p.id)).toEqual(["m1", "page1", "p2", "p3"]);
+    expect(useScene.getState().scene!.pages.map((p) => p.id)).toEqual(["m1", "p2", "page1", "p3"]);
     fireEvent.click(screen.getByRole("button", { name: "Move page earlier" }));
-    expect(useScene.getState().scene!.pages.map((p) => p.id)).toEqual(["page1", "m1", "p2", "p3"]);
+    expect(useScene.getState().scene!.pages.filter((p) => !p.isMaster).map((p) => p.id)).toEqual(["page1", "p2", "p3"]);
   });
 
   // None of these was in the panel: a master could be made, and never applied, renamed or deleted.

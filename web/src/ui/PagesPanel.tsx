@@ -200,8 +200,8 @@ export function PagesPanel() {
         <Button icon="plus" onPress={() => add(true)}>{t("Master")}</Button>
         <Button icon="page" onPress={() => setSetupOpen(true)}>{t("Setup…")}</Button>
         <Button onPress={duplicate} isDisabled={!current}>{t("Duplicate")}</Button>
-        <Button aria-label={t("Move page earlier")} onPress={() => move(-1)} isDisabled={!current || pages.indexOf(current) === 0}>{t("Earlier")}</Button>
-        <Button aria-label={t("Move page later")} onPress={() => move(1)} isDisabled={!current || pages.indexOf(current) === pages.length - 1}>{t("Later")}</Button>
+        <Button aria-label={t("Move page earlier")} onPress={() => move(-1)} isDisabled={!current || movePageBy(pages, current.id, -1).length === 0}>{t("Earlier")}</Button>
+        <Button aria-label={t("Move page later")} onPress={() => move(1)} isDisabled={!current || movePageBy(pages, current.id, 1).length === 0}>{t("Later")}</Button>
         <Button aria-label={t("Delete page")} onPress={() => deletePage(current?.id)} isDisabled={!canDeletePage(pages, current?.id)}>{t("Delete")}</Button>
       </div>}
       <PageSetupDialog isOpen={setupOpen} onOpenChange={setSetupOpen} />
