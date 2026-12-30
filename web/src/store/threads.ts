@@ -339,9 +339,10 @@ function flowRichNow(scene: SceneState, chain: NodeLite[], notes: StoryNotes | n
     const was = kept[fi];
     let same: FrameFlow | undefined;
     if (was && was.geom === geom && frame.width > 0) {
+      // Cut and compared: `startsWith` reads one character at a time, for every frame of the book at every key.
       const cut = paragraphsEnd(content, was.take);
       const all = cut >= content.length;
-      if (all === was.all && (all ? content === was.piece : cut === was.piece.length && content.startsWith(was.piece))
+      if (all === was.all && (all ? content === was.piece : cut === was.piece.length && content.slice(0, cut) === was.piece)
         && sameIds(all ? paras : paras.slice(0, was.take), was.paras) && sameRuns(all ? runs : clip(cut), was.runs)
         && (notes?.key(fi, gone, gone + cut) ?? "") === was.notes) same = was;
     }
