@@ -922,3 +922,20 @@ describe("someone who cannot edit", () => {
     expect(screen.queryByRole("textbox", { name: /name/i })).not.toBeInTheDocument();
   });
 });
+
+describe("the actions on the selection", () => {
+  it("sit beside the search, so the list stays under the pointer when something is selected", () => {
+    installScene(rectNode("a", "a0", { name: "A" }), rectNode("b", "a1", { name: "B" }));
+    const { container } = render(<LayersPanel />);
+    const above = () => [...container.firstElementChild!.children].findIndex((el) => el.contains(grid()));
+    const before = above();
+    expect(screen.queryByRole("button", { name: "Delete the selected layers" })).toBeNull();
+    act(() => useScene.getState().setSelection(["b"]));
+    expect(above()).toBe(before);
+    expect(screen.getByRole("button", { name: "Delete the selected layers" })).toBeInTheDocument();
+    expect(screen.queryByText("1 selected")).toBeNull();
+    act(() => useScene.getState().setSelection(["a", "b"]));
+    expect(above()).toBe(before);
+    expect(screen.getByText("2 selected")).toBeInTheDocument();
+  });
+});

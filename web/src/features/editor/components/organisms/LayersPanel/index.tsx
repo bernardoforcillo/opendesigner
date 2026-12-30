@@ -870,23 +870,15 @@ export function LayersPanel() {
           onKeyDown={(e) => { if (e.key === "Escape" && query !== "") { e.stopPropagation(); setQuery(""); } }}
           className="min-w-0 flex-1 bg-transparent text-[13px] text-fg outline-none placeholder:text-fg-subtle"
         />
+        {/* In this row and not in one of its own: a row that appears with the selection pushed the list down
+            under the pointer, and the second click of a double click renamed the layer above. */}
+        {selection.length > 1 && <span className="shrink-0 text-[11px] text-fg-subtle">{tn("{n} selected", selection.length)}</span>}
+        {selection.length > 0 && (
+          <span className="-mr-1 flex shrink-0">
+            <IconButton icon="trash" label={t("Delete the selected layers")} size={24} onPress={deleteSelected} />
+          </span>
+        )}
       </div>
-      {/* The header appears ONLY with a selection: the title is already in
-          the tab, and at rest those 36px are space for layers. */}
-      {selection.length > 0 && (
-      <div className="flex h-8 shrink-0 items-center gap-2 border-b border-line px-3">
-        <h3 className={cls.sectionTitle}>{tn("{n} selected", selection.length)}</h3>
-        <div className="ml-auto flex items-center">
-          <IconButton
-            icon="trash"
-            label={t("Delete the selected layers")}
-            size={24}
-            isDisabled={selection.length === 0}
-            onPress={deleteSelected}
-          />
-        </div>
-      </div>
-      )}
       {virtualized ? (
         <Virtualizer layout={ListLayout} layoutOptions={{ rowHeight: ROW_HEIGHT }}>
           {list}
