@@ -172,6 +172,9 @@ func (w *swWriter) view(e *Element, parent *nbox, root bool) []string {
 	// Flow wiring: the element that fires a transition is a plain Button.
 	var comments []string
 	var trig *Trigger
+	if e.Link != "" {
+		comments = append(comments, "links to "+e.Link)
+	}
 	for i := range e.Triggers {
 		comments = append(comments, flowComments(e.Triggers[i])...)
 		if trig == nil && (e.Triggers[i].Dest != nil || e.Triggers[i].Kind == "back") {
@@ -462,7 +465,11 @@ func (w *swWriter) text(e *Element, n *nbox, parent *nbox) []string {
 }
 
 func (w *swWriter) image(e *Element, n *nbox) []string {
-	lines := []string{fmt.Sprintf("Image(%s)", quote(nativeAssetName(e.attr("src")), false)), "    .resizable()"}
+	arg := ""
+	if e.attr("alt") == "" {
+		arg = "decorative: " // VoiceOver skips it
+	}
+	lines := []string{fmt.Sprintf("Image(%s%s)", arg, quote(nativeAssetName(e.attr("src")), false)), "    .resizable()"}
 	var m mods
 	m.add("frame(width: %s, height: %s)", lit(n.w), lit(n.h))
 	if alt := e.attr("alt"); alt != "" {

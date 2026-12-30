@@ -417,6 +417,7 @@ func (w *jsxWriter) element(e *Element, depth int, root bool, d *opendesignerv1.
 		w.line(depth, "{"+tsString(e.Text)+"}")
 		return
 	}
+	e = linked(e)
 	type kv struct{ k, v string }
 	var attrs []kv
 	var comments []string

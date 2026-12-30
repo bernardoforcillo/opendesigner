@@ -64,6 +64,9 @@ type Element struct {
 	// the whitespace between them would be drawn.
 	Inline bool
 
+	// Link: the web address this element leads to (links.go), "" for the majority.
+	Link string
+
 	// Design <-> code traceability.
 	NodeID   string
 	NodeName string

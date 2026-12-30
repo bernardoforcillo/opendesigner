@@ -177,6 +177,7 @@ func (w *rsWriter) element(e *Element, depth int, root bool) {
 	if e.Anim != nil {
 		w.anim = true
 	}
+	e = linked(e)
 	type kv struct{ k, v string }
 	var attrs []kv
 	var comments []string

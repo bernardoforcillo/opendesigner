@@ -239,6 +239,7 @@ func (b *builder) element(n *opendesignerv1.Node, c bctx) *Element {
 	el.NodeID = n.GetId()
 	el.NodeName = n.GetName()
 	el.Meta = n.GetMeta()
+	el.Link = b.linkOf(n)
 	if !c.inInstance() {
 		el.Notes = b.notes(n.GetId())
 	}
@@ -1042,7 +1043,7 @@ func (b *builder) imageElement(n, eff *opendesignerv1.Node, c bctx) *Element {
 	rotation(el, eff)
 	if ok {
 		el.addAttr("src", url)
-		el.addAttr("alt", n.GetName())
+		el.addAttr("alt", altOf(n))
 		el.addStyle("object-fit", "fill")
 		el.addStyle("max-width", "none")
 	} else {
@@ -1050,7 +1051,7 @@ func (b *builder) imageElement(n, eff *opendesignerv1.Node, c bctx) *Element {
 		// INSIDE the box) plus the cross, which in the canvas distinguishes "missing"
 		// from "loading".
 		el.addAttr("role", "img")
-		el.addAttr("aria-label", n.GetName())
+		el.addAttr("aria-label", altOf(n))
 		el.addStyle("background-color", "rgba(0,0,0,0.06)")
 		el.addStyle("box-shadow", "inset 0 0 0 1px rgba(0,0,0,0.35)")
 		el.Children = append(el.Children, placeholderCross(eff.GetWidth(), eff.GetHeight()))

@@ -1,0 +1,74 @@
+package codegen_test
+
+import (
+	"strings"
+	"testing"
+
+	opendesignerv1 "github.com/bernardoforcillo/opendesigner/gen/opendesigner/v1"
+	"github.com/bernardoforcillo/opendesigner/internal/codegen"
+	. "github.com/bernardoforcillo/opendesigner/internal/codegen/samples"
+)
+
+func linkDoc(url string) *opendesignerv1.Document {
+	doc := richDoc("Read the terms", nil, nil)
+	doc.Nodes["t"].Meta = map[string]string{"link.url": url}
+	return doc
+}
+
+func TestALinkIsALinkInTheWebCode(t *testing.T) {
+	doc := linkDoc("https://x.test/a?b=1&c=2")
+	html := screenHTML(t, doc)
+	wantAll(t, html, "<a class=", `href="https://x.test/a?b=1&amp;c=2">Read the terms</a>`, "text-decoration: none;")
+	wantAll(t, string(file(t, gen(t, doc, codegen.TargetReact, nil), "src/screens/Screen.tsx")), "<a", `href={"https://x.test/a?b=1&c=2"}`, "</a>")
+	wantAll(t, string(file(t, gen(t, doc, codegen.TargetLeptos, nil), "src/screens/screen.rs")), `href="https://x.test/a?b=1&c=2"`, "</a>")
+	for _, target := range []codegen.Target{codegen.TargetSwiftUI, codegen.TargetCompose} {
+		out := ""
+		for _, f := range gen(t, doc, target, nil).Files {
+			out += string(f.Content)
+		}
+		wantAll(t, out, "// links to https://x.test/a?b=1&c=2")
+	}
+	// A heading stays a heading.
+	doc.TextStyles["h"] = &opendesignerv1.TextStyleDef{Id: "h", Kind: para, OutlineLevel: 1, Style: &opendesignerv1.TextStyle{FontSize: 16}}
+	doc.Nodes["t"].TextStyleId = "h"
+	wantAll(t, screenHTML(t, doc), "<h1 ", `href="https://x.test/a?b=1&amp;c=2">Read the terms</a></h1>`)
+}
+
+func TestOnlySafeAddressesBecomeLinks(t *testing.T) {
+	for _, u := range []string{"javascript:alert(1)", "JavaScript:alert(1)", "java\nscript:alert(1)", "data:text/html,x", "https://", "x.test", "{{Url}}", "https://x.test/a b"} {
+		if out := screenHTML(t, linkDoc(u)); strings.Contains(out, "<a ") {
+			t.Errorf("%q became a link:\n%s", u, out)
+		}
+	}
+	for _, u := range []string{"mailto:me@x.test", "tel:+391234", "http://x.test"} {
+		wantAll(t, screenHTML(t, linkDoc(u)), `href="`+u+`"`)
+	}
+}
+
+func TestALinkDoesNotHoldAnother(t *testing.T) {
+	doc := linkDoc("https://in.test")
+	doc.Nodes[doc.Nodes["t"].GetParentId()].Meta = map[string]string{"link.url": "https://out.test"}
+	out := screenHTML(t, doc)
+	wantAll(t, out, `href="https://out.test"`)
+	if strings.Contains(out, "in.test") {
+		t.Errorf("a link inside a link:\n%s", out)
+	}
+}
+
+func TestAnImageSaysWhatItsAlternativeTextSays(t *testing.T) {
+	alt := func(name string, meta map[string]string) string {
+		doc := screenDoc(func(b *B, s string) { b.Add("i", s, name, 0, 0, 90, 60, Image("abc123")) })
+		doc.Nodes["i"].Meta = meta
+		assets := codegen.FuncAssets(func(string) ([]byte, error) { return []byte("\x89PNG\r\n\x1a\n"), nil })
+		return string(file(t, gen(t, doc, codegen.TargetHTML, assets), "screen.html"))
+	}
+	wantAll(t, alt("Hero", nil), `alt="Hero"`)
+	wantAll(t, alt("IMG_1234.PNG", nil), `alt=""`)
+	wantAll(t, alt("IMG_1234.png", map[string]string{"alt": "A lake at dawn"}), `alt="A lake at dawn"`)
+	wantAll(t, alt("Hero", map[string]string{"alt": ""}), `alt=""`)
+	wantAll(t, alt("Hero", map[string]string{"link.url": "https://x.test"}), `href="https://x.test">`, `<img`)
+	// The keyboard cannot reach an <a> with `display: contents`: the link has the picture's box.
+	if out := alt("Hero", map[string]string{"link.url": "https://x.test"}); strings.Contains(out, "contents") || !strings.Contains(out, "width: 90px;") {
+		t.Errorf("the link has no box:\n%s", out)
+	}
+}

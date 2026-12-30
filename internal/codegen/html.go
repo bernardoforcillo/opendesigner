@@ -113,12 +113,12 @@ func (w *htmlWriter) writeCSS(class string, props []Prop) {
 }
 
 func (w *htmlWriter) element(e *Element, depth int, root bool) {
+	e = linked(e)
 	ind := strings.Repeat("  ", depth)
 	tag, style, attrs := e.Tag, append([]Prop(nil), e.Style...), append([]Attr(nil), e.Attrs...)
 
 	// Transition fired by this element: it becomes the link to the destination
 	// screen. A tag that cannot be <a> (img, svg) is wrapped.
-	wrapHref := ""
 	var trig *Trigger
 	if len(e.Triggers) > 0 && e.Triggers[0].Dest != nil {
 		trig = &e.Triggers[0]
@@ -127,7 +127,17 @@ func (w *htmlWriter) element(e *Element, depth int, root bool) {
 		href := trig.Dest.File
 		switch tag {
 		case "img", "svg":
-			wrapHref = href
+			for _, t := range e.Triggers {
+				w.sb.WriteString(ind + "<!-- " + flowComment(t) + " -->\n")
+			}
+			inner := *e
+			inner.Triggers = nil
+			link := []Attr{{"href", href}}
+			if trig.Label != "" {
+				link = append(link, Attr{"aria-label", trig.Label})
+			}
+			w.element(wrapInLink(&inner, link...), depth, false)
+			return
 		default:
 			tag = "a"
 			attrs = append(attrs, Attr{"href", href})
@@ -147,10 +157,6 @@ func (w *htmlWriter) element(e *Element, depth int, root bool) {
 	}
 	for _, n := range e.Notes {
 		w.sb.WriteString(ind + "<!-- " + n + " -->\n")
-	}
-	if wrapHref != "" {
-		fmt.Fprintf(&w.sb, "%s<a href=\"%s\" style=\"display:contents\"%s>\n", ind, html.EscapeString(wrapHref), ariaLabel(trig))
-		ind += "  "
 	}
 
 	var open strings.Builder
@@ -175,7 +181,11 @@ func (w *htmlWriter) element(e *Element, depth int, root bool) {
 			}
 			class := w.newClass(c)
 			w.writeCSS(class, c.Style)
-			fmt.Fprintf(&w.sb, "<%s class=\"%s\">%s</%s>", c.Tag, class, html.EscapeString(c.Text), c.Tag)
+			fmt.Fprintf(&w.sb, "<%s class=\"%s\"", c.Tag, class)
+			for _, a := range c.Attrs {
+				fmt.Fprintf(&w.sb, " %s=\"%s\"", a.Name, html.EscapeString(a.Value))
+			}
+			fmt.Fprintf(&w.sb, ">%s</%s>", html.EscapeString(c.Text), c.Tag)
 		}
 		w.sb.WriteString("</" + tag + ">\n")
 	} else if voidTags[tag] {
@@ -202,16 +212,6 @@ func (w *htmlWriter) element(e *Element, depth int, root bool) {
 		}
 		w.sb.WriteString("</" + tag + ">\n")
 	}
-	if wrapHref != "" {
-		w.sb.WriteString(strings.TrimSuffix(ind, "  ") + "</a>\n")
-	}
-}
-
-func ariaLabel(t *Trigger) string {
-	if t == nil || t.Label == "" {
-		return ""
-	}
-	return fmt.Sprintf(" aria-label=\"%s\"", html.EscapeString(t.Label))
 }
 
 func hasProp(ps []Prop, name string) bool {

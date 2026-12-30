@@ -162,6 +162,9 @@ func (w *kwWriter) view(e *Element, parent *nbox, root bool, extra []string) []s
 	// Flow wiring: the element that fires a transition is clickable.
 	var comments []string
 	var trig *Trigger
+	if e.Link != "" {
+		comments = append(comments, "links to "+e.Link)
+	}
 	for i := range e.Triggers {
 		comments = append(comments, flowComments(e.Triggers[i])...)
 		if trig == nil && (e.Triggers[i].Dest != nil || e.Triggers[i].Kind == "back") {
@@ -414,6 +417,14 @@ func (w *kwWriter) text(e *Element, n *nbox, parent *nbox, base string, chain []
 	return kcall("Text", params, base, out, nil)
 }
 
+// contentDescription: null is how Compose is told that a picture is only decoration.
+func contentDescription(alt string) string {
+	if alt == "" {
+		return "null"
+	}
+	return quote(alt, true)
+}
+
 func (w *kwWriter) image(e *Element, n *nbox, base string, chain []string, trig *Trigger) []string {
 	out := append(chain, fmt.Sprintf(".size(%s, %s)", dp(n.w), dp(n.h)))
 	if c := clickable(trig); c != "" {
@@ -421,7 +432,7 @@ func (w *kwWriter) image(e *Element, n *nbox, base string, chain []string, trig 
 	}
 	params := []string{
 		"painter = painterResource(R.drawable." + nativeAssetName(e.attr("src")) + ")",
-		"contentDescription = " + quote(e.attr("alt"), true),
+		"contentDescription = " + contentDescription(e.attr("alt")),
 		"contentScale = ContentScale.FillBounds",
 	}
 	return kcall("Image", params, base, out, nil)
