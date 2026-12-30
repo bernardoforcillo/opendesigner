@@ -1711,6 +1711,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Zoom in": "放大",
   "Fit the page (Ctrl+0)": "适合页面（Ctrl+0）",
   "Previous page": "上一页",
+  "Go to page": "转到页面",
   "Next page": "下一页",
   "Spread": "跨页",
   "Show facing pages side by side": "并排显示对页",

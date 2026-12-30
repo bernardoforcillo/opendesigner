@@ -1711,6 +1711,7 @@ export const es: Record<MessageKey, Message> = {
   "Zoom in": "Acercar",
   "Fit the page (Ctrl+0)": "Ajustar la página (Ctrl+0)",
   "Previous page": "Página anterior",
+  "Go to page": "Ir a la página",
   "Next page": "Página siguiente",
   "Spread": "Pliego",
   "Show facing pages side by side": "Mostrar las páginas enfrentadas una junto a otra",

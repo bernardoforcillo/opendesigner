@@ -1711,6 +1711,7 @@ export const ja: Record<MessageKey, Message> = {
   "Zoom in": "拡大",
   "Fit the page (Ctrl+0)": "ページを全体表示（Ctrl+0）",
   "Previous page": "前のページ",
+  "Go to page": "ページへ移動",
   "Next page": "次のページ",
   "Spread": "見開き",
   "Show facing pages side by side": "対向ページを並べて表示",

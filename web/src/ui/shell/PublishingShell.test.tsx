@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { act, render, screen, fireEvent, cleanup } from "@testing-library/react";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { ControlPanel } from "@/ui/shell/ControlPanel";
 import { StatusBar } from "@/ui/shell/StatusBar";
@@ -114,6 +114,8 @@ describe("ControlPanel", () => {
   });
 });
 
+const shownPage = () => `${screen.getByLabelText<HTMLInputElement>("Go to page").value} ${screen.getByLabelText("Page").textContent!.trim()}`;
+
 describe("StatusBar", () => {
   it("shows the zoom and steps it around the canvas centre", () => {
     render(<StatusBar />);
@@ -125,12 +127,28 @@ describe("StatusBar", () => {
 
   it("walks the regular pages (masters are not pages)", () => {
     render(<StatusBar />);
-    expect(screen.getByLabelText("Page")).toHaveTextContent("1 / 2");
+    expect(shownPage()).toBe("1 / 2");
     expect(screen.getByRole("button", { name: "Previous page" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     expect(useScene.getState().currentPageId).toBe("p2");
-    expect(screen.getByLabelText("Page")).toHaveTextContent("2 / 2");
+    expect(shownPage()).toBe("2 / 2");
     expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+  });
+
+  it("goes to the page typed in the navigator, and Escape puts the real one back", () => {
+    render(<StatusBar />);
+    const field = screen.getByLabelText("Go to page");
+    fireEvent.change(field, { target: { value: "2" } });
+    expect(useScene.getState().currentPageId).not.toBe("p2");
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(useScene.getState().currentPageId).toBe("p2");
+    for (const [typed, key] of [["1", "Escape"], ["abc", "Enter"]] as const) {
+      act(() => field.focus());
+      fireEvent.change(field, { target: { value: typed } });
+      fireEvent.keyDown(field, { key });
+      expect(useScene.getState().currentPageId).toBe("p2");
+      expect(field).toHaveValue("2");
+    }
   });
 
   it("reports the preflight verdict", () => {
@@ -155,10 +173,10 @@ describe("StatusBar spread", () => {
     install(facing());
     useSpreadView.getState().setOn(true);
     render(<StatusBar />);
-    expect(screen.getByLabelText("Page")).toHaveTextContent("1 / 3"); // the first page faces nothing
+    expect(shownPage()).toBe("1 / 3"); // the first page faces nothing
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     expect(useScene.getState().currentPageId).toBe("p2");
-    expect(screen.getByLabelText("Page")).toHaveTextContent("2–3 / 3");
+    expect(shownPage()).toBe("2–3 / 3");
   });
 
   it("turns the spread off and back on", () => {
@@ -168,7 +186,7 @@ describe("StatusBar spread", () => {
     render(<StatusBar />);
     fireEvent.click(screen.getByRole("button", { name: "Spread" }));
     expect(useSpreadView.getState().on).toBe(false);
-    expect(screen.getByLabelText("Page")).toHaveTextContent("2 / 3");
+    expect(shownPage()).toBe("2 / 3");
   });
 });
 
@@ -216,6 +234,7 @@ describe("StatusBar zoom", () => {
     fireEvent.keyDown(field, { key: "Enter" });
     expect(useScene.getState().camera.zoom).toBeCloseTo(0.5);
     expect(field).toHaveValue("50%");
+    act(() => field.focus());
     fireEvent.change(field, { target: { value: "999" } });
     fireEvent.keyDown(field, { key: "Escape" });
     expect(useScene.getState().camera.zoom).toBeCloseTo(0.5);

@@ -45,5 +45,21 @@ export function pageNumbers(pages: readonly PageLite[]): Map<string, PageNumber>
   return out;
 }
 
+/**
+ * Where, among the regular `pages`, what someone typed leads (-1: nowhere). A number is the one PRINTED on the page
+ * first, "xii" and "3" alike, and of a pair as the navigator writes it, "2–3", the first counts. One no page prints is
+ * the place in the document, as in "/ 189" beside it; past the end it is the last page.
+ */
+export function pageAt(pages: readonly PageLite[], numbers: ReadonlyMap<string, PageNumber>, typed: string): number {
+  const want = typed.trim().split(/\s*[-–/]\s*/)[0]!.toLowerCase();
+  if (want === "") return -1;
+  const label = (p: PageLite) => numbers.get(p.id)?.label;
+  // As it is written first: a book can have both an "i" and an "I".
+  const exact = pages.findIndex((p) => label(p) === typed.trim());
+  const printed = exact >= 0 ? exact : pages.findIndex((p) => label(p)?.toLowerCase() === want);
+  if (printed >= 0) return printed;
+  return /^\d+$/.test(want) && Number(want) > 0 ? Math.min(pages.length, Number(want)) - 1 : -1;
+}
+
 /** Is the page a right-hand page of a spread? (Only meaningful with facing pages: odd numbers are right.) */
 export const isRightPage = (n: PageNumber | undefined) => (n?.value ?? 1) % 2 === 1;

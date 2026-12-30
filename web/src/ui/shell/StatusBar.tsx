@@ -1,11 +1,11 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type InputHTMLAttributes } from "react";
 import { useScrollFade } from "@/shared/hooks/useScrollFade";
 import { useScene } from "@/store/store";
 import { ToggleButton } from "react-aria-components";
 import { IconButton } from "@/ui/ds";
 import { zoomAt } from "@/canvas/camera";
 import { runZoom } from "@/canvas/zoomCommands";
-import { pageNumbers } from "@/store/pageNumbers";
+import { pageAt, pageNumbers } from "@/store/pageNumbers";
 import { facingPartner, useSpreadView } from "@/store/spread";
 import { hasErrors } from "@/export/preflight";
 import { showDockTab } from "@/store/dock";
@@ -18,12 +18,46 @@ import { useT } from "@/i18n";
 //    stays where it is;
 //  - the zoom is a field: type a percentage and press Enter. Fit frames the page (or the spread);
 //    the shortcuts live in canvas/zoomCommands.ts (useZoomShortcuts, mounted by the editor);
-//  - the navigator walks the regular pages (masters are not pages) and shows the number `<#>` shows;
+//  - the navigator walks the regular pages (masters are not pages) and shows the number `<#>` shows, in a
+//    field: type a page and press Enter (page 120 of a book was 60 presses of the arrow away);
 //  - the Spread toggle shows the page facing the one on screen beside it (store/spread.ts); it needs the
 //    document's Facing pages setting (Page setup), and the navigator then names the pair, "2–3";
 //  - preflight runs on the document itself (export/preflight.ts), no export needed: the verdict is
 //    the count of errors and warnings of the same list the print dialog shows.
 const STEP = 1.25;
+
+/**
+ * A value of the bar that can be typed over: what is typed stays until Enter or blur, Escape puts the real value back.
+ * The draft is read from a ref: leaving the field runs its blur at once, before a new state is seen, and Escape
+ * applied what it was there to drop.
+ */
+function BarField({ label, value, onCommit, className = "", ...rest }: { label: string; value: string; onCommit: (typed: string) => void } & Pick<InputHTMLAttributes<HTMLInputElement>, "className" | "title" | "style" | "inputMode">) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const typed = useRef<string | null>(null);
+  const hold = (v: string | null) => { typed.current = v; setDraft(v); };
+  const commit = () => {
+    const v = typed.current;
+    hold(null);
+    if (v !== null) onCommit(v);
+  };
+  return (
+    <input
+      {...rest}
+      aria-label={label}
+      value={draft ?? value}
+      onFocus={(e) => e.currentTarget.select()}
+      onChange={(e) => hold(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") commit();
+        else if (e.key === "Escape") hold(null);
+        else return;
+        e.currentTarget.blur();
+      }}
+      className={`h-5 rounded bg-transparent text-center tabular-nums text-fg outline-none hover:bg-surface-3 focus:bg-surface-3 focus-visible:shadow-[var(--ring)] ${className}`}
+    />
+  );
+}
 
 export function StatusBar() {
   const scene = useScene((s) => s.scene);
@@ -59,12 +93,13 @@ export function StatusBar() {
     fit();
   };
 
-  // The zoom field: what is typed stays until Enter or blur; Escape puts the real value back.
-  const [draft, setDraft] = useState<string | null>(null);
-  const commitZoom = () => {
-    const n = parseFloat((draft ?? "").replace("%", ""));
-    setDraft(null);
+  const commitZoom = (typed: string) => {
+    const n = parseFloat(typed.replace("%", ""));
     if (Number.isFinite(n) && n > 0) zoomTo(n / 100);
+  };
+  const commitPage = (typed: string) => {
+    const to = pageAt(pages, numbers, typed);
+    if (to >= 0) go(to);
   };
 
   const current = pages[at];
@@ -82,19 +117,7 @@ export function StatusBar() {
     <div ref={strip.ref} style={strip.style} role="status" aria-label={t("Status")} className="relative flex h-7 shrink-0 items-center gap-4 overflow-x-auto whitespace-nowrap border-t [&>*]:shrink-0 border-line bg-surface px-2 text-[12px] text-fg-muted max-sm:gap-1">
       <div className="flex items-center gap-0.5">
         <IconButton icon="minus" label="Zoom out" size={20} onPress={() => zoomBy(1 / STEP)} />
-        <input
-          aria-label={t("Zoom")}
-          inputMode="decimal"
-          value={draft ?? `${Math.round(zoom * 100)}%`}
-          onFocus={(e) => e.currentTarget.select()}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={() => draft !== null && commitZoom()}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") { commitZoom(); e.currentTarget.blur(); }
-            else if (e.key === "Escape") { setDraft(null); e.currentTarget.blur(); }
-          }}
-          className="h-5 w-14 rounded bg-transparent text-center tabular-nums max-sm:w-10 text-fg outline-none hover:bg-surface-3 focus:bg-surface-3 focus-visible:shadow-[var(--ring)]"
-        />
+        <BarField label={t("Zoom")} value={`${Math.round(zoom * 100)}%`} onCommit={commitZoom} inputMode="decimal" className="w-14 max-sm:w-10" />
         <IconButton icon="plus" label="Zoom in" size={20} onPress={() => zoomBy(STEP)} />
         <button type="button" aria-label={t("Fit")} title={t("Fit the page (Ctrl+0)")} onClick={fit} className="ml-1 h-5 rounded px-1.5 outline-none hover:bg-surface-3 focus-visible:shadow-[var(--ring)]">{t("Fit")}</button>
       </div>
@@ -102,7 +125,8 @@ export function StatusBar() {
         <div className="flex items-center gap-0.5">
           <IconButton icon="chevronLeft" label="Previous page" size={20} isDisabled={at <= 0} onPress={() => go(at - 1)} />
           <span className="min-w-16 text-center text-fg max-sm:min-w-0 max-sm:px-1" role="group" aria-label={t("Page")}>
-            {pageLabel} <span className="text-fg-subtle">/ {pages.length}</span>
+            <BarField label={t("Go to page")} title={t("Go to page")} value={pageLabel} onCommit={commitPage} style={{ width: `${Math.max(4, pageLabel.length + 2)}ch` }} />{" "}
+            <span className="text-fg-subtle">/ {pages.length}</span>
           </span>
           <IconButton icon="chevronRight" label="Next page" size={20} isDisabled={at >= pages.length - 1} onPress={() => go(at + 1)} />
         </div>

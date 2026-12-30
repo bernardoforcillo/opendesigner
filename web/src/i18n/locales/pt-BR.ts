@@ -1711,6 +1711,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Zoom in": "Aumentar zoom",
   "Fit the page (Ctrl+0)": "Ajustar a página (Ctrl+0)",
   "Previous page": "Página anterior",
+  "Go to page": "Ir para a página",
   "Next page": "Próxima página",
   "Spread": "Página dupla",
   "Show facing pages side by side": "Mostrar as páginas opostas lado a lado",

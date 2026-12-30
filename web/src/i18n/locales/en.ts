@@ -1572,6 +1572,7 @@ const PLAIN = [
   "Zoom in",
   "Fit the page (Ctrl+0)",
   "Previous page",
+  "Go to page",
   "Next page",
   "Spread",
   "Show facing pages side by side",
