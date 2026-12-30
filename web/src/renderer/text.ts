@@ -851,7 +851,8 @@ function derivedStyles() {
     if (lower) out = { ...out, fontSize: fontSizeOf(style) * SMALL_CAPS_SCALE };
     if (style.script) {
       const size = fontSizeOf(out);
-      out = { ...out, fontSize: size * RICH_SCRIPT_SCALE, baselineShift: (out.baselineShift ?? 0) + (style.script === "super" ? size * 0.36 : -size * 0.14) };
+      // The other field that says it (textScript) goes: with both the text shrank and moved twice.
+      out = { ...out, textScript: undefined, fontSize: size * RICH_SCRIPT_SCALE, baselineShift: (out.baselineShift ?? 0) + (style.script === "super" ? size * 0.36 : -size * 0.14) };
     }
     per.set(key, out);
     return out;

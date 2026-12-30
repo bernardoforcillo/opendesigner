@@ -34,6 +34,12 @@ describe("small caps and super/subscript", () => {
     const sub = lay("x2", { style: base }, 100, [{ start: 1, end: 2, style: { ...base, fontSize: 0, script: "sub" } }]).lines[0].frags[1];
     expect(sub.style.baselineShift).toBeCloseTo(-1.4);
   });
+  it("shrinks a superscript once when both fields of the style say it", () => {
+    const line = (style: object) => lay("x2", { style: base }, 100, [{ start: 1, end: 2, style: { ...base, fontSize: 0, ...style } }]).lines[0];
+    const both = line({ script: "super", textScript: "super" });
+    expect(both.frags[1].style.fontSize).toBeCloseTo(5.8);
+    expect(both.frags[1].style.textScript).toBeUndefined();
+  });
 });
 
 describe("horizontal scale", () => {
