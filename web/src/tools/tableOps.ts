@@ -68,6 +68,13 @@ export function cellOf(scene: SceneState, id: string): [number, number] | null {
   return Number.isInteger(r) && Number.isInteger(c) ? [r, c] : null;
 }
 
+/** The width of a word in ems, by an estimate: figures and capitals are wider than small letters (a date asked for too little and broke). */
+export function lettersWidth(word: string): number {
+  let w = 0;
+  for (const c of word) w += /[\p{Lu}\p{N}]/u.test(c) ? 0.68 : 0.6;
+  return w;
+}
+
 /**
  * The row height the text `value` needs in the cell text `cell`, by an estimate of the width of the letters --
  * generous, so that the text is not clipped. A placed sheet and text pasted into cells size their rows by it.
@@ -76,12 +83,13 @@ export function cellTextNeed(cell: NodeLite, value: string): number {
   if (!cell.text || value === "") return 0;
   const size = cell.text.style.fontSize || 12;
   // The same width per letter as the columns were given by: a value its column was sized for is one line.
-  const perLine = Math.max(1, Math.floor((cell.width + 1) / (size * 0.6)));
+  const line = Math.max(0.68, (cell.width + 1) / size), space = 0.6;
   // A word longer than the line breaks inside itself; otherwise words wrap whole.
   let lines = 0, used = 0;
   for (const word of value.split(/\s+/)) {
-    if (word.length > perLine) { lines += (used > 0 ? 1 : 0) + Math.floor(word.length / perLine); used = word.length % perLine; continue; }
-    if (used > 0 && used + 1 + word.length > perLine) { lines++; used = word.length; } else used += (used > 0 ? 1 : 0) + word.length;
+    const w = lettersWidth(word);
+    if (w > line) { lines += (used > 0 ? 1 : 0) + Math.floor(w / line); used = w % line; continue; }
+    if (used > 0 && used + space + w > line) { lines++; used = w; } else used += (used > 0 ? space : 0) + w;
   }
   if (used > 0) lines++;
   const pad = Math.max(0, 28 - cell.height);

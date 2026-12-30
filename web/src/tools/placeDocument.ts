@@ -11,7 +11,7 @@ import { pageTextArea, setupOf } from "@/store/docSettings";
 import { isLeftPage } from "@/store/masters";
 import { META_NEXT, chainFrom, headOf } from "@/store/threads";
 import { resolveScene } from "@/store/variables";
-import { cellTextNeed, createTableOps, readTable, resizeTableOps } from "@/tools/tableOps";
+import { cellTextNeed, createTableOps, lettersWidth, readTable, resizeTableOps } from "@/tools/tableOps";
 
 // PLACE WORD, RTF AND EXCEL. A Word or RTF file becomes ONE text frame whose paragraphs carry styles (headings get an outline level, so
 // the table of contents sees them) and whose bold/italic runs carry character styles. An Excel sheet becomes a table. What is NOT
@@ -525,13 +525,13 @@ export function placeTableOps(scene: SceneState, rows: readonly (readonly string
     const size = first?.text?.style.fontSize || 12;
     const pad = first ? Math.max(0, colWidth - first.width) : 0;
     const ask = Array.from({ length: cols }, (_, c) => {
-      let chars = 1;
+      let wide = 1;
       // `sizeBy`: the whole sheet, when this table is one part of it -- every part gets the same columns.
       for (const row of sizeBy) {
         const value = row[c] ?? "";
-        chars = Math.max(chars, value.length <= 12 ? value.length : Math.max(...value.split(/\s+/).map((w) => w.length)));
+        wide = Math.max(wide, value.length <= 12 ? lettersWidth(value) : Math.max(...value.split(/\s+/).map(lettersWidth)));
       }
-      return Math.min(220, Math.max(36, Math.ceil(chars * size * 0.6) + pad));
+      return Math.min(220, Math.max(36, Math.ceil(wide * size) + pad));
     });
     const total = ask.reduce((a, b) => a + b, 0);
     // Too many columns for the page: the widest give way first (down to one common width), so the short words
@@ -548,7 +548,15 @@ export function placeTableOps(scene: SceneState, rows: readonly (readonly string
         cap = sorted[i]!;
       }
     }
-    const widths = ask.map((w) => Math.min(w, cap));
+    let widths = ask.map((w) => Math.min(w, cap));
+    // Room left over goes to the columns whose longest value would wrap: a title broke over five lines beside
+    // a third of the page left empty.
+    if (total < fit) {
+      const more = widths.map((w, c) => Math.max(0, Math.ceil(Math.max(...sizeBy.map((row) => lettersWidth(row[c] ?? ""))) * size) + pad - w));
+      const wanted = more.reduce((a, b) => a + b, 0);
+      const share = wanted > 0 ? Math.min(1, (fit - total) / wanted) : 0;
+      widths = widths.map((w, c) => w + Math.floor(more[c]! * share));
+    }
     widths.forEach((w, c) => {
       const grow = resizeTableOps(cur, tableId, "col", c, w);
       ops.push(...grow);

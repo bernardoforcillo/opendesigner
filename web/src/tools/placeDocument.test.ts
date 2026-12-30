@@ -107,6 +107,12 @@ describe("place Excel", () => {
     const roomy = placeTableOps(base, [["a", "b"], ["c", "d"]], "page1", 0, 0, 400);
     if (typeof roomy === "string") throw new Error(roomy);
     expect(readTable(roomy.ops.reduce(applyOp, base), roomy.tableId)!.rows).toEqual([28, 28]);
+    // A date keeps to one line, and the room left goes to the long title.
+    const books = placeTableOps(base, [["Title", "Date"], ["A book with quite a long title", "2024-03-09"]], "page1", 0, 0, 400);
+    if (typeof books === "string") throw new Error(books);
+    const bt = readTable(books.ops.reduce(applyOp, base), books.tableId)!;
+    expect(bt.rows).toEqual([28, 28]);
+    expect(bt.cols[1]!).toBeGreaterThan(80);
     // A plain 45000 in a cell with no date format stays the number it is.
     expect(rows[2]!.slice(0, 7)).toEqual(["Second", "1999-01-01", "", "12", "1", "FALSE", "45000"]);
   });
