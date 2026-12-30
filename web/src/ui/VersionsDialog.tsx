@@ -176,7 +176,7 @@ export function VersionsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
               {review && (
                 <>
                   {review.changes.length === 0 ? (
-                    <p>{t("Nothing to merge: the branch has no changes the original does not have.")}</p>
+                    <p>{t("Nothing to merge: the branch has not changed since it was made or last merged.")}</p>
                   ) : (
                     <ul aria-label={t("Changes to merge")} className="flex max-h-48 flex-col gap-0.5 overflow-auto">
                       {review.changes.map((c, i) => ({ c, i, said: changeText(currentT(), c) })).map(({ c, i, said }) => (
@@ -184,17 +184,20 @@ export function VersionsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
                           <span className="min-w-16 shrink-0 text-[11px] uppercase tracking-wide">{said.kind}</span>
                           <span className="min-w-0 flex-1 truncate">{c.name || c.id} <span className="text-fg-subtle">({said.thing})</span></span>
                           {said.properties !== "" && <span className="shrink-0 text-[11px] text-fg-subtle">{said.properties}</span>}
-                          {c.conflict && <span className="shrink-0 text-[11px] font-semibold">{t("conflict")}</span>}
+                          {c.conflict && <span className="shrink-0 text-[11px] font-semibold">{said.conflicts ? t("conflict: {what}", { what: said.conflicts }) : t("conflict")}</span>}
                         </li>
                       ))}
                     </ul>
                   )}
                   {review.warnings.map((w, i) => <p key={i} className="text-[12px] text-fg-subtle">{t("Not merged: {message}", { message: limitText(currentT(), w) })}</p>)}
                   {review.changes.some((c) => c.conflict) && (
-                    <label className="flex items-center gap-2">
-                      <input type="checkbox" checked={preferBranch} onChange={(e) => setPreferBranch(e.target.checked)} />
-                      {t("On a conflict, use the branch's version")}
-                    </label>
+                    <div className="flex flex-col gap-0.5">
+                      <label className="flex items-center gap-2">
+                        <input type="checkbox" checked={preferBranch} aria-describedby="merge-conflict-hint" onChange={(e) => setPreferBranch(e.target.checked)} />
+                        {t("On a conflict, use the branch's version")}
+                      </label>
+                      <p id="merge-conflict-hint" className="pl-5 text-[12px] text-fg-subtle">{t("Otherwise the original keeps its own, and these conflicts are not offered again.")}</p>
+                    </div>
                   )}
                   {review.changes.length > 0 && (
                     <Button variant="primary" isDisabled={busy} onPress={() => void mergeBack()}>

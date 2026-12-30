@@ -102,7 +102,7 @@ describe("VersionsDialog — merging a branch back", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Review changes" }));
     const list = await screen.findByRole("list", { name: "Changes to merge" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(2);
-    expect(within(list).getByText("conflict")).toBeInTheDocument();
+    expect(within(list).getByText("conflict: fill")).toBeInTheDocument();
     expect(within(list).getByText("position")).toBeInTheDocument();
     expect(within(list).getAllByText("(layer)")).toHaveLength(2);
     expect(screen.getByText(/is not merged/)).toBeInTheDocument();

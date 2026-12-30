@@ -10,8 +10,8 @@ beforeAll(async () => { await loadCatalog("it"); it_ = translator("it"); });
 
 describe("the changes of a branch, in words", () => {
   it("says each property once, by the name the panel gives it", () => {
-    expect(changeText(en, { kind: "changed", entity: "node", paths: ["x", "y", "layout_sizing_x", "fill_style_id"] })).toEqual({ kind: "changed", thing: "layer", properties: "position, layout, style" });
-    expect(changeText(it_, { kind: "removed", entity: "component_set", paths: [] })).toEqual({ kind: "rimosso", thing: "gruppo di varianti", properties: "" });
+    expect(changeText(en, { kind: "changed", entity: "node", paths: ["x", "y", "layout_sizing_x", "fill_style_id"], conflictPaths: ["x", "y"] })).toEqual({ kind: "changed", thing: "layer", properties: "position, layout, style", conflicts: "position" });
+    expect(changeText(it_, { kind: "removed", entity: "component_set", paths: [] })).toEqual({ kind: "rimosso", thing: "gruppo di varianti", properties: "", conflicts: "" });
     expect(changeText(en, { kind: "changed", entity: "node", paths: ["meta"] }).properties).toBe("other settings");
   });
 

@@ -22,6 +22,7 @@ const thingText = (tr: Translator, entity: string): string => (THINGS[entity] ? 
 export const propertyText = (tr: Translator, path: string): string => tr.t(PROPERTIES.find(([re]) => re.test(path))?.[1] ?? "other settings");
 
 /** A change as the review shows it: each property once, so that x and y are one "position". */
-export function changeText(tr: Translator, c: { kind: string; entity: string; paths: readonly string[] }): { kind: string; thing: string; properties: string } {
-  return { kind: kindText(tr, c.kind), thing: thingText(tr, c.entity), properties: [...new Set(c.paths.map((p) => propertyText(tr, p)))].join(", ") };
+export function changeText(tr: Translator, c: { kind: string; entity: string; paths: readonly string[]; conflictPaths?: readonly string[] }): { kind: string; thing: string; properties: string; conflicts: string } {
+  const words = (paths: readonly string[]) => [...new Set(paths.map((p) => propertyText(tr, p)))].join(", ");
+  return { kind: kindText(tr, c.kind), thing: thingText(tr, c.entity), properties: words(c.paths), conflicts: words(c.conflictPaths ?? []) };
 }
