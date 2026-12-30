@@ -58,7 +58,11 @@ export class TextShaper {
     const style: ParagraphStyle = new CK.ParagraphStyle({ textStyle, maxLines: 1 });
     const builder = CK.ParagraphBuilder.MakeFromFontProvider(style, this.provider);
     if (paint) {
-      this.bg ??= new CK.Paint();
+      if (!this.bg) {
+        // A new Paint is opaque black, and this one is painted behind the words: every text stood on a black band.
+        this.bg = new CK.Paint();
+        this.bg.setColor(CK.TRANSPARENT);
+      }
       builder.pushPaintStyle(textStyle, paint, this.bg);
     }
     builder.addText(text);

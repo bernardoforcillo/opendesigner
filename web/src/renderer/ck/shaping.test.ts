@@ -37,6 +37,27 @@ describe("TextShaper (real CanvasKit)", () => {
   });
 });
 
+describe("TextShaper draws the words alone", () => {
+  it("paints nothing behind them", async () => {
+    const { CK, font, shaper } = await setup();
+    const surface = CK.MakeSurface(120, 80)!;
+    const sk = surface.getCanvas();
+    sk.clear(CK.WHITE);
+    const ink = new CK.Paint();
+    ink.setColor(CK.Color(255, 0, 0, 1));
+    expect(shaper.draw(sk, font, "l l", 10, 60, ink)).toBe(true);
+    const px = sk.readPixels(0, 0, { width: 120, height: 80, colorType: CK.ColorType.RGBA_8888, alphaType: CK.AlphaType.Unpremul, colorSpace: CK.ColorSpace.SRGB }) as Uint8Array;
+    let red = 0, black = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i] > 200 && px[i + 1] < 50) red++;
+      if (px[i] < 50) black++;
+    }
+    expect(red).toBeGreaterThan(0);
+    expect(black).toBe(0);
+    surface.delete();
+  });
+});
+
 describe("TextShaper without Paragraph", () => {
   it("falls back to glyph widths and refuses to draw", () => {
     const CK = {} as unknown as CanvasKit;
