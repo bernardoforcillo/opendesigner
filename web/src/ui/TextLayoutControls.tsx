@@ -15,6 +15,8 @@ import { NumberField } from "@/ui/fields/NumberField";
 //  - Text on a path: a text and a vector selected together run the text along the outline (store/textPath.ts);
 //  - Table: rows and columns of the table the selection is in (tools/tableOps.ts).
 
+const WRAPS = "h-auto! min-h-7 py-1 leading-tight";
+
 type Ops = Parameters<ReturnType<typeof useScene.getState>["endGesture"]>[0];
 function run(ops: Ops) {
   if (ops.length === 0) return;
@@ -156,16 +158,17 @@ export function TableControls() {
     <Box title={t("Table")}>
       <p className="text-[12px] text-fg-subtle">{summary}</p>
       {(rs > 1 || cs > 1) && <Button onPress={() => run(splitCellOps(scene, tableId, r, c))}>Split cell</Button>}
+      {/* Taller where the words take two lines ("Columna a la izquierda"): they ran out of the button. */}
       <div className="grid grid-cols-2 gap-1.5">
-        <Button isDisabled={!cell} onPress={() => run(addRowOps(scene, tableId, r - 1))}>Row above</Button>
-        <Button isDisabled={!cell} onPress={() => run(addRowOps(scene, tableId, r))}>Row below</Button>
-        <Button isDisabled={!cell} onPress={() => run(addColumnOps(scene, tableId, c - 1))}>Column left</Button>
-        <Button isDisabled={!cell} onPress={() => run(addColumnOps(scene, tableId, c))}>Column right</Button>
-        <Button variant="danger" isDisabled={!cell || table.rows.length <= 1} onPress={() => run(deleteRowOps(scene, tableId, r))}>Delete row</Button>
-        <Button variant="danger" isDisabled={!cell || table.cols.length <= 1} onPress={() => run(deleteColumnOps(scene, tableId, c))}>Delete column</Button>
+        <Button className={WRAPS} isDisabled={!cell} onPress={() => run(addRowOps(scene, tableId, r - 1))}>Row above</Button>
+        <Button className={WRAPS} isDisabled={!cell} onPress={() => run(addRowOps(scene, tableId, r))}>Row below</Button>
+        <Button className={WRAPS} isDisabled={!cell} onPress={() => run(addColumnOps(scene, tableId, c - 1))}>Column left</Button>
+        <Button className={WRAPS} isDisabled={!cell} onPress={() => run(addColumnOps(scene, tableId, c))}>Column right</Button>
+        <Button className={WRAPS} variant="danger" isDisabled={!cell || table.rows.length <= 1} onPress={() => run(deleteRowOps(scene, tableId, r))}>Delete row</Button>
+        <Button className={WRAPS} variant="danger" isDisabled={!cell || table.cols.length <= 1} onPress={() => run(deleteColumnOps(scene, tableId, c))}>Delete column</Button>
       </div>
       {cell && (
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid gap-1.5">
           <NumberField label="Column width" minValue={8} value={table.cols[c]} onCommit={(v) => run(resizeTableOps(scene, tableId, "col", c, v))} />
           <NumberField label="Row height" minValue={8} value={table.rows[r]} onCommit={(v) => run(resizeTableOps(scene, tableId, "row", r, v))} />
         </div>

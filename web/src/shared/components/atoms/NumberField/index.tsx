@@ -102,7 +102,8 @@ function ValueInput({ value, placeholder, tight }: { value: number; placeholder?
       onKeyDown={(e) => leaveOnEnterOrEscape(e, () => state?.setInputValue(Number.isFinite(value) ? written.format(value) : ""))}
       className={
         // Before a unit the room on the right is the unit's: with both, "0.92" lost its last digit in Italian.
-        `h-full w-full min-w-0 bg-transparent ${tight ? "pr-0.5" : "pr-2"} text-left text-[13px] tabular-nums text-fg outline-none ` +
+        // The number keeps its room (three digits before a unit, four without); the label gives way. "Margine interno" left 7 px to the value.
+        `h-full flex-1 basis-0 bg-transparent ${tight ? "min-w-7 pr-0.5" : "min-w-9 pr-2"} text-left text-[13px] tabular-nums text-fg outline-none ` +
         "placeholder:text-fg-subtle focus-visible:shadow-none! disabled:cursor-not-allowed"
       }
     />
@@ -222,6 +223,7 @@ export function NumberField({
       }
     >
       <Label
+        title={glyph === undefined ? label : undefined}
         onPointerDown={onLabelPointerDown}
         onPointerMove={onLabelPointerMove}
         onPointerUp={endDrag}
@@ -232,8 +234,8 @@ export function NumberField({
         // ui/LayersPanel.tsx). select-none: a scrub must not select the
         // label text while the pointer moves.
         className={
-          `${labelWidth ?? "min-w-6"} flex h-full shrink-0 cursor-ew-resize touch-none select-none items-center ` +
-          "justify-center pl-2 pr-1 text-[11px] font-medium text-fg-subtle group-focus-within:text-accent hover:text-fg"
+          `${labelWidth ? `${labelWidth} shrink-0` : "min-w-6"} ${glyph !== undefined ? "flex items-center justify-center" : "truncate text-center leading-[26px]"} h-full cursor-ew-resize touch-none select-none ` +
+          "pl-2 pr-1 text-[11px] font-medium text-fg-subtle group-focus-within:text-accent hover:text-fg"
         }
       >
         {glyph !== undefined ? (
