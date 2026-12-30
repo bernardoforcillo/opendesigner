@@ -225,3 +225,56 @@ describe("isReachableFrom", () => {
     expect(isReachableFrom(s, "a", "page1")).toBe(false);
   });
 });
+
+// Asked again about the same nodes, childrenOf answers from an index: it must be the same answer, and never an old one.
+describe("childrenOf, asked more than once", () => {
+  it("gives the same list each time, and one the caller may change", () => {
+    const s = tree();
+    childrenOf(s, "page1");
+    childrenOf(s, "g1").reverse();
+    childrenOf(s, "g1").pop();
+    expect(ids(childrenOf(s, "g1"))).toEqual(["c1", "c2"]);
+    expect(childrenOf(s, "d1")).toEqual([]);
+  });
+
+  it("a changed document is asked anew", () => {
+    const s = tree();
+    childrenOf(s, "g1");
+    childrenOf(s, "g1");
+    const next = { ...s, nodes: s.nodes.set("c3", node("c3", "g1", "a0")) };
+    expect(ids(childrenOf(next, "g1"))).toEqual(["c3", "c1", "c2"]);
+    expect(ids(childrenOf(s, "g1"))).toEqual(["c1", "c2"]);
+  });
+
+  it("along a long chain of random changes it answers as a whole scan would", () => {
+    let seed = 7;
+    const rnd = (n: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+    let s = tree();
+    const names = Array.from({ length: 12 }, (_, i) => `n${i}`);
+    const places = ["page1", "g1", "c1", ...names];
+    for (let step = 0; step < 400; step++) {
+      let nodes = s.nodes;
+      for (let k = 0; k <= rnd(3); k++) {
+        const id = names[rnd(names.length)];
+        nodes = rnd(4) === 0 ? nodes.delete(id) : nodes.set(id, node(id, places[rnd(places.length)], `a${rnd(9)}`));
+      }
+      s = { ...s, nodes };
+      for (const parent of places) {
+        const scan = [...nodes.values()].filter((n) => n.parentId === parent)
+          .sort((a, b) => (a.orderKey === b.orderKey ? (a.id < b.id ? -1 : 1) : a.orderKey < b.orderKey ? -1 : 1));
+        expect(childrenOf(s, parent)).toEqual(scan);
+      }
+    }
+  });
+
+  it("an editor's view, which later writes change, is read as it is now", () => {
+    const s = tree();
+    const edit = s.nodes.edit();
+    edit.set("c2", node("c2", "g1", "a3")); // the bucket is the editor's own from here on
+    const view = { ...s, nodes: edit.view() };
+    childrenOf(view, "g1");
+    childrenOf(view, "g1");
+    edit.set("c2", node("c2", "page1", "a3"));
+    expect(ids(childrenOf(view, "g1"))).toEqual(["c1"]);
+  });
+});

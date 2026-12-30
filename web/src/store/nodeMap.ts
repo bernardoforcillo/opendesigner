@@ -35,6 +35,8 @@ export class PMap<V> {
   constructor(
     readonly buckets: readonly (Bucket<V> | undefined)[],
     readonly size: number,
+    /** An editor's view, which later writes change: nothing may be remembered about it (see tree.ts::childrenOf). */
+    readonly live = false,
   ) {}
 
   static emptyOf<V>(): PMap<V> {
@@ -191,7 +193,7 @@ export class PEditor<V> {
   // A READ-ONLY and TRANSIENT view of the current state (no copy):
   // subsequent writes mutate it, so it must be used immediately and discarded.
   view(): PMap<V> {
-    return new PMap<V>(this.buckets, this.size);
+    return new PMap<V>(this.buckets, this.size, true);
   }
 
   done(): PMap<V> {

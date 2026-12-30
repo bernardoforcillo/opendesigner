@@ -14,12 +14,8 @@ import type { NodeLite, SceneState } from "@/store/types";
 // the draw order, and the order of the subtree decides the sequence in which
 // a cascading delete is undone.
 //
-// Nodes live in a flat MAP (`scene.nodes`) and children are not
-// indexed: every call scans the map. It is the same choice as
-// selectors.ts::layersInDrawOrder (a sort on every call) and for the same
-// reason: `scene` is immutable and rebuilt on every op, so any
-// index would have to be invalidated continuously. If one day the cost shows up, the
-// place to put it is THIS module, not the callers.
+// Nodes live in a flat MAP (`scene.nodes`). childrenOf scans a map it has never
+// seen, and keeps an index from the second question on (see `asked` below).
 
 // Sibling order: ascending order key (from bottom to top in draw
 // order), id as tiebreaker. The tiebreaker is not pedantry: the order of
@@ -37,7 +33,52 @@ export function bySiblingOrder(a: NodeLite, b: NodeLite): number {
 // The DIRECT children of a container, sorted. `parentId` can be the id of a
 // node or that of a Page (the roots of that page).
 export function childrenOf(scene: SceneState, parentId: string): NodeLite[] {
-  return [...scene.nodes.values()].filter((n) => n.parentId === parentId).sort(bySiblingOrder);
+  const nodes = scene.nodes;
+  // An editor's view changes under our feet: nothing about it can be remembered.
+  if (!nodes.live) {
+    const index = asked.get(nodes) ?? derived(nodes) ?? (asked.get(nodes) === null ? childIndexOf(scene) : null);
+    asked.set(nodes, index);
+    if (index) {
+      last = { nodes, index };
+      return [...(index.get(parentId) ?? [])]; // a copy: callers reverse and splice what they get
+    }
+  }
+  return [...nodes.values()].filter((n) => n.parentId === parentId).sort(bySiblingOrder);
+}
+
+type ChildIndex = ReadonlyMap<string, readonly NodeLite[]>;
+// The node maps childrenOf has been asked about: null after one question, the index from the second on. The map
+// of nodes is immutable, so what is known of it never goes stale, and it is forgotten together with it.
+const asked = new WeakMap<SceneState["nodes"], ChildIndex | null>();
+// The last map with an index. A gesture is a chain of documents, each one op away from the one before: deleting a
+// thousand layers asks about a thousand of them, and scanning (or indexing) each one whole took a second.
+let last: { nodes: SceneState["nodes"]; index: ChildIndex } | null = null;
+const DERIVE_LIMIT = 64;
+
+/** The index of `nodes` from the last one, redoing only the parents of what changed; null when too much did. */
+function derived(nodes: SceneState["nodes"]): ChildIndex | null {
+  if (!last) return null;
+  const changed: string[] = [], removed: string[] = [];
+  if (!nodes.diff(last.nodes, changed, removed, DERIVE_LIMIT)) return null;
+  const moved = new Set([...changed, ...removed]);
+  const parents = new Set<string>();
+  const added = new Map<string, NodeLite[]>();
+  for (const id of moved) {
+    const before = last.nodes.get(id), after = nodes.get(id);
+    if (before) parents.add(before.parentId);
+    if (!after) continue;
+    parents.add(after.parentId);
+    added.set(after.parentId, [...(added.get(after.parentId) ?? []), after]);
+  }
+  const index = new Map(last.index);
+  for (const parent of parents) {
+    const kids = (last.index.get(parent) ?? []).filter((n) => !moved.has(n.id));
+    const more = added.get(parent);
+    if (more) { kids.push(...more); kids.sort(bySiblingOrder); }
+    if (kids.length > 0) index.set(parent, kids);
+    else index.delete(parent);
+  }
+  return index;
 }
 
 // ALL children of ALL containers in a single pass: the same list that
