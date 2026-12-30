@@ -864,7 +864,7 @@ export function App() {
             {/* THE FIGMA-STYLE LEFT SIDE: an icon rail (File, Assets, Comments, Variables) and, beside it, the
                 panel of the one chosen -- Pages above Layers under File. The rail is the tab list, so the tabs
                 keep their names ("Layers", "Components", "Comments"). */}
-            <Tabs orientation="vertical" className="flex min-h-0 flex-1" selectedKey={leftTab} onSelectionChange={(k) => setLeftTab(String(k))}>
+            <Tabs orientation="vertical" className="flex min-h-0 min-w-0 flex-1" selectedKey={leftTab} onSelectionChange={(k) => setLeftTab(String(k))}>
               <div className="flex w-12 shrink-0 flex-col items-center gap-1 border-r border-line py-2">
               <TabList aria-label={t("Panel")} className="flex flex-col items-center gap-1">
                 {([["layers", "Layers", "layers"], ["components", "Components", "components"], ["comments", "Comments", "comment"]] as const).map(([id, label, icon]) => (
