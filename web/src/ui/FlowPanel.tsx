@@ -182,7 +182,7 @@ function TransitionEditor({ scene, t }: { scene: SceneState; t: TransitionLite }
         </select>
       </Field>
       <Field label={tt("Guard")} wide>
-        <CommitField label={tt("Guard")} value={t.guard} onCommit={(v) => commit("guard", v)} placeholder={tt("e.g. {example}, or else", { example: "count >= 3" })} className="font-mono text-[12px]" />
+        <CommitField label={tt("Guard")} value={t.guard} onCommit={(v) => commit("guard", v)} placeholder={tt("e.g. {example}, or else", { example: "n > 3" })} className="font-mono text-[12px]" />
       </Field>
       {/* A condition in plain words documents the flow, but the prototype never takes it for true: said here,
           where it is written, and not found out later in front of a disabled button. */}

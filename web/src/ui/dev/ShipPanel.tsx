@@ -174,7 +174,7 @@ export function ShipPanel() {
               <li key={tool.name} className="flex items-center gap-1 rounded-md bg-surface-2 py-1 pl-2 pr-1 ring-1 ring-inset ring-line">
                 <div className="min-w-0 flex-1">
                   <code className="font-mono text-[12px] text-fg">{tool.name}</code>
-                  <p className="truncate text-[11px] text-fg-subtle" title={tx(tool.hint)}>{tx(tool.hint)}</p>
+                  <p className="text-[11px] leading-snug text-fg-subtle">{tx(tool.hint)}</p>
                 </div>
                 <CopyButton text={tool.name} iconOnly label={t("Copy {name}", { name: tool.name })} />
               </li>

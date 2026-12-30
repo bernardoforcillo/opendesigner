@@ -481,7 +481,7 @@ describe("FlowPanel: in another language", () => {
     expect([...trigger.options].map((o) => o.value)).toEqual(["click", "hover", "press", "drag", "scroll", "submit", "auto", "key", "back"]);
     expect(within(screen.getByLabelText("Animazione")).getByRole("option", { name: "Dissolvenza" })).toBeInTheDocument();
     // The example stays code; only the words around it are translated.
-    expect(screen.getByLabelText("Condizione")).toHaveAttribute("placeholder", "ad es. count >= 3, oppure else");
+    expect(screen.getByLabelText("Condizione")).toHaveAttribute("placeholder", "ad es. n > 3, oppure else");
     expect(screen.getByRole("button", { name: "Elimina transizione" })).toHaveTextContent("Elimina");
   });
 
