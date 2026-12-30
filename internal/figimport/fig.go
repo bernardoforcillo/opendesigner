@@ -337,6 +337,9 @@ func convert(msg map[string]any, images map[string][]byte, opt Options) (*Result
 	nodes = pruneEmpty(nodes)
 	res := &Result{Nodes: nodes, Width: root.Width, Height: root.Height, Warnings: c.warnings, Imported: c.imported, Skipped: c.skipped}
 	res.Collections, res.Variables = c.vt.output()
+	if c.instances > 0 { // one sentence for all: one each filled the list and pushed the others out
+		res.Warnings = append(res.Warnings, fmt.Sprintf("%d instances were imported as plain frames: their component link is not kept", c.instances))
+	}
 	res.Warnings = append(res.Warnings, c.vt.warnings()...)
 	for t, n := range c.skipped {
 		res.Warnings = append(res.Warnings, fmt.Sprintf("%d %s layers were not imported (that kind is not supported)", n, strings.ToLower(strings.ReplaceAll(t, "_", " "))))
@@ -470,7 +473,6 @@ func (c *converter) convertNode(f *fnode, parent string) {
 	case "FRAME", "SECTION", "COMPONENT", "COMPONENT_SET", "SYMBOL", "INSTANCE":
 		if typ == "INSTANCE" {
 			c.instances++
-			c.warn("instances were imported as plain frames (%d so far): their component link is not kept", c.instances)
 		}
 		shape = &opendesignerv1.Node_Frame{Frame: &opendesignerv1.FrameNode{ClipsContent: !boolOf(f.raw, "frameMaskDisabled", false), AutoLayout: autoLayout(f.raw)}}
 	case "GROUP":

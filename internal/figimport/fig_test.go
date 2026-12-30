@@ -433,6 +433,9 @@ func TestImportsAFigFile(t *testing.T) {
 				t.Fatal("a slice has no equivalent and must not be imported")
 			}
 			joined := strings.Join(res.Warnings, "\n")
+			if n := strings.Count(joined, "instances were imported"); n != 1 {
+				t.Errorf("the instances take %d warnings, want one for all", n)
+			}
 			if !strings.Contains(joined, "slice layers were not imported") || !strings.Contains(joined, "instances were imported as plain frames") {
 				t.Fatalf("warnings = %v", res.Warnings)
 			}
