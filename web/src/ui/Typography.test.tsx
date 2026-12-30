@@ -190,6 +190,16 @@ describe("FontsDialog", () => {
     vi.unstubAllGlobals();
   });
 
+  it("offers the family the texts ask for and the document lacks", () => {
+    install(text("a", { text: { content: "Hello", style: { fontFamily: "Georgia, serif", fontSize: 16, fontWeight: "400", lineHeight: 0, align: "left" } } }));
+    render(<FontsDialog isOpen onOpenChange={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Font file"), { target: { files: [new File([new Uint8Array([0])], "Gelasio-Regular.ttf")] } });
+    expect(screen.getByLabelText("Family name")).toHaveValue("Gelasio");
+    fireEvent.click(screen.getByRole("button", { name: "Use it for the texts in Georgia" }));
+    expect(screen.getByLabelText("Family name")).toHaveValue("Georgia");
+    expect(screen.queryByRole("button", { name: /Use it for/ })).toBeNull();
+  });
+
   it("says so when the document refuses the font (same family, weight and style)", async () => {
     install(text("a"));
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ hash: "c".repeat(64), size: 4, contentType: "font/ttf" }), { status: 200 })));

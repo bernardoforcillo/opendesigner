@@ -1075,6 +1075,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "The text \"{name}\" has more text than its frames hold: the rest is not printed.": "O texto “{name}” é maior que seus quadros: o resto não é impresso.",
   "Upload a font…": "Enviar uma fonte…",
   "font, typeface, upload a font": "tipografia, letra, enviar fonte",
+  "Use it for the texts in {font}": "Usar nos textos em {font}",
   "Select something first.": "Selecione algo primeiro.",
   "A mask needs something to cut: put the shape over a photo or another layer.": "Uma máscara precisa de algo para recortar: coloque a forma sobre uma foto ou outra camada.",
   "More effects": "Mais efeitos",

@@ -1075,6 +1075,7 @@ export const ja: Record<MessageKey, Message> = {
   "The text \"{name}\" has more text than its frames hold: the rest is not printed.": "テキスト「{name}」がフレームに収まりません。残りは印刷されません。",
   "Upload a font…": "フォントをアップロード…",
   "font, typeface, upload a font": "書体, フォントをアップロード",
+  "Use it for the texts in {font}": "{font} のテキストに使う",
   "Select something first.": "先に何かを選択してください。",
   "A mask needs something to cut: put the shape over a photo or another layer.": "マスクには切り抜く対象が必要です。図形を写真や別のレイヤーの上に置いてください。",
   "More effects": "その他のエフェクト",

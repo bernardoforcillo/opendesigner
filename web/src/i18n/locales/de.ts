@@ -1075,6 +1075,7 @@ export const de: Record<MessageKey, Message> = {
   "The text \"{name}\" has more text than its frames hold: the rest is not printed.": "Der Text „{name}“ ist länger als seine Rahmen: Der Rest wird nicht gedruckt.",
   "Upload a font…": "Schrift hochladen…",
   "font, typeface, upload a font": "schriftart, font, schrift hochladen",
+  "Use it for the texts in {font}": "Für die Texte in {font} verwenden",
   "Select something first.": "Wählen Sie zuerst etwas aus.",
   "A mask needs something to cut: put the shape over a photo or another layer.": "Eine Maske braucht etwas zum Ausschneiden: Legen Sie die Form über ein Foto oder eine andere Ebene.",
   "More effects": "Weitere Effekte",

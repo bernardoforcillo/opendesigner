@@ -963,6 +963,7 @@ const PLAIN = [
   "The text \"{name}\" has more text than its frames hold: the rest is not printed.",
   "Upload a font…",
   "font, typeface, upload a font",
+  "Use it for the texts in {font}",
   "Select something first.",
   "A mask needs something to cut: put the shape over a photo or another layer.",
   "More effects",

@@ -1075,6 +1075,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "The text \"{name}\" has more text than its frames hold: the rest is not printed.": "文本“{name}”超出其文本框：其余部分不会打印。",
   "Upload a font…": "上传字体…",
   "font, typeface, upload a font": "字体, 字型, 上传字体",
+  "Use it for the texts in {font}": "用于使用 {font} 的文本",
   "Select something first.": "请先选择内容。",
   "A mask needs something to cut: put the shape over a photo or another layer.": "蒙版需要有可裁剪的内容：请将形状放在照片或其他图层上。",
   "More effects": "更多效果",

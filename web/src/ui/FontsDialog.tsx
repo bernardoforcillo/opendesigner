@@ -3,6 +3,7 @@ import { shownError } from "@/i18n/errors";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { uploadAsset } from "@/rpc/assets";
+import { missingFamilies } from "@/export/preflight";
 import { useScene } from "@/store/store";
 import { makeDeleteFontOp } from "@/tools/ops";
 import { Button, cls, EmptyState } from "@/ui/ds";
@@ -32,9 +33,15 @@ export function FontsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
   const [italic, setItalic] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Counts the fonts added, so that the file field starts empty after each: it went on showing the last file.
+  const [added, setAdded] = useState(0);
 
   const fonts = isOpen && scene ? Object.values(scene.fonts ?? {}).sort((a, b) =>
     a.family.localeCompare(b.family) || Number(a.weight) - Number(b.weight) || a.style.localeCompare(b.style)) : [];
+
+  // A font takes the place of another when it carries its family name: nobody would guess to type "Georgia" over the
+  // name of the file, so the families the texts ask for and the document lacks are offered.
+  const missing = isOpen && scene && file ? [...missingFamilies(scene).keys()].filter((m) => m.toLowerCase() !== family.trim().toLowerCase()).slice(0, 4) : [];
 
   const pick = (f: File | null) => {
     setFile(f);
@@ -62,6 +69,7 @@ export function FontsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
       } else {
         setFile(null);
         setFamily("");
+        setAdded((n) => n + 1);
       }
     } catch (e) {
       setError(shownError(e, t("could not upload the font")));
@@ -95,7 +103,7 @@ export function FontsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
           )}
 
           <div className="flex flex-col gap-2 border-t border-line pt-3">
-            <input type="file" aria-label={t("Font file")} accept={ACCEPT} className="text-[12px]"
+            <input key={added} type="file" aria-label={t("Font file")} accept={ACCEPT} className="text-[12px]"
               onChange={(e) => pick(e.target.files?.[0] ?? null)} />
             {file && (
               <div className="grid grid-cols-[1fr_6rem_auto] items-center gap-2">
@@ -106,6 +114,11 @@ export function FontsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
                 <label className="flex items-center gap-1.5">
                   <input type="checkbox" checked={italic} onChange={(e) => setItalic(e.target.checked)} /> {t("Italic")}
                 </label>
+              </div>
+            )}
+            {missing.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {missing.map((m) => <Button key={m} onPress={() => setFamily(m)}>{t("Use it for the texts in {font}", { font: m })}</Button>)}
               </div>
             )}
             {error && <p role="alert" className="text-danger">{error}</p>}
