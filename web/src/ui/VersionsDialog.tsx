@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { errorText } from "@/rpc/errorText";
 import { currentT, useT } from "@/i18n";
+import { changeText } from "@/i18n/changes";
+import { limitText } from "@/i18n/limits";
 import { formatDate } from "@/i18n/format";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { create } from "@bufbuild/protobuf";
@@ -177,17 +179,17 @@ export function VersionsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
                     <p>{t("Nothing to merge: the branch has no changes the original does not have.")}</p>
                   ) : (
                     <ul aria-label={t("Changes to merge")} className="flex max-h-48 flex-col gap-0.5 overflow-auto">
-                      {review.changes.map((c, i) => (
+                      {review.changes.map((c, i) => ({ c, i, said: changeText(currentT(), c) })).map(({ c, i, said }) => (
                         <li key={i} className={`flex items-baseline gap-2 rounded px-2 py-1 ${c.conflict ? "bg-warn-soft text-warn" : "bg-surface-2"}`}>
-                          <span className="w-16 shrink-0 text-[11px] uppercase tracking-wide">{c.kind}</span>
-                          <span className="min-w-0 flex-1 truncate">{c.name || c.id} <span className="text-fg-subtle">({c.entity})</span></span>
-                          {c.paths.length > 0 && <span className="shrink-0 text-[11px] text-fg-subtle">{c.paths.join(", ")}</span>}
+                          <span className="min-w-16 shrink-0 text-[11px] uppercase tracking-wide">{said.kind}</span>
+                          <span className="min-w-0 flex-1 truncate">{c.name || c.id} <span className="text-fg-subtle">({said.thing})</span></span>
+                          {said.properties !== "" && <span className="shrink-0 text-[11px] text-fg-subtle">{said.properties}</span>}
                           {c.conflict && <span className="shrink-0 text-[11px] font-semibold">{t("conflict")}</span>}
                         </li>
                       ))}
                     </ul>
                   )}
-                  {review.warnings.map((w, i) => <p key={i} className="text-[12px] text-fg-subtle">{t("Not merged: {message}", { message: w })}</p>)}
+                  {review.warnings.map((w, i) => <p key={i} className="text-[12px] text-fg-subtle">{t("Not merged: {message}", { message: limitText(currentT(), w) })}</p>)}
                   {review.changes.some((c) => c.conflict) && (
                     <label className="flex items-center gap-2">
                       <input type="checkbox" checked={preferBranch} onChange={(e) => setPreferBranch(e.target.checked)} />

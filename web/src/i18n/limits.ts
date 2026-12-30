@@ -1,4 +1,5 @@
 import { plainText } from "@/i18n/core";
+import { propertyText } from "@/i18n/changes";
 import type { MessageKey, Translator } from "@/i18n";
 
 // WHAT AN IMPORT OR AN EXPORT LEFT OUT, in the reader's language. The importers (and the server, for .fig) write these
@@ -21,6 +22,10 @@ const WITH_VALUES: readonly MessageKey[] = [
   "{kind} layers were imported as frames (their special behaviour is not kept)",
   "a {kind} fill was left out (not supported)",
   "an image could not be stored ({reason}) and its fill is grey",
+  '"{name}" is new on the branch but its parent no longer exists in the original',
+  '"{name}": clipping changed on the branch and is not merged',
+  '"{name}": its shape changed on the branch and is not merged',
+  '"{name}": {what} changed on the branch and is not merged',
   "{n} variables belong to collections that are not in the file (library variables) and were left out",
   "{n} variables of a type this editor has no counterpart for ({list}) were left out",
   "{n} variables alias other variables in only some modes or to different ones per mode: they were imported with the values they resolve to",
@@ -49,7 +54,9 @@ export function limitText(tr: Translator, sentence: string): string {
   for (const { key, names, re } of patterns) {
     const m = re.exec(text);
     if (!m) continue;
-    const vars = Object.fromEntries(names.map((name, i) => [name, name === "list" ? m[i + 1]!.split(", ").map((x) => limitText(tr, x)).join(", ") : m[i + 1]!]));
+    const shown = (name: string, value: string) =>
+      name === "list" ? value.split(", ").map((x) => limitText(tr, x)).join(", ") : name === "what" ? propertyText(tr, value) : value;
+    const vars = Object.fromEntries(names.map((name, i) => [name, shown(name, m[i + 1]!)]));
     return (vars.n === undefined ? tr.t(key, vars) : tr.tn(key, Number(vars.n), vars)) + times;
   }
   return sentence;
