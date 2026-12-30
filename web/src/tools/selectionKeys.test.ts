@@ -161,6 +161,17 @@ describe("handleSelectionKey", () => {
       expect(useScene.getState().selection).toEqual([]);
       expect(press(false)).toBe(true);
       expect([...useScene.getState().selection].sort()).toEqual(["a", "b"]);
+      // The other shortcuts work from there too; the arrows and Enter stay the button's.
+      const from = (k: string, init: KeyboardEventInit) => {
+        let handled = false;
+        const e = new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...init });
+        button.addEventListener("keydown", (ev) => { handled = handleSelectionKey(ev, true); }, { once: true });
+        button.dispatchEvent(e);
+        return handled && e.defaultPrevented;
+      };
+      expect(from("[", { metaKey: true, code: "BracketLeft" })).toBe(true);
+      expect(from("ArrowRight", {})).toBe(false);
+      expect(from("Enter", {})).toBe(false);
     } finally { button.remove(); }
   });
 

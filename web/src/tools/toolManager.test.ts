@@ -221,8 +221,8 @@ describe("attachTools routing", () => {
   });
 });
 
-describe("select all", () => {
-  it("never highlights the text of the interface: not with a tool that draws, nor from a slider", () => {
+describe("shortcuts the browser has a use for", () => {
+  it("never highlight the interface nor leave the document: not with a tool that draws, nor from a slider", () => {
     const { canvas, ctx } = setup();
     const detach = attachTools(ctx, getActive);
     const press = (target?: unknown) => {
@@ -231,6 +231,9 @@ describe("select all", () => {
       return e.preventDefault;
     };
     expect(press()).toHaveBeenCalled();
+    const back = key("BracketLeft", { key: "[", metaKey: true });
+    canvas.view.dispatch("keydown", back);
+    expect(back.preventDefault).toHaveBeenCalled(); // "back" on a Mac
     expect(press({ tagName: "INPUT", type: "range" })).toHaveBeenCalled();
     // A field being typed in keeps its own.
     expect(press({ tagName: "INPUT", type: "text" })).not.toHaveBeenCalled();
