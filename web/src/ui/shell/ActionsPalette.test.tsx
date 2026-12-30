@@ -151,6 +151,13 @@ describe("buildPaletteActions", () => {
     useScene.getState().setScene(scene);
     useScene.setState({ currentPageId: "p1", selection: [], gesture: null });
     for (const id of ["edit:union", "align:left", "arrange:front", "edit:copy", "text:bold"]) expect(run(id), id).toBe("Select something first.");
+    // the page on screen is not a selection: it is deleted with nothing selected
+    useScene.getState().setScene({ ...scene, pages: [...scene.pages, { id: "p2", name: "Two" }] });
+    useScene.setState({ currentPageId: "p2" });
+    expect(run("edit:delete-page")).toBeNull();
+    expect(useScene.getState().scene!.pages.map((x) => x.id)).toEqual(["p1"]);
+    expect(run("edit:delete-page")).toBe("This is the only page: it stays.");
+    useScene.setState({ currentPageId: "p1" });
     // a rectangle is not an instance, and has no stroke
     useScene.setState({ selection: ["a"] });
     for (const id of ["edit:detach", "edit:outline", "edit:ungroup"]) expect(run(id), id).toBe("Nothing changed: this command has no effect on the selection.");

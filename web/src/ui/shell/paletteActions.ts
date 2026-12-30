@@ -38,7 +38,7 @@ const MODE_LABEL: Record<EditorMode, MessageKey> = { board: "Board", design: "De
 
 // The commands that act on what is selected. A panel hides the button that cannot act; the palette lists them
 // all, so one that did nothing has to say so: silence reads as a broken command.
-const ACTS_ON_SELECTION = /^(align|arrange):|^text:(bold|italic)$|^edit:(?!undo$|redo$|selectAll$|paste$)/;
+const ACTS_ON_SELECTION = /^(align|arrange):|^text:(bold|italic)$|^edit:(?!undo$|redo$|selectAll$|paste$|delete-page$)/;
 // Their effect is not in the document when they return: the clipboard, or an answer from the server.
 const NOT_SEEN_AT_ONCE = new Set(["edit:copy", "edit:cut", "edit:component"]);
 
