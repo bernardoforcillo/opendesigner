@@ -97,7 +97,7 @@ function Composer({
       >
         {tr("Send")}
         {/* Enter makes a new line here, so the key that sends is written on the button. */}
-        <kbd aria-hidden="true" className="font-sans text-[10px] opacity-75">{modKey("↵")}</kbd>
+        <kbd aria-hidden="true" className="font-sans text-[10px]">{modKey("↵")}</kbd>
       </button>
     </div>
   );
@@ -179,7 +179,7 @@ export function CommentsPanel() {
           return (
             <div
               key={root.id}
-              className={`flex flex-col gap-2 rounded-lg border p-2 ${open ? "border-accent" : "border-line"} ${root.resolved ? "opacity-70" : ""}`}
+              className={`flex flex-col gap-2 rounded-lg border p-2 ${open ? "border-accent" : "border-line"} ${root.resolved ? "bg-surface-2" : ""}`}
             >
               <button
                 type="button"
