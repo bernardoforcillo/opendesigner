@@ -1,4 +1,5 @@
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
+import { remapAnchors, withAnchored } from "@/tools/anchoredCopies";
 import { META_NEXT } from "@/store/threads";
 import { childrenOf, subtreeOf } from "@/store/tree";
 import { toPbNode, type NodeLite, type SceneState } from "@/store/types";
@@ -104,12 +105,12 @@ export function mergeOps(scene: SceneState, pageId: string, table: Table): Merge
     plan.ops.push(makeCreatePageWithMasterOp(newId, `${src.name || "Page"} ${k + 1}`, (({ id: _i, name: _n, ...rest }) => (void _i, void _n, rest))(src)));
     const ids = new Map<string, string>();
     const order: NodeLite[] = [];
-    for (const root of roots) for (const n of subtreeOf(scene, root.id)) { ids.set(n.id, uuid()); order.push(n); }
+    for (const n of withAnchored(scene, roots.flatMap((root) => subtreeOf(scene, root.id)))) { ids.set(n.id, uuid()); order.push(n); }
     for (const n of order) {
-      let copy: NodeLite = { ...n, id: ids.get(n.id)!, parentId: n.parentId === pageId ? newId : ids.get(n.parentId) ?? newId };
+      let copy: NodeLite = { ...remapAnchors(n, ids), id: ids.get(n.id)!, parentId: n.parentId === pageId ? newId : ids.get(n.parentId) ?? newId };
       if (n.text) {
-        const s = substitute(n.text.content, record);
-        if (s.text !== n.text.content) copy = { ...copy, text: { ...n.text, content: s.text, ...(n.text.runs ? { runs: n.text.runs.map((r) => ({ ...r, start: s.map(r.start), end: s.map(r.end) })) } : {}) } };
+        const s = substitute(copy.text!.content, record);
+        if (s.text !== copy.text!.content) copy = { ...copy, text: { ...n.text, content: s.text, ...(n.text.runs ? { runs: n.text.runs.map((r) => ({ ...r, start: s.map(r.start), end: s.map(r.end) })) } : {}) } };
       }
       const url = n.meta?.["link.url"];
       if (url) copy = { ...copy, meta: { ...n.meta, "link.url": substitute(url, record).text } };

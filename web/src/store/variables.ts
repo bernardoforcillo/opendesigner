@@ -323,7 +323,8 @@ const resolved = new WeakMap<SceneState, SceneState>();
  */
 export function resolveScene(raw: SceneState): SceneState {
   // Threaded text flows last, over the final styles.
-  return deriveAnchored(deriveThreads(deriveColumns(deriveTextPaths(deriveWrap(resolveBase(raw))))));
+  const whole = resolveBase(raw);
+  return deriveAnchored(deriveThreads(deriveColumns(deriveTextPaths(deriveWrap(whole)))), whole);
 }
 
 /** Whether a text decides where this object is: it cannot be moved, only its place in the text can. */
@@ -348,7 +349,7 @@ export function seenScene(raw: SceneState): SceneState {
     for (const id of ids) {
       const own = raw.nodes.get(id), at = out.nodes.get(id);
       if (!own || !at) continue; // a master page's copy: not in the document
-      edit.set(id, { ...own, parentId: at.parentId, orderKey: at.orderKey, x: at.x, y: at.y });
+      edit.set(id, { ...own, parentId: at.parentId, orderKey: at.orderKey, x: at.x, y: at.y, visible: own.visible && at.visible });
       changed.push(id);
     }
     if (changed.length > 0) {

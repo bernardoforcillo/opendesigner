@@ -32,8 +32,12 @@ const NONE: ReadonlySet<string> = new Set();
 /** The objects a text places, given the scene `deriveAnchored` returned: their own x and y mean nothing. */
 export const placedByText = (out: SceneState): ReadonlySet<string> => placed.get(out) ?? NONE;
 
-/** `scene` with the anchored objects placed where their markers fall in the laid-out text; `scene` itself when there are none. */
-export function deriveAnchored(scene: SceneState): SceneState {
+/**
+ * `scene` with the anchored objects placed where their markers fall in the laid-out text; `scene` itself when there are
+ * none. `whole` is the scene before its stories were cut into frames: an object it names whose marker is in no frame
+ * (text that does not fit, or that a condition hides) is not drawn. It turned up where it is stored, over another page.
+ */
+export function deriveAnchored(scene: SceneState, whole: SceneState = scene): SceneState {
   const hit = derived.get(scene);
   if (hit) return hit;
   let edit: ReturnType<SceneState["nodes"]["edit"]> | null = null;
@@ -68,6 +72,17 @@ export function deriveAnchored(scene: SceneState): SceneState {
       }
       if (parentId === target.parentId && Math.abs(x - target.x) < 1e-6 && Math.abs(y - target.y) < 1e-6) continue;
       (edit ??= scene.nodes.edit()).set(id, { ...target, parentId, x, y, ...(parentId !== target.parentId && parentId === n.parentId ? { orderKey: overText() } : {}) });
+      changed.push(id);
+    }
+  }
+  for (const n of whole.nodes.values()) {
+    if (!n.text?.inlineObjects && !n.text?.hiddenObjects) continue;
+    for (const id of [...(n.text.inlineObjects ?? []).map((o) => o.id), ...(n.text.hiddenObjects ?? [])]) {
+      const target = all.has(id) ? undefined : scene.nodes.get(id);
+      if (!target) continue;
+      all.add(id);
+      if (!target.visible) continue;
+      (edit ??= scene.nodes.edit()).set(id, { ...target, visible: false });
       changed.push(id);
     }
   }

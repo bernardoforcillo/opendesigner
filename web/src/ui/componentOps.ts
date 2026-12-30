@@ -1,5 +1,6 @@
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { effectiveComponentId, parseNumber } from "@/store/components";
+import { remapAnchors } from "@/tools/anchoredCopies";
 import { nextOrderKey } from "@/store/orderKey";
 import { subtreeOf } from "@/store/tree";
 import { toPbNode } from "@/store/types";
@@ -192,7 +193,7 @@ export function duplicateVariantOps(scene: SceneState, fromId: string, name: str
   const orderKey = nextOrderKey(scene);
   const ops: Op[] = sub.map((n) => {
     const copy: NodeLite = {
-      ...n, id: ids.get(n.id)!,
+      ...remapAnchors(n, ids), id: ids.get(n.id)!,
       parentId: n.id === root.id ? n.parentId : ids.get(n.parentId)!,
       ...(n.id === root.id ? { name, x: x ?? n.x + n.width + 40, orderKey } : {}),
     };

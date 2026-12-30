@@ -1,4 +1,5 @@
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
+import { remapAnchors, withAnchored } from "@/tools/anchoredCopies";
 import { hitTestNode } from "@/renderer/shapes";
 import { META_NEXT } from "@/store/threads";
 import { subtreeOf, childrenOf } from "@/store/tree";
@@ -30,9 +31,10 @@ export function duplicatePageOps(scene: SceneState, pageId: string, newId = uuid
   const ops: Op[] = [makeCreatePageWithMasterOp(newId, `${src.name || "Page"} copy`, (({ id: _i, name: _n, ...rest }) => (void _i, void _n, rest))(src))];
   const ids = new Map<string, string>();
   const order: string[] = [];
-  for (const root of childrenOf(scene, pageId)) for (const n of subtreeOf(scene, root.id)) { ids.set(n.id, uuid()); order.push(n.id); }
+  // With the objects its texts hold, wherever they are stored: tools/anchoredCopies.ts.
+  for (const n of withAnchored(scene, childrenOf(scene, pageId).flatMap((root) => subtreeOf(scene, root.id)))) { ids.set(n.id, uuid()); order.push(n.id); }
   for (const id of order) {
-    const n = scene.nodes.get(id)!;
+    const n = remapAnchors(scene.nodes.get(id)!, ids);
     const pb = toPbNode({ ...n, id: ids.get(id)!, parentId: n.parentId === pageId ? newId : ids.get(n.parentId) ?? newId });
     // A thread link to a frame inside the page follows the copy; one to a frame elsewhere is dropped.
     const next = n.meta?.[META_NEXT];

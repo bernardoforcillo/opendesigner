@@ -1,3 +1,4 @@
+import { anchoredGone } from "@/tools/anchoredCopies";
 import { keepStoryOps } from "@/tools/keepStory";
 import { copiesKept, keepCopiesOps, noteKeptCopies } from "@/tools/keepCopies";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -105,8 +106,11 @@ export function cellTextNeed(cell: NodeLite, value: string): number {
  * again, removing the box a hole in the grid. Every way of deleting -- the key, cut, the menus, the layers
  * panel -- goes through here. A main component leaves its copies behind as ordinary layers (tools/keepCopies.ts).
  */
-export function removeOps(scene: SceneState, ids: readonly string[]): Op[] {
-  const deleted = ids.filter((id) => cellOf(scene, id) === null);
+export function removeOps(scene: SceneState, chosen: readonly string[]): Op[] {
+  const own = chosen.filter((id) => cellOf(scene, id) === null);
+  // A text goes with the objects anchored in it.
+  const held = anchoredGone(scene, own);
+  const ids = [...chosen, ...held], deleted = [...own, ...held];
   return [...keepCopiesOps(scene, deleted).ops, ...keepStoryOps(scene, deleted), ...ids.flatMap((id) => {
     if (cellOf(scene, id) === null) return [makeDeleteOp(id)];
     const n = scene.nodes.get(id);

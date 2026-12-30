@@ -34,6 +34,8 @@ import { drawTarget } from "@/tools/drawParent";
 import { placeTableOps } from "@/tools/placeDocument";
 import { MAX_TABLE_SIDE, META_TABLE_SPAN, META_TABLE_TEXT, addRowOps, cellOf, cellTextNeed, resizeTableOps, readTable, removeInOneStep, tableIdOf } from "@/tools/tableOps";
 import { importSvgAt, looksLikeSvg, viewportCenter } from "@/tools/svgImport";
+import { anchoredAmong, remapAnchors, withAnchored } from "@/tools/anchoredCopies";
+import { seenScene } from "@/store/variables";
 import { childrenOf, topmostOf } from "@/store/tree";
 import { pageOf } from "@/store/instanceOps";
 import { applyTransform, worldTransformOf } from "@/canvas/transform";
@@ -517,6 +519,9 @@ export function pasteOps(
   const ops: Op[] = [];
   const ids: string[] = [];
   const roots: string[] = [];
+  const copyOf = new Map<string, string>();
+  for (const [old, fresh] of byOldId) if (fresh !== null) copyOf.set(old, fresh);
+  const anchored = anchoredAmong(sorted);
 
   for (const [i, n] of sorted.entries()) {
     const id = freshIds[i];
@@ -544,13 +549,12 @@ export function pasteOps(
     // A text frame flows into the COPY of the next one, or into nothing: never into the original's.
     const next = n.meta?.[META_NEXT];
     const meta = next === undefined ? n.meta : withMeta(n, META_NEXT, byOldId.get(next) ?? "");
-    ops.push(makeCreateNodeOp(toPbNode({ ...n, meta, id, parentId, orderKey: key, ...moved })));
+    ops.push(makeCreateNodeOp(toPbNode({ ...remapAnchors(n, copyOf), meta, id, parentId, orderKey: key, ...moved })));
     ids.push(id);
-    if (mapped === null) roots.push(id);
+    // An object that a pasted text places is not picked up on its own.
+    if (mapped === null && !anchored.has(n.id)) roots.push(id);
     key = orderKeyBetween(key, null);
   }
-  const copyOf = new Map<string, string>();
-  for (const [old, fresh] of byOldId) if (fresh !== null) copyOf.set(old, fresh);
   return { ops, ids, roots, copyOf };
 }
 
@@ -694,8 +698,10 @@ async function readSystemImages(): Promise<File[]> {
 // --- the commands -----------------------------------------------------------
 
 function selectedNodes(): NodeLite[] {
-  const { scene, selection } = useScene.getState();
-  if (!scene) return [];
+  const { scene: stored, selection } = useScene.getState();
+  if (!stored) return [];
+  // An object anchored in a text is copied from where it is seen.
+  const scene = seenScene(stored);
   // Goes through the SELECTION and not [...scene.nodes.values()]: it is the same
   // reason pasteOps talks about the passed nodes and not the document --
   // surviving nesting without rewrites.
@@ -714,7 +720,7 @@ function selectedNodes(): NodeLite[] {
     }
   };
   for (const n of picked) if (cellOf(scene, n.id) === null) add(n.id);
-  return out;
+  return withAnchored(scene, out);
 }
 
 /**

@@ -5,7 +5,8 @@ import { childrenOf } from "@/store/tree";
 import type { PageLite } from "@/store/types";
 import { keepCopiesOps, noteKeptCopies } from "@/tools/keepCopies";
 import { keepStoryOps } from "@/tools/keepStory";
-import { makeDeletePageOp, makeRenamePageOp, makeUpdatePageOp } from "@/tools/ops";
+import { anchoredGone, keepAnchoredOps } from "@/tools/anchoredCopies";
+import { makeDeleteOp, makeDeletePageOp, makeRenamePageOp, makeUpdatePageOp } from "@/tools/ops";
 import { detachMasterOps } from "@/tools/pageOps";
 
 // WHAT CAN BE DONE TO A PAGE, for every list of pages (the pages above the layers, the Pages panel of a book, the
@@ -24,7 +25,7 @@ export const canDeletePage = (pages: readonly PageLite[], id: string | null | un
 /**
  * Deletes a page with what is on it. The pages that applied a master let go of it first, and the copies of the
  * components drawn there stay as ordinary layers (tools/keepCopies.ts), and a text that runs on to other pages
- * stays on them (tools/keepStory.ts). With the page on screen gone, its
+ * stays on them (tools/keepStory.ts) with its pictures (tools/anchoredCopies.ts). With the page on screen gone, its
  * neighbour is shown: the next one, or the one before the last.
  */
 export function deletePage(id: string | null | undefined): boolean {
@@ -42,7 +43,7 @@ export function deletePage(id: string | null | undefined): boolean {
   }
   const roots = childrenOf(scene, id).map((n) => n.id);
   const kept = keepCopiesOps(scene, roots);
-  submit([...kept.ops, ...keepStoryOps(scene, roots), ...detach, makeDeletePageOp(id)]);
+  submit([...kept.ops, ...keepStoryOps(scene, roots), ...keepAnchoredOps(scene, id), ...anchoredGone(scene, roots).map(makeDeleteOp), ...detach, makeDeletePageOp(id)]);
   noteKeptCopies(kept.copies);
   return true;
 }

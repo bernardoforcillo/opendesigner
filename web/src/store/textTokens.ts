@@ -319,7 +319,8 @@ export function deriveTextTokens(scene: SceneState): SceneState {
     // A story that flows (into another frame, or through columns) learns where its notes go as it flows.
     const flows = node.meta?.["text.next"] !== undefined || node.meta?.["text.columns"] !== undefined;
     const footnotes: { at: number; label: string }[] = [];
-    const text = rewriteTokens(hideConditions(node.text!, hidden), (tok, _i, offset) => {
+    const shown = hideConditions(node.text!, hidden);
+    const text = rewriteTokens(shown, (tok, _i, offset) => {
       switch (tok.kind) {
         case "index": case "dest": case "note": case "cond": case "endcond": return "";
         case "anchor": {
@@ -343,7 +344,9 @@ export function deriveTextTokens(scene: SceneState): SceneState {
           return superscript(counter);
       }
     });
-    edit.set(node.id, { ...node, text: { ...text, ...(inline.length > 0 ? { inlineObjects: inline } : {}), ...(footnotes.length > 0 ? { footnotes } : {}) } });
+    const out = shown === node.text ? [] : tokensOf(node.text!.content)
+      .flatMap((k) => (k.kind === "anchor" ? [anchorTarget(scene, k.text, node.id)?.id ?? ""] : [])).filter((id) => id !== "" && !inline.some((o) => o.id === id));
+    edit.set(node.id, { ...node, text: { ...text, ...(out.length > 0 ? { hiddenObjects: out } : {}), ...(inline.length > 0 ? { inlineObjects: inline } : {}), ...(footnotes.length > 0 ? { footnotes } : {}) } });
     changed.push(node.id);
   }
   for (const [pageId, list] of notes) {
