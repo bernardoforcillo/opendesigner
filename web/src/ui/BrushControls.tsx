@@ -4,6 +4,7 @@ import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { BrushLite, BrushTipLite } from "@/store/types";
 import { BRUSH_PRESETS, BRUSH_TIPS, brushPresetName } from "@/vector/brushSpec";
 import { brushStrokeOf, setBrushOps } from "@/vector/brushEdit";
+import { cls } from "@/ui/ds";
 import { NumberField } from "@/ui/fields/NumberField";
 
 const lookup = (id: string) => useScene.getState().scene?.nodes.at(id);
@@ -11,7 +12,7 @@ type Run = (build: (ids: readonly string[]) => Op[]) => void;
 
 // The option labels are catalog keys (the English text): the view translates them at render.
 export const PRESETS: { value: string; label: MessageKey }[] = [
-  { value: "none", label: "None (plain stroke)" },
+  { value: "none", label: "None" },
   { value: "chalk", label: "Chalk" },
   { value: "marker", label: "Marker" },
   { value: "dots", label: "Dotted" },
@@ -19,13 +20,12 @@ export const PRESETS: { value: string; label: MessageKey }[] = [
 ];
 
 export const KINDS: { value: BrushLite["kind"]; label: MessageKey }[] = [
-  { value: "stretch", label: "Stretch (tiles end to end)" },
-  { value: "scatter", label: "Scatter (stamped tips)" },
+  { value: "stretch", label: "Stretch" },
+  { value: "scatter", label: "Scatter" },
 ];
 
 export const TIP_LABELS: Record<BrushTipLite, MessageKey> = { dot: "Dot", dash: "Dash", square: "Square", diamond: "Diamond", leaf: "Leaf" };
 
-const SELECT = "h-7 min-w-0 flex-1 rounded-md border border-line bg-surface px-2 text-[12px] outline-none focus-visible:shadow-[var(--ring)]";
 
 /**
  * Brush of a vector's stroke (docs/vector.md): a preset, or a kind (stretch / scatter) with its tip, spacing,
@@ -49,7 +49,7 @@ export function BrushControls({ run }: { run: Run }) {
       <label className="flex items-center gap-2 text-[11px] text-fg-subtle">
         <span className="w-16 shrink-0">{t("Preset")}</span>
         <select
-          aria-label={t("Brush preset")} className={SELECT} value={name}
+          aria-label={t("Brush preset")} className={cls.select} value={name}
           onChange={(e) => write(e.target.value === "none" ? undefined : BRUSH_PRESETS[e.target.value])}
         >
           {name === "custom" && <option value="custom">{t("Custom")}</option>}
@@ -60,17 +60,18 @@ export function BrushControls({ run }: { run: Run }) {
         <>
           <label className="flex items-center gap-2 text-[11px] text-fg-subtle">
             <span className="w-16 shrink-0">{t("Kind")}</span>
-            <select aria-label={t("Brush kind")} className={SELECT} value={brush.kind} onChange={(e) => patch({ kind: e.target.value as BrushLite["kind"] })}>
+            <select aria-label={t("Brush kind")} className={cls.select} value={brush.kind} onChange={(e) => patch({ kind: e.target.value as BrushLite["kind"] })}>
               {KINDS.map((o) => <option key={o.value} value={o.value}>{t(o.label)}</option>)}
             </select>
           </label>
           <label className="flex items-center gap-2 text-[11px] text-fg-subtle">
             <span className="w-16 shrink-0">{t("Tip")}</span>
-            <select aria-label={t("Brush tip")} className={SELECT} value={brush.tip} onChange={(e) => patch({ tip: e.target.value as BrushTipLite })}>
+            <select aria-label={t("Brush tip")} className={cls.select} value={brush.tip} onChange={(e) => patch({ tip: e.target.value as BrushTipLite })}>
               {BRUSH_TIPS.map((tip) => <option key={tip} value={tip}>{t(TIP_LABELS[tip])}</option>)}
             </select>
           </label>
-          <div className="grid grid-cols-2 gap-1.5">
+          {/* One per line: in two columns "Size jitter" and "Angle jitter" were cut to the same word in half the languages. */}
+          <div className="flex flex-col gap-1.5">
             <NumberField label={brush.kind === "stretch" ? "Length" : "Spacing"} suffix="%" minValue={5} value={Math.round(brush.spacing * 100)} onCommit={(v) => patch({ spacing: v / 100 })} />
             <NumberField label="Scatter" suffix="%" minValue={0} value={Math.round(brush.scatter * 100)} onCommit={(v) => patch({ scatter: v / 100 })} />
             <NumberField label="Size jitter" suffix="%" minValue={0} value={Math.round(brush.sizeJitter * 100)} onCommit={(v) => patch({ sizeJitter: Math.min(100, v) / 100 })} />

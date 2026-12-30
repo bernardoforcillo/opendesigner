@@ -2,7 +2,7 @@ import { useScene } from "@/store/store";
 import { useT, type MessageKey } from "@/i18n";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { ArrowHeadLite } from "@/store/types";
-import { Section } from "@/ui/ds";
+import { Section, cls } from "@/ui/ds";
 import { NumberField } from "@/ui/fields/NumberField";
 import { arcOps, arrowheadOps, cornerRadiiOps, cornerSmoothingOps, polygonSidesOps, starOps, strokeSidesOps } from "@/ui/shapeOps";
 
@@ -19,7 +19,6 @@ export const ARROWHEADS: { value: ArrowHeadLite | "none"; label: MessageKey }[] 
   { value: "diamond", label: "Diamond" },
 ];
 
-const SELECT = "h-7 min-w-0 flex-1 rounded-md border border-line bg-surface px-2 text-[12px] outline-none focus-visible:shadow-[var(--ring)]";
 
 /**
  * The parametric fields of the selected node (docs/shapes.md): polygon sides, star points and depth, an ellipse's
@@ -114,7 +113,7 @@ export function ArrowheadControls({ run }: { run: Run }) {
     <label className="flex items-center gap-2 text-[11px] text-fg-subtle">
       <span className="w-16 shrink-0">{t(label)}</span>
       <select
-        aria-label={t(label)} className={SELECT} value={value ?? "none"}
+        aria-label={t(label)} className={cls.select} value={value ?? "none"}
         onChange={(e) => run(set(e.target.value === "none" ? null : (e.target.value as ArrowHeadLite)))}
       >
         {ARROWHEADS.map((o) => <option key={o.value} value={o.value}>{t(o.label)}</option>)}
