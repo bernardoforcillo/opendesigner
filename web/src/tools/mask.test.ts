@@ -31,6 +31,24 @@ describe("use as mask", () => {
     expect(out.scene.nodes.at("far").parentId).toBe("page1");
   });
 
+  // The circle just drawn is on top and selected: used as a mask it vanished, and the photo stayed whole.
+  it("with nothing over it, masks what it was drawn on", () => {
+    const s = sceneOf(box("back", 0, "a1"), box("photo", 0, "a2"), box("circle", 20, "a3", { kind: "ellipse" }));
+    const out = run(s, ["circle"]);
+    const g = out.selection[0]!;
+    expect(ids(out.scene, g)).toEqual(["circle", "photo"]);
+    expect(out.scene.nodes.at("circle").isMask).toBe(true);
+    expect(out.scene.nodes.at("photo").isMask).toBeUndefined();
+    expect(ids(out.scene, "page1")).toEqual(["back", g]);
+
+    const inGroup = sceneOf(box("g", 0, "a1", { kind: "group", width: 0, height: 0 }), box("photo", 0, "a1", { parentId: "g" }), box("circle", 9, "a2", { parentId: "g" }));
+    expect(ids(run(inGroup, ["circle"]).scene, "g")).toEqual(["circle", "photo"]);
+  });
+
+  it("does nothing to a shape with nothing over or under it", () => {
+    expect(toggleMaskOps(sceneOf(box("alone", 0, "a1"), box("far", 500, "a2")), ["alone"])).toBeNull();
+  });
+
   it("releasing gives back what there was", () => {
     const s = sceneOf(box("mask", 0, "a1"), box("photo", 20, "a2"));
     const on = run(s, ["mask"]);

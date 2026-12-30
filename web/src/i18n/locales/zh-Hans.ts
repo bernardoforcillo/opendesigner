@@ -979,6 +979,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Snippet": "片段",
   "Snippet made from the selection.": "已根据选区生成片段。",
   "Select something first.": "请先选择内容。",
+  "A mask needs something to cut: put the shape over a photo or another layer.": "蒙版需要有可裁剪的内容：请将形状放在照片或其他图层上。",
   "More effects": "更多效果",
   "Add fill": "添加填充",
   "Remove fill": "移除填充",

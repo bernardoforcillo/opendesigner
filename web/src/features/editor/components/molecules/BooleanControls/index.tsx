@@ -1,5 +1,5 @@
 import { useScene } from "@/store/store";
-import { useT } from "@/i18n";
+import { currentT, useT } from "@/i18n";
 import { isMaskShape } from "@/renderer/canvasRenderer";
 import { maskIn, toggleMaskOps } from "@/tools/mask";
 import { canOutlineStroke, outlineStrokeOps } from "@/vector/outlineStroke";
@@ -61,7 +61,11 @@ export function toggleMask(): void {
   const store = useScene.getState();
   const scene = store.scene;
   const res = scene ? toggleMaskOps(scene, store.selection) : null;
-  if (!res) return;
+  if (!res) {
+    const { t } = currentT();
+    useScene.setState({ notice: store.selection.length === 0 ? t("Select something first.") : t("A mask needs something to cut: put the shape over a photo or another layer.") });
+    return;
+  }
   store.beginGesture();
   store.setSelection(res.selection);
   store.endGesture(res.ops);

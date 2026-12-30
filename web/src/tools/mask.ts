@@ -26,8 +26,9 @@ export function maskIn(scene: SceneState, n: NodeLite | undefined): NodeLite | u
 }
 
 /**
- * One shape: it masks what lies over it. Several: the lowest shape masks the others. A selected mask, or mask group,
- * is released. null when nothing in the selection can be a mask.
+ * One shape: it masks what lies over it, or, when nothing does, the thing it was drawn on: a circle drawn over a photo
+ * used to vanish and leave the photo whole. Several: the lowest shape masks the others. A selected mask, or mask group,
+ * is released. null when nothing in the selection can be a mask, or there is nothing for it to cut.
  */
 export function toggleMaskOps(scene: SceneState, selection: readonly string[]): GestureOps | null {
   const only = selection.length === 1 ? scene.nodes.get(selection[0]!) : undefined;
@@ -41,22 +42,45 @@ export function toggleMaskOps(scene: SceneState, selection: readonly string[]): 
     if (!isMaskShape(only)) return null;
     const parent = scene.nodes.get(only.parentId);
     // In a group it is already contained; where an auto layout places it, a group would change the layout.
-    if (parent?.kind === "group" || (parent?.autoLayout && participates(only))) {
+    if (parent?.autoLayout && participates(only)) {
       return { ops: [makeSetPropsOp(only.id, { isMask: true }, ["is_mask"])], selection: [only.id] };
     }
-    return maskGroupOps(scene, [only.id, ...over(scene, only)]);
+    const above = over(scene, only);
+    const below = above.length === 0 ? under(scene, only) : undefined;
+    if (above.length === 0 && !below) return null;
+    if (parent?.kind === "group") {
+      if (!below) return { ops: [makeSetPropsOp(only.id, { isMask: true }, ["is_mask"])], selection: [only.id] };
+      const siblings = childrenOf(scene, only.parentId);
+      const before = siblings[siblings.indexOf(below) - 1];
+      const orderKey = orderKeyBetween(before?.orderKey ?? null, below.orderKey);
+      return { ops: [makeSetPropsOp(only.id, { orderKey, isMask: true }, ["order_key", "is_mask"])], selection: [only.id] };
+    }
+    if (below) {
+      // The lowest SHAPE becomes the mask, and here the one below may be a shape too: the chosen one goes under it first.
+      const lowered = makeSetPropsOp(only.id, { orderKey: orderKeyBetween(null, childrenOf(scene, only.parentId)[0]!.orderKey) }, ["order_key"]);
+      const made = maskGroupOps(applyOp(scene, lowered), [only.id, below.id]);
+      return made && { ops: [lowered, ...made.ops], selection: made.selection };
+    }
+    return maskGroupOps(scene, [only.id, ...above]);
   }
   return maskGroupOps(scene, selection);
 }
 
 /** The siblings above `n` that overlap it. */
 function over(scene: SceneState, n: NodeLite): string[] {
-  const box = contentWorldBounds(scene, n);
   const siblings = childrenOf(scene, n.parentId);
-  return siblings.slice(siblings.findIndex((s) => s.id === n.id) + 1).filter((s) => {
-    const b = contentWorldBounds(scene, s);
-    return !!box && !!b && intersectBounds(box, b) !== null;
-  }).map((s) => s.id);
+  return siblings.slice(siblings.findIndex((s) => s.id === n.id) + 1).filter((s) => touches(scene, n, s)).map((s) => s.id);
+}
+
+/** The nearest visible sibling below `n` that overlaps it. */
+function under(scene: SceneState, n: NodeLite): NodeLite | undefined {
+  const siblings = childrenOf(scene, n.parentId);
+  return siblings.slice(0, siblings.findIndex((s) => s.id === n.id)).reverse().find((s) => s.visible && touches(scene, n, s));
+}
+
+function touches(scene: SceneState, a: NodeLite, b: NodeLite): boolean {
+  const x = contentWorldBounds(scene, a), y = contentWorldBounds(scene, b);
+  return !!x && !!y && intersectBounds(x, y) !== null;
 }
 
 function maskGroupOps(scene: SceneState, ids: readonly string[]): GestureOps | null {
