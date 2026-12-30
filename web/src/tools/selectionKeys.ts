@@ -128,8 +128,17 @@ export function handleSelectionKey(e: KeyboardEvent, idle: boolean): boolean {
   if (held && (held.key !== e.key || !useScene.getState().gesture)) finishNudge();
   const store = useScene.getState();
   const scene = store.scene;
-  if (!scene || !onCanvas(e)) return false;
+  if (!scene) return false;
   const mod = e.ctrlKey || e.metaKey;
+  // Before asking where the keyboard is: a button just clicked has no "select all" of its own, and left to the
+  // browser the key highlights the text of the whole interface. A list that has one has already taken the key.
+  if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "a") {
+    if (e.defaultPrevented) return true;
+    e.preventDefault(); // the browser would select the text of the whole interface
+    if (idle && !store.gesture) store.setSelection(selectAllIds(scene, store.currentPageId, store.selection));
+    return true;
+  }
+  if (!onCanvas(e)) return false;
   // A link that cannot edit keeps the keys that select (select all, Enter, Shift+Enter, Escape). The ones that
   // change the document do nothing for it, instead of trying and being refused.
   const writable = canWrite(useAccess.getState().role);
@@ -150,11 +159,6 @@ export function handleSelectionKey(e: KeyboardEvent, idle: boolean): boolean {
     held.dx = dx;
     held.dy = dy;
     store.applyLocalAll(ops);
-    return true;
-  }
-  if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "a") {
-    e.preventDefault(); // the browser would select the text of the whole interface
-    if (idle && !store.gesture) store.setSelection(selectAllIds(scene, store.currentPageId, store.selection));
     return true;
   }
   // Ctrl/Cmd+] and +[ move the selection one step up or down the stack; with Shift, all the way. By `code`:

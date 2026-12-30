@@ -146,6 +146,24 @@ describe("handleSelectionKey", () => {
     expect(at("a")).toEqual([10, 20]);
   });
 
+  it("Ctrl/Cmd+A selects the layers with the focus on a button just clicked, and leaves a list its own", () => {
+    install([node("a"), node("b")]);
+    const button = document.body.appendChild(document.createElement("button"));
+    button.focus();
+    try {
+      const press = (taken: boolean) => {
+        const e = new KeyboardEvent("keydown", { key: "a", ctrlKey: true, bubbles: true, cancelable: true });
+        button.addEventListener("keydown", (ev) => { if (taken) ev.preventDefault(); handleSelectionKey(ev, true); }, { once: true });
+        button.dispatchEvent(e);
+        return e.defaultPrevented;
+      };
+      press(true);
+      expect(useScene.getState().selection).toEqual([]);
+      expect(press(false)).toBe(true);
+      expect([...useScene.getState().selection].sort()).toEqual(["a", "b"]);
+    } finally { button.remove(); }
+  });
+
   it("Ctrl+A selects the page; Escape lets the selection go, and with none does nothing", () => {
     install([node("a"), node("b")]);
     const all = key("a", { ctrlKey: true });

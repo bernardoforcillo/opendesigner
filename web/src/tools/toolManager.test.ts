@@ -221,6 +221,23 @@ describe("attachTools routing", () => {
   });
 });
 
+describe("select all", () => {
+  it("never highlights the text of the interface: not with a tool that draws, nor from a slider", () => {
+    const { canvas, ctx } = setup();
+    const detach = attachTools(ctx, getActive);
+    const press = (target?: unknown) => {
+      const e = key("KeyA", { key: "a", ctrlKey: true, ...(target ? { target } : {}) });
+      canvas.view.dispatch("keydown", e);
+      return e.preventDefault;
+    };
+    expect(press()).toHaveBeenCalled();
+    expect(press({ tagName: "INPUT", type: "range" })).toHaveBeenCalled();
+    // A field being typed in keeps its own.
+    expect(press({ tagName: "INPUT", type: "text" })).not.toHaveBeenCalled();
+    detach();
+  });
+});
+
 describe("keys in Develop", () => {
   it("do not reach the tool: the code covers the page", () => {
     const { canvas, ctx } = setup();

@@ -271,6 +271,9 @@ export function attachTools(ctx: ToolContext, getActive: () => Tool): () => void
     // instead of leaving editing. It is the same principle as the
     // isTextField guard in ui/App.tsx on the undo/redo shortcuts, applied
     // to the other global key channel.
+    const selectAll = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "a";
+    // A slider or a checkbox is an input with nothing to select: the browser took the whole interface instead.
+    if (selectAll && !isInDialog(e.target) && /^(range|checkbox|radio)$/.test((e.target as { type?: string } | null)?.type ?? "")) e.preventDefault();
     if (isTextField(e.target) || isInDialog(e.target)) return;
     if (e.code === "Space" && !swallowsSpace(e.target)) {
       e.preventDefault(); // no page scroll
@@ -284,10 +287,11 @@ export function attachTools(ctx: ToolContext, getActive: () => Tool): () => void
     // In Develop the code covers the page: Ctrl/Cmd+A and Delete, natural keys over a text, emptied the page
     // behind it with nothing to see. The canvas takes no key there.
     if (useFlowUi.getState().mode === "dev") {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") e.preventDefault(); // not the whole interface either
+      if (selectAll) e.preventDefault(); // not the whole interface either
       return;
     }
     active().onKeyDown?.(e, ctx);
+    if (selectAll) e.preventDefault(); // a tool that draws has no use for it, and it is still not for the browser
   };
 
   const onKeyUp = (e: KeyboardEvent) => {
