@@ -16,6 +16,7 @@ import { animOf, layersAt, progressOf, smartScene, withoutMovement, type Transit
 import { screenName } from "@/flow/screens";
 import { layerDisplayName } from "@/store/layerName";
 import { subtreeOf } from "@/store/tree";
+import { expandInstances } from "@/export/expand";
 import { linkOf } from "@/store/webLink";
 import { Badge, Icon, IconButton } from "@/ui/ds";
 import { AnyIcon, FlowIcon, FlowIconButton } from "@/ui/ds/flow-parts";
@@ -196,6 +197,9 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
   // The document as resolved, with the component variants the person switched to while playing.
   const live = useMemo(() => (scene ? applyVariants(resolveScene(scene), state?.variants) : null), [scene, state?.variants]);
   const derived = useMemo(() => (live && state ? sceneForScreen(live, state.screenId) : null), [live, state?.screenId]);
+  // The layers of what is on top, with those inside the component copies: a link in a header works wherever it is.
+  const onTop = state?.overlay ?? state?.screenId;
+  const opened = useMemo(() => (live && onTop ? expandInstances(live, onTop) : null), [live, onTop]);
   const screenBox = useMemo(() => {
     const n = scene && state ? scene.nodes.at(state.screenId) : undefined;
     return scene && n ? worldBoundsOfNode(scene, n) : null;
@@ -324,15 +328,14 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
   // THE WEB LINKS of the screen: a layer that leads to a site, an e-mail or a number does so here too. From the outside in, so
   // the inner one is on top, and under the hotspots: where a layer has both, the prototype goes on.
   const links: { id: string; url: string; label: string; box: Bounds }[] = [];
-  const onTop = overlayId ?? state?.screenId;
-  if (cam && live && onTop) {
+  if (cam && opened && onTop) {
     const hidden = new Set<string>();
-    for (const n of subtreeOf(live, onTop)) {
+    for (const n of subtreeOf(opened, onTop)) {
       if (!n.visible || hidden.has(n.parentId)) { hidden.add(n.id); continue; }
       const url = linkOf(n);
       const goesOn = n.id === onTop ? bar.some((o) => o.transition.trigger === "click") : hotspots.some((h) => h.o.transition.elementId === n.id);
       if (!url || goesOn) continue;
-      const b = worldBoundsOfNode(live, n);
+      const b = worldBoundsOfNode(opened, n);
       links.push({ id: n.id, url, label: n.meta?.["alt"] || layerDisplayName(n), box: { ...b, x: b.x + hotShift.x, y: b.y + hotShift.y } });
     }
   }

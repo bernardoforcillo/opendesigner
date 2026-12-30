@@ -524,4 +524,16 @@ describe("web links", () => {
       expect(document.querySelector("a[href]")).toBeNull();
     }
   });
+
+  it("opens a link that is inside a component, from its copies", () => {
+    const s = withMeta("btn", { "link.url": "x.com" });
+    const b = s.nodes.get("B")!;
+    const copy = { ...s.nodes.get("btn")!, id: "copy", parentId: "B", kind: "instance" as const, meta: undefined, x: 10, y: 10, instance: { componentId: "c", overrides: [] } };
+    install({
+      ...s, transitions: {}, flows: { f1: { ...s.flows.f1!, startId: "B" } }, nodes: s.nodes.set("copy", copy as never).set("B", b),
+      components: { c: { id: "c", rootNodeId: "btn", name: "Go" } as never },
+    });
+    render(<PrototypePlayer onClose={() => {}} />);
+    expect(document.querySelector('a[href="https://x.com"]')).not.toBeNull();
+  });
 });
