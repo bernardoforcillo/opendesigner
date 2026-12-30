@@ -563,9 +563,6 @@ export function App() {
           const pageNow = scene.pages.find((p) => p.id === useScene.getState().currentPageId) ?? scene.pages[0];
           drawOverlay(octx, scene, camera, useTimeline.getState().playing ? [] : selection, marquee, snapGuides, penPreview, linkPreview, pageNow ? { page: pageNow, settings: scene.settings, left: isLeftPage(scene, pageNow), guides: effectiveGuides(scene, pageNow), partner: spread ? partnerSheet(scene, spread) : undefined } : null);
           const peers = usePresence.getState().peers;
-          if (Object.keys(peers).length > 0) {
-            drawPeers(octx, scene, camera, peers, useScene.getState().currentPageId ?? null, workingOn(useIntents.getState().list));
-          }
           {
             const ne = useScene.getState().nodeEdit;
             if (ne) drawNodeEdit(octx, scene, camera, selection, ne.sel);
@@ -589,7 +586,7 @@ export function App() {
           }
           const layoutDrop = useScene.getState().layoutDrop;
           if (layoutDrop) drawLayoutDrop(octx, camera, layoutDrop);
-          // The flows' arrows, above everything else of the overlay.
+          // The flows' arrows, above everything else of the document's overlay.
           const fu = useFlowUi.getState();
           if (fu.mode === "flows") {
             const flow = resolveFlow(scene, fu.currentFlowId);
@@ -603,6 +600,10 @@ export function App() {
               issueNodeIds: fu.issueNodeIds,
               issueTransitionIds: fu.issueTransitionIds,
             }, useScene.getState().currentPageId ?? null);
+          }
+          // People and agents last: a link's label over a pointer hid whose it was.
+          if (Object.keys(peers).length > 0) {
+            drawPeers(octx, scene, camera, peers, useScene.getState().currentPageId ?? null, workingOn(useIntents.getState().list));
           }
         }
       }
