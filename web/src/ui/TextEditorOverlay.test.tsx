@@ -555,6 +555,36 @@ describe("exit with Escape", () => {
   });
 });
 
+describe("Ctrl+B on some characters", () => {
+  it("makes them bold with a character style, all of it one undo step", () => {
+    render(<TextEditorOverlay nodeId="t1" />);
+    const f = field() as HTMLTextAreaElement;
+    f.setSelectionRange(1, 3);
+    fireEvent.keyDown(f, { key: "b", ctrlKey: true });
+    fireEvent.keyDown(f, { key: "Escape" });
+
+    const scene = () => useScene.getState().scene!;
+    const run = scene().nodes.at("t1")!.text!.runs![0];
+    expect(run).toMatchObject({ start: 1, end: 3 });
+    expect(scene().textStyles[run.styleId]).toMatchObject({ name: "Bold", kind: "character", style: { fontWeight: "700" } });
+    expect(sync.sent.map((op) => op.kind.case)).toEqual(["setTextStyleDef", "setText"]);
+    act(() => useScene.getState().undo());
+    expect(scene().nodes.at("t1")!.text!.runs ?? []).toEqual([]);
+    expect(Object.keys(scene().textStyles)).toEqual([]);
+  });
+
+  it("bold and off again leaves nothing behind", () => {
+    render(<TextEditorOverlay nodeId="t1" />);
+    const f = field() as HTMLTextAreaElement;
+    f.setSelectionRange(1, 3);
+    fireEvent.keyDown(f, { key: "b", ctrlKey: true });
+    fireEvent.keyDown(f, { key: "b", ctrlKey: true });
+    fireEvent.keyDown(f, { key: "Escape" });
+    expect(sync.sent).toHaveLength(0);
+    expect(Object.keys(useScene.getState().scene!.textStyles)).toEqual([]);
+  });
+});
+
 describe("Enter", () => {
   it("makes a newline and does NOT commit: it is a multiline editor", async () => {
     render(<TextEditorOverlay nodeId="t1" />);

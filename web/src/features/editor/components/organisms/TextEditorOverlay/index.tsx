@@ -5,7 +5,9 @@ import { worldToScreen } from "@/canvas/camera";
 import { applyTransform, worldTransformOf } from "@/canvas/transform";
 import { applyOp } from "@/store/applyOp";
 import { MAX_TABLE_SIDE, addRowOps, cellOf, readTable, resizeTableOps, tableIdOf } from "@/tools/tableOps";
-import { makeSetPropsOp, makeSetTextOp, trimEmpty } from "@/tools/ops";
+import { makeSetPropsOp, makeSetTextOp, makeSetTextStyleDefOp, trimEmpty, uuid } from "@/tools/ops";
+import { toggleCharFormat, type CharFormat } from "@/store/charFormat";
+import { effectiveStyle } from "@/ui/typographyOps";
 import { fieldGround, typingGround } from "@/canvas/typingGround";
 import { cssColor } from "@/renderer/canvasRenderer";
 import {
@@ -16,7 +18,7 @@ import {
   fontSizeOf,
   lineHeightOf,
 } from "@/renderer/text";
-import type { NodeLite, SceneState, TextRunLite } from "@/store/types";
+import type { NodeLite, SceneState, TextRunLite, TextStyleDefLite } from "@/store/types";
 import { applyParagraphRange, applyRun, paragraphsTouched, reconcileRich } from "@/store/richText";
 import { META_NEXT, headOf, isThreaded, storyFrameEnds } from "@/store/threads";
 import { resolveScene } from "@/store/variables";
@@ -120,14 +122,14 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
   // The formatting travels with the text: paragraph styles and character-style runs, kept attached to
   // their characters while the text changes (store/richText.ts::reconcileRich).
   const richOf = (n: NodeLite | undefined) => ({ paragraphStyles: [...(n?.text?.paragraphStyles ?? [])], runs: (n?.text?.runs ?? []).map((r) => ({ ...r })) });
-  const session = useRef({ id: nodeId, start: value, value, startRich: richOf(node), rich: richOf(node) });
+  const session = useRef({ id: nodeId, start: value, value, startRich: richOf(node), rich: richOf(node), made: [] as TextStyleDefLite[] });
   if (session.current.id !== nodeId) {
     // The parent reused the overlay for ANOTHER node instead of remounting it.
     // Today it does not happen (the blur always closes the session before a new
     // one opens), but a session that continues with another's starting
     // text would write the wrong content on the wrong node.
     const start = contentOf(node);
-    session.current = { id: nodeId, start, value: start, startRich: richOf(node), rich: richOf(node) };
+    session.current = { id: nodeId, start, value: start, startRich: richOf(node), rich: richOf(node), made: [] };
     setValue(start);
   }
   const [selection, setSelection] = useState({ start: 0, end: 0 });
@@ -143,13 +145,17 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
       if (done.current) return;
       done.current = true;
       const store = useScene.getState();
-      const { start, value: text, rich, startRich } = session.current;
+      const { start, value: text, rich, startRich, made } = session.current;
       if (commit) {
         // No change = no op: entering a text and leaving it without
         // touching it must neither travel on the network nor consume a Ctrl+Z.
         const same = (r: typeof rich) => JSON.stringify({ p: trimEmpty(r.paragraphStyles), r: r.runs });
         const richChanged = same(rich) !== same(startRich);
-        const ops = text === start && !richChanged ? [] : [makeSetTextOp(nodeId, text, undefined, rich)];
+        const ops = text === start && !richChanged ? [] : [
+          // The character styles Ctrl+B and the like made, if some characters still have them.
+          ...made.filter((d) => rich.runs.some((run) => run.styleId === d.id)).map(makeSetTextStyleDefOp),
+          makeSetTextOp(nodeId, text, undefined, rich),
+        ];
         // The text wrapped onto more lines than its box holds: the box grows to hold them, or the selection
         // and the clicks would only know about the first line. Never in a book, where a text frame has the
         // height the page gives it and what does not fit flows on (or is flagged as overset).
@@ -291,6 +297,23 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
     preview();
     refocus(selection.start, selection.end);
   };
+  const format = (what: CharFormat, start: number, end: number) => {
+    const cur = session.current;
+    const st = useScene.getState();
+    const base = node && st.scene ? effectiveStyle(st.scene, node) ?? node.text?.style : undefined;
+    // A threaded story is laid out as plain text: a run on it would never show.
+    if (!st.scene || !base || isThreaded(st.scene, nodeId)) return;
+    const done = toggleCharFormat(st.scene.textStyles, base, cur.rich.runs, start, end, what, (look) => {
+      const words = [look.bold === undefined ? "" : look.bold ? t("Bold") : t("Normal"), look.italic ? t("Italic") : "", look.underline ? t("Underline") : ""];
+      return { id: uuid(), name: [look.basedOn, ...words].filter(Boolean).join(" + ") };
+    });
+    if (!done) return;
+    cur.made.push(...done.made);
+    cur.rich = { ...cur.rich, runs: done.runs };
+    if (done.made.length > 0) st.applyLocalAll(done.made.map(makeSetTextStyleDefOp));
+    bump((n) => n + 1);
+    preview();
+  };
   const leaves = (e: { relatedTarget: EventTarget | null }) => {
     const to = e.relatedTarget as Node | null;
     if (to && (ref.current?.contains(to) || bar.current?.contains(to))) return;
@@ -334,7 +357,7 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
         aria-label={t("Text styles")}
         onBlur={leaves}
         className="absolute z-10 flex items-center gap-1.5 rounded-md border border-line bg-raised p-1 shadow-pop"
-        style={{ left: `${origin.x}px`, top: `${Math.max(0, origin.y - 38)}px` }}
+        style={{ left: `${origin.x}px`, top: `${Math.max(0, origin.y - 46)}px` }}
       >
         <select aria-label={t("Paragraph style")} className={cls.select} value={paraValue} onChange={(e) => pickParagraph(e.target.value)}>
           <option value="">{t("No paragraph style")}</option>
@@ -386,6 +409,13 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
         if (e.key === "Escape") {
           e.preventDefault();
           finish(true);
+        }
+        // Ctrl/Cmd+B, I, U on the characters selected, as in every text field with a look: nothing happened.
+        const what = ({ b: "bold", i: "italic", u: "underline" } as const)[e.key.toLowerCase()];
+        if (what && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
+          e.preventDefault(); // bookmarks, page info, page source
+          format(what, e.currentTarget.selectionStart, e.currentTarget.selectionEnd);
+          return;
         }
         // IN A TABLE, the arrows leave a cell once the caret can go no further: Down at the end of the text goes to
         // the cell below, Up at its start to the cell above, as in every sheet. Inside the text they move the caret.
