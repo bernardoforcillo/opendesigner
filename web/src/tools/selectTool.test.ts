@@ -397,6 +397,26 @@ describe("selectTool", () => {
   // --- moving the selection ------------------------------------------------
 
   describe("moving the selection", () => {
+    it("a click on one of several selected nodes selects just that one; with Shift, or after a drag, it does not", () => {
+      const tool = createSelectTool();
+      const ctx = fakeCtx();
+      useScene.getState().setSelection(["a", "b"]);
+      tool.onPointerDown!(at(10, 10), ctx);
+      expect(useScene.getState().selection).toEqual(["a", "b"]); // not on the press: a drag may follow
+      tool.onPointerUp!(at(10, 10), ctx);
+      expect(useScene.getState().selection).toEqual(["a"]);
+
+      useScene.getState().setSelection(["a", "b"]);
+      tool.onPointerDown!(at(10, 10), ctx);
+      tool.onPointerMove!(at(40, 40), ctx);
+      tool.onPointerUp!(at(40, 40), ctx);
+      expect(useScene.getState().selection).toEqual(["a", "b"]);
+
+      tool.onPointerDown!(at(40, 40, true), ctx);
+      tool.onPointerUp!(at(40, 40, true), ctx);
+      expect(useScene.getState().selection).toEqual(["b"]);
+    });
+
     it("dragging a selected node moves the WHOLE selection with one setProps op per node", () => {
       useScene.getState().setSelection(["a", "b"]);
       const sync = new FakeSync();

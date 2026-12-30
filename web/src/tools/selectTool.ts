@@ -356,6 +356,8 @@ export function createSelectTool(): Tool {
   let pendingTextEdit: string | null = null;
   // The previous press, whatever it landed on (a handle included): see the double click on a small text.
   let lastDown: { time: number; x: number; y: number } | null = null;
+  /** Pressed on one of several selected nodes: a release without a drag selects just this one. */
+  let narrowTo: string | null = null;
   let openTextOnUp: string | null = null;
 
   // The guides live as long as the GESTURE that produced them: they turn off wherever a
@@ -366,6 +368,7 @@ export function createSelectTool(): Tool {
   }
 
   function resetDrag() {
+    narrowTo = null;
     dragAnchor = null;
     dragStart = null;
     dragStarted = false;
@@ -865,7 +868,16 @@ export function createSelectTool(): Tool {
       if (target.mode === "toggle") store.toggleSelection(target.id);
       else if (target.id) store.setSelection([target.id]);
       // target.mode === "single" without an id: node already selected, no
-      // change -- the drag below will use the existing (multiple) selection.
+      // change -- the drag below will use the existing (multiple) selection. If no drag comes, it was a click
+      // on ONE of them, and on release that one is the selection: there was no other way to narrow it down
+      // than to click elsewhere first.
+      narrowTo = null;
+      if (target.mode === "single" && !target.id && hitId) {
+        const chosen = useScene.getState().selection;
+        for (let id: string | undefined = hitId; id && chosen.length > 1; id = scene.nodes.at(id)?.parentId) {
+          if (chosen.includes(id)) { narrowTo = id; break; }
+        }
+      }
 
       // topmostOf as in the resize above (and in deletion): a
       // descendant moves ALREADY because its container moves, so an
@@ -1083,6 +1095,8 @@ export function createSelectTool(): Tool {
         const moved: Record<string, { x: number; y: number }> = {};
         for (const op of ops) if (op.kind.case === "setProps" && op.kind.value.patch) moved[op.kind.value.id] = { x: op.kind.value.patch.x, y: op.kind.value.patch.y };
         useScene.getState().endGesture(scene ? [...ops, ...screenDropOps(scene, moved)] : ops);
+      } else if (narrowTo) {
+        useScene.getState().setSelection([narrowTo]);
       }
       resetDrag();
     },
