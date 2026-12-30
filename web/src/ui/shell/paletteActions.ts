@@ -20,6 +20,7 @@ import { createComponentFromSelection } from "@/tools/createComponent";
 import { wrapSelectionInFrame } from "@/tools/wrapFrame";
 import { detachSelectedInstances } from "@/tools/instanceActions";
 import { BOOLEAN_NAMES } from "@/vector/boolean";
+import { addVariantOfSelection } from "@/tools/addVariant";
 import { ALIGN_COMMANDS, alignSelection } from "@/selection/align";
 import { runBoolean, runFlatten, runOutlineStroke, toggleMask } from "@features/editor/components/molecules/BooleanControls";
 
@@ -180,6 +181,7 @@ export function buildPaletteActions(o: {
   // The rest of what the panels and the keys do to a selection: reachable by name too.
   add("edit:frame", plain("Frame selection", "Edit"), () => { wrapSelectionInFrame(false); }, modKey("Alt+G"));
   add("edit:autolayout", plain("Add auto layout", "Edit"), () => { wrapSelectionInFrame(true); }, "⇧A");
+  add("edit:variant", plain("Add variant", "Edit"), () => { addVariantOfSelection(); });
   add("edit:detach", plain("Detach instance", "Edit"), () => { detachSelectedInstances(); }, modKey("Alt+B"));
   for (const op of ["union", "subtract", "intersect", "exclude"] as const) add(`edit:${op}`, (x) => ({ label: x.tx(BOOLEAN_NAMES[op]), group: x.t("Edit") }), () => runBoolean(op));
   add("edit:flatten", plain("Flatten", "Edit"), runFlatten);

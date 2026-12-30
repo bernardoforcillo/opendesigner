@@ -979,6 +979,8 @@ export const de: Record<MessageKey, Message> = {
   "Snippet": "Snippet",
   "Snippet made from the selection.": "Snippet aus der Auswahl erstellt.",
   "Select something first.": "Wählen Sie zuerst etwas aus.",
+  "Add variant": "Variante hinzufügen",
+  "Variants and properties…": "Varianten und Eigenschaften …",
   "It does not fit in the frame, so it is not drawn: lower the count, the gutter or the margin.": "Passt nicht in den Frame und wird deshalb nicht gezeichnet: Anzahl, Spaltenabstand oder Rand verringern.",
   "This is the only page: it stays.": "Das ist die einzige Seite: Sie bleibt.",
   "Pick a template above, or start from the blank one.": "Wähle oben eine Vorlage oder beginne mit der leeren.",

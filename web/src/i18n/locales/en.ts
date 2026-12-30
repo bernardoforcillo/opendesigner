@@ -880,6 +880,8 @@ const PLAIN = [
   "Snippet",
   "Snippet made from the selection.",
   "Select something first.",
+  "Add variant",
+  "Variants and properties…",
   "It does not fit in the frame, so it is not drawn: lower the count, the gutter or the margin.",
   "This is the only page: it stays.",
   "Pick a template above, or start from the blank one.",

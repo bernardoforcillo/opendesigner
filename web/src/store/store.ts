@@ -936,8 +936,12 @@ function validCurrentPage(pages: readonly PageLite[], currentPageId: string | nu
 function invertChain(scene: SceneState, ops: Op[]): Op[][] | null {
   let state = scene;
   const inverses: Op[][] = [];
+  const born = new Set<string>();
   for (const op of ops) {
-    const inv = invertOp(state, op);
+    if (op.kind.case === "createNode" && op.kind.value.node) born.add(op.kind.value.node.id);
+    // A component has no op that unregisters it, but one whose main node is born in this same gesture (a new variant)
+    // goes with it: without the node nothing lists or draws it, and the redo brings the node back under the same id.
+    const inv = op.kind.case === "createComponent" && born.has(op.kind.value.rootNodeId) ? [] : invertOp(state, op);
     if (!inv) return null;
     inverses.push(inv);
     state = applyOp(state, op);

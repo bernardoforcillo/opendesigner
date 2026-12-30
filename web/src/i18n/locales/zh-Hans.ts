@@ -979,6 +979,8 @@ export const zhHans: Record<MessageKey, Message> = {
   "Snippet": "片段",
   "Snippet made from the selection.": "已根据选区生成片段。",
   "Select something first.": "请先选择内容。",
+  "Add variant": "添加变体",
+  "Variants and properties…": "变体和属性…",
   "It does not fit in the frame, so it is not drawn: lower the count, the gutter or the margin.": "画框放不下，因此未绘制：请减小数量、栏间距或边距。",
   "This is the only page: it stays.": "这是唯一的页面，无法删除。",
   "Pick a template above, or start from the blank one.": "请选择上方的模板，或从空白模板开始。",

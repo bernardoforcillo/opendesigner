@@ -979,6 +979,8 @@ export const ptBR: Record<MessageKey, Message> = {
   "Snippet": "Trecho",
   "Snippet made from the selection.": "Trecho criado a partir da seleção.",
   "Select something first.": "Selecione algo primeiro.",
+  "Add variant": "Adicionar variante",
+  "Variants and properties…": "Variantes e propriedades…",
   "It does not fit in the frame, so it is not drawn: lower the count, the gutter or the margin.": "Não cabe no quadro de tela, por isso não é desenhada: reduza a quantidade, a calha ou a margem.",
   "This is the only page: it stays.": "É a única página: ela fica.",
   "Pick a template above, or start from the blank one.": "Escolha um modelo acima ou comece pelo vazio.",

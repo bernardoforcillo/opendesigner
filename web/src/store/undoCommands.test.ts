@@ -95,6 +95,12 @@ describe("undo after every editing command", () => {
       const stroke = [{ color: { r: 1, g: 0, b: 0, a: 1 }, weight: 6, align: "center" as const }];
       st.setScene({ ...st.scene!, nodes: st.selection.reduce((m, id) => m.set(id, { ...m.at(id)!, strokes: stroke }), st.scene!.nodes) });
     }],
+    ["edit:variant", () => {
+      const st = useScene.getState();
+      const id = st.selection[0]!;
+      st.setScene({ ...st.scene!, components: { ...st.scene!.components, comp: { rootNodeId: id, name: "Card" } } });
+      useScene.setState({ selection: [id] });
+    }],
     ["edit:detach", () => {
       const st = useScene.getState();
       const id = st.selection[0]!;

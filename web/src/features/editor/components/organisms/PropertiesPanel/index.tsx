@@ -28,6 +28,7 @@ import { TypographyControls } from "@/ui/TypographyControls";
 import { AnchorControls, TableControls, TextOnPathControls, WrapControls } from "@/ui/TextLayoutControls";
 import { ImageLinkControls, LayerControls, ObjectStyleControls } from "@/ui/GraphicsControls";
 import { ThreadControls } from "@/ui/ThreadControls";
+import { MainComponentControls } from "@features/editor/components/molecules/MainComponentControls";
 import { InstanceControls } from "@/ui/InstanceControls";
 import { InstanceActions } from "@/ui/InstanceActions";
 import { LayoutRelationControls } from "@/ui/LayoutRelationControls";
@@ -913,6 +914,7 @@ function PropertiesPanelBody() {
       <TextOnPathControls />
       <AnchorControls />
       <TableControls />
+      <MainComponentControls />
 
       {/* LAYOUT: position, size, rotation and (rectangles) radius, in a
           two-column grid of fields with the prefix INSIDE (X, Y, W, H, °, R). */}

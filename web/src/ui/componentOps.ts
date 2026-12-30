@@ -177,11 +177,11 @@ export function freeCombination(scene: SceneState, setId: string, base: Record<s
 
 /**
  * A new variant: a copy of the master of `fromId` (placed to its right) registered as another
- * member of the same set, on the first free combination of options. Its properties are
+ * member of the same set (at `x` when given), on the first free combination of options. Its properties are
  * copied with their targets pointing at the copies. Null when the component is not in a
  * set or the set has no free combination left (add an option first).
  */
-export function duplicateVariantOps(scene: SceneState, fromId: string, name: string): { componentId: string; ops: Op[] } | null {
+export function duplicateVariantOps(scene: SceneState, fromId: string, name: string, x?: number): { componentId: string; ops: Op[] } | null {
   const from = scene.components[fromId];
   if (!from?.setId) return null;
   const combo = freeCombination(scene, from.setId, from.variant);
@@ -194,7 +194,7 @@ export function duplicateVariantOps(scene: SceneState, fromId: string, name: str
     const copy: NodeLite = {
       ...n, id: ids.get(n.id)!,
       parentId: n.id === root.id ? n.parentId : ids.get(n.parentId)!,
-      ...(n.id === root.id ? { name, x: n.x + n.width + 40, orderKey } : {}),
+      ...(n.id === root.id ? { name, x: x ?? n.x + n.width + 40, orderKey } : {}),
     };
     return makeCreateNodeOp(toPbNode(copy));
   });
