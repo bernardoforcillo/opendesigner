@@ -70,4 +70,16 @@ describe("effects of several layers", () => {
     expect(at("a").blendMode).toBeUndefined();
     expect(blend).toHaveDisplayValue("Normal");
   });
+
+  it("does the same for the rarer ones, and writes a detail only where the effect is", async () => {
+    const noise = (size: number): EffectLite => ({ kind: "noise", mode: "mono", size, density: 0.5, opacity: 0.5, seed: 1, color: { r: 0, g: 0, b: 0, a: 1 }, color2: { r: 1, g: 1, b: 1, a: 1 } });
+    install(frame("a", { effects: [noise(1)] }), frame("b", { effects: [noise(3)] }), frame("c", {}));
+    render(<EffectsControls run={run} />);
+    expect(screen.getByLabelText("Noise")).toHaveDisplayValue("Mixed");
+    expect(screen.getByRole("checkbox", { name: "Glass" })).not.toBePartiallyChecked();
+    const grain = screen.getByRole("textbox", { name: "Grain" });
+    expect(grain).toHaveValue("");
+    await userEvent.type(grain, "1{Enter}");
+    expect(["a", "b", "c"].map((id) => at(id).effects?.map((e) => (e.kind === "noise" ? e.size : e.kind)) ?? [])).toEqual([[1], [1], []]);
+  });
 });
