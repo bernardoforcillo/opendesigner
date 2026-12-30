@@ -131,9 +131,9 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
               if (!f) return;
               useScene.setState({ notice: t("Reading {name}…", { name: f.name }) });
               const r = await runCommand({ name: k === "import-idml" ? "import_idml" : "place_document" }, f);
-              const data = r.ok && r.text ? (JSON.parse(r.text) as { message?: string; notes?: string[]; pages?: number; pagesAdded?: number; rows?: number; columns?: number }) : null;
+              const data = r.ok && r.text ? (JSON.parse(r.text) as { message?: string; notes?: string[]; pages?: number; pagesAdded?: number; rows?: number; columns?: number; imagesLeftOut?: number }) : null;
               const ran = data?.pagesAdded ? ` ${data.rows ? tn("The table continues over {n} new pages.", data.pagesAdded) : tn("The text runs on over {n} new pages.", data.pagesAdded)}` : "";
-              useScene.setState({ notice: r.ok ? (data?.notes ? [tn("Imported {n} pages with their shapes and text. Images, effects, styles and master pages are not carried over.", data.pages ?? 0), data.notes.length > 0 ? t("Not carried over: {list}.", { list: limitList(currentT(), data.notes) }) : ""].filter(Boolean).join(" ") : data?.message ? tx(data.message) + ran : data?.rows ? t("The first sheet was placed as a table of {rows} × {columns} cells; formulas are placed as their values.", { rows: data.rows, columns: data.columns ?? 0 }) + ran : t("Done.")) : `${f.name}: ${tx(r.message ?? "")}` });
+              useScene.setState({ notice: r.ok ? (data?.notes ? [tn("Imported {n} pages with their shapes and text. Images, effects, styles and master pages are not carried over.", data.pages ?? 0), data.notes.length > 0 ? t("Not carried over: {list}.", { list: limitList(currentT(), data.notes) }) : ""].filter(Boolean).join(" ") : data?.message ? tx(data.message) + (data.imagesLeftOut ? ` ${tn("{n} images could not be read and were left out.", data.imagesLeftOut)}` : "") + ran : data?.rows ? t("The first sheet was placed as a table of {rows} × {columns} cells; formulas are placed as their values.", { rows: data.rows, columns: data.columns ?? 0 }) + ran : t("Done.")) : `${f.name}: ${tx(r.message ?? "")}` });
             });
           }
           else if (k === "export-html") void runDocumentExport("html");

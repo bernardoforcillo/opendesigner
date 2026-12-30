@@ -15,9 +15,14 @@ import { cellTextNeed, createTableOps, lettersWidth, readTable, resizeTableOps }
 
 // PLACE WORD, RTF AND EXCEL. A Word or RTF file becomes ONE text frame whose paragraphs carry styles (headings get an outline level, so
 // the table of contents sees them) and whose bold/italic runs carry character styles. An Excel sheet becomes a table. What is NOT
-// carried over: images inside Word files (a table's rows become lines, cells a tab apart), fonts and colours, page layout, formulas (Excel gives the cached values).
+// carried over: images inside RTF files (a table's rows become lines, cells a tab apart), fonts and colours, page layout, formulas (Excel gives the cached values).
 
-export interface PlacedParagraph { text: string; level: number; runs: { start: number; end: number; bold: boolean; italic: boolean }[]; list?: PlacedListItem }
+export interface PlacedParagraph { text: string; level: number; runs: { start: number; end: number; bold: boolean; italic: boolean }[]; list?: PlacedListItem; /** What stands at each PICTURE of the text, in order. */ pictures?: PlacedPicture[] }
+
+/** A picture of a Word file: its bytes, the size it is shown at (in points) and its alternative text. `node` once it is uploaded. */
+export interface PlacedPicture { bytes: Uint8Array; name: string; width: number; height: number; alt: string; node?: { id: string; assetHash: string } }
+/** Where a picture stands in the text of a paragraph, until it is placed. */
+const PICTURE = "\uFFFC";
 
 /** An item of a Word list. `marker` is the bullet, or the number's pattern with # for the number ("" when a list style cannot say it, as 1.2). */
 export interface PlacedListItem { kind: "bullet" | "number"; level: number; marker: string; format: "" | NumberStyle; number: number; label: string; list: string }
@@ -119,6 +124,38 @@ const noteToken = (kind: "^" | "*", text: string) => {
 
 type Notes = Record<"footnote" | "endnote", Map<string, string>>;
 
+/** The picture files of a .docx by the id the text calls them by. */
+async function readPictures(zip: ReturnType<typeof openZip>): Promise<Map<string, { bytes: Uint8Array; name: string }>> {
+  const out = new Map<string, { bytes: Uint8Array; name: string }>();
+  const xml = await readZipText(zip, "word/_rels/document.xml.rels");
+  if (xml === null) return out;
+  const files = new Map<string, Uint8Array | null>();
+  for (const rel of W(parseXml(xml).documentElement, "Relationship")) {
+    // A linked picture is not in the file.
+    if (!/\/image$/.test(rel.getAttribute("Type") ?? "") || rel.getAttribute("TargetMode") === "External") continue;
+    const target = rel.getAttribute("Target") ?? "";
+    const path = target.startsWith("/") ? target.slice(1) : `word/${target}`;
+    if (!files.has(path)) files.set(path, await zip.read(path));
+    const bytes = files.get(path);
+    if (bytes) out.set(rel.getAttribute("Id") ?? "", { bytes, name: path.split("/").at(-1)! });
+  }
+  return out;
+}
+
+const EMU_PER_POINT = 12700;
+/** The picture a w:drawing shows, or null: one that is not in the file, a chart, a drawn shape. */
+function pictureOf(drawing: Element, files: ReadonlyMap<string, { bytes: Uint8Array; name: string }>): PlacedPicture | null {
+  const all = [...drawing.getElementsByTagName("*")];
+  const find = (name: string) => all.find((e) => e.localName === name);
+  const blip = find("blip"), extent = find("extent"), about = find("docPr");
+  const file = files.get(blip?.getAttribute("r:embed") ?? "");
+  const width = Number(extent?.getAttribute("cx")) / EMU_PER_POINT, height = Number(extent?.getAttribute("cy")) / EMU_PER_POINT;
+  if (!file || !(width > 0) || !(height > 0)) return null;
+  return { ...file, width, height, alt: about?.getAttribute("descr") ?? "" };
+}
+
+interface DocxParts { notes: Notes; pictures: ReadonlyMap<string, { bytes: Uint8Array; name: string }>; /** Counts the pictures that could not be read. */ missed: () => void }
+
 /** The notes of a .docx by their id, each on one line: Word keeps them in files of their own. */
 async function readNotes(zip: ReturnType<typeof openZip>): Promise<Notes> {
   const out: Notes = { footnote: new Map(), endnote: new Map() };
@@ -136,19 +173,19 @@ async function readNotes(zip: ReturnType<typeof openZip>): Promise<Notes> {
 }
 
 /** The paragraphs of a .docx (body only: headings, lists, text, notes, bold and italic, line breaks, tabs). */
-export async function parseDocx(bytes: Uint8Array): Promise<PlacedParagraph[]> {
+export async function parseDocx(bytes: Uint8Array, missed: () => void = () => {}): Promise<PlacedParagraph[]> {
   let zip;
   try { zip = openZip(bytes); } catch { throw new PlaceError("that is not a .docx file"); }
   const xml = await readZipText(zip, "word/document.xml");
   if (xml === null) throw new PlaceError("that is not a .docx file (no word/document.xml)");
   const body = parseXml(xml).getElementsByTagName("w:body")[0] ?? [...parseXml(xml).getElementsByTagName("*")].find((e) => e.localName === "body");
   if (!body) throw new PlaceError("the document has no body");
-  const listOf = await listReader(zip), notes = await readNotes(zip);
+  const listOf = await listReader(zip), parts: DocxParts = { notes: await readNotes(zip), pictures: await readPictures(zip), missed };
   const out: PlacedParagraph[] = [];
   const walk = (parent: Element) => {
     for (const el of parent.children) {
       if (el.localName === "p") {
-        const made = paragraphOf(el, notes);
+        const made = paragraphOf(el, parts);
         // A numbered heading stays a heading: its number is not carried over.
         const list = made.level === 0 && made.text.trim() !== "" ? listOf(el) : undefined;
         out.push(list ? { ...made, list } : made);
@@ -165,12 +202,13 @@ export async function parseDocx(bytes: Uint8Array): Promise<PlacedParagraph[]> {
           let inCell = false;
           for (const p of tc.getElementsByTagName("*")) {
             if (p.localName !== "p") continue;
-            const part = paragraphOf(p, notes);
+            const part = paragraphOf(p, parts);
             if (part.text.trim() === "") continue;
             if (inCell) row.text += " ";
             inCell = true;
             const at = row.text.length;
             row.text += part.text;
+            if (part.pictures) row.pictures = [...(row.pictures ?? []), ...part.pictures];
             for (const r of part.runs) row.runs.push({ ...r, start: r.start + at, end: r.end + at });
           }
         }
@@ -186,13 +224,14 @@ export async function parseDocx(bytes: Uint8Array): Promise<PlacedParagraph[]> {
 /** What holds runs inside a paragraph: links, fields, content controls, and text added or moved here with tracked changes (what they delete stays out). */
 const RUN_HOLDERS = new Set(["hyperlink", "smartTag", "ins", "moveTo", "fldSimple", "sdt", "sdtContent"]);
 
-function paragraphOf(p: Element, notes?: Notes): PlacedParagraph {
+function paragraphOf(p: Element, parts?: DocxParts): PlacedParagraph {
   const pPr = W(p, "pPr")[0];
   const style = pPr ? W(pPr, "pStyle")[0]?.getAttribute("w:val") ?? W(pPr, "pStyle")[0]?.getAttribute("val") ?? "" : "";
   const m = /^(?:heading|titre|überschrift|intestazione)\s*(\d)$/i.exec(style) ?? (/^title$/i.test(style) ? [style, "1"] : null);
   const level = m ? Math.min(3, Number(m[1])) : 0;
   let text = "";
   const runs: PlacedParagraph["runs"] = [];
+  const pictures: PlacedPicture[] = [];
   const addRuns = (parent: Element) => {
     for (const r of parent.children) {
       if (RUN_HOLDERS.has(r.localName)) { addRuns(r); continue; }
@@ -201,8 +240,12 @@ function paragraphOf(p: Element, notes?: Notes): PlacedParagraph {
       const on = (n: string) => { const e = rPr ? W(rPr, n)[0] : undefined; const v = e?.getAttribute("w:val") ?? e?.getAttribute("val"); return e !== undefined && v !== "0" && v !== "false"; };
       const start = text.length;
       for (const c of r.children) {
-        if (c.localName === "footnoteReference") text += noteToken("^", notes?.footnote.get(attr(c, "id") ?? "") ?? "");
-        else if (c.localName === "endnoteReference") text += noteToken("*", notes?.endnote.get(attr(c, "id") ?? "") ?? "");
+        if (c.localName === "footnoteReference") text += noteToken("^", parts?.notes.footnote.get(attr(c, "id") ?? "") ?? "");
+        else if (c.localName === "endnoteReference") text += noteToken("*", parts?.notes.endnote.get(attr(c, "id") ?? "") ?? "");
+        else if (parts && (c.localName === "drawing" || c.localName === "pict" || c.localName === "AlternateContent")) {
+          const picture = c.localName === "pict" ? null : pictureOf(c, parts.pictures);
+          if (picture) { text += PICTURE; pictures.push(picture); } else parts.missed();
+        }
         else if (c.localName === "noBreakHyphen") text += "‑";
         else if (c.localName === "t") text += c.textContent ?? "";
         else if (c.localName === "tab") text += "\t";
@@ -213,7 +256,7 @@ function paragraphOf(p: Element, notes?: Notes): PlacedParagraph {
     }
   };
   addRuns(p);
-  return { text: text.replace(/\n/g, " "), level, runs };
+  return { text: text.replace(/\n/g, " "), level, runs, ...(pictures.length > 0 ? { pictures } : {}) };
 }
 
 /**
@@ -438,31 +481,52 @@ function listStyles(paragraphs: readonly PlacedParagraph[]): { of: (p: PlacedPar
 export interface PlacedText { ops: Op[]; nodeId: string; paragraphs: number; estimatedHeight: number }
 
 /** One text frame with the paragraphs, sized to an estimated height (a long text may overflow: thread more frames). */
-export function placeTextOps(scene: SceneState, paragraphs: readonly PlacedParagraph[], parentId: string, x: number, y: number, width: number): PlacedText | string {
+export function placeTextOps(scene: SceneState, paragraphs: readonly PlacedParagraph[], parentId: string, x: number, y: number, width: number, maxPicture = width * 1.5): PlacedText | string {
   if (paragraphs.length === 0) return "there is no text to place";
   if (!(width >= 20) || !Number.isFinite(x) || !Number.isFinite(y)) return "width must be at least 20 and x, y numbers";
   let content = "";
   const styles: string[] = [];
   const runs: { start: number; end: number; styleId: string }[] = [];
   const lists = listStyles(paragraphs);
+  const pictures: PlacedPicture[] = [];
   paragraphs.forEach((p, i) => {
     const at = content.length;
     const item = lists.of(p);
-    content += (i > 0 ? "\n" : "") + (item?.prefix ?? "") + p.text;
+    // Each picture becomes the marker of an object anchored in the text (store/anchored.ts), or nothing when it was not uploaded.
+    const marks: { at: number; text: string }[] = [];
+    let which = 0;
+    const text = p.text.replace(new RegExp(PICTURE, "g"), (_, at: number) => {
+      const picture = p.pictures?.[which++];
+      const mark = picture?.node ? `[@${picture.node.id.slice(0, 8)}]` : "";
+      if (picture?.node) pictures.push(picture);
+      marks.push({ at, text: mark });
+      return mark;
+    });
+    // A place in the paragraph as it was read, in the text with its markers.
+    const moved = (pos: number) => marks.reduce((n, m) => (m.at < pos ? n + m.text.length - 1 : n), pos);
+    content += (i > 0 ? "\n" : "") + (item?.prefix ?? "") + text;
     const base = (i > 0 ? at + 1 : at) + (item?.prefix.length ?? 0);
     styles.push(p.level > 0 ? PLACED_STYLES.h(p.level) : item ? item.styleId : PLACED_STYLES.body);
-    for (const r of p.runs) runs.push({ start: base + r.start, end: base + r.end, styleId: r.bold && r.italic ? PLACED_STYLES.boldItalic : r.bold ? PLACED_STYLES.bold : PLACED_STYLES.italic });
+    for (const r of p.runs) if (moved(r.end) > moved(r.start)) runs.push({ start: base + moved(r.start), end: base + moved(r.end), styleId: r.bold && r.italic ? PLACED_STYLES.boldItalic : r.bold ? PLACED_STYLES.bold : PLACED_STYLES.italic });
   });
   const perLine = Math.max(8, Math.floor(width / (BODY.fontSize * 0.5)));
   const lines = paragraphs.reduce((n, p) => n + Math.max(1, Math.ceil(p.text.length / perLine)), 0);
-  const height = Math.max(40, lines * BODY.fontSize * BODY.lineHeight + paragraphs.length * 8);
+  // A picture is no wider than the text, and no taller than leaves it a page (of the text's width, half as tall again).
+  const boxes = pictures.map((q) => { const k = Math.min(1, width / q.width, maxPicture / q.height); return { q, width: q.width * k, height: q.height * k }; });
+  const height = Math.max(40, lines * BODY.fontSize * BODY.lineHeight + paragraphs.length * 8 + boxes.reduce((n, b) => n + b.height, 0));
   const top = childrenOf(scene, parentId).at(-1)?.orderKey ?? null;
   const node: NodeLite = {
     id: uuid(), parentId, orderKey: orderKeyBetween(top, null), name: "Placed text", visible: true, opacity: 1, x, y, width, height, rotation: 0,
     fills: [{ r: 0, g: 0, b: 0, a: 1 }], strokes: [], kind: "text", cornerRadius: 0, clipsContent: false,
     text: { content: "", style: BODY },
   };
-  const ops: Op[] = [...[...styleDefs(), ...lists.defs].map(makeSetTextStyleDefOp), makeCreateNodeOp(toPbNode(node)), makeSetTextOp(node.id, content, BODY, { paragraphStyles: styles, runs })];
+  // Before the text that names them, so that it is laid out with their boxes from the start.
+  const key = (() => { let last = node.orderKey; return () => (last = orderKeyBetween(last, null)); })();
+  const images = boxes.map(({ q, ...box }) => makeCreateNodeOp(toPbNode({
+    ...node, id: q.node!.id, orderKey: key(), name: q.alt || q.name, ...box, fills: [], kind: "image", text: undefined,
+    image: { assetHash: q.node!.assetHash, originalName: q.name }, ...(q.alt ? { meta: { alt: q.alt } } : {}),
+  })));
+  const ops: Op[] = [...images, ...[...styleDefs(), ...lists.defs].map(makeSetTextStyleDefOp), makeCreateNodeOp(toPbNode(node)), makeSetTextOp(node.id, content, BODY, { paragraphStyles: styles, runs })];
   return { ops, nodeId: node.id, paragraphs: paragraphs.length, estimatedHeight: height };
 }
 

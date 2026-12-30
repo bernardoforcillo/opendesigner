@@ -1067,6 +1067,8 @@ export const fr: Record<MessageKey, Message> = {
   "\"{name}\": {what} changed on the branch and is not merged": "« {name} » : modification de la branche non fusionnée ({what})",
   "conflict: {what}": "conflit : {what}",
   "Otherwise the original keeps its own, and these conflicts are not offered again.": "Sinon l’original garde la sienne, et ces conflits ne seront plus proposés.",
+  "Text, headings, lists, notes and images were placed, a table as lines of text; fonts and colours of the file were not carried over.": "Le texte, les titres, les listes, les notes et les images ont été placés, les tableaux sous forme de lignes de texte ; les polices et couleurs du fichier n’ont pas été reprises.",
+  "{n} images could not be read and were left out.": { one: "{n} image n’a pas pu être lue et manque.", other: "{n} images n’ont pas pu être lues et manquent." },
   "Select something first.": "Sélectionnez d’abord quelque chose.",
   "A mask needs something to cut: put the shape over a photo or another layer.": "Un masque a besoin de quelque chose à découper : placez la forme sur une photo ou un autre calque.",
   "More effects": "Plus d’effets",

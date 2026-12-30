@@ -264,6 +264,32 @@ describe("the notes of a Word file", () => {
   });
 });
 
+describe("the images of a Word file", () => {
+  it("are anchored where they stand, no wider than the text, and what cannot be read is counted", async () => {
+    const enc = (t: string) => new TextEncoder().encode(t);
+    const drawing = (rid: string, cx: number, cy: number) => `<w:r><w:drawing><wp:inline xmlns:wp="wp"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr descr="A cat"/><a:blip xmlns:a="a" xmlns:r="r" r:embed="${rid}"/></wp:inline></w:drawing></w:r>`;
+    const run = (t: string, b = false) => `<w:r>${b ? "<w:rPr><w:b/></w:rPr>" : ""}<w:t xml:space="preserve">${t}</w:t></w:r>`;
+    let missed = 0;
+    const ps = await parseDocx(zipStore([
+      { name: "word/document.xml", data: enc(`<w:document xmlns:w="w"><w:body><w:p>${run("See ")}${drawing("rId1", 12700 * 800, 12700 * 400)}${run("here", true)}${drawing("rId9", 1, 1)}</w:p></w:body></w:document>`) },
+      { name: "word/_rels/document.xml.rels", data: enc('<Relationships><Relationship Id="rId1" Type="http://x/image" Target="media/cat.png"/></Relationships>') },
+      { name: "word/media/cat.png", data: new Uint8Array([1, 2, 3]) },
+    ]), () => missed++);
+    expect(missed).toBe(1);
+    const base = emptyScene("d", "d");
+    // Not uploaded: no trace of it in the text.
+    const bare = placeTextOps(base, ps, "page1", 0, 0, 400) as PlacedText;
+    expect(bare.ops.reduce(applyOp, base).nodes.get(bare.nodeId)!.text!.content).toBe("See here");
+    ps[0]!.pictures![0]!.node = { id: "abcd1234-0000", assetHash: "f".repeat(64) };
+    const made = placeTextOps(base, ps, "page1", 0, 0, 400) as PlacedText;
+    const after = made.ops.reduce(applyOp, base);
+    const t = after.nodes.get(made.nodeId)!.text!;
+    expect(t.content).toBe("See [@abcd1234]here");
+    expect(t.runs!.map((r) => t.content.slice(r.start, r.end))).toEqual(["here"]);
+    expect(after.nodes.get("abcd1234-0000")).toMatchObject({ kind: "image", width: 400, height: 200, meta: { alt: "A cat" } });
+  });
+});
+
 describe("place messages are translatable", () => {
   it("each refusal is a key of the English catalog", () => {
     const src = readFileSync(join(process.cwd(), "src/tools/placeDocument.ts"), "utf8") + readFileSync(join(process.cwd(), "src/jobs/commands.ts"), "utf8").split("place_document")[1]!.split("register_font")[0]!;

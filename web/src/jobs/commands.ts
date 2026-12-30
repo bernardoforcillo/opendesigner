@@ -193,13 +193,20 @@ async function runFileCommand(o: Record<string, unknown>, file: File): Promise<J
           commit(made.ops);
           return ok({ nodeId: made.tableId, kind: "table", rows: made.rows, columns: made.columns, pagesAdded: "pages" in made ? made.pages : 0 });
         }
-        const paragraphs = ext === "docx" ? await parseDocx(bytes) : parseRtf(new TextDecoder().decode(bytes));
-        const made = placeTextOps(scene, paragraphs, page, point.x, point.y, isNum(o.width) ? o.width : area && area.width > 0 ? area.width : 400);
+        let left = 0;
+        const paragraphs = ext === "docx" ? await parseDocx(bytes, () => left++) : parseRtf(new TextDecoder().decode(bytes));
+        for (const picture of paragraphs.flatMap((p) => p.pictures ?? [])) {
+          try {
+            const { hash } = await uploadAsset(scene.id, new Blob([picture.bytes as BlobPart]));
+            picture.node = { id: uuid(), assetHash: hash };
+          } catch { left++; }
+        }
+        const made = placeTextOps(scene, paragraphs, page, point.x, point.y, isNum(o.width) ? o.width : area && area.width > 0 ? area.width : 400, area && area.height > 0 ? area.height * 0.9 : undefined);
         if (typeof made === "string") return fail(made);
         // On a sheet the text fills the text area and runs on, page after page (see flowAcrossPagesOps).
         const flow = area ? flowAcrossPagesOps(scene, made, page) : { ops: [], pages: 0 };
         commit([...made.ops, ...flow.ops]);
-        return ok({ nodeId: made.nodeId, kind: "text", paragraphs: made.paragraphs, pagesAdded: flow.pages, message: "Text, headings, lists and notes (bold, italic) were placed, a table as lines of text; images, fonts and colours of the file were not carried over." });
+        return ok({ nodeId: made.nodeId, kind: "text", paragraphs: made.paragraphs, pagesAdded: flow.pages, ...(left > 0 ? { imagesLeftOut: left } : {}), message: ext === "docx" ? "Text, headings, lists, notes and images were placed, a table as lines of text; fonts and colours of the file were not carried over." : "Text, headings, lists and notes (bold, italic) were placed, a table as lines of text; images, fonts and colours of the file were not carried over." });
       } catch (e) {
         return fail(e instanceof PlaceError ? e.message : "the file could not be read");
       }
