@@ -1070,6 +1070,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "{n} tables came in as lines of text.": { one: "{n} tabela veio como linhas de texto.", other: "{n} tabelas vieram como linhas de texto." },
   "{n} images could not be read and were left out.": { one: "{n} imagem não pôde ser lida e ficou de fora.", other: "{n} imagens não puderam ser lidas e ficaram de fora." },
   "The text places this object: it moves with the text. Release it to move it by hand.": "O texto posiciona este objeto: ele se move com o texto. Solte-o para movê-lo à mão.",
+  "While you type, each object is its [@…] marker: move the marker to move the object.": "Enquanto você escreve, cada objeto é o seu marcador [@…]: mova o marcador para mover o objeto.",
   "Select something first.": "Selecione algo primeiro.",
   "A mask needs something to cut: put the shape over a photo or another layer.": "Uma máscara precisa de algo para recortar: coloque a forma sobre uma foto ou outra camada.",
   "More effects": "Mais efeitos",

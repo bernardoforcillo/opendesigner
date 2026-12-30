@@ -139,11 +139,27 @@ export function releaseAnchorOps(scene: SceneState, seen: SceneState, textId: st
   const rich = reconcileRich(scene, t.text, next);
   const ops = [makeSetTextOp(t.id, next, undefined, { paragraphStyles: rich.paragraphStyles ?? [], runs: rich.runs ?? [] })];
   const id = anchorsOf(scene, t).find((a) => a.at === at)?.node.id;
-  const own = id ? scene.nodes.get(id) : undefined, stood = id ? seen.nodes.get(id) : undefined;
-  if (!own || !stood || own === stood) return ops;
-  if (own.parentId !== stood.parentId) ops.push(makeReparentOp(own.id, stood.parentId, stood.orderKey));
-  ops.push(makeSetPropsOp(own.id, { x: stood.x, y: stood.y }, ["x", "y"]));
-  return ops;
+  return id ? [...ops, ...standOps(scene, seen, id)] : ops;
+}
+
+/** Ops that write in the document the page and the place `seen` shows the object `id` at. */
+function standOps(scene: SceneState, seen: SceneState, id: string): Op[] {
+  const own = scene.nodes.get(id), stood = seen.nodes.get(id);
+  if (!own || !stood || (own.parentId === stood.parentId && own.x === stood.x && own.y === stood.y)) return [];
+  return [
+    ...(own.parentId !== stood.parentId ? [makeReparentOp(id, stood.parentId, stood.orderKey)] : []),
+    makeSetPropsOp(id, { x: stood.x, y: stood.y }, ["x", "y"]),
+  ];
+}
+
+/**
+ * Ops for the objects whose marker was typed away: `scene` has the new text of `textId`, `before` is the scene as it was
+ * seen when the typing began. They stay where they stood, as if released; they went back to where they were stored.
+ */
+export function droppedAnchorOps(scene: SceneState, before: SceneState, textId: string): Op[] {
+  const was = before.nodes.get(textId);
+  if (!was) return [];
+  return [...new Set(anchorsOf(before, was).map((a) => a.node.id))].filter((id) => !anchorHolding(scene, id)).flatMap((id) => standOps(scene, before, id));
 }
 
 /** The marker that ties the object `id` to a text, and that text. Null when no text has one. */

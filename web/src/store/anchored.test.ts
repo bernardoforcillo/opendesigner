@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { layoutRich, type MeasureFor } from "@/renderer/text";
 import { applyOp } from "@/store/applyOp";
-import { anchorHolding, anchorOps, anchorRef, anchorsOf, releaseAnchorOps } from "@/store/anchored";
+import { anchorHolding, anchorOps, anchorRef, anchorsOf, droppedAnchorOps, releaseAnchorOps } from "@/store/anchored";
 import { isAnchored, resolveScene, seenScene } from "@/store/variables";
 import { setThreadMeasure } from "@/store/threads";
 import { hitTest } from "@/renderer/canvasRenderer";
@@ -112,6 +112,10 @@ describe("anchored objects", () => {
     expect(isAnchored(s, "pic12345xyz")).toBe(true);
     expect(nudgeOps(seen, ["pic12345xyz"], 1, 0)).toEqual([]);
     expect(nudgeOps(seen, ["box"], 1, 0)).toHaveLength(1);
+    // Its marker typed away, it stays there too; with the marker moved, the text goes on placing it.
+    const typed = (content: string) => ({ ...s, nodes: s.nodes.set("a", { ...s.nodes.get("a")!, text: { content, style: STYLE } }) });
+    expect(droppedAnchorOps(typed("aaaa bbbb"), seen, "a").reduce(applyOp, typed("aaaa bbbb")).nodes.get("pic12345xyz")).toMatchObject({ parentId: "page2", x: pic.x, y: pic.y });
+    expect(droppedAnchorOps(typed("[@pic12345] aaaa"), seen, "a")).toEqual([]);
     // Released, it stays where it was seen, on that page.
     const held = anchorHolding(s, "pic12345xyz")!;
     const free = releaseAnchorOps(s, seen, held.textId, held.at, held.end).reduce(applyOp, s);

@@ -1,3 +1,4 @@
+import { droppedAnchorOps } from "@/store/anchored";
 import { verticalOf } from "@/store/docSettings";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useScene } from "@/store/store";
@@ -132,6 +133,8 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
     session.current = { id: nodeId, start, value: start, startRich: richOf(node), rich: richOf(node), made: [] };
     setValue(start);
   }
+  // The scene as it was seen when the session opened: where the objects anchored in the text stood.
+  const before = useRef<SceneState | null>(null);
   const [selection, setSelection] = useState({ start: 0, end: 0 });
   const bar = useRef<HTMLDivElement | null>(null);
   const scene = useScene((s) => s.scene);
@@ -173,6 +176,7 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
         } else if (ops.length > 0 && n && el && verticalOf(store.scene) !== "publishing" && el.scrollHeight / zoom > n.height + 0.5) {
           ops.push(makeSetPropsOp(nodeId, { height: Math.round((el.scrollHeight / zoom) * 10) / 10 }, ["height"]));
         }
+        if (text !== start && start.includes("[@") && store.scene && before.current) ops.push(...droppedAnchorOps(store.scene, before.current, nodeId));
         store.endGesture(ops);
       } else {
         store.cancelGesture();
@@ -188,6 +192,8 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
   // Entry: opens the gesture, takes focus, cursor at the end of the text.
   useEffect(() => {
     done.current = false;
+    const opened = useScene.getState().scene;
+    before.current = opened && seenScene(opened);
     useScene.getState().beginGesture();
     const el = ref.current;
     if (el) {

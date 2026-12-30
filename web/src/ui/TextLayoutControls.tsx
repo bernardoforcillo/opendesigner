@@ -108,9 +108,10 @@ export function AnchorControls() {
     if (anchors.length === 0) return null;
     return (
       <Box title={t("Anchored objects")}>
+        <p className="text-[12px] text-fg-subtle">{t("While you type, each object is its [@…] marker: move the marker to move the object.")}</p>
         {anchors.map((a) => (
           <div key={a.at} className="flex items-center justify-between gap-2">
-            <span className="min-w-0 truncate text-[13px]">{a.node.name || a.node.kind}</span>
+            <span className="min-w-0 truncate text-[13px]">{a.node.name || a.node.kind} <code className="text-[11px] text-fg-subtle">{a.token}</code></span>
             <Button onPress={() => run(releaseAnchorOps(scene, seenScene(scene), text.id, a.at, a.end))}>Release</Button>
           </div>
         ))}
