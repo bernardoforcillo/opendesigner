@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import { loadFixtureFonts } from "@/pdf/testFonts";
 import { sfntKind } from "@/pdf/sfnt";
@@ -26,6 +27,19 @@ describe("a standard face, used when the family is not loaded", () => {
     expect(fonts.missingGlyphs.size).toBe(0);
     ref.encode("Łódź αβ");
     expect([...fonts.missingGlyphs]).toEqual(["Times-Roman: Ł", "Times-Roman: ź", "Times-Roman: α", "Times-Roman: β"]);
+  });
+});
+
+describe("kerned text", () => {
+  const face = { id: "i", family: "Inter", weight: "700", style: "normal" as const, assetHash: "" };
+  const data = new Uint8Array(readFileSync("public/fonts/Inter-700.ttf"));
+  const show = (text: string, over: Partial<TextStyleLite> = {}) => new PdfFonts([{ face, data }]).fontFor(style({ fontFamily: "Inter", fontWeight: "700", ...over })).show(text);
+
+  it("brings the letters of a pair closer, unless the style says not to", () => {
+    expect(show("AV")).toMatch(/^\[<[0-9a-f]{4}>\d+(\.\d+)?<[0-9a-f]{4}>\] TJ$/);
+    expect(show("AV", { noKerning: true })).toMatch(/^<[0-9a-f]{8}> Tj$/);
+    expect(show("AV", { fontFeatures: '"kern" 0' })).toMatch(/ Tj$/);
+    expect(show("nn")).toMatch(/^<[0-9a-f]{8}> Tj$/);
   });
 });
 

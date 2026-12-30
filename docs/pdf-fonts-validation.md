@@ -15,7 +15,11 @@ cvt fpgm prep` are written. The font name gets the `ABCDEF+` tag. CFF (`OTTO`) f
 `liga` and `clig` are on by default (off when letter-spacing is set, as in browsers); the style's `fontFeatures`
 (`"salt" 2, ss01`) overrides. A ligature glyph keeps the text it stands for, so the ToUnicode map writes `fi` and
 search and copy still work. Not done: contextual/chaining lookups (`calt`, most Arabic/Indic shaping), multiple
-substitution, lookup flags, GPOS (kerning, mark positioning), script/language selection.
+substitution, lookup flags, mark positioning, script/language selection.
+
+`readKerning` reads the pair kerning of GPOS (lookup type 2, also behind extension lookups), or the older `kern` table
+of a font without it. Pairs are kerned as on the page, with letter-spacing too, unless the style has **Kerning off** or
+`"kern" 0`. Not done: right-to-left text, and the standard faces, which are not in the file.
 
 ## Validation reports
 

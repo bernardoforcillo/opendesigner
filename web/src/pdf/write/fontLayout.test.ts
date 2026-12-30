@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { unicodeCmap } from "@/pdf/sfnt";
 import { buildSfnt } from "@/pdf/write/fontSubset";
-import { parseFeatures, readGsub, type Glyph } from "@/pdf/write/fontLayout";
+import { parseFeatures, readGsub, readKerning, type Glyph } from "@/pdf/write/fontLayout";
 
 /** Serialises 16-bit words big-endian. */
 const words = (...n: number[]): number[] => n.flatMap((x) => [(x >> 8) & 0xff, x & 0xff]);
@@ -110,5 +112,32 @@ describe("readGsub", () => {
 
   it("ignores features the font does not have", () => {
     expect(gids(readGsub(font())!.apply(run(F, I), on("zzzz")))).toEqual([F, I]);
+  });
+});
+
+describe("readKerning", () => {
+  const sum = (data: Uint8Array, text: string) => {
+    const kern = readKerning(data)!, glyph = unicodeCmap(data)!;
+    const g = [...text].map((c) => glyph(c.codePointAt(0)!));
+    return g.slice(1).reduce((n, x, i) => n + kern(g[i]!, x), 0);
+  };
+
+  it("kerns the app's own font as the browser does", () => {
+    const inter = new Uint8Array(readFileSync("public/fonts/Inter-700.ttf"));
+    // Chromium's measureText with fontKerning normal, minus none, at 2048 px: one px per font unit.
+    const browser = { MAGAZINE: -150, AVATAR: -688, Tomorrow: -223, "To, Ya.": -431, "LTD 1711": -186, plain: 0 };
+    expect(Object.fromEntries(Object.keys(browser).map((w) => [w, sum(inter, w)]))).toEqual(browser);
+  });
+
+  it("reads the older kern table of a font without GPOS", () => {
+    const table = new Uint8Array(words(0, 1, /* subtable */ 0, 26, 1, 2, 0, 0, 0, 5, 6, -40 & 0xffff, 5, 7, 12));
+    const kern = readKerning(buildSfnt(new Map([["kern", table]])))!;
+    expect([kern(5, 6), kern(5, 7), kern(6, 5)]).toEqual([-40, 12, 0]);
+  });
+
+  it("is null for a font without kerning, and kerns nothing where a table is broken", () => {
+    expect(readKerning(font())).toBeNull();
+    expect(readKerning(new Uint8Array([1, 2, 3]))).toBeNull();
+    expect(readKerning(buildSfnt(new Map([["GPOS", new Uint8Array(words(1, 0, 0, 900, 900))]])))).toBeNull();
   });
 });

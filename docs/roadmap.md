@@ -155,7 +155,8 @@ Output (docs/output.md)
 - [x] HTML export of text (`export_html` mode `text`; File menu "Export text as HTML")
 - [x] Book: server-side entity grouping documents with shared styles and continuous page numbering, Home section, MCP tools, booklet creep in imposition (docs/book.md)
 - [x] PDF: ICC output profile embedded, TrueType font subsetting, GSUB ligatures and alternates, PDF/X and PDF/UA validation report on the written file (docs/pdf-fonts-validation.md)
-- [ ] A full PDF/X validator (this is a report of the checks the writer can answer, not a certified validator); GPOS kerning and contextual substitution in the PDF
+- [x] Pair kerning in the PDF (GPOS and `kern`)
+- [ ] A full PDF/X validator (this is a report of the checks the writer can answer, not a certified validator); contextual substitution in the PDF
 
 ## 2. Collaboration
 - [x] Multiplayer on the same network: nickname, avatar, others' cursors and selections, `/doc/<id>` link to join the same document (no accounts, on purpose)

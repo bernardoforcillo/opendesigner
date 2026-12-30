@@ -3,7 +3,7 @@ import { fontFamilyOf, fontWeightOf } from "@/renderer/text";
 import { sfntKind, sfntTables, unicodeCmap } from "@/pdf/sfnt";
 import { num, pdfName, type PdfFile } from "@/pdf/write/pdfFile";
 import { subsetTag, subsetTrueType } from "@/pdf/write/fontSubset";
-import { parseFeatures, readGsub, type Glyph, type Gsub } from "@/pdf/write/fontLayout";
+import { parseFeatures, readGsub, readKerning, type Glyph, type Gsub, type Kerning } from "@/pdf/write/fontLayout";
 
 // FONTS IN A PDF. An UPLOADED font (a FontFace asset of the document) is embedded whole as a CID font
 // with Identity-H encoding, so the file draws the same glyphs on any machine; its width table and a
@@ -11,7 +11,8 @@ import { parseFeatures, readGsub, type Glyph, type Gsub } from "@/pdf/write/font
 // standard-14 faces (Helvetica / Times / Courier, WinAnsi), which every viewer has but which are NOT
 // embedded -- the preflight reports those. TrueType fonts are SUBSET to the glyphs used (fontSubset.ts) and the GSUB
 // ligatures / alternates the style asks for are applied (fontLayout.ts: `liga` and `clig` by default, `fontFeatures` for
-// the rest). Honest limits: CFF (OTTO) fonts are embedded whole, no GPOS kerning or contextual substitution, and no
+// the rest), and the pairs of letters are kerned as the page kerns them. Honest limits: CFF (OTTO) fonts are embedded whole,
+// no kerning in right-to-left text, no contextual substitution, and no
 // variable-font instancing.
 
 export interface FontMetrics {
@@ -94,6 +95,8 @@ export interface PdfFontRef {
   embedded: boolean;
   /** The text as a content-stream string operand. */
   encode(text: string): string;
+  /** The operator that shows the text, its pairs of letters kerned. */
+  show(text: string): string;
   /**
    * How far the glyphs lean (the tangent of the angle), when the text is italic and the font that draws it is
    * not: the family has no italic face loaded. Slanted upright letters, as a browser does on the canvas -- left
@@ -109,7 +112,10 @@ interface Embedded {
   face: FontLite; data: Uint8Array; m: FontMetrics; res: string;
   used: Map<number, string>; // gid -> the text it stands for (several characters for a ligature)
   gsub: Gsub | null;
+  kerning: Kerning | null;
 }
+
+const RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/;
 
 export class PdfFonts {
   private embedded = new Map<string, Embedded>();
@@ -144,7 +150,7 @@ export class PdfFonts {
       if (m) {
         let e = this.embedded.get(hit.face.id);
         if (!e) {
-          e = { face: hit.face, data: hit.data, m, res: `F${++this.n}`, used: new Map(), gsub: readGsub(hit.data) };
+          e = { face: hit.face, data: hit.data, m, res: `F${++this.n}`, used: new Map(), gsub: readGsub(hit.data), kerning: readKerning(hit.data) };
           this.embedded.set(hit.face.id, e);
         }
         const emb = e;
@@ -152,23 +158,34 @@ export class PdfFonts {
         const spaced = (style.letterSpacing ?? 0) !== 0;
         const features = new Map<string, number>([["liga", spaced ? 0 : 1], ["clig", spaced ? 0 : 1]]);
         for (const [tag, val] of parseFeatures(style.fontFeatures)) features.set(tag, val);
+        const kerning = style.noKerning || features.get("kern") === 0 ? null : emb.kerning;
+        const shaped = (text: string): Glyph[] => {
+          let glyphs: Glyph[] = [];
+          for (const ch of text) {
+            const gid = emb.m.glyph(ch.codePointAt(0)!);
+            if (gid === 0 && ch.trim() !== "") this.missingGlyphs.add(`${hit.face.family}: ${ch}`);
+            glyphs.push({ gid, text: ch });
+          }
+          if (emb.gsub) glyphs = emb.gsub.apply(glyphs, features);
+          for (const g of glyphs) if (!emb.used.has(g.gid)) emb.used.set(g.gid, g.text);
+          return glyphs;
+        };
+        const encode = (text: string) => `<${shaped(text).map((g) => hex4(g.gid)).join("")}>`;
         return {
-          res: emb.res, embedded: true,
+          res: emb.res, embedded: true, encode,
           ...(style.italic === true && hit.face.style !== "italic" ? { slant: SYNTHETIC_SLANT } : {}),
-          encode: (text) => {
-            let glyphs: Glyph[] = [];
-            for (const ch of text) {
-              const gid = emb.m.glyph(ch.codePointAt(0)!);
-              if (gid === 0 && ch.trim() !== "") this.missingGlyphs.add(`${hit.face.family}: ${ch}`);
-              glyphs.push({ gid, text: ch });
+          show: (text) => {
+            if (!kerning || RTL.test(text)) return `${encode(text)} Tj`;
+            let run = "", out = "";
+            let before: Glyph | null = null;
+            for (const g of shaped(text)) {
+              const k = before ? kerning(before.gid, g.gid) : 0;
+              // TJ takes thousandths of the size, and a positive number brings the next glyph closer.
+              if (k !== 0) { out += `<${run}>${num((-k * 1000) / emb.m.unitsPerEm)}`; run = ""; }
+              run += hex4(g.gid);
+              before = g;
             }
-            if (emb.gsub) glyphs = emb.gsub.apply(glyphs, features);
-            let hex = "";
-            for (const g of glyphs) {
-              if (!emb.used.has(g.gid)) emb.used.set(g.gid, g.text);
-              hex += g.gid.toString(16).padStart(4, "0");
-            }
-            return `<${hex}>`;
+            return out === "" ? `<${run}> Tj` : `[${out}<${run}>] TJ`;
           },
         };
       }
@@ -177,21 +194,19 @@ export class PdfFonts {
     this.substituted.add(`${fontFamilyOf(style).split(",")[0]!.trim()} → ${name}`);
     let res = this.standard.get(name);
     if (!res) { res = `F${++this.n}`; this.standard.set(name, res); }
-    return {
-      res, embedded: false,
-      encode: (text) => {
-        const bytes: number[] = [];
-        for (const ch of text) {
-          const code = winAnsi(ch.codePointAt(0)!);
-          // A standard face only has the Western European characters: anything else (Polish, Greek, Cyrillic...)
-          // is written as "?". Said like a glyph an embedded font lacks, so the preflight reports it -- it used
-          // to go out as question marks with no word about it.
-          if (code === null && ch.trim() !== "") this.missingGlyphs.add(`${name}: ${ch}`);
-          bytes.push(code ?? 0x3f);
-        }
-        return literal(bytes);
-      },
+    const encode = (text: string) => {
+      const bytes: number[] = [];
+      for (const ch of text) {
+        const code = winAnsi(ch.codePointAt(0)!);
+        // A standard face only has the Western European characters: anything else (Polish, Greek, Cyrillic...)
+        // is written as "?". Said like a glyph an embedded font lacks, so the preflight reports it -- it used
+        // to go out as question marks with no word about it.
+        if (code === null && ch.trim() !== "") this.missingGlyphs.add(`${name}: ${ch}`);
+        bytes.push(code ?? 0x3f);
+      }
+      return literal(bytes);
     };
+    return { res, embedded: false, encode, show: (text) => `${encode(text)} Tj` };
   }
 
   /** Writes every font object; returns the page-resource entries `/F1 12 0 R ...`. */

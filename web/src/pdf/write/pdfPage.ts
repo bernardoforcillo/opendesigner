@@ -574,7 +574,7 @@ function drawText(pg: Page, n: NodeLite, marks?: TextMarks): void {
         pg.out.push(
           `${pg.gs(color.a, color.a)}${pg.d.colors.ops(paint, false)}${pdfName(font.res)} ${num(fontSizeOf(st) * piece.scale)} Tf\n` +
           `${num((st.letterSpacing ?? 0) / (st.horizontalScale || 1))} Tc ${num(stretchOf(st) * 100)} Tz\n` +
-          `${num(c)} ${num(s)} ${num(s + k * c)} ${num(-c + k * s)} ${num(piece.x)} ${num(piece.y - (st.baselineShift ?? 0))} Tm\n${font.encode(forPdf(text, st.direction ? st.direction === "rtl" : undefined))} Tj\n`,
+          `${num(c)} ${num(s)} ${num(s + k * c)} ${num(-c + k * s)} ${num(piece.x)} ${num(piece.y - (st.baselineShift ?? 0))} Tm\n${font.show(forPdf(text, st.direction ? st.direction === "rtl" : undefined))}\n`,
         );
       });
     }
