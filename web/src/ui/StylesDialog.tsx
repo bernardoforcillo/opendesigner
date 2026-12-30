@@ -156,7 +156,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                 </div>
               ))}
               <div className="flex flex-col gap-1.5">
-                <Button onPress={() => create("paragraph")}>{t("New paragraph style")}</Button>
+                <Button className={cls.wraps} onPress={() => create("paragraph")}>{t("New paragraph style")}</Button>
                 <Button onPress={() => create("character")}>{t("New character style")}</Button>
               </div>
             </div>

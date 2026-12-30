@@ -7,15 +7,13 @@ import { META_TEXT_PATH, textOnPathOps } from "@/store/textPath";
 import { addColumnOps, addRowOps, cellOf, deleteColumnOps, deleteRowOps, mergeCellsOps, readTable, resizeTableOps, selectionCellRange, spanOf, splitCellOps, tableIdOf } from "@/tools/tableOps";
 import { anchorHolding, anchorOps, anchorsOf, releaseAnchorOps } from "@/store/anchored";
 import { isAnchored, seenScene } from "@/store/variables";
-import { Button } from "@/ui/ds";
+import { Button, cls } from "@/ui/ds";
 import { NumberField } from "@/ui/fields/NumberField";
 
 // CONTROLS of the properties panel for the layout of text around and along things:
 //  - Text wrap: an object that text flows around (store/wrap.ts);
 //  - Text on a path: a text and a vector selected together run the text along the outline (store/textPath.ts);
 //  - Table: rows and columns of the table the selection is in (tools/tableOps.ts).
-
-const WRAPS = "h-auto! min-h-7 py-1 leading-tight";
 
 type Ops = Parameters<ReturnType<typeof useScene.getState>["endGesture"]>[0];
 function run(ops: Ops) {
@@ -158,14 +156,13 @@ export function TableControls() {
     <Box title={t("Table")}>
       <p className="text-[12px] text-fg-subtle">{summary}</p>
       {(rs > 1 || cs > 1) && <Button onPress={() => run(splitCellOps(scene, tableId, r, c))}>Split cell</Button>}
-      {/* Taller where the words take two lines ("Columna a la izquierda"): they ran out of the button. */}
       <div className="grid grid-cols-2 gap-1.5">
-        <Button className={WRAPS} isDisabled={!cell} onPress={() => run(addRowOps(scene, tableId, r - 1))}>Row above</Button>
-        <Button className={WRAPS} isDisabled={!cell} onPress={() => run(addRowOps(scene, tableId, r))}>Row below</Button>
-        <Button className={WRAPS} isDisabled={!cell} onPress={() => run(addColumnOps(scene, tableId, c - 1))}>Column left</Button>
-        <Button className={WRAPS} isDisabled={!cell} onPress={() => run(addColumnOps(scene, tableId, c))}>Column right</Button>
-        <Button className={WRAPS} variant="danger" isDisabled={!cell || table.rows.length <= 1} onPress={() => run(deleteRowOps(scene, tableId, r))}>Delete row</Button>
-        <Button className={WRAPS} variant="danger" isDisabled={!cell || table.cols.length <= 1} onPress={() => run(deleteColumnOps(scene, tableId, c))}>Delete column</Button>
+        <Button className={cls.wraps} isDisabled={!cell} onPress={() => run(addRowOps(scene, tableId, r - 1))}>Row above</Button>
+        <Button className={cls.wraps} isDisabled={!cell} onPress={() => run(addRowOps(scene, tableId, r))}>Row below</Button>
+        <Button className={cls.wraps} isDisabled={!cell} onPress={() => run(addColumnOps(scene, tableId, c - 1))}>Column left</Button>
+        <Button className={cls.wraps} isDisabled={!cell} onPress={() => run(addColumnOps(scene, tableId, c))}>Column right</Button>
+        <Button className={cls.wraps} variant="danger" isDisabled={!cell || table.rows.length <= 1} onPress={() => run(deleteRowOps(scene, tableId, r))}>Delete row</Button>
+        <Button className={cls.wraps} variant="danger" isDisabled={!cell || table.cols.length <= 1} onPress={() => run(deleteColumnOps(scene, tableId, c))}>Delete column</Button>
       </div>
       {cell && (
         <div className="grid gap-1.5">

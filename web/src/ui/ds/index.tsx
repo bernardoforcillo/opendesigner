@@ -26,6 +26,8 @@ export const cls = {
     "hover:border-line-strong focus:border-accent focus:outline-none " +
     "bg-[length:12px] bg-[right_6px_center] bg-no-repeat " +
     "bg-[url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%237b8291' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4.2 6.2L8 10l3.8-3.8'/></svg>\")]",
+  // A Button in a narrow column: it grows when its words take two lines, instead of losing them at the edge.
+  wraps: "h-auto! min-h-7 py-1 leading-tight",
   label: "font-mono text-[10px] uppercase tracking-[0.05em] text-fg-subtle",
   // Section heading (discreet small caps), the same in every panel.
   sectionTitle: "font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-subtle",

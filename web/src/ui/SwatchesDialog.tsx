@@ -141,7 +141,7 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
               </ul>
               <div className="flex flex-col gap-1.5">
                 <Button onPress={() => create(cmykMode ? { name: t("New swatch"), cmyk: { c: 0, m: 0, y: 0, k: 100 } } : { name: t("New swatch"), rgb: { r: 0.2, g: 0.4, b: 0.9 } })}>{t("New swatch")}</Button>
-                <Button isDisabled={!firstFill} onPress={() => { if (firstFill) create({ ...swatchFromColor(firstFill), ...(cmykMode ? { cmyk: conv.rgbToCmyk(firstFill) } : {}) }); }}>{t("New from the selected fill")}</Button>
+                <Button className={cls.wraps} isDisabled={!firstFill} onPress={() => { if (firstFill) create({ ...swatchFromColor(firstFill), ...(cmykMode ? { cmyk: conv.rgbToCmyk(firstFill) } : {}) }); }}>{t("New from the selected fill")}</Button>
                 <Button isDisabled={!cur || isTint} onPress={() => cur && create({ name: t("{name} 50%", { name: cur.name }), tintOf: cur.id, tint: 50 })}>{t("New tint of this swatch")}</Button>
               </div>
             </div>

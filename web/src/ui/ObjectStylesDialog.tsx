@@ -51,7 +51,7 @@ export function ObjectStylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; 
                   </li>
                 ))}
               </ul>
-              <Button isDisabled={!first} onPress={() => {
+              <Button className={cls.wraps} isDisabled={!first} onPress={() => {
                 const made = first && createObjectStyleOps(scene, first, `Object style ${styles.length + 1}`);
                 if (made) { run(made.ops); setSelected(made.id); }
               }}>{t("New from selection")}</Button>
