@@ -1,5 +1,5 @@
 import { withMeta } from "@/flow/meta";
-import { fontString, insetOf, layoutRich, layoutText, lineHeightOf, fontSizeOf, trackedMeasure, trackedMeasureFor } from "@/renderer/text";
+import { WrapCache, fontString, insetOf, layoutRich, layoutText, lineHeightOf, fontSizeOf, trackedMeasure, trackedMeasureFor } from "@/renderer/text";
 import { worldTransformOf } from "@/canvas/transform";
 import { anchoredSize } from "@/store/groups";
 import { paragraphCount, resolveRich } from "@/store/richText";
@@ -254,8 +254,16 @@ interface FlowInputs {
 interface FrameFlow { geom: string; notes: string; take: number; all: boolean; piece: string; paras: readonly string[]; runs: readonly TextRunLite[]; end: number; text: TextLite }
 const flows = new Map<string, { inputs: FlowInputs; result: RichFlow | null; frames: (FrameFlow | undefined)[] }>();
 /** Forgets the remembered flows (a font that finished loading measures differently with the same inputs). */
-export function forgetFlows(): void { flows.clear(); for (const m of measured.values()) m.clear(); canvasFont = ""; }
+export function forgetFlows(): void { flows.clear(); wraps.clear(); for (const m of measured.values()) m.clear(); canvasFont = ""; }
 if (typeof document !== "undefined") (document as { fonts?: EventTarget }).fonts?.addEventListener?.("loadingdone", forgetFlows);
+
+/** The lines paragraphs broke in, as long as the text is measured by the same function. */
+const wraps = new WrapCache();
+let wrapsMeasure: unknown;
+function wrapsFor(measure: unknown): WrapCache {
+  if (measure !== wrapsMeasure) { wraps.clear(); wrapsMeasure = measure; }
+  return wraps;
+}
 
 const sameRuns = (a: readonly TextRunLite[], b: readonly TextRunLite[]) =>
   a === b || (a.length === b.length && a.every((r, i) => r.start === b[i].start && r.end === b[i].end && r.styleId === b[i].styleId));
@@ -364,7 +372,7 @@ function flowRichNow(scene: SceneState, chain: NodeLite[], notes: StoryNotes | n
       const rich = resolveRich(scene, piece, base, boxY, wrapRects[fi]);
       if (!rich) break;
       const inset = insetOf(base);
-      const lay = layoutRich(mf, piece.content, base, rich, Math.max(0, frame.width - 2 * inset));
+      const lay = layoutRich(mf, piece.content, base, rich, Math.max(0, frame.width - 2 * inset), wrapsFor(injected ?? defaultMeasureFor));
       const box = lay.lines.filter((l) => l.top + l.height <= frame.height - 2 * inset + 1e-6).length;
       const fit = notes ? notes.fit(fi, box, gone, (i) => gone + lay.lines[i].end, (i) => lay.lines[i].top + lay.lines[i].height + 2 * inset) : box;
       if (!all && (fit === lay.lines.length || lay.lines[lay.lines.length - 1].para < lay.lines[fit].para + 3)) continue;

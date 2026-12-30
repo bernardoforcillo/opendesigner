@@ -892,12 +892,47 @@ function expandPieces(pieces: Frag[], inlines: ReadonlyMap<number, { id: string;
   return out;
 }
 
+/**
+ * THE BROKEN LINES of paragraphs already laid out, for whoever lays out the same ones again and again: when a line
+ * is added to a long story, every page after it holds other paragraphs, but nearly all of them break as they did.
+ * Whoever keeps one must `clear` it when what measures the text changes.
+ */
+export class WrapCache {
+  // Two generations: what was used lately survives, and the rest goes without a pause to sort it out.
+  private young = new Map<string, Built[]>();
+  private old = new Map<string, Built[]>();
+  private readonly styles = new WeakMap<TextStyleLite, string>();
+  constructor(private readonly size = 8000) {}
+
+  clear(): void { this.young.clear(); this.old.clear(); }
+
+  /** The lines of a paragraph starting at `at`, made by `wrap` the first time. The caller may change what it gets. */
+  get(room: string, pieces: readonly Frag[], at: number, wrap: () => Built[]): Built[] {
+    let key = room;
+    for (const p of pieces) {
+      let style = this.styles.get(p.style);
+      if (style === undefined) this.styles.set(p.style, (style = JSON.stringify(p.style)));
+      key += `\n${style}\n${p.text}`;
+    }
+    const hit = this.young.get(key) ?? this.old.get(key);
+    const made = hit ?? moved(wrap(), -at);
+    if (!this.young.has(key)) {
+      if (this.young.size >= this.size) { this.old = this.young; this.young = new Map(); }
+      this.young.set(key, made);
+    }
+    return moved(made, at);
+  }
+}
+
+const moved = (lines: readonly Built[], by: number): Built[] => lines.map((l) => ({ ...l, frags: l.frags.map((f) => ({ ...f, at: f.at + by })) }));
+
 export function layoutRich(
   measureFor: MeasureFor,
   content: string,
   base: TextStyleLite,
   rich: NonNullable<TextLite["rich"]>,
   maxWidth: number,
+  wraps?: WrapCache,
 ): RichLayout {
   const text = content.replace(/\r\n?/g, "\n");
   const norm = normalizedOffsets(content);
@@ -1008,7 +1043,13 @@ export function layoutRich(
     const minRoom = fontSizeOf(pr.style) * 1.5;
     const blocked = exclusions.length > 0 && maxWidth > 0 ? (i: number) => limitAt(i) < minRoom : undefined;
 
-    const built = wrapPieces(measureFor, expandPieces(pieces, inlineMap), pr, limitAt, leftOf, blocked);
+    const wrap = () => wrapPieces(measureFor, expandPieces(pieces, inlineMap), pr, limitAt, leftOf, blocked);
+    // Where the lines break depends on the words, their styles and the room: not on what is around the paragraph,
+    // unless an object, a drop cap, an anchored object or a tab takes part in it.
+    const alone = wraps && exclusions.length === 0 && !drop && pieces.length > 0 && !/[\t\uFFFC]/.test(para);
+    const built = alone
+      ? wraps.get(`${limitAt(0)} ${limitAt(1)} ${pr.hyphenate ? 1 : 0}`, pieces, paraStart, wrap)
+      : wrap();
     // An empty paragraph is an empty line: it keeps its height.
     if (built.length === 0) built.push({ frags: [], width: 0 });
     // Justified: every line but the paragraph's last gets its spaces widened to fill the line.

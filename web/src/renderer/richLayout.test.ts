@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { layoutRich, placeTextLines, textPaintBounds, decorationBars, type MeasureFor } from "@/renderer/text";
+import { WrapCache, layoutRich, placeTextLines, textPaintBounds, decorationBars, type MeasureFor } from "@/renderer/text";
 import { resolveRich } from "@/store/richText";
 import { emptyScene, type NodeLite, type ResolvedParagraph, type TextLite, type TextStyleDefLite, type TextStyleLite } from "@/store/types";
 
@@ -196,5 +196,26 @@ describe("the baseline grid", () => {
   it("leaves a line that is already on a grid line where it is", () => {
     const l = layoutRich(mf, "a", base, { paragraphs: [onGrid()], runs: [], grid: { increment: 8, start: 0, boxY: 0 } }, 100);
     expect(l.lines[0].top).toBe(0);
+  });
+});
+
+describe("WrapCache", () => {
+  it("gives the same layout as breaking the lines every time", () => {
+    const cache = new WrapCache(20); // small: both generations are used
+    const measure = (st: TextStyleLite) => (s: string) => [...s].reduce((n, ch) => n + (ch === "i" ? 3 : 6) * (st.fontWeight === "700" ? 1.2 : 1), 0);
+    const base: TextStyleLite = { fontFamily: "", fontSize: 10, fontWeight: "", lineHeight: 1.2, align: "left" };
+    const bold = { ...base, fontWeight: "700" };
+    const pool = ["la citta dormiva sotto la pioggia sottile", "", "un\ttab in mezzo", "precipitevolissimevolmente", "poi  due spazi e ancora parole per andare a capo", "breve"];
+    for (let round = 0; round < 60; round++) {
+      const picked = Array.from({ length: 6 }, (_, i) => pool[(round * 7 + i * (1 + (round % 5))) % pool.length]!);
+      const content = picked.join("\n");
+      const rich = {
+        paragraphs: picked.map((_, i) => ({ style: { ...base, align: (["left", "justify", "right"] as const)[(round + i) % 3]! }, spaceBefore: 0, spaceAfter: 2, indentFirst: i % 2 ? 12 : 0, indentLeft: 0, hyphenate: round % 2 === 0 })),
+        runs: round % 3 === 0 ? [{ start: 5, end: 20, style: bold }] : [],
+        ...(round % 4 === 0 ? { exclusions: [{ x: 0, y: 10, width: 40, height: 20 }] } : {}),
+      };
+      const width = 90 + (round % 3) * 40;
+      expect(layoutRich(measure, content, base, rich, width, cache), `round ${round}`).toEqual(layoutRich(measure, content, base, rich, width));
+    }
   });
 });

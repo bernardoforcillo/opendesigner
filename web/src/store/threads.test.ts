@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { applyOp } from "@/store/applyOp";
-import { canLink, chainsOf, deriveThreads, flowStory, headOf, isThreaded, META_NEXT, setThreadMeasure, threadOps, unlinkOps } from "@/store/threads";
+import { canLink, chainsOf, deriveThreads, flowStory, forgetFlows, headOf, isThreaded, META_NEXT, setThreadMeasure, threadOps, unlinkOps } from "@/store/threads";
 import { resolveScene } from "@/store/variables";
 import { emptyScene, type NodeLite, type SceneState, type TextStyleLite } from "@/store/types";
 
@@ -206,6 +206,11 @@ describe("formatted stories", () => {
     const before = calls;
     const taller = { ...base, nodes: base.nodes.set("A", { ...base.nodes.get("A")!, height: 60 }) };
     expect(text(resolveScene(taller), "A")).toBe("aaaa bbbb cccc dddd\neeee ffff");
+    // Laid out again (the text above moved), from paragraphs that break where they did: nothing to measure.
+    expect(calls).toBe(before);
+    // A narrower one breaks them elsewhere.
+    const narrow = { ...base, nodes: base.nodes.set("A", { ...base.nodes.get("A")!, width: 40 }) };
+    expect(text(resolveScene(narrow), "A")).not.toBe(text(resolveScene(base), "A"));
     expect(calls).toBeGreaterThan(before);
   });
 
@@ -226,6 +231,26 @@ describe("formatted stories", () => {
     expect(text(s, "F33")).toContain("p200x");
     expect(Array.from({ length: 70 }, (_, i) => text(s, `F${i}`)).filter((t) => t !== "").join("\n")).toBe(typed.join("\n"));
     expect(calls).toBeLessThan(whole / 5);
+  });
+
+  it("a line added at the start moves every page on without breaking the paragraphs again", () => {
+    let calls = 0;
+    const measure = () => (t: string) => { calls++; return t.length * 10; };
+    setThreadMeasure(measure);
+    // 300 paragraphs of three lines, in frames that each cut one in two.
+    const paragraphs = Array.from({ length: 300 }, (_, i) => `aaaa bbbb cccc dddd eeee ${String(i).padStart(4, "0")}`);
+    const build = (ps: string[]) => withStyles(scene(...Array.from({ length: 160 }, (_, i) =>
+      frame(`F${i}`, { x: i * 200, height: 90, ...(i < 159 ? { meta: { [META_NEXT]: `F${i + 1}` } } : {}), text: i === 0 ? { content: ps.join("\n"), style: base10, paragraphStyles: ps.map(() => "body") } as never : { content: "", style: base10 } }))));
+    const flow = (ps: string[]) => { const s = resolveScene(build(ps)); return Array.from({ length: 160 }, (_, i) => s.nodes.get(`F${i}`)!.text); };
+    flow(paragraphs);
+    const whole = calls;
+    calls = 0;
+    const longer = ["aaaa bbbb cccc dddd eeee ffff gggg", ...paragraphs.slice(1)];
+    const quick = flow(longer);
+    expect(calls).toBeLessThan(whole / 2);
+    // The same as laid out from nothing.
+    forgetFlows();
+    expect(flow(longer)).toEqual(quick);
   });
 
   it("carries character styles to the frame where their text lands, shifted", () => {
