@@ -1,3 +1,4 @@
+import { pageOf } from "@/store/instanceOps";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { Bounds } from "@/canvas/geometry";
 import { contentWorldBounds } from "@/store/groups";
@@ -67,9 +68,11 @@ export function reorderableParent(scene: SceneState, ids: readonly string[]): st
 // and everything inside them (a frame cannot be put
 // inside itself).
 function frameAt(scene: SceneState, dragged: ReadonlySet<string>, p: { x: number; y: number }): NodeLite | null {
+  // On the page of what is dragged: every page starts at the same origin, and a drop went into a frame of another.
+  const page = pageOf(scene, [...dragged][0] ?? "");
   let best: { node: NodeLite; depth: number } | null = null;
   for (const n of [...scene.nodes.values()]) {
-    if (!hasLayout(n) || !n.visible) continue;
+    if (!hasLayout(n) || !n.visible || pageOf(scene, n.id) !== page) continue;
     if (dragged.has(n.id) || [...dragged].some((d) => isAncestorOf(scene, d, n.id))) continue;
     const b = contentWorldBounds(scene, n);
     if (!b || p.x < b.x || p.x > b.x + b.width || p.y < b.y || p.y > b.y + b.height) continue;

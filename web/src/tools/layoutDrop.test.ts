@@ -30,6 +30,18 @@ function row(al: Partial<AutoLayoutLite> = {}): SceneState {
   return scene;
 }
 
+describe("computeLayoutDrop with more pages", () => {
+  it("never lands in an auto layout frame of another page", () => {
+    const s = row();
+    s.pages = [...s.pages, { id: "page2", name: "Two" }];
+    const g = node("g", "page2", "a0", { kind: "frame", x: 500, y: 50, width: 300, height: 100, autoLayout: AL });
+    const other: SceneState = { ...s, nodes: nodesWith(s.nodes, { g }) };
+    expect(computeLayoutDrop(other, ["a"], "f", { x: 600, y: 80 })?.frameId).not.toBe("g");
+    const same: SceneState = { ...s, nodes: nodesWith(s.nodes, { g: { ...g, parentId: "page1" } }) };
+    expect(computeLayoutDrop(same, ["a"], "f", { x: 600, y: 80 })?.frameId).toBe("g");
+  });
+});
+
 describe("reorderableParent", () => {
   it("is the auto layout frame when ALL the nodes are direct children that participate", () => {
     const s = row();
