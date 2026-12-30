@@ -445,7 +445,7 @@ export const fr: Record<MessageKey, Message> = {
   "Normal position": "Position normale",
   "Superscript": "Exposant",
   "Subscript": "Indice",
-  "Scale %": "Échelle %",
+  
   "OpenType features": "Fonctions OpenType",
   "Variable font axes": "Axes de police variable",
   "Variable axes: wght 650, wdth 90": "Axes variables : wght 650, wdth 90",

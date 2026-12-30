@@ -53,7 +53,7 @@ describe("StylesDialog — type settings", () => {
     fireEvent.change(screen.getByLabelText("Text case"), { target: { value: "title" } });
     fireEvent.change(screen.getByLabelText("Position"), { target: { value: "super" } });
     fireEvent.change(screen.getByLabelText("Text list"), { target: { value: "numbered" } });
-    const scale = screen.getByLabelText("Scale %");
+    const scale = screen.getByLabelText("Width");
     fireEvent.change(scale, { target: { value: "120" } });
     fireEvent.blur(scale);
     const indent = screen.getByLabelText("Indent");
@@ -62,7 +62,7 @@ describe("StylesDialog — type settings", () => {
     const features = screen.getByLabelText("OpenType features");
     fireEvent.change(features, { target: { value: '"tnum"' } });
     fireEvent.blur(features);
-    expect(styles().p.style).toMatchObject({ textCase: "title", textScript: "super", listKind: "numbered", textScale: 120, indent: 8, fontFeatures: '"tnum"', underline: true });
+    expect(styles().p.style).toMatchObject({ textCase: "title", textScript: "super", listKind: "numbered", horizontalScale: 1.2, indent: 8, fontFeatures: '"tnum"', underline: true });
     // No error banner: the document accepted every edit.
     expect(screen.queryByRole("alert")).toBeNull();
     // A malformed feature string is not written.

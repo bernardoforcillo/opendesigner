@@ -444,7 +444,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Normal position": "Posição normal",
   "Superscript": "Sobrescrito",
   "Subscript": "Subscrito",
-  "Scale %": "Escala %",
+  
   "OpenType features": "Recursos OpenType",
   "Variable font axes": "Eixos da fonte variável",
   "Variable axes: wght 650, wdth 90": "Eixos variáveis: wght 650, wdth 90",

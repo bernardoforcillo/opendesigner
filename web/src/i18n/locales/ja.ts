@@ -444,7 +444,7 @@ export const ja: Record<MessageKey, Message> = {
   "Normal position": "通常の位置",
   "Superscript": "上付き",
   "Subscript": "下付き",
-  "Scale %": "拡大率 %",
+  
   "OpenType features": "OpenType 機能",
   "Variable font axes": "可変フォントの軸",
   "Variable axes: wght 650, wdth 90": "可変軸: wght 650, wdth 90",

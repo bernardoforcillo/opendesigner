@@ -6,7 +6,7 @@ import { useScene } from "@/store/store";
 import type { NodeLite, TextStyleLite } from "@/store/types";
 import { Button, cls } from "@/ui/ds";
 import { NumberField } from "@/ui/fields/NumberField";
-import { DEFAULT_LINE_HEIGHT } from "@/renderer/text";
+import { DEFAULT_LINE_HEIGHT, stretchOf } from "@/renderer/text";
 import {
   applyStyleOps, characterStyleOf, createStyleOps, effectiveStyle, familyChoices, formatOps, paragraphStyleOf, sharedStyleOf, styleOps,
 } from "@/ui/typographyOps";
@@ -71,7 +71,6 @@ export function TypographyControls() {
   const writing = same(styles.map((s) => s.writingMode ?? ""));
   const indent = same(styles.map((s) => s.indent ?? 0));
   const inset = same(styles.map((s) => s.inset ?? 0));
-  const textScale = same(styles.map((s) => s.textScale ?? 100));
   const features = same(styles.map((s) => s.fontFeatures ?? ""));
   const ligatures = same(styles.map((s) => featureValue(s.fontFeatures, "liga") !== 0));
   const tabular = same(styles.map((s) => featureValue(s.fontFeatures, "tnum") === 1));
@@ -83,7 +82,7 @@ export function TypographyControls() {
       return styleOps(scene, [id], { fontFeatures: withFeature(cur, tag, value) });
     }));
   };
-  // The document can say small caps, superscript and subscript in two fields each (docs/typography.md). There is one control
+  // The document can say small caps, superscript, subscript and the width of the letters in two fields each (docs/typography.md). There is one control
   // for each: it reads both, and writes one and clears the other. With both set the page shrank the text twice.
   const setSmallCaps = (on: boolean) => run(selection.flatMap((id) => {
     const n = scene.nodes.at(id);
@@ -101,12 +100,12 @@ export function TypographyControls() {
   const tracking = same(styles.map((s) => s.letterSpacing ?? 0));
   const smallCaps = same(styles.map((s) => s.smallCaps === true || s.textCase === "smallCaps"));
   const position = same(styles.map((s) => s.script ?? s.textScript ?? ""));
-  const hscale = same(styles.map((s) => Math.round((s.horizontalScale ?? 1) * 100)));
+  const hscale = same(styles.map((s) => Math.round(stretchOf(s) * 100)));
   const noKerning = same(styles.map((s) => s.noKerning === true));
   // Any of the less common settings is in force (or mixed) on the selection.
   const advancedInUse = smallCaps !== false || position !== "" || noKerning !== false || hscale !== 100
     || textCase !== "" || list !== "" || valign !== "" || direction !== "" || writing !== ""
-    || indent !== 0 || inset !== 0 || textScale !== 100 || features !== "";
+    || indent !== 0 || inset !== 0 || features !== "";
   const paragraphValue = paragraphStyleOf(scene, selection);
   const characterValue = characterStyleOf(scene, selection);
   const single = nodes.length === 1 ? nodes[0] : null;
@@ -179,7 +178,7 @@ export function TypographyControls() {
           label="Width" minValue={10} suffix="%"
           value={hscale === MIXED ? NaN : hscale}
           placeholder={hscale === MIXED ? t("Mixed") : undefined}
-          onCommit={(v) => run(styleOps(scene, selection, { horizontalScale: v === 100 ? undefined : v / 100 }))}
+          onCommit={(v) => run(styleOps(scene, selection, { horizontalScale: v === 100 ? undefined : Math.min(1000, v) / 100, textScale: undefined }))}
         />
       <div className="flex flex-col gap-1.5">
         <Row name="Text case">
@@ -233,9 +232,6 @@ export function TypographyControls() {
         <NumberField label="Inset" minValue={0} value={inset === MIXED ? NaN : inset}
           placeholder={inset === MIXED ? t("Mixed") : undefined}
           onCommit={(v) => run(styleOps(scene, selection, { inset: v > 0 ? v : undefined }))} />
-        <NumberField label="Scale %" minValue={1} value={textScale === MIXED ? NaN : textScale}
-          placeholder={textScale === MIXED ? t("Mixed") : undefined}
-          onCommit={(v) => run(styleOps(scene, selection, { textScale: v > 0 && v !== 100 ? Math.min(1000, v) : undefined }))} />
       </div>
       <div className="flex flex-col gap-1.5">
         <div className="flex gap-1.5">

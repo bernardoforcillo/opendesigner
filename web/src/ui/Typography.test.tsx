@@ -227,7 +227,7 @@ describe("TypographyControls in another language", () => {
     for (const name of ["Corsivo", "Sottolineato", "Barrato", "Maiuscoletto", "Apice", "Pedice", "Kerning disattivato", "Legature", "Cifre tabellari"]) {
       expect(screen.getByRole("button", { name })).toBeInTheDocument();
     }
-    for (const name of ["Tracking", "Interlinea", "Larghezza", "Rientro", "Margine interno", "Scala %"]) {
+    for (const name of ["Tracking", "Interlinea", "Larghezza", "Rientro", "Margine interno"]) {
       expect(screen.getByRole("textbox", { name })).toBeInTheDocument();
     }
     expect(screen.getByText("Altre opzioni tipografiche")).toBeInTheDocument();

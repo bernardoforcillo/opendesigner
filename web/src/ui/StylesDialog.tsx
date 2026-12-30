@@ -1,3 +1,4 @@
+import { stretchOf } from "@/renderer/text";
 import { withTextBoxes } from "@/ui/textBox";
 import { useEffect, useState } from "react";
 import { useT } from "@/i18n";
@@ -213,8 +214,6 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                       <option value="sub">{t("Subscript")}</option>
                     </select>
                   </div>
-                  <NumberField label="Scale %" minValue={1} value={cur.style.textScale ?? 100}
-                    onCommit={(v) => patchStyle({ textScale: v > 0 && v !== 100 ? Math.min(1000, v) : undefined })} />
                   <input aria-label={t("OpenType features")} className={cls.input} placeholder={'"ss01", "cv05" 1'} key={cur.id + ":features"}
                     defaultValue={cur.style.fontFeatures ?? ""}
                     onBlur={(e) => {
@@ -224,8 +223,8 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                   <input aria-label={t("Variable font axes")} className={cls.input} placeholder={t("Variable axes: wght 650, wdth 90")} defaultValue={cur.style.fontVariations ?? ""} key={cur.id + ":variations"} maxLength={128}
                     onBlur={(e) => { const v = e.target.value.trim(); if (v !== (cur.style.fontVariations ?? "")) patchStyle({ fontVariations: v === "" ? undefined : v }); }} />
                   <div className="grid grid-cols-2 items-end gap-2">
-                    <NumberField label="Width" minValue={10} suffix="%" value={Math.round((cur.style.horizontalScale ?? 1) * 100)}
-                      onCommit={(v) => patchStyle({ horizontalScale: v === 100 ? undefined : v / 100 })} />
+                    <NumberField label="Width" minValue={10} suffix="%" value={Math.round(stretchOf(cur.style) * 100)}
+                      onCommit={(v) => patchStyle({ horizontalScale: v === 100 ? undefined : Math.min(1000, v) / 100, textScale: undefined })} />
                     <div className="flex items-center gap-2">
                       <input type="color" aria-label={t("Text colour")} value={cur.style.color ? hex(cur.style.color) : "#000000"}
                         onChange={(e) => patchStyle({ color: fromHex(e.target.value) })} />

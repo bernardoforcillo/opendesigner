@@ -31,26 +31,37 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe("TypographyControls — horizontal scale", () => {
+describe("TypographyControls — the width of the letters", () => {
   const commit = (value: string) => {
-    const input = screen.getByLabelText("Scale %");
+    const input = screen.getByLabelText("Width");
     fireEvent.change(input, { target: { value } });
     fireEvent.blur(input);
   };
 
   it("shows 100 by default, sets a percentage as one undo step and clears at 100", () => {
     render(<TypographyControls />);
-    expect(screen.getByLabelText("Scale %")).toHaveValue("100");
+    expect(screen.getByLabelText("Width")).toHaveValue("100");
     commit("150");
-    expect(styleOf("a").textScale).toBe(150);
+    expect(styleOf("a").horizontalScale).toBe(1.5);
     expect(useScene.getState().undoStack).toHaveLength(1);
     commit("100");
-    expect(styleOf("a").textScale).toBeUndefined();
+    expect(styleOf("a").horizontalScale).toBeUndefined();
   });
 
   it("clamps to 1000", () => {
     render(<TypographyControls />);
     commit("5000");
-    expect(styleOf("a").textScale).toBe(1000);
+    expect(styleOf("a").horizontalScale).toBe(10);
+  });
+
+  it("reads the width from either field of the style, and leaves it in one", () => {
+    const scene = useScene.getState().scene!;
+    const n = scene.nodes.at("a")!;
+    useScene.setState({ scene: { ...scene, nodes: scene.nodes.set("a", { ...n, text: { ...n.text!, style: { ...n.text!.style!, textScale: 150 } } }) } });
+    render(<TypographyControls />);
+    expect(screen.getByLabelText("Width")).toHaveValue("150");
+    commit("120");
+    expect(styleOf("a").horizontalScale).toBeCloseTo(1.2);
+    expect(styleOf("a").textScale).toBeUndefined();
   });
 });

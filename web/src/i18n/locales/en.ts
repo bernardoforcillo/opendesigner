@@ -400,7 +400,7 @@ const PLAIN = [
   "Normal position",
   "Superscript",
   "Subscript",
-  "Scale %",
+  
   "OpenType features",
   "Variable font axes",
   "Variable axes: wght 650, wdth 90",

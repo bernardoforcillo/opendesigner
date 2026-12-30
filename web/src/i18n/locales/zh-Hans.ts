@@ -444,7 +444,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Normal position": "正常位置",
   "Superscript": "上标",
   "Subscript": "下标",
-  "Scale %": "缩放 %",
+  
   "OpenType features": "OpenType 特性",
   "Variable font axes": "可变字体轴",
   "Variable axes: wght 650, wdth 90": "可变轴：wght 650, wdth 90",
