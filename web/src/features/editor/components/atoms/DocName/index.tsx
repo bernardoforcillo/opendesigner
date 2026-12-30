@@ -36,7 +36,10 @@ export function DocName() {
   const docName = useScene((s) => s.scene?.name ?? "");
   const editing = useDocNameEditing((s) => s.editing);
   const setEditing = useDocNameEditing((s) => s.setEditing);
-  const [draft, setDraft] = useState(docName);
+  // What was typed, or null for the name as it is: the field must hold the name from its first render, because
+  // a value that arrives after the selection undoes it (typing then added to "Untitled" instead of replacing it).
+  const [typed, setTyped] = useState<string | null>(null);
+  const draft = typed ?? docName;
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const done = useRef(false);
@@ -47,7 +50,6 @@ export function DocName() {
   useEffect(() => {
     if (!editing) return;
     done.current = false;
-    setDraft(docName);
     setError(null);
     const grab = () => { input.current?.focus(); input.current?.select(); };
     grab();
@@ -55,8 +57,7 @@ export function DocName() {
     // take it back, but only if it really went elsewhere (someone already
     // typing must not see the text reselected).
     const t = setTimeout(() => { if (document.activeElement !== input.current) grab(); }, 30);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => { clearTimeout(t); setTyped(null); };
   }, [editing]);
 
   async function commit() {
@@ -98,7 +99,7 @@ export function DocName() {
         aria-label={i18n.t("Document name")}
         value={draft}
         maxLength={120}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(e) => setTyped(e.target.value)}
         onKeyDown={(e) => {
           // Keys must not reach the editor's shortcuts.
           e.stopPropagation();
