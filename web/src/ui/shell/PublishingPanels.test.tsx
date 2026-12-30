@@ -183,7 +183,7 @@ describe("Styles panel and control strip in another language", () => {
     install(empty);
     const first = render(<StylesPanel />);
     const panel = screen.getByRole("region", { name: "Stili" });
-    expect(panel).toHaveTextContent("Seleziona una cornice di testo per applicare uno stile.");
+    expect(panel).toHaveTextContent("Seleziona un riquadro di testo per applicare uno stile.");
     expect(screen.getByRole("button", { name: "Modifica stili…" })).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Stili di paragrafo" })).getByText("Ancora nessuno stile di paragrafo.")).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Stili di carattere" })).getByText("Ancora nessuno stile di carattere.")).toBeInTheDocument();
@@ -192,7 +192,7 @@ describe("Styles panel and control strip in another language", () => {
 
     install(doc(), ["t"]);
     render(<StylesPanel />);
-    expect(screen.getByText("1 cornice di testo selezionata")).toBeInTheDocument();
+    expect(screen.getByText("1 riquadro di testo selezionato")).toBeInTheDocument();
     // A style's name is the document's: it is never translated.
     expect(screen.getByRole("button", { name: /Heading/ })).toHaveTextContent("30 pt");
   });
