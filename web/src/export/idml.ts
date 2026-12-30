@@ -1,6 +1,5 @@
-import { localToWorld } from "@/canvas/transform";
+import { simpleNodes } from "@/export/region";
 import { anchorPoint, inHandlePoint, outHandlePoint } from "@/store/vectorGeometry";
-import { childrenOf } from "@/store/tree";
 import { orderKeyBetween } from "@/store/orderKey";
 import { toPbNode, type AnchorLite, FillLite, NodeLite, SceneState, SubPathLite, TextStyleLite } from "@/store/types";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -25,11 +24,6 @@ const enc = new TextEncoder();
 const f = (v: number) => String(Math.round(v * 10000) / 10000);
 
 export interface IdmlResult { bytes: Uint8Array; pages: number; skipped: string[] }
-
-function drawOrder(scene: SceneState, parentId: string, depth = 0): NodeLite[] {
-  if (depth > 64) return [];
-  return childrenOf(scene, parentId).filter((n) => n.visible).flatMap((n) => [n, ...drawOrder(scene, n.id, depth + 1)]);
-}
 
 /** The package, or null when the document has no pages. */
 /** Image bytes by asset hash. Only PNG and JPEG are embedded (as base64 in the Image's Contents). */
@@ -62,19 +56,20 @@ export function buildIdml(scene: SceneState, title: string, fallback = { width: 
     const W = page.width || fallback.width, H = page.height || fallback.height;
     const spreadId = nextId(), pageId = nextId();
     let items = "";
-    for (const n of drawOrder(scene, page.id)) {
-      if (n.kind === "group" || n.kind === "frame" && false) continue;
-      const w = scene.nodes.has(n.parentId) ? localToWorld(scene, n.parentId, n.x, n.y) : { x: n.x, y: n.y };
+    for (const n of simpleNodes(scene, page.id, skipped)) {
       // Spread coordinates are in points with the origin at the middle of the (single-page) spread.
-      const tx = f((w.x - W / 2) * PT), ty = f((w.y - H / 2) * PT);
+      // The matrix turns around the item's own corner and the document around its centre: the corner goes where the turn takes it.
       const rot = n.rotation ? (n.rotation * Math.PI) / 180 : 0;
+      const hw = n.width / 2, hh = n.height / 2;
+      const tx = f((n.x + hw - hw * Math.cos(rot) + hh * Math.sin(rot) - W / 2) * PT), ty = f((n.y + hh - hw * Math.sin(rot) - hh * Math.cos(rot) - H / 2) * PT);
       const m = `${f(Math.cos(rot))} ${f(Math.sin(rot))} ${f(-Math.sin(rot))} ${f(Math.cos(rot))} ${tx} ${ty}`;
       const w1 = f(n.width * PT), h1 = f(n.height * PT);
       const rectPath = `<PathGeometry><GeometryPathType PathOpen="false"><PathPointArray>${[[0, 0], [0, h1], [w1, h1], [w1, 0]].map(([x, y]) => `<PathPointType Anchor="${x} ${y}" LeftDirection="${x} ${y}" RightDirection="${x} ${y}"/>`).join("")}</PathPointArray></GeometryPathType></PathGeometry>`;
       const fill = n.fills.find((x) => !x.image && !x.gradient) ?? n.fills[0];
       if (n.fills.some((x) => x.gradient)) skipped.add("gradients (first colour used)");
       if (n.effects?.length) skipped.add("effects");
-      const paint = `FillColor="${fill && !fill.image ? colorRef(fill) : "Swatch/None"}" ${n.strokes[0] ? `StrokeColor="${colorRef(n.strokes[0].color)}" StrokeWeight="${f(n.strokes[0].weight * PT)}"` : 'StrokeColor="Swatch/None" StrokeWeight="0"'}`;
+      const line = n.strokes.find((x) => x.weight > 0);
+      const paint = `FillColor="${fill && !fill.image && fill.a > 0 ? colorRef(fill) : "Swatch/None"}" ${line ? `StrokeColor="${colorRef(line.color)}" StrokeWeight="${f(line.weight * PT)}" StrokeAlignment="${{ center: "Center", inside: "Inside", outside: "Outside" }[line.align]}Alignment"` : 'StrokeColor="Swatch/None" StrokeWeight="0"'}`;
       const id = nextId();
       const common = `Self="${id}" Name="${xmlEscape(n.name)}" ItemTransform="${m}" ContentType=`;
       if (n.kind === "rect") items += `<Rectangle ${common}"Unassigned" ${paint}>${rectPath}</Rectangle>`;
@@ -114,7 +109,6 @@ export function buildIdml(scene: SceneState, title: string, fallback = { width: 
         const sx = f((n.width * PT) / pw), sy = f((n.height * PT) / ph);
         items += `<Rectangle ${common}"GraphicType" FillColor="Swatch/None" StrokeColor="Swatch/None" StrokeWeight="0">${rectPath}<Image Self="${nextId()}" ItemTransform="${sx} 0 0 ${sy} 0 0" Space="$ID/#Links_RGB" ActualPpi="72 72" EffectivePpi="72 72"><Properties><GraphicBounds Left="0" Top="0" Right="${pw}" Bottom="${ph}"/><Contents><![CDATA[${base64(img.bytes)}]]></Contents></Properties><Link Self="${nextId()}" LinkResourceURI="file:${name}" LinkResourceFormat="$ID/${img.mime === "image/png" ? "PNG" : "JPEG"}" StoredState="Embedded"/></Image></Rectangle>`;
       }
-      else if (n.kind === "instance") skipped.add("component instances");
     }
     spreads.push({
       name: `Spreads/Spread_${spreadId}.xml`,

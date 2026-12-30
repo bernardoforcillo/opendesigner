@@ -166,11 +166,11 @@ export function exportRegion(
 // world there, so it is not orphaned.
 interface Walked { flat: NodeLite; tree: NodeLite }
 
-function walkTree(scene: SceneState, selected: ReadonlySet<string> | null): Walked[] {
+function walkTree(scene: SceneState, selected: ReadonlySet<string> | null, pageId?: string): Walked[] {
   const children = childIndexOf(scene);
   const out: Walked[] = [];
   const seen = new Set<string>();
-  const roots = [...scene.nodes.values()].filter((n) => !scene.nodes.has(n.parentId)).sort((a, b) => (a.orderKey < b.orderKey ? -1 : a.orderKey > b.orderKey ? 1 : 0));
+  const roots = [...scene.nodes.values()].filter((n) => (pageId === undefined ? !scene.nodes.has(n.parentId) : n.parentId === pageId)).sort((a, b) => (a.orderKey < b.orderKey ? -1 : a.orderKey > b.orderKey ? 1 : 0));
   const visit = (n: NodeLite, t: Transform, clips: readonly ClipBox[], masks: readonly string[], inSel: boolean, pageId: string): void => {
     if (!n.visible || seen.has(n.id)) return;
     seen.add(n.id);
@@ -258,6 +258,37 @@ function splitStroke(n: NodeLite): NodeLite[] {
   ];
 }
 
+/**
+ * A page's nodes for the formats that only know rectangles, ellipses, free paths, texts and pictures (PowerPoint, IDML):
+ * in drawing order, already where they are on the page, with everything else turned into one of those. A frame leaves as
+ * the rectangle of its background, and a star as a path: both were dropped, so a screen lost its background. `lost`
+ * collects what cannot be carried.
+ */
+export function simpleNodes(scene: SceneState, pageId: string, lost: Set<string>): NodeLite[] {
+  const out: NodeLite[] = [];
+  for (const { flat: n } of walkTree(scene, null, pageId)) {
+    // The shape that cuts is not a shape to see: it covered the very picture it should let through.
+    if (isMask(n)) { lost.add("masks"); continue; }
+    if (!paints(n)) continue;
+    if (n.kind === "text" || n.kind === "image") { out.push(n); continue; }
+    if (n.kind === "frame") {
+      const seen = n.fills.length > 0 || hasRealStroke(n);
+      if (seen) out.push({ ...n, kind: "rect", cornerRadius: 0, radii: undefined, cornerSmoothing: undefined });
+      continue;
+    }
+    const drawn = withHairline({ ...n, fills: [resolvedFill(n)] });
+    if (drawn.fills[0]!.image) lost.add("photos used as a fill");
+    const cmds = outlineCommands(n);
+    if (cmds) out.push({ ...drawn, kind: "vector", vector: { subpaths: subpathsOf(localTo(n, cmds)) } });
+    // Only closed paths have an inside.
+    else out.push(n.kind === "vector" && !n.vector?.subpaths.some(subpathFills) ? { ...drawn, fills: [] } : drawn);
+  }
+  return out;
+}
+
+const localTo = (n: NodeLite, cmds: readonly PathCmd[]): PathCmd[] => cmds.map((c) =>
+  c[0] === "Z" ? c : c[0] === "C" ? ["C", c[1] - n.x, c[2] - n.y, c[3] - n.x, c[4] - n.y, c[5] - n.x, c[6] - n.y] : [c[0], c[1] - n.x, c[2] - n.y]);
+
 // An outline as a vector's subpaths (svg/pathData.ts has its own form of the same four commands).
 const subpathsOf = (cmds: readonly PathCmd[]) => cmdsToSubPaths(cmds.map((c) =>
   c[0] === "Z" ? { t: "Z" } : c[0] === "C" ? { t: "C", x1: c[1], y1: c[2], x2: c[3], y2: c[4], x: c[5], y: c[6] } : { t: c[0], x: c[1], y: c[2] }));
@@ -268,12 +299,10 @@ function clippedStroke(n: NodeLite, s: NodeLite["strokes"][number], cmds: readon
   const far = 4 * (s.weight * vectorStyleOf(n).miter + n.width + n.height);
   const outside: PathCmd[] = s.align === "inside" ? []
     : [["M", n.x - far, n.y - far], ["L", n.x + far, n.y - far], ["L", n.x + far, n.y + far], ["L", n.x - far, n.y + far], ["Z"]];
-  const local = [...outside, ...cmds].map((c): PathCmd =>
-    c[0] === "Z" ? c : c[0] === "C" ? ["C", c[1] - n.x, c[2] - n.y, c[3] - n.x, c[4] - n.y, c[5] - n.x, c[6] - n.y] : [c[0], c[1] - n.x, c[2] - n.y]);
   return [
     { ...n, strokes: [] },
     // Under a parent of its own: a mask also cuts what follows it under the same one.
-    { ...plain, id: cut, parentId: cut, kind: "vector", isMask: true, strokes: [], meta: undefined, vector: { subpaths: subpathsOf(local) } },
+    { ...plain, id: cut, parentId: cut, kind: "vector", isMask: true, strokes: [], meta: undefined, vector: { subpaths: subpathsOf(localTo(n, [...outside, ...cmds])) } },
     { ...plain, id: `${n.id}:stroke`, fills: [{ r: 0, g: 0, b: 0, a: 0 }], strokes: [{ ...s, weight: s.weight * 2, align: "center" }], maskedBy: [...(n.maskedBy ?? []), cut] },
   ];
 }

@@ -77,6 +77,21 @@ describe("IDML", () => {
     await expect(parseIdml(zipStore([{ name: "a.txt", data: new Uint8Array([65]) }]))).rejects.toThrow(/not an IDML/);
   });
 
+  it("keeps a frame's background, a star, and turns a node around its centre", async () => {
+    let s = applyOp(emptyScene("d", "t"), makeUpdatePageOp({ id: "page1", name: "P", width: 600, height: 400 }));
+    for (const n of [
+      base({ id: "f", orderKey: "a0", kind: "frame", name: "Screen", x: 100, y: 100, width: 200, height: 100, rotation: 90 }),
+      base({ id: "s", orderKey: "a1", kind: "star", name: "Star", points: 5, innerRatio: 0.4, x: 350, y: 80 }),
+      base({ id: "z", orderKey: "a2", name: "Empty", fills: [{ r: 0, g: 0, b: 0, a: 0 }] }),
+    ]) s = applyOp(s, makeCreateNodeOp(toPbNode(n)));
+    const { pages } = await parseIdml(buildIdml(s, "t")!.bytes);
+    const [screen, star, empty] = pages[0]!.items;
+    expect(screen).toMatchObject({ kind: "rect", fill: { r: 1 } });
+    expect([screen!.x, screen!.y, screen!.width, screen!.height].map(Math.round)).toEqual([150, 50, 100, 200]);
+    expect(star!.subpaths![0]!.anchors).toHaveLength(10);
+    expect(empty!.fill).toBeUndefined();
+  });
+
   it("reports what it leaves out", () => {
     const s = applyOp(scene(), makeCreateNodeOp(toPbNode(base({ id: "g", orderKey: "zzzz", kind: "image", image: { assetHash: "a".repeat(64), originalName: "", pixelWidth: 1, pixelHeight: 1 } }))));
     expect(buildIdml(s, "d")!.skipped).toContain("missing images");

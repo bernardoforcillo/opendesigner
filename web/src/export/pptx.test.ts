@@ -48,6 +48,31 @@ describe("buildPptx", () => {
     const pres = (await readZipText(zip, "ppt/presentation.xml"))!;
     expect(pres).toContain(`cx="${800 * 9525}" cy="${450 * 9525}"`);
   });
+  it("keeps a screen's background, stars and arrows, and what is in a turned frame in its place", async () => {
+    const blue = { r: 0, g: 0, b: 1, a: 1 }, line = { color: blue, weight: 4, align: "center" as const };
+    let s = applyOp(emptyScene("d", "Deck"), makeUpdatePageOp({ id: "page1", name: "Page 1", width: 800, height: 450 }));
+    const anchors = [0, 200].map((x) => ({ x, y: 0, inX: 0, inY: 0, outX: 0, outY: 0 }));
+    for (const n of [
+      base({ id: "f", orderKey: "a0", kind: "frame", name: "Screen", x: 100, y: 100, width: 200, height: 100, rotation: 90 }),
+      base({ id: "k", orderKey: "a0", parentId: "f", name: "Kid", x: 0, y: 0, width: 40, height: 20, fills: [blue] }),
+      base({ id: "s", orderKey: "a1", kind: "star", name: "Star", points: 5, innerRatio: 0.4, x: 350, y: 80, width: 120, height: 120 }),
+      base({ id: "a", orderKey: "a2", kind: "vector", name: "Arrow", x: 500, y: 100, width: 200, height: 0, fills: [], strokes: [{ ...line, endCap: "triangle" }], vector: { subpaths: [{ closed: false, anchors }] } }),
+      base({ id: "p", orderKey: "a3", kind: "vector", name: "Pen", x: 500, y: 200, width: 200, height: 0, vector: { subpaths: [{ closed: false, anchors }] } }),
+      base({ id: "m", orderKey: "a4", name: "Cutter", isMask: true, x: 0, y: 0 }),
+    ]) s = applyOp(s, makeCreateNodeOp(toPbNode(n)));
+    const r = buildPptx(s, new Map(), "Deck")!;
+    if (process.env.PPTX_OUT) writeFileSync(`${process.env.PPTX_OUT}.2.pptx`, r.bytes);
+    const slide = (await readZipText(openZip(r.bytes), "ppt/slides/slide1.xml"))!;
+    const of = (name: string) => slide.split("<p:sp>").find((x) => x.includes(`name="${name}"`)) ?? "";
+    expect(of("Screen")).toContain('<a:srgbClr val="FF0000">');
+    // The frame's top left corner, turned with it, is its top right one: the child is there, and lies on its side.
+    expect(of("Kid")).toContain(`rot="5400000"><a:off x="${220 * 9525}" y="${60 * 9525}"/>`);
+    expect(of("Star").match(/<a:cubicBezTo>/g)).toHaveLength(10);
+    expect(of("Arrow")).toContain('<a:tailEnd type="triangle"/>');
+    expect(of("Pen")).toMatch(/<a:noFill\/><a:ln w="14288">/);
+    expect(of("Cutter")).toBe("");
+    expect(r.skipped).toEqual(["masks"]);
+  });
   it("reports images it cannot carry", () => {
     const r = buildPptx(scene(), new Map(), "Deck")!;
     expect(r.skipped).toEqual(["missing image"]);

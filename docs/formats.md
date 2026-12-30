@@ -6,8 +6,8 @@ Menu *Document*; every one is also an MCP tool (they run in the open editor, see
 |---|---|---|---|
 | HTML | export | `export_html` | one file, every page as inline SVG: text stays selectable, images embedded, fonts **not** embedded |
 | HTML (text) | export | `export_html` mode `text` | the stories as reflowable semantic HTML: headings, paragraphs, styles as CSS, a linked contents list, footnotes as `doc-footnote` notes, images inlined as data URIs; page geometry is not kept |
-| PowerPoint (.pptx) | export | `export_pptx` | one slide per page: rectangles (rounded), ellipses, vectors (bezier), text boxes (font, size, weight, italic, colour, alignment), PNG/JPEG images (WebP, GIF and other types the browser can decode are re-encoded as PNG), solid and 2-stop linear gradients, strokes, opacity, rotation |
-| InDesign IDML | export | `export_idml` | one spread per page: rectangles, ovals, polygons (bezier), text frames with their story (font, size, bold/italic, colour, alignment, paragraph styles by name), PNG/JPEG images embedded, RGB swatches |
+| PowerPoint (.pptx) | export | `export_pptx` | one slide per page: rectangles (rounded) and the backgrounds of frames, ellipses, vectors, stars, polygons and arcs (bezier), arrowheads, text boxes (font, size, weight, italic, colour, alignment), PNG/JPEG images (WebP, GIF and other types the browser can decode are re-encoded as PNG), solid and 2-stop linear gradients, strokes, opacity, rotation |
+| InDesign IDML | export | `export_idml` | one spread per page: rectangles and the backgrounds of frames, ovals, vectors, stars, polygons and arcs (bezier), text frames with their story (font, size, bold/italic, colour, alignment, paragraph styles by name), PNG/JPEG images embedded, RGB swatches |
 | InDesign IDML | import | `import_idml` | pages with their sizes (facing spreads split into pages), rectangles/ovals/polygons/lines (as vectors), text frames with story text, solid fills and strokes (CMYK converted naively), group and item transforms |
 | Word (.docx), RTF | place | `place_document` | one text frame: paragraphs, Heading 1–3 (outline levels, so the contents list them), bold and italic as character styles, tabs and line breaks |
 | Excel (.xlsx) | place | `place_document` | the first sheet as a table (header row = first row); cached values, not formulas |
@@ -16,7 +16,7 @@ Menu *Document*; every one is also an MCP tool (they run in the open editor, see
 | Booklet | export option | `export_pdf` `booklet` | saddle-stitch imposition: two pages per sheet side (N-1\|1, 2\|N-2, …), padded with blanks to a multiple of 4; `creep` (px, >= 0) moves the content of each sheet nested inside the previous one that much further toward the spine (the outermost sheet stays; the sum is `creep` times the sheet index) |
 
 ## How they were checked
-- PPTX: read back with python-pptx (shapes, text, freeform, picture, slide size). **Not opened in PowerPoint.**
+- PPTX: read back with python-pptx (shapes, text, freeform, picture, slide size) and rendered with LibreOffice (turned frame with a child, star, arrow). **Not opened in PowerPoint.**
 - IDML: round-trips through its own importer; an InDesign-style facing-pages spread with CMYK swatches and a group is imported with the right positions; all XML parts are well-formed. **Not opened in InDesign.**
 - DOCX/XLSX: real files made by python-docx and openpyxl (deflated), stored as fixtures; RTF by a hand-written file.
 - EPUB (both modes): validated with **epubcheck** (no errors or warnings). Conformance to EPUB Accessibility 1.1 is **not** claimed (the summary says so); hazards are `unknown`. The check also found that the fixed-layout package lacked `properties="svg"` on its pages, now fixed.

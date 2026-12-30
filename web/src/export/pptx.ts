@@ -1,16 +1,15 @@
-import { localToWorld } from "@/canvas/transform";
+import { simpleNodes } from "@/export/region";
 import { anchorPoint, inHandlePoint, outHandlePoint } from "@/store/vectorGeometry";
-import { childrenOf } from "@/store/tree";
-import type { FillLite, NodeLite, SceneState } from "@/store/types";
+import type { ArrowHeadLite, FillLite, NodeLite, SceneState } from "@/store/types";
 import { xmlEscape } from "@/export/epub";
 import { zipStore, type ZipEntry } from "@/export/zip";
 
-// PPTX (PowerPoint, OOXML): one slide per page, in the page's own size. What is written: rectangles (with rounded corners),
-// ellipses, vectors (as custom geometry), text boxes (one paragraph per line of the story, font, size, weight, italic, colour,
+// PPTX (PowerPoint, OOXML): one slide per page, in the page's own size. What is written: rectangles (with rounded corners) and
+// the backgrounds of frames, ellipses, vectors, stars, polygons and arcs (as custom geometry), arrowheads, text boxes (one paragraph per line of the story, font, size, weight, italic, colour,
 // alignment), and PNG/JPEG images; solid and two-stop linear gradient fills, strokes, opacity and rotation. What is NOT: other
 // image types, effects (shadows, blurs), masks, auto layout, master pages (their content is drawn on each slide), rich-text
-// styles beyond the node's own, and fonts are named, not embedded. Checked by reading the file back with python-pptx; not opened
-// in PowerPoint itself.
+// styles beyond the node's own, and fonts are named, not embedded. Checked by reading the file back with python-pptx and by
+// rendering it with LibreOffice; not opened in PowerPoint itself.
 
 export interface PptxImage { bytes: Uint8Array; mime: string }
 
@@ -36,17 +35,20 @@ function fillXml(f: FillLite | undefined, opacity: number): string {
 }
 
 function lineXml(n: NodeLite): string {
-  const s = n.strokes[0];
-  if (!s || s.weight <= 0) return "<a:ln><a:noFill/></a:ln>";
-  return `<a:ln w="${emu(s.weight)}"><a:solidFill>${clr(s.color, n.opacity)}</a:solidFill></a:ln>`;
+  const s = n.strokes.find((st) => st.weight > 0);
+  if (!s) return "<a:ln><a:noFill/></a:ln>";
+  return `<a:ln w="${emu(s.weight)}"><a:solidFill>${clr(s.color, n.opacity)}</a:solidFill>${head("headEnd", s.startCap)}${head("tailEnd", s.endCap)}</a:ln>`;
 }
 
-interface Ctx { scene: SceneState; images: ReadonlyMap<string, PptxImage>; media: Map<string, { name: string; img: PptxImage }>; rels: { id: string; target: string; type: string }[]; nextId: number; skipped: Set<string> }
+// PowerPoint's own arrowheads; it has no square one.
+const HEADS = { triangle: "triangle", arrow: "arrow", diamond: "diamond", circle: "oval", square: "diamond" } as const;
+const head = (tag: string, cap: ArrowHeadLite | undefined) => (cap ? `<a:${tag} type="${HEADS[cap]}"/>` : "");
 
-function geom(n: NodeLite, c: Ctx): { xfrm: string; geometry: string } | null {
-  const w = c.scene.nodes.has(n.parentId) ? localToWorld(c.scene, n.parentId, n.x, n.y) : { x: n.x, y: n.y };
+interface Ctx { images: ReadonlyMap<string, PptxImage>; media: Map<string, { name: string; img: PptxImage }>; rels: { id: string; target: string; type: string }[]; nextId: number; skipped: Set<string> }
+
+function geom(n: NodeLite): { xfrm: string; geometry: string } | null {
   const rot = n.rotation ? ` rot="${Math.round((((n.rotation % 360) + 360) % 360) * 60000)}"` : "";
-  const xfrm = `<a:xfrm${rot}><a:off x="${emu(w.x)}" y="${emu(w.y)}"/><a:ext cx="${Math.max(1, emu(n.width))}" cy="${Math.max(1, emu(n.height))}"/></a:xfrm>`;
+  const xfrm = `<a:xfrm${rot}><a:off x="${emu(n.x)}" y="${emu(n.y)}"/><a:ext cx="${Math.max(1, emu(n.width))}" cy="${Math.max(1, emu(n.height))}"/></a:xfrm>`;
   if (n.kind === "ellipse") return { xfrm, geometry: '<a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>' };
   if (n.kind === "vector" && n.vector) {
     const pt = (p: { x: number; y: number }) => `<a:pt x="${emu(p.x - n.x)}" y="${emu(p.y - n.y)}"/>`;
@@ -82,10 +84,10 @@ function shapeXml(n: NodeLite, c: Ctx): string {
     if (!m) { m = { name: `image${c.media.size + 1}.${img.mime === "image/png" ? "png" : "jpg"}`, img }; c.media.set(hash, m); }
     const rid = `rId${c.rels.length + 2}`;
     c.rels.push({ id: rid, target: `../media/${m.name}`, type: "image" });
-    const g = geom({ ...n, kind: "rect", cornerRadius: 0 }, c)!;
+    const g = geom({ ...n, kind: "rect", cornerRadius: 0 })!;
     return `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="${name}"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${g.xfrm}${g.geometry}</p:spPr></p:pic>`;
   }
-  const g = geom(n, c);
+  const g = geom(n);
   if (!g) return "";
   if (n.kind === "text" && n.text) {
     const st = n.text.style;
@@ -110,12 +112,6 @@ const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 
 const THEME = `${XML}<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Office"><a:themeElements><a:clrScheme name="Office"><a:dk1><a:sysClr val="windowText" lastClr="000000"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="44546A"/></a:dk2><a:lt2><a:srgbClr val="E7E6E6"/></a:lt2><a:accent1><a:srgbClr val="4472C4"/></a:accent1><a:accent2><a:srgbClr val="ED7D31"/></a:accent2><a:accent3><a:srgbClr val="A5A5A5"/></a:accent3><a:accent4><a:srgbClr val="FFC000"/></a:accent4><a:accent5><a:srgbClr val="5B9BD5"/></a:accent5><a:accent6><a:srgbClr val="70AD47"/></a:accent6><a:hlink><a:srgbClr val="0563C1"/></a:hlink><a:folHlink><a:srgbClr val="954F72"/></a:folHlink></a:clrScheme><a:fontScheme name="Office"><a:majorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="Office"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="12700"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="19050"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`;
 
-/** The visible nodes under `parentId` in drawing order, children right after their parent (a hidden node hides its subtree). */
-function drawOrder(scene: SceneState, parentId: string, depth = 0): NodeLite[] {
-  if (depth > 64) return [];
-  return childrenOf(scene, parentId).filter((n) => n.visible).flatMap((n) => [n, ...drawOrder(scene, n.id, depth + 1)]);
-}
-
 export interface PptxResult { bytes: Uint8Array; slides: number; skipped: string[] }
 
 /** The deck. `images` holds the bytes of each image asset by hash. Pages without a size use `fallback` (width x height). */
@@ -127,8 +123,8 @@ export function buildPptx(scene: SceneState, images: ReadonlyMap<string, PptxIma
   const skipped = new Set<string>();
   const slideFiles: ZipEntry[] = [];
   pages.forEach((page, i) => {
-    const ctx: Ctx = { scene, images, media, rels: [{ id: "rId1", target: "../slideLayouts/slideLayout1.xml", type: "slideLayout" }], nextId: 2, skipped };
-    const nodes = drawOrder(scene, page.id);
+    const ctx: Ctx = { images, media, rels: [{ id: "rId1", target: "../slideLayouts/slideLayout1.xml", type: "slideLayout" }], nextId: 2, skipped };
+    const nodes = simpleNodes(scene, page.id, skipped);
     const shapes = nodes.map((n) => shapeXml(n, ctx)).join("");
     slideFiles.push(
       { name: `ppt/slides/slide${i + 1}.xml`, data: enc.encode(`${XML}<p:sld ${NS}><p:cSld name="${xmlEscape(page.name)}"><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${shapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`) },
