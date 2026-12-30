@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -205,6 +206,7 @@ func (b *builder) element(n *opendesignerv1.Node, c bctx) *Element {
 	if n.GetIsMask() && isMaskShape(n) {
 		return nil
 	}
+	b.notInCode(n)
 	var el *Element
 	// A live boolean group draws as one vector (boolean.go); the shapes under it are not drawn.
 	if _, live := booleanOpOf(n); live {
@@ -614,15 +616,10 @@ func (b *builder) shapeElement(n *opendesignerv1.Node, c bctx) *Element {
 	}
 	container := isFrame && hasVisibleKids(b.doc, n.GetId())
 	// Opacity is "baked" into the node's own colours (mul) instead of being written
-	// as CSS `opacity` in two cases:
-	//  - container: the canvas sets globalAlpha PER NODE and does not inherit it,
-	//    so a frame's opacity does NOT dim its children; with CSS `opacity` it does;
-	//  - node with a shadow: the canvas draws the shape with alpha OVER the shadow
-	//    (which has the same alpha), i.e. the shadow shows through the shape; with
-	//    CSS `opacity` the filter applies first and the opaque shape covers the shadow.
+	// as CSS `opacity` for a container: the canvas sets the opacity PER NODE and does not
+	// inherit it, so a frame's opacity does NOT dim its children; with CSS `opacity` it does.
 	mul := 1.0
-	bake := container || (firstShadow(eff.GetEffects()) != nil && eff.GetOpacity() != 1)
-	if bake {
+	if container {
 		mul = eff.GetOpacity()
 	}
 
@@ -646,7 +643,7 @@ func (b *builder) shapeElement(n *opendesignerv1.Node, c bctx) *Element {
 	if paintable {
 		dropShadow = boxPaint(el, eff, isFrame, isEllipse, mul, container, b.assetURL)
 	}
-	if !bake && eff.GetOpacity() != 1 {
+	if !container && eff.GetOpacity() != 1 {
 		el.addStyle("opacity", num(eff.GetOpacity()))
 	}
 	if paintable {
@@ -766,8 +763,8 @@ func dropShadowFilter(s *opendesignerv1.DropShadow, mul float64) string {
 }
 
 // translucent: the fill (or the node's opacity) lets the background show through.
-func translucent(f fill, opacity float64) bool {
-	if opacity < 1 || f.color.GetA() < 1 {
+func translucent(f fill) bool {
+	if f.color.GetA() < 1 {
 		return true
 	}
 	for _, st := range f.grad.GetStops() {
@@ -835,10 +832,10 @@ func boxPaint(el *Element, n *opendesignerv1.Node, isFrame, isEllipse bool, mul 
 	// stroke alone, and box-shadow cannot do that (it shades the whole box). Documented.
 	if sh := firstShadow(n.GetEffects()); sh != nil && hasFill {
 		// box-shadow is NEVER painted inside the box, while the canvas shows
-		// the shadow through a translucent fill (or node): there drop-shadow() is
+		// the shadow through a translucent fill: there drop-shadow() is
 		// used, which shades the drawn pixels. Not for
 		// containers, where the filter would also hit the children.
-		if !container && translucent(resolvedFill(n.GetFills()), n.GetOpacity()) {
+		if !container && translucent(resolvedFill(n.GetFills())) {
 			dropShadow = dropShadowFilter(sh, 1)
 		} else {
 			shadows = append(shadows, shadowCSS(sh, mul))
@@ -1268,10 +1265,10 @@ func (b *builder) vectorElement(n, eff *opendesignerv1.Node, c bctx) *Element {
 			el.Children = append(el.Children, p)
 		}
 		el.Children = append(el.Children, arrowheadElements(eff, eff.GetOpacity())...)
-		return el
+		return oneOpacity(el, firstShadow(eff.GetEffects()) != nil)
 	}
 	if meta["vector.hairline"] == "0" {
-		return el
+		return oneOpacity(el, firstShadow(eff.GetEffects()) != nil)
 	}
 	p := &Element{Tag: "path", StrokePath: true}
 	if eff.GetOpacity() != 1 {
@@ -1284,7 +1281,68 @@ func (b *builder) vectorElement(n, eff *opendesignerv1.Node, c bctx) *Element {
 	p.addAttr("stroke-linecap", "round")
 	p.addAttr("stroke-linejoin", "round")
 	el.Children = append(el.Children, p)
+	return oneOpacity(el, firstShadow(eff.GetEffects()) != nil)
+}
+
+// oneOpacity moves the opacity of a drawing's paths to the drawing when it has more than one or a shadow: it is of the whole
+// node (web/src/renderer/opacityGroup.ts), and on each path the fill would show through its own stroke.
+func oneOpacity(el *Element, shadow bool) *Element {
+	value, with := "", 0
+	for _, p := range el.Children {
+		if o := p.attr("opacity"); o != "" {
+			value, with = o, with+1
+		}
+	}
+	if with == 0 || with == 1 && !shadow {
+		return el
+	}
+	for _, p := range el.Children {
+		p.Attrs = slices.DeleteFunc(p.Attrs, func(a Attr) bool { return a.Name == "opacity" })
+	}
+	el.addStyle("opacity", value)
 	return el
+}
+
+// notInCode warns about what the canvas draws on a node and the code cannot: the export used to lose it in silence.
+func (b *builder) notInCode(n *opendesignerv1.Node) {
+	lost := func(what string) {
+		msg := fmt.Sprintf("%q: %s", nameOrID(b.doc, n.GetId()), what)
+		if b.warnings != nil && !slices.Contains(*b.warnings, msg) {
+			b.warn("%s", msg)
+		}
+	}
+	for _, f := range n.GetFills() {
+		if f.GetMesh() != nil {
+			lost("the mesh gradient is exported as its average colour")
+		}
+	}
+	for _, s := range n.GetStrokes() {
+		if !(s.GetWeight() > 0) {
+			continue
+		}
+		switch s.GetPaint().GetKind().(type) {
+		case nil, *opendesignerv1.Paint_Solid:
+		default:
+			lost("the gradient, image or mesh of the stroke is exported as one colour")
+		}
+		if n.GetVector() != nil && s.GetBrush().GetKind() != opendesignerv1.BrushKind_BRUSH_KIND_NONE {
+			lost("the brush is exported as a plain stroke")
+		} else if n.GetVector() != nil && len(s.GetWidthProfile()) > 0 {
+			lost("the variable width of the stroke is exported as an even one")
+		}
+	}
+	for _, e := range n.GetEffects() {
+		switch e.GetKind().(type) {
+		case *opendesignerv1.Effect_ProgressiveBlur:
+			lost("the progressive blur is not exported")
+		case *opendesignerv1.Effect_GradientFeather:
+			lost("the gradient feather is not exported")
+		case *opendesignerv1.Effect_Noise:
+			lost("the noise is not exported")
+		case *opendesignerv1.Effect_Texture:
+			lost("the texture is not exported")
+		}
+	}
 }
 
 // strokeCut: the clip that keeps a stroke of twice the weight inside an outline, or outside it (everything around the

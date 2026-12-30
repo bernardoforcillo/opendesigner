@@ -155,4 +155,43 @@ func TestMeshFillInTheExport(t *testing.T) {
 	if !strings.Contains(html, "background-color: #800080;") {
 		t.Errorf("want the average color:\n%s", html)
 	}
+	if w := strings.Join(gen(t, doc, codegen.TargetHTML, nil).Warnings, "\n"); !strings.Contains(w, `"Card": the mesh gradient`) {
+		t.Errorf("the loss is not told: %q", w)
+	}
+}
+
+// What the canvas draws and the code cannot is told, once each, and not lost in silence.
+func TestWhatTheCodeCannotDrawIsTold(t *testing.T) {
+	black := Solid(C(0, 0, 0))
+	doc := screenDoc(func(b *B, s string) {
+		b.Add("card", s, "Card", 20, 20, 100, 100, Rect(0), Fill(black), StrokeOpt(4, 2, Linear(0, 0, 1, 0, S(0, C(1, 0, 0)), S(1, C(0, 0, 1)))))
+		b.Add("line", s, "Line", 20, 20, 100, 100, Vector(Sub(false, Pt(0, 0, 0, 0, 0, 0), Pt(90, 0, 0, 0, 0, 0))), StrokeOpt(4, 1, black))
+		b.Add("plain", s, "Plain", 20, 20, 100, 100, Rect(0), Fill(black), StrokeOpt(4, 2, black), Shadow(C(0, 0, 0), 1, 1, 4))
+	})
+	doc.Nodes["line"].Strokes[0].WidthProfile = []*opendesignerv1.WidthPoint{{Position: 0}, {Position: 1, Left: 2, Right: 2}}
+	doc.Nodes["card"].Effects = []*opendesignerv1.Effect{
+		{Kind: &opendesignerv1.Effect_Noise{Noise: &opendesignerv1.Noise{Density: 0.5}}},
+		{Kind: &opendesignerv1.Effect_GradientFeather{GradientFeather: &opendesignerv1.GradientFeather{StartOpacity: 1}}},
+	}
+	w := gen(t, doc, codegen.TargetHTML, nil).Warnings
+	all := strings.Join(w, "\n")
+	for _, want := range []string{`"Card": the gradient, image`, `"Card": the noise`, `"Card": the gradient feather`, `"Line": the variable width`} {
+		if strings.Count(all, want) != 1 {
+			t.Errorf("want %q once in:\n%s", want, all)
+		}
+	}
+	if strings.Contains(all, "Plain") {
+		t.Errorf("nothing is lost on the plain one:\n%s", all)
+	}
+}
+
+// The opacity is of the drawing, not of its fill and its stroke one by one.
+func TestOpacityOfAFilledAndStrokedPath(t *testing.T) {
+	doc := screenDoc(func(b *B, s string) {
+		b.Add("tri", s, "Tri", 20, 20, 100, 100, Vector(Sub(true, Pt(0, 0, 0, 0, 0, 0), Pt(90, 0, 0, 0, 0, 0), Pt(45, 80, 0, 0, 0, 0))), Fill(Solid(C(0, 0, 1))), StrokeOpt(4, 1, Solid(C(0, 0, 0))), Opacity(0.5))
+	})
+	html := screenHTML(t, doc)
+	if strings.Contains(html, `opacity="`) || !strings.Contains(html, "opacity: 0.5;") {
+		t.Errorf("one opacity, on the drawing:\n%s", html)
+	}
 }

@@ -83,7 +83,7 @@ canvas, not like what you would expect.
 | Alternative text | an image's `alt` property, written in the same section (empty = decorative), else its layer name unless that is a file name |
 | Shadow | the **first**: `box-shadow` (the canvas blur is the CSS blur-radius); `drop-shadow()` if the fill or the node is translucent, and for images and vectors; `text-shadow` for text |
 | Blur | the **first**: `filter: blur(Rpx)` |
-| Opacity | per node and **not inherited by children** (like the canvas): on leaves `opacity`, on frames with children and on nodes with a shadow the alpha is multiplied into the node's colours |
+| Opacity | per node and **not inherited by children** (like the canvas): on leaves `opacity`, of the whole node (its border and its shadow do not show through its fill, `web/src/renderer/opacityGroup.ts`), on frames with children the alpha is multiplied into the frame's own colours |
 | Text | `div` with `font-family` (the document's family + generic fallback; default `Inter, sans-serif`), `font-size` (16), `font-weight` (400), `line-height` (multiplier, 1.2), `text-align`, colour, `white-space: pre-wrap`, fixed width; `letter-spacing`, `text-decoration`, `font-kerning` and small caps when set. A text with paragraph or character styles is one block per paragraph with its words in `span`s (`richtext.go`; what is left out is in [rich-text.md](rich-text.md)). Gradient -> `background-clip: text`; stroke -> `-webkit-text-stroke` |
 | Image | `<img>` with `object-fit: fill` (the canvas stretches it onto the box) pointing to the copied asset; if missing, the canvas **placeholder** (faint box, border, cross) |
 | Vector | inline `<svg>`: path with cubics (the `in`/`out` handles are offsets relative to the anchor; without handles `L`), even-odd fill of closed outlines and a 1.5px round stroke, like the canvas |
@@ -106,6 +106,10 @@ four layered `linear-gradient(45|135|225|315deg, ...)` backgrounds, each in a no
 (`background-size` / `background-position`) that covers one quadrant; in react they are arbitrary
 properties (`[background-image:...]`). A vector's SVG gets a `<pattern>`: 120 wedges for angular, four
 rects with a `linearGradient` each for diamond. SwiftUI and Compose keep a radial approximation of the diamond.
+
+**What the code cannot draw is in the warnings**, one line per node and thing: a mesh fill (its average colour), a
+gradient, image or mesh on a stroke (one colour), a brush or a variable width on a path (an even stroke), progressive
+blur, gradient feather, noise and texture (left out).
 
 ## Components (react)
 
