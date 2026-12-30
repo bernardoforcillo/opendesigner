@@ -468,18 +468,17 @@ describe("undo/redo", () => {
     expect(useScene.getState().undoStack).toHaveLength(1);
     sync.sent = [];
 
-    // New gesture: drag n1 and n2 together. Mid-drag a remote client
-    // deletes n2 -> the op arrives via apply() and advances the CONFIRMED state,
-    // so the base recomputed at gesture end no longer has n2.
+    // New gesture: n1 moves and becomes a component, which has no inverse.
     st.beginGesture();
-    st.apply(deleteOp("n2"));
-    st.endGesture([moveOp("n1", 999, 999), moveOp("n2", 999, 0)]);
+    st.endGesture([
+      moveOp("n1", 999, 999),
+      create(OpSchema, { opId: "cmp", docId: "doc1", kind: { case: "createComponent", value: { componentId: "c1", rootNodeId: "n1", name: "Card" } } }),
+    ]);
 
     // The move of n1 really happened (it was submitted).
     expect(useScene.getState().scene!.nodes.at("n1")).toMatchObject({ x: 999, y: 999 });
     expect(sync.sent).toHaveLength(2);
-    // The chain of inverses cannot be built (n2 is gone): no new undo
-    // entry -- undoing halfway would be worse.
+    // The chain of inverses cannot be built: no new undo entry -- undoing halfway would be worse.
     expect(useScene.getState().undoStack).toHaveLength(1);
     // ...but the redo stack MUST be empty all the same.
     expect(useScene.getState().redoStack).toHaveLength(0);

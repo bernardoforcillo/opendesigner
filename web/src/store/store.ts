@@ -470,6 +470,21 @@ function targetsOf(op: Op, scene: SceneState): OpTarget[] {
   return sub.map((n) => ({ id: n.id, paths: null }));
 }
 
+// The final ops of a gesture without those for nodes that are not there any more: someone deleted them while they were
+// being dragged. The server can only refuse them, with an error the person can do nothing about, and together with
+// them it lost the undo of the nodes that are still there. A gesture made of other kinds of op is left as it is: those
+// may bring in nodes the scene does not know yet.
+function withoutGone(scene: SceneState, ops: Op[]): Op[] {
+  const made = new Set<string>();
+  for (const op of ops) {
+    if (op.kind.case === "createNode") made.add(op.kind.value.node?.id ?? "");
+    else if (!targetOf(op)) return ops;
+  }
+  const there = (id: string) => scene.nodes.has(id) || made.has(id);
+  const kept = ops.filter((op) => op.kind.case === "createNode" || there(targetOf(op)!.id));
+  return kept.length === ops.length ? ops : kept;
+}
+
 // Two ops are in CONFLICT when they touch the SAME node and at least one field in
 // common.
 //
@@ -1604,7 +1619,7 @@ export const useScene = createStore<SceneStore>((set, get) => ({
     // signal. The redo stack is therefore emptied as soon as the gesture has a
     // real effect, regardless of invertChain.
     const base = get().scene;
-    if (base && finalOps.length > 0) finalOps = withCopySizes(base, finalOps);
+    if (base && finalOps.length > 0) finalOps = withCopySizes(base, withoutGone(base, finalOps));
     const sync = get().sync;
     // The stacks BEFORE this transition: if one of the final ops is later
     // rejected, this is where we go back to (see HistoryMark).

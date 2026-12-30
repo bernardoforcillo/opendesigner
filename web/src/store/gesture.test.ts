@@ -154,6 +154,20 @@ describe("gesture coalescing", () => {
     expect(useScene.getState().scene!.nodes.at("n2")).toMatchObject({ x: 320, y: 20 });
   });
 
+  it("a node someone deleted during the drag is let go: the others move, and that can be undone", () => {
+    const st = useScene.getState();
+    st.beginGesture();
+    st.applyLocal(moveOp("n1", 20, 20));
+    st.applyLocal(moveOp("n2", 320, 20));
+    st.apply(create(OpSchema, { opId: "theirs", docId: "doc1", kind: { case: "deleteNode", value: { id: "n1" } } }));
+    st.endGesture([moveOp("n1", 20, 20), moveOp("n2", 320, 20)]);
+
+    expect(sync.sent.map((op) => op.kind.value && "id" in op.kind.value && op.kind.value.id)).toEqual(["n2"]);
+    expect(useScene.getState().scene!.nodes.at("n2")).toMatchObject({ x: 320, y: 20 });
+    useScene.getState().undo();
+    expect(useScene.getState().scene!.nodes.at("n2")).toMatchObject({ x: 300, y: 0 });
+  });
+
   it("the final state is snapshot + final ops: previews do not stay attached", () => {
     const st = useScene.getState();
     st.beginGesture();
