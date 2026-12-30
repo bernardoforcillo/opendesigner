@@ -415,6 +415,18 @@ func (w *swWriter) text(e *Element, n *nbox, parent *nbox) []string {
 	if t.italic {
 		m.add("italic()")
 	}
+	if t.tracking != 0 {
+		m.add("tracking(%s)", lit(t.tracking))
+	}
+	if t.underline {
+		m.add("underline()")
+	}
+	if t.strike {
+		m.add("strikethrough()")
+	}
+	if e.Rich {
+		w.unsup[richUnsupported] = true
+	}
 	if t.gradientTxt {
 		w.unsup["gradient text (first stop used)"] = true
 	}

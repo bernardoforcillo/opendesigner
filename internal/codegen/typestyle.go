@@ -110,6 +110,27 @@ func textExtras(el *Element, st *opendesignerv1.TextStyle, size, lh float64, hei
 	}
 }
 
+// listColumn is the width of the marker column of a list of `items`, in em.
+func listColumn(k opendesignerv1.ListKind, items int) float64 {
+	col := listMinMarkerEm
+	if k == opendesignerv1.ListKind_LIST_KIND_NUMBERED {
+		col = math.Max(col, float64(len(strconv.Itoa(items)))*0.6+0.35)
+	}
+	return col + listGapEm
+}
+
+// listItem makes a paragraph an item whose marker hangs in a column of `indent` px.
+func listItem(el *Element, k opendesignerv1.ListKind, indent float64) {
+	el.addStyle("display", "list-item")
+	if k == opendesignerv1.ListKind_LIST_KIND_NUMBERED {
+		el.addStyle("list-style-type", "decimal")
+	} else {
+		el.addStyle("list-style-type", "disc")
+	}
+	el.addStyle("list-style-position", "outside")
+	el.addStyle("margin-left", px(indent))
+}
+
 // listParagraphs turns the text into one `display: list-item` child per paragraph, so the
 // browser draws the marker (disc or decimal, numbered in order) hanging outside the
 // text. Empty paragraphs are plain blocks: no marker, but they keep a line's height.
@@ -121,12 +142,7 @@ func listParagraphs(el *Element, st *opendesignerv1.TextStyle, size, lh float64)
 			items++
 		}
 	}
-	numbered := st.GetListKind() == opendesignerv1.ListKind_LIST_KIND_NUMBERED
-	col := listMinMarkerEm
-	if numbered {
-		col = math.Max(col, float64(len(strconv.Itoa(items)))*0.6+0.35)
-	}
-	col += listGapEm
+	col := listColumn(st.GetListKind(), items)
 
 	el.Text, el.HasText = "", false
 	// The paragraphs are separate blocks: the parent must not keep their source
@@ -140,14 +156,7 @@ func listParagraphs(el *Element, st *opendesignerv1.TextStyle, size, lh float64)
 		if strings.TrimSpace(p) == "" {
 			child.addStyle("min-height", px(size*lh))
 		} else {
-			child.addStyle("display", "list-item")
-			if numbered {
-				child.addStyle("list-style-type", "decimal")
-			} else {
-				child.addStyle("list-style-type", "disc")
-			}
-			child.addStyle("list-style-position", "outside")
-			child.addStyle("margin-left", px(col*size))
+			listItem(child, st.GetListKind(), col*size)
 		}
 		el.Children = append(el.Children, child)
 	}

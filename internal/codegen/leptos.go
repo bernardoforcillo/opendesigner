@@ -170,6 +170,10 @@ func (w *rsWriter) element(e *Element, depth int, root bool) {
 		w.line(depth, "})}")
 		return
 	}
+	if e.Tag == textTag {
+		w.line(depth, rsStr(e.Text))
+		return
+	}
 	if e.Anim != nil {
 		w.anim = true
 	}
@@ -249,7 +253,7 @@ func (w *rsWriter) element(e *Element, depth int, root bool) {
 		w.line(depth, "<"+tag+one.String()+">")
 	}
 	if kids {
-		if e.HasText {
+		if e.HasText && !e.Rich {
 			if e.TextProp != "" && w.ident != nil {
 				w.line(depth+1, "{"+w.ident(e.TextProp)+".clone()}")
 			} else {

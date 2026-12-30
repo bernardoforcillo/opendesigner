@@ -57,6 +57,12 @@ type Element struct {
 	Text     string
 	HasText  bool
 	Children []*Element
+	// Rich: the children are the FORMATTED form of Text (richtext.go). The web targets write them instead of
+	// it; the native ones, which draw a text as one piece, write Text.
+	Rich bool
+	// Inline: the children are a paragraph's words (spans and bare text) and go on one line, because
+	// the whitespace between them would be drawn.
+	Inline bool
 
 	// Design <-> code traceability.
 	NodeID   string

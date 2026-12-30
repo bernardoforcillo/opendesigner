@@ -379,6 +379,20 @@ func (w *kwWriter) text(e *Element, n *nbox, parent *nbox, base string, chain []
 	if t.italic {
 		params = append(params, "fontStyle = FontStyle.Italic")
 	}
+	if t.tracking != 0 {
+		params = append(params, "letterSpacing = "+lit(t.tracking)+".sp")
+	}
+	switch {
+	case t.underline && t.strike:
+		params = append(params, "textDecoration = TextDecoration.combine(listOf(TextDecoration.Underline, TextDecoration.LineThrough))")
+	case t.underline:
+		params = append(params, "textDecoration = TextDecoration.Underline")
+	case t.strike:
+		params = append(params, "textDecoration = TextDecoration.LineThrough")
+	}
+	if e.Rich {
+		w.unsup[richUnsupported] = true
+	}
 	switch strings.ToLower(t.family) {
 	case "monospace", "courier", "courier new", "menlo":
 		params = append(params, "fontFamily = FontFamily.Monospace")
@@ -583,6 +597,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp

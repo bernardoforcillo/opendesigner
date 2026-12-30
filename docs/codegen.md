@@ -76,7 +76,7 @@ canvas, not like what you would expect.
 | Shadow | the **first**: `box-shadow` (the canvas blur is the CSS blur-radius); `drop-shadow()` if the fill or the node is translucent, and for images and vectors; `text-shadow` for text |
 | Blur | the **first**: `filter: blur(Rpx)` |
 | Opacity | per node and **not inherited by children** (like the canvas): on leaves `opacity`, on frames with children and on nodes with a shadow the alpha is multiplied into the node's colours |
-| Text | `div` with `font-family` (the document's family + generic fallback; default `Inter, sans-serif`), `font-size` (16), `font-weight` (400), `line-height` (multiplier, 1.2), `text-align`, colour, `white-space: pre-wrap`, fixed width. Gradient -> `background-clip: text`; stroke -> `-webkit-text-stroke` |
+| Text | `div` with `font-family` (the document's family + generic fallback; default `Inter, sans-serif`), `font-size` (16), `font-weight` (400), `line-height` (multiplier, 1.2), `text-align`, colour, `white-space: pre-wrap`, fixed width; `letter-spacing`, `text-decoration`, `font-kerning` and small caps when set. A text with paragraph or character styles is one block per paragraph with its words in `span`s (`richtext.go`; what is left out is in [rich-text.md](rich-text.md)). Gradient -> `background-clip: text`; stroke -> `-webkit-text-stroke` |
 | Image | `<img>` with `object-fit: fill` (the canvas stretches it onto the box) pointing to the copied asset; if missing, the canvas **placeholder** (faint box, border, cross) |
 | Vector | inline `<svg>`: path with cubics (the `in`/`out` handles are offsets relative to the anchor; without handles `L`), even-odd fill of closed outlines and a 1.5px round stroke, like the canvas |
 | Instance | **inline** expansion of the master's subtree, with the overrides (fills / text per master node) and the component properties' effects (hidden layers, text, number attributes, swapped nested components); in react a component set, or a component with properties, is a React component instead (see below) |
@@ -175,7 +175,7 @@ spacing and padding stay literal (their CSS is a shorthand), and the other targe
 
 **Not exported** (reported as warnings and in the generated README): animation clips, blend modes,
 background blur, inner shadows, wrapping auto layout, vector gradient fills and gradient text (first stop
-used), outside / centred strokes in Compose (drawn inside), text strokes. Custom fonts are named but not bundled.
+used), outside / centred strokes in Compose (drawn inside), text strokes, formatting inside a text (it takes the text's own style). Custom fonts are named but not bundled.
 Screens have a fixed size.
 
 **Not verified by a compiler**: the sources are checked by golden tests and string assertions, not compiled

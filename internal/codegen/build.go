@@ -972,7 +972,16 @@ func (b *builder) textElement(n, eff *opendesignerv1.Node, c bctx) *Element {
 	case opendesignerv1.TextAlign_TEXT_ALIGN_RIGHT:
 		el.addStyle("text-align", "right")
 	}
-	textExtras(el, st, size, lh, eff.GetHeight(), c.bind[n.GetId()].text == "", rotates(eff.GetRotation()))
+	lineExtras(el, st)
+	// A text a component property fills has no paragraphs of its own to format.
+	var rich []richPara
+	if c.bind[n.GetId()].text == "" {
+		rich = richParagraphs(b.doc, t)
+	}
+	textExtras(el, st, size, lh, eff.GetHeight(), c.bind[n.GetId()].text == "" && rich == nil, rotates(eff.GetRotation()))
+	if rich != nil {
+		richText(el, st, rich)
+	}
 	if gradient != "" {
 		for _, p := range gradientProps {
 			el.addStyle(p.Name, p.Value)
@@ -980,6 +989,8 @@ func (b *builder) textElement(n, eff *opendesignerv1.Node, c bctx) *Element {
 		el.addStyle("background-clip", "text")
 		el.addStyle("-webkit-background-clip", "text")
 		el.addStyle("color", "transparent")
+	} else if sc := st.GetColor(); sc != nil {
+		el.addStyle("color", colorCSS(sc, 1))
 	} else {
 		el.addStyle("color", colorCSS(f.color, 1))
 	}

@@ -393,7 +393,13 @@ type ntext struct {
 	hasWidth    bool
 	shadow      *nshadow
 	gradientTxt bool
+	tracking    float64
+	underline   bool
+	strike      bool
 }
+
+// richUnsupported: SwiftUI and Compose write a text as one piece, in its own style.
+const richUnsupported = "formatting inside a text (paragraph and character styles)"
 
 func parseText(e *Element) ntext {
 	t := ntext{size: defaultFontSize, weight: 400, lineHeight: defaultLineHeight, align: "left", color: ncolor{0, 0, 0, 1}}
@@ -409,6 +415,9 @@ func parseText(e *Element) ntext {
 	if v, ok := cssNum(e.style("line-height")); ok {
 		t.lineHeight = v
 	}
+	t.tracking, _ = cssNum(e.style("letter-spacing"))
+	deco := e.style("text-decoration")
+	t.underline, t.strike = strings.Contains(deco, "underline"), strings.Contains(deco, "line-through")
 	if a := e.style("text-align"); a != "" {
 		t.align = a
 	}

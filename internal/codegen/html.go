@@ -134,7 +134,9 @@ func (w *htmlWriter) element(e *Element, depth int, root bool) {
 			if !hasProp(style, "display") {
 				style = append(style, Prop{"display", "block"})
 			}
-			style = append(style, Prop{"text-decoration", "none"})
+			if !hasProp(style, "text-decoration") {
+				style = append(style, Prop{"text-decoration", "none"})
+			}
 		}
 		if trig.Label != "" {
 			attrs = append(attrs, Attr{"aria-label", trig.Label})
@@ -164,7 +166,19 @@ func (w *htmlWriter) element(e *Element, depth int, root bool) {
 	for _, a := range attrs {
 		fmt.Fprintf(&open, " %s=\"%s\"", a.Name, html.EscapeString(a.Value))
 	}
-	if voidTags[tag] {
+	if e.Inline {
+		w.sb.WriteString(ind + open.String() + ">")
+		for _, c := range e.Children {
+			if c.Tag == textTag {
+				w.sb.WriteString(html.EscapeString(c.Text))
+				continue
+			}
+			class := w.newClass(c)
+			w.writeCSS(class, c.Style)
+			fmt.Fprintf(&w.sb, "<%s class=\"%s\">%s</%s>", c.Tag, class, html.EscapeString(c.Text), c.Tag)
+		}
+		w.sb.WriteString("</" + tag + ">\n")
+	} else if voidTags[tag] {
 		w.sb.WriteString(ind + open.String() + ">\n")
 	} else if e.HasText && len(e.Children) == 0 && !root {
 		// The text goes ON ONE LINE: with white-space: pre-wrap every indent
@@ -172,7 +186,7 @@ func (w *htmlWriter) element(e *Element, depth int, root bool) {
 		w.sb.WriteString(ind + open.String() + ">" + html.EscapeString(e.Text) + "</" + tag + ">\n")
 	} else {
 		w.sb.WriteString(ind + open.String() + ">")
-		if e.HasText {
+		if e.HasText && !e.Rich {
 			w.sb.WriteString(html.EscapeString(e.Text))
 		}
 		hasKids := len(e.Children) > 0 || (root && (len(e.NavTriggers) > 0 || len(e.KeyTriggers) > 0))

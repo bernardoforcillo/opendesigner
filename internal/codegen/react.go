@@ -413,6 +413,10 @@ func (w *jsxWriter) element(e *Element, depth int, root bool, d *opendesignerv1.
 		w.line(depth, ")}")
 		return
 	}
+	if e.Tag == textTag {
+		w.line(depth, "{"+tsString(e.Text)+"}")
+		return
+	}
 	type kv struct{ k, v string }
 	var attrs []kv
 	var comments []string
@@ -515,7 +519,7 @@ func (w *jsxWriter) element(e *Element, depth int, root bool, d *opendesignerv1.
 		}
 	}
 
-	if e.HasText {
+	if e.HasText && !e.Rich {
 		if e.TextProp != "" && w.propIdent != nil {
 			w.line(depth+1, "{"+w.propIdent(e.TextProp)+"}")
 		} else {
