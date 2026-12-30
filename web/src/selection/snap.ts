@@ -1,9 +1,12 @@
 import type { Camera } from "@/canvas/camera";
 import { type Bounds, worldAabbOfNode } from "@/canvas/geometry";
-import type { SceneState } from "@/store/types";
+import type { NodeLite, SceneState } from "@/store/types";
 import { snapPositions } from "@/store/layoutGrids";
 import { pageGuideBoxes } from "@/store/docSettings";
-import { effectiveGuides, isLeftPage } from "@/store/masters";
+import { effectiveGuides, isLeftPage, masterChain, masterOfPage } from "@/store/masters";
+import { mapBounds, worldTransformOf } from "@/canvas/transform";
+import { contentWorldBounds } from "@/store/groups";
+import { pageOf } from "@/store/instanceOps";
 
 // SNAP — AUTOMATIC ALIGNMENT DURING A GESTURE.
 //
@@ -309,19 +312,33 @@ export function prepareSnapTargets(targets: readonly Bounds[]): SnapIndex {
 
 // The rectangles that can be snapped to: every VISIBLE node that is not being
 // moved. Invisible means not seen, and snapping to a line that
-// is not there is indistinguishable from a snap for no reason.
+// is not there is indistinguishable from a snap for no reason. For the same reason only what is on the page on
+// screen counts, with what its masters draw there: every page starts at the same origin, and a box snapped to
+// objects of the others. In WORLD coordinates, like the box that moves: a node inside a frame offered its place
+// in the frame as if it were one on the page.
 export function snapTargets(scene: SceneState, exclude: readonly string[], pageId?: string | null): Bounds[] {
   const skip = new Set(exclude);
   // The guides of the page on screen (sheet edges, margins, columns, baseline grid) are snap targets too.
   const page = scene.pages.find((p) => p.id === (pageId ?? scene.pages[0]?.id));
   const out: Bounds[] = page ? pageGuideBoxes(page, scene.settings, { left: isLeftPage(scene, page), guides: effectiveGuides(scene, page) }) : [];
-  for (const n of [...scene.nodes.values()]) {
-    if (!n.visible || skip.has(n.id)) continue;
-    out.push(worldAabbOfNode(n));
+  const pages = new Set(page ? [page.id, ...masterChain(scene.pages, masterOfPage(scene, page)).map((m) => m.id)] : []);
+  // Once per container, not per node: a gesture on a long document starts with this.
+  const homes = new Map<string, { here: boolean; t: ReturnType<typeof worldTransformOf> }>();
+  const homeOf = (parentId: string) => {
+    let h = homes.get(parentId);
+    if (!h) homes.set(parentId, (h = { here: pages.has(scene.nodes.has(parentId) ? pageOf(scene, parentId) : parentId), t: worldTransformOf(scene, parentId) }));
+    return h;
+  };
+  const boxOf = (n: NodeLite): Bounds | null =>
+    n.kind === "group" || n.kind === "instance" ? contentWorldBounds(scene, n) : mapBounds(homeOf(n.parentId).t, worldAabbOfNode(n));
+  for (const n of scene.nodes.values()) {
+    if (!n.visible || skip.has(n.id) || !homeOf(n.parentId).here) continue;
+    const f = boxOf(n);
+    if (!f) continue;
+    out.push(f);
     // The layout grid of a frame offers its lines too, as degenerate boxes (a line is a box
     // of zero width or height), so the guide drawn for a snap spans the frame.
     if (n.kind === "frame" && n.layoutGrids && n.layoutGrids.length > 0 && n.rotation % 360 === 0) {
-      const f = worldAabbOfNode(n);
       const pos = snapPositions(n);
       for (const x of pos.x) out.push({ x: f.x + x, y: f.y, width: 0, height: f.height });
       for (const y of pos.y) out.push({ x: f.x, y: f.y + y, width: f.width, height: 0 });

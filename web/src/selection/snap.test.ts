@@ -204,6 +204,18 @@ describe("snapTargets", () => {
     expect(snapTargets(scene, [])).toEqual([{ x: 0, y: 0, width: 10, height: 10 }]);
   });
 
+  it("offers a node inside a frame where it is on the page, not where it is in the frame", () => {
+    const scene = sceneWith([node({ id: "f", kind: "frame", x: 100, y: 200, width: 80, height: 80 }), node({ id: "in", parentId: "f", x: 5, y: 7 })]);
+    expect(snapTargets(scene, ["f"])).toEqual([{ x: 105, y: 207, width: 10, height: 10 }]);
+  });
+
+  it("offers nothing of another page, but what the page's master draws", () => {
+    const scene = sceneWith([node({ id: "a", parentId: "p1" }), node({ id: "b", parentId: "p2", x: 30 }), node({ id: "m", parentId: "ma", x: 60 })]);
+    scene.pages = [{ id: "p1", name: "" }, { id: "p2", name: "", masterId: "ma" }, { id: "ma", name: "", isMaster: true }];
+    expect(snapTargets(scene, [], "p1").map((b) => b.x)).toEqual([0]);
+    expect(snapTargets(scene, [], "p2").map((b) => b.x).sort()).toEqual([30, 60]);
+  });
+
   it("returns an empty list when everything is selected", () => {
     const scene = sceneWith([node({ id: "a" })]);
     expect(snapTargets(scene, ["a"])).toEqual([]);
