@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { applyOp } from "@/store/applyOp";
 import { changeText, compile, findAll, replaceOps, replacementFor } from "@/store/findReplace";
 import { setThreadMeasure } from "@/store/threads";
-import { emptyScene, type NodeLite, type SceneState, type TextStyleLite } from "@/store/types";
+import { emptyScene, type NodeLite, type SceneState, type TextStyleDefLite, type TextStyleLite } from "@/store/types";
 
 const STYLE: TextStyleLite = { fontFamily: "", fontSize: 12, fontWeight: "", lineHeight: 1.2, align: "left" };
 const text = (id: string, parentId: string, content: string, y = 0, extra: Partial<NodeLite["text"] & object> = {}, over: Partial<NodeLite> = {}): NodeLite => ({
@@ -118,7 +118,9 @@ describe("change all in a long text", () => {
       }
       const node = text("t", "p1", content, 0, { runs, paragraphStyles: paragraphs.map((_, i) => (i % 3 === 0 ? "h" : "")) });
       const s = doc([node]);
-      for (const [opts, to] of [[{ query: "cat" }, "lion"], [{ query: "cat" }, ""], [{ query: "a" }, "aa"], [{ query: "the", wholeWord: true }, "THE"], [{ query: "(c)(at)", regex: true }, "$2$1"], [{ query: "t c" }, "t\u00a0c"]] as const) {
+      for (const [opts, to] of [[{ query: "cat" }, "lion"], [{ query: "cat" }, ""], [{ query: "a" }, "aa"], [{ query: "the", wholeWord: true }, "THE"], [{ query: "(c)(at)", regex: true }, "$2$1"], [{ query: "t c" }, "t\u00a0c"],
+        // Line breaks removed and added.
+        [{ query: "\\n", regex: true }, " "], [{ query: "\\n+", regex: true }, "\n"], [{ query: "cat\\n", regex: true }, ""], [{ query: "\\n(?=a)", regex: true }, "; "], [{ query: "cat" }, "lion\nking"], [{ query: "dog" }, "\n"], [{ query: " the" }, "\n\nthe"]] as const) {
         const found = ok(findAll(s, opts));
         const quick = changeText(s, node.text!, found, opts, to);
         const plain = changeText(s, node.text!, found, opts, to, true);
@@ -127,6 +129,21 @@ describe("change all in a long text", () => {
         expect(quick.paragraphStyles ?? []).toEqual(plain.paragraphStyles ?? []);
       }
     }
+  });
+
+  it("taking the empty lines out of a manuscript does not take seconds", () => {
+    const line = "Era una notte buia e tempestosa, e la pioggia cadeva a torrenti sulle strade deserte.";
+    const paragraphs = Array.from({ length: 4006 }, (_, i) => `Paragrafo ${i + 1}. ${line}`);
+    const node = text("t", "p1", paragraphs.join("\n\n"), 0, { paragraphStyles: paragraphs.flatMap((_, i) => [i % 9 === 0 ? "h" : "", ""]).slice(0, -1) });
+    const s0 = doc([node]);
+    const h: TextStyleDefLite = { id: "h", name: "H", style: STYLE };
+    const s = { ...s0, textStyles: { ...s0.textStyles, h } };
+    const opts = { query: "\\n\\n", regex: true };
+    const t0 = performance.now();
+    const after = replaceOps(s, ok(findAll(s, opts)), opts, "\n").reduce(applyOp, s).nodes.get("t")!.text!;
+    expect(performance.now() - t0).toBeLessThan(1500);
+    expect(after.content).toBe(paragraphs.join("\n"));
+    expect(after.paragraphStyles).toEqual(paragraphs.map((_, i) => (i % 9 === 0 ? "h" : "")));
   });
 
   it("3,000 changes in a text of 3,000 paragraphs do not take seconds", () => {

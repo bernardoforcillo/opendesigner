@@ -129,7 +129,6 @@ export function replacementFor(m: Match, opts: FindOptions, replacement: string)
   });
 }
 
-/** SetText ops that replace `matches` (all in the current document) with `replacement`; formatting stays attached. */
 /**
  * `text` with the matches changed, its formatting kept on its characters. `whole`: always the plain way, one match
  * at a time over the whole text (what the quick way must equal; for tests).
@@ -147,7 +146,8 @@ export function changeText(scene: SceneState, text: TextLite, list: readonly Mat
     return cur;
   };
   const breaks = /[\r\n]/;
-  if (whole || changes.length < 8 || !text.content.includes("\n") || text.content.includes("\r") || changes.some((c) => breaks.test(c.m.text) || breaks.test(c.to) || breaks.test(text.content.slice(c.m.start, c.m.end)))) return oneByOne(text, changes);
+  if (whole || changes.length < 8 || !text.content.includes("\n") || text.content.includes("\r") || changes.some((c) => c.to.includes("\r"))) return oneByOne(text, changes);
+  if (changes.some((c) => breaks.test(c.to) || breaks.test(text.content.slice(c.m.start, c.m.end)))) return changeNearby(text, changes, oneByOne);
   // PARAGRAPH BY PARAGRAPH. Each change of the plain way walks the whole text: "Change all" over a novel (3,000
   // matches in half a million characters) froze the editor for 14 seconds. A change that neither removes nor adds
   // a line break stays inside its paragraph, so each paragraph (with the break that ends it) is changed on its
@@ -182,6 +182,81 @@ export function changeText(scene: SceneState, text: TextLite, list: readonly Mat
   return { content: out.join(""), style: text.style, ...(text.paragraphStyles ? { paragraphStyles: text.paragraphStyles } : {}), ...(outRuns.length > 0 ? { runs: outRuns } : {}) };
 }
 
+/** A paragraph on its own: its text with the break that ends it, its style, and its runs counted from its start. */
+interface Paragraph { text: string; style: string; runs: TextRunLite[] }
+
+/**
+ * Changes that remove or add line breaks (`changes` from the last to the first): each is made on the paragraphs it
+ * touches and one on either side, whatever the length of the text. Taking the empty lines out of a pasted manuscript
+ * of 4,000 paragraphs walked all of it 4,000 times: 12 seconds.
+ */
+function changeNearby(text: TextLite, changes: readonly { m: Match; to: string }[], change: (t: TextLite, cs: readonly { m: Match; to: string }[], shift: number) => TextLite): TextLite {
+  const texts = text.content.split("\n");
+  const starts: number[] = [];
+  let at = 0, ri = 0;
+  const runs = text.runs ?? [];
+  // `before` holds the paragraphs not reached yet, in order; `after` those done, the nearest last.
+  const before: Paragraph[] = texts.map((line, i) => {
+    const own = i < texts.length - 1 ? `${line}\n` : line;
+    const start = at, end = at + own.length;
+    starts.push(start);
+    at = end;
+    while (ri < runs.length && runs[ri]!.end <= start) ri++;
+    const mine: TextRunLite[] = [];
+    for (let k = ri; k < runs.length && runs[k]!.start < end; k++) mine.push({ start: Math.max(runs[k]!.start, start) - start, end: Math.min(runs[k]!.end, end) - start, styleId: runs[k]!.styleId });
+    return { text: own, style: text.paragraphStyles?.[i] ?? "", runs: mine };
+  });
+  const after: Paragraph[] = [];
+
+  for (const c of changes) {
+    // The paragraph before the one the change starts in is needed too: a run that comes from there goes on.
+    while (before.length > 0 && starts[before.length - 1]! > c.m.start) after.push(before.pop()!);
+    for (let k = 0; k < 2 && before.length > 0; k++) after.push(before.pop()!);
+    const from = starts[before.length]!;
+    const near: Paragraph[] = [];
+    let size = 0;
+    while (after.length > 0 && size <= c.m.end - from) { const p = after.pop()!; near.push(p); size += p.text.length; }
+    if (after.length > 0) near.push(after.pop()!);
+
+    const more = after.length > 0; // then the last break is followed by a paragraph that is not here
+    const styles = near.map((p) => p.style);
+    if (more) styles.push(after[after.length - 1]!.style);
+    let shift = 0;
+    const local = near.flatMap((p) => { const s = shift; shift += p.text.length; return p.runs.map((r) => ({ ...r, start: r.start + s, end: r.end + s })); });
+    const made = change({ content: near.map((p) => p.text).join(""), style: text.style, paragraphStyles: styles, runs: local }, [c], from);
+
+    const lines = made.content.split("\n");
+    const count = more ? lines.length - 1 : lines.length;
+    let pos = 0;
+    const next: Paragraph[] = [];
+    for (let i = 0; i < count; i++) {
+      const own = i < lines.length - 1 ? `${lines[i]}\n` : lines[i]!;
+      const start = pos, end = pos + own.length;
+      pos = end;
+      next.push({ text: own, style: made.paragraphStyles?.[i] ?? "", runs: (made.runs ?? []).filter((r) => r.end > start && r.start < end).map((r) => ({ start: Math.max(r.start, start) - start, end: Math.min(r.end, end) - start, styleId: r.styleId })) });
+    }
+    while (next.length > 0) after.push(next.pop()!);
+  }
+
+  const all = [...before, ...after.reverse()];
+  const outRuns: TextRunLite[] = [];
+  let pos = 0;
+  for (const p of all) {
+    for (const r of p.runs) {
+      const last = outRuns[outRuns.length - 1];
+      if (last && last.styleId === r.styleId && last.end === r.start + pos) last.end = r.end + pos;
+      else outRuns.push({ start: r.start + pos, end: r.end + pos, styleId: r.styleId });
+    }
+    pos += p.text.length;
+  }
+  return {
+    content: all.map((p) => p.text).join(""), style: text.style,
+    ...(all.some((p) => p.style !== "") ? { paragraphStyles: all.map((p) => p.style) } : {}),
+    ...(outRuns.length > 0 ? { runs: outRuns } : {}),
+  };
+}
+
+/** SetText ops that replace `matches` (all in the current document) with `replacement`; formatting stays attached. */
 export function replaceOps(scene: SceneState, matches: readonly Match[], opts: FindOptions, replacement: string): Op[] {
   const byNode = new Map<string, Match[]>();
   for (const m of matches) {
