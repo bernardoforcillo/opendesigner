@@ -266,6 +266,36 @@ describe("buildPdf — tagged", () => {
     expect(roles).toContain("Figure");
   });
 
+  it("tags every paragraph, a list as a list, an anchored image in its place, and leaves out what the master draws", async () => {
+    const flat = { spaceBefore: 0, spaceAfter: 0, indentFirst: 0, indentLeft: 0, style: style() };
+    const story = node({ id: "story", kind: "text", x: 10, y: 10, width: 180, height: 80, text: {
+      content: "Intro\nTitle\nin the \uFFFC middle\none\ntwo\nfirst", style: style(),
+      rich: { paragraphs: [flat, flat, flat, { ...flat, marker: "•" }, { ...flat, marker: "•" }, { ...flat, marker: "1." }], runs: [], inlines: [{ at: 19, id: "img", width: 5, height: 5 }] },
+    } });
+    const { bytes, report } = await build([page([
+      story,
+      node({ id: "aside", kind: "text", x: 200, y: 10, width: 50, height: 20, text: { content: "Aside", style: style() } }),
+      node({ id: "img", kind: "image", name: "Cat", x: 30, y: 200, width: 5, height: 5, image: { assetHash: "a".repeat(64), originalName: "", pixelWidth: 1, pixelHeight: 1 } }),
+      node({ id: "folio", kind: "text", fromMaster: true, x: 10, y: 0, width: 50, height: 10, text: { content: "12", style: style() } }),
+    ])], { tagged: true, headingOf: (n, para) => (n.id === "story" && para === 1 ? 1 : 0) });
+    expect(report.pages).toBe(1);
+    const content = await contentOf(bytes);
+    expect(content).toContain("/Artifact <</Type/Pagination>> BDC");
+    expect((content.match(/BDC|BMC/g) ?? []).length).toBe((content.match(/EMC/g) ?? []).length);
+    const tree = await (await (await read(bytes)).getPage(1)).getStructTree();
+    type N = { role?: string; children?: N[] };
+    const shape = (n: N): string => (n.role ? `${n.role}${n.children?.some((c) => c.role) ? `(${n.children.map(shape).filter(Boolean).join(" ")})` : ""}` : "");
+    expect(shape(tree as N)).toBe("Root(Document(P H1 P Figure L(LI(LBody) LI(LBody)) L(LI(LBody)) P))");
+  });
+
+  it("tags the paragraphs of an unstyled text too, and keeps the space a line broke at", async () => {
+    const { bytes } = await build([page([node({ id: "t", kind: "text", x: 0, y: 0, width: 60, height: 90, text: { content: "aaaaa bbbbb ccccc\nddd", style: style() } })])], { tagged: true });
+    const content = await contentOf(bytes);
+    expect(content.match(/\/P <</g)).toHaveLength(2);
+    // pdf.js trims the end of a line when it reads it back: what is written is looked at.
+    expect(content.match(/\((.*)\) Tj/g)).toEqual(["(aaaaa ) Tj", "(bbbbb ) Tj", "(ccccc) Tj", "(ddd) Tj"]);
+  });
+
   it("writes none of it unless asked", async () => {
     const { bytes } = await tagged({ tagged: false });
     expect(Buffer.from(bytes).toString("latin1")).not.toContain("StructTreeRoot");

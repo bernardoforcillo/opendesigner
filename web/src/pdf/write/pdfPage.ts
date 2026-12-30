@@ -49,14 +49,14 @@ export interface PageDeps {
   images: Map<string, PreparedImage>;
   /** Image XObjects already written (shared across pages). */
   imageObjs: Map<string, number>;
-  /** Tagged PDF: text and images are wrapped in marked content, everything else is an artifact. `headingOf` = outline level of a text node. */
-  tagged?: { headingOf: (n: NodeLite) => number };
+  /** Tagged PDF: text and images are wrapped in marked content, everything else is an artifact. `headingOf` = outline level of a paragraph of a text node. */
+  tagged?: { headingOf: (n: NodeLite, para: number) => number };
   /** PDF/X-1a and X-3 allow no transparency: alpha is baked into the colours (over white paper) and no ExtGState, soft mask or alpha channel is written. */
   flatten?: boolean;
 }
 
-/** One marked-content item of a tagged page, in the page's drawing order. */
-export interface PdfTag { mcid: number; role: string; nodeId: string; alt?: string; x: number; y: number }
+/** One marked-content item of a tagged page. An item of a list ("LI") says which kind: items in a row of one kind are one list. */
+export interface PdfTag { mcid: number; role: string; nodeId: string; alt?: string; list?: "bullet" | "number" }
 
 export interface Placed { assetHash: string; width: number; height: number }
 
@@ -70,7 +70,7 @@ export interface PageRender {
   baked: boolean;
   /** Effects the PDF cannot reproduce, by node id. */
   flattened: string[];
-  /** Tagged PDF only: the marked content on the page. */
+  /** Tagged PDF only: the marked content on the page, in the order it is to be read. */
   tags: PdfTag[];
 }
 
@@ -445,22 +445,37 @@ function drawImage(pg: Page, n: NodeLite): void {
   pg.out.push(`q\n${num(n.width)} 0 0 ${num(-n.height)} ${num(n.x)} ${num(n.y + n.height)} cm\n${pdfName(name)} Do\nQ\n`);
 }
 
-function drawText(pg: Page, n: NodeLite): void {
+// Tagged PDF: `open` gives the operator that starts the marked content of a paragraph, `anchored` hears of the objects in it.
+interface TextMarks { open: (para: number) => string; anchored: (id: string) => void }
+
+function drawText(pg: Page, n: NodeLite, marks?: TextMarks): void {
   const style = n.text?.style;
   if (!style) return;
   const lines = placeTextLines((s) => pg.d.measure(s, style), n, (st) => (s) => pg.d.measure(s, st));
   if (lines.length === 0) return;
   const base = resolvedFill(n);
   // Shading, borders and rules go behind the text.
-  for (const d of paragraphDecorations((st) => (s) => pg.d.measure(s, st), n)) {
+  const decorations = paragraphDecorations((st) => (s) => pg.d.measure(s, st), n);
+  if (marks && decorations.length > 0) pg.out.push("/Artifact BMC\n");
+  for (const d of decorations) {
     const rect = `${p(d.x, d.y)} ${p(d.width, d.height)} re\n`;
     if (d.kind === "border") pg.out.push(`q\n${pg.gs(1, d.color.a)}${num(d.weight ?? 1)} w\n${pg.d.colors.rgbOps(d.color, true)}${rect}S\nQ\n`);
     else pg.out.push(`q\n${pg.gs(d.color.a, 1)}${pg.d.colors.rgbOps(d.color, false)}${rect}f\nQ\n`);
   }
+  if (marks && decorations.length > 0) pg.out.push("EMC\n");
   pg.out.push("BT\n");
+  let marked: number | null = null;
   for (const l of lines) {
-    for (const seg of l.segments ?? [{ text: l.text, x: l.x, width: l.width, style }]) {
+    const segs = l.segments ?? [{ text: l.text, x: l.x, width: l.width, style }];
+    const last = l.space ? segs.filter((s) => s.text !== "").at(-1) : undefined;
+    for (const seg of segs) {
+      if (seg.inline) marks?.anchored(seg.inline.id);
       if (seg.text === "" || seg.inline) continue;
+      if (marks && marked !== (l.para ?? 0)) {
+        if (marked !== null) pg.out.push("EMC\n");
+        marked = l.para ?? 0;
+        pg.out.push(marks.open(marked));
+      }
       const st = seg.style;
       const font = pg.d.fonts.fontFor(st);
       const y = (seg.y ?? l.y) - (st.baselineShift ?? 0);
@@ -470,14 +485,18 @@ function drawText(pg: Page, n: NodeLite): void {
       const c = Math.cos(a), s = Math.sin(a);
       // An italic drawn with an upright font leans (PdfFontRef.slant): a shear of the glyphs along the line.
       const k = font.slant ?? 0;
+      // Read aloud, a line that broke at a space needs it: "on the / quay" was "on thequay".
+      const text = marks && seg === last && st.direction !== "rtl" ? `${seg.text} ` : seg.text;
       pg.out.push(
         `${pg.gs(color.a, color.a)}${pg.d.colors.ops(paint, false)}${pdfName(font.res)} ${num(fontSizeOf(st))} Tf\n` +
         `${num(st.letterSpacing ?? 0)} Tc ${num((st.horizontalScale ?? 1) * 100)} Tz\n` +
-        `${num(c)} ${num(s)} ${num(s + k * c)} ${num(-c + k * s)} ${num(seg.x)} ${num(y)} Tm\n${font.encode(forPdf(seg.text, st.direction ? st.direction === "rtl" : undefined))} Tj\n`,
+        `${num(c)} ${num(s)} ${num(s + k * c)} ${num(-c + k * s)} ${num(seg.x)} ${num(y)} Tm\n${font.encode(forPdf(text, st.direction ? st.direction === "rtl" : undefined))} Tj\n`,
       );
     }
   }
+  if (marked !== null) pg.out.push("EMC\n");
   pg.out.push("ET\n");
+  if (marks) pg.out.push("/Artifact BMC\n");
   for (const l of lines) {
     for (const seg of l.segments ?? [{ text: l.text, x: l.x, width: l.width, style }]) {
       if (seg.text === "" || seg.angle) continue;
@@ -490,6 +509,7 @@ function drawText(pg: Page, n: NodeLite): void {
       pg.out.push("Q\n");
     }
   }
+  if (marks) pg.out.push("EMC\n");
 }
 
 // A clipping frame's box as a path (rotated around its centre), in the page's user space.
@@ -526,6 +546,8 @@ export function renderPage(deps: PageDeps, nodes: readonly NodeLite[], bounds: B
   const maskClip = new Map<string, string>();
   const clipOpen = new Set<string>();
   const tags: PdfTag[] = [];
+  // Reading order: top to bottom, left to right by OBJECT; within a text its paragraphs, each followed by what is anchored in it.
+  const reading: { x: number; y: number; items: (PdfTag | string)[] }[] = [];
   // y flipped, origin at the bounds' top-left, scaled to points.
   pg.out.push(`${num(PT)} 0 0 ${num(-PT)} ${num(-bounds.x * PT)} ${num((bounds.y + bounds.height) * PT)} cm\n`);
   for (const n of nodes) {
@@ -541,15 +563,31 @@ export function renderPage(deps: PageDeps, nodes: readonly NodeLite[], bounds: B
       }
     }
     const clip = n.maskedBy ? n.maskedBy.map((id) => maskClip.get(id) ?? "").join("") : clipOf.get(n.parentId);
-    // Tagged PDF: a text or image is a structure element; any other drawing is an artifact (not part of the reading content).
-    const tagged = deps.tagged && (n.kind === "text" ? (n.text?.content ?? "").trim() !== "" : n.kind === "image");
+    // Tagged PDF: each paragraph and each image is a structure element; any other drawing is an artifact (not part of
+    // the reading content), and so is what the master page puts on every page: running heads, page numbers.
+    let marks: TextMarks | undefined;
     if (deps.tagged) {
-      if (tagged) {
-        const level = n.kind === "text" ? deps.tagged.headingOf(n) : 0;
-        const tag: PdfTag = { mcid: tags.length, role: n.kind === "image" ? "Figure" : level > 0 ? `H${Math.min(6, level)}` : "P", nodeId: n.id, x: n.x, y: n.y, ...(n.kind === "image" ? { alt: String(n.meta?.["alt"] ?? n.name ?? "") } : {}) };
+      const { headingOf } = deps.tagged;
+      const items: (PdfTag | string)[] = [];
+      const add = (t: Omit<PdfTag, "mcid" | "nodeId">): string => {
+        const tag: PdfTag = { mcid: tags.length, nodeId: n.id, ...t };
         tags.push(tag);
-        pg.out.push(`/${tag.role} <</MCID ${tag.mcid}>> BDC\n`);
+        items.push(tag);
+        return `/${tag.role === "LI" ? "LBody" : tag.role} <</MCID ${tag.mcid}>> BDC\n`;
+      };
+      if (n.fromMaster) pg.out.push("/Artifact <</Type/Pagination>> BDC\n");
+      else if (n.kind === "image") pg.out.push(add({ role: "Figure", alt: String(n.meta?.["alt"] ?? n.name ?? "") }));
+      else if (n.kind === "text") {
+        marks = {
+          open: (para) => {
+            const level = headingOf(n, para), marker = n.text?.rich?.paragraphs[para]?.marker;
+            if (level > 0) return add({ role: `H${Math.min(6, level)}` });
+            return add(marker ? { role: "LI", list: /[\p{L}\p{N}]/u.test(marker) ? "number" : "bullet" } : { role: "P" });
+          },
+          anchored: (id) => items.push(id),
+        };
       } else pg.out.push("/Artifact BMC\n");
+      reading.push({ x: n.x, y: n.y, items });
     }
     pg.out.push("q\n");
     if (n.meta?.["overprint"]) pg.out.push(pg.overprint(n.meta["overprint"]));
@@ -563,15 +601,19 @@ export function renderPage(deps: PageDeps, nodes: readonly NodeLite[], bounds: B
     pg.d.colors.fillAlpha = pg.d.colors.strokeAlpha = 1;
     if (n.opacity !== 1 || n.blendMode) pg.out.push(pg.gs(n.opacity, n.opacity, n.blendMode));
     if (pg.d.flatten) pg.nodeOpacity = n.opacity;
-    if (n.kind === "text") drawText(pg, n);
+    if (n.kind === "text") drawText(pg, n, marks);
     else if (n.kind === "image") drawImage(pg, n);
     else drawShape(pg, n);
     pg.out.push("Q\n");
-    if (deps.tagged) pg.out.push("EMC\n");
+    if (deps.tagged && !marks) pg.out.push("EMC\n");
   }
   const res: string[] = [];
   if (pg.xobjects.size) res.push(`/XObject<<${[...pg.xobjects].map(([k, v]) => `${pdfName(k)} ${v} 0 R`).join(" ")}>>`);
   if (pg.gstates.length) res.push(`/ExtGState<<${pg.gstates.join(" ")}>>`);
   if (pg.shadings.length) res.push(`/Shading<<${pg.shadings.join(" ")}>>`);
-  return { content: pg.out.join(""), resources: res.join(""), placed: pg.placed, transparency: pg.transparency, baked: pg.baked, flattened: [...new Set(pg.flattened)], tags };
+  const figures = new Map(tags.filter((t) => t.role === "Figure").map((t) => [t.nodeId, t]));
+  const anchored = new Set(reading.flatMap((r) => r.items.filter((i) => typeof i === "string")));
+  const inOrder = reading.sort((a, b) => a.y - b.y || a.x - b.x)
+    .flatMap((r) => r.items.flatMap((i) => (typeof i === "string" ? figures.get(i) ?? [] : i.role === "Figure" && anchored.has(i.nodeId) ? [] : i)));
+  return { content: pg.out.join(""), resources: res.join(""), placed: pg.placed, transparency: pg.transparency, baked: pg.baked, flattened: [...new Set(pg.flattened)], tags: inOrder };
 }

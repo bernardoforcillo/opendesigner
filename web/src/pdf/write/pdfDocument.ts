@@ -56,9 +56,9 @@ export interface PdfBuild {
   outline?: readonly PdfOutlineItem[];
   skip?: (n: NodeLite) => boolean;
   docId?: string;
-  /** Tagged PDF (marked content, structure tree, document language); `headingOf` gives a text node's outline level. */
+  /** Tagged PDF (marked content, structure tree, document language); `headingOf` gives the outline level of a paragraph of a text node. */
   tagged?: boolean;
-  headingOf?: (n: NodeLite) => number;
+  headingOf?: (n: NodeLite, para: number) => number;
   language?: string;
 }
 
@@ -199,7 +199,7 @@ export async function buildPdf(b: PdfBuild): Promise<{ bytes: Uint8Array; report
     outlines = `/Outlines ${top} 0 R/PageMode/UseOutlines`;
   }
 
-  // TAGGED PDF: Document > one element per marked item (headings, paragraphs, figures), read top to bottom, left to right on each page.
+  // TAGGED PDF: Document > one element per marked item (headings, paragraphs, figures; the items of a list in it), in the order pdfPage.ts reads each page.
   let tagged = "";
   if (b.tagged) {
     const docElem = file.alloc(), treeRoot = file.alloc(), parentTree = file.alloc();
@@ -207,13 +207,24 @@ export async function buildPdf(b: PdfBuild): Promise<{ bytes: Uint8Array; report
     const nums: string[] = [];
     rendered.forEach(({ r }, i) => {
       const byMcid: number[] = [];
+      // Items of a list one after the other, of one kind, are one list: L > LI > LBody.
+      const lists: { id: number; kind: string; items: number[] }[] = [];
+      let open: (typeof lists)[number] | undefined;
       for (const t of r.tags) {
-        const id = file.add(`<</Type/StructElem/S/${t.role}/P ${docElem} 0 R/Pg ${pageIds[i]} 0 R/K ${t.mcid}${t.alt !== undefined ? `/Alt${pdfText(t.alt)}` : ""}>>`);
-        byMcid[t.mcid] = id;
+        const elem = (role: string, parent: number) => `<</Type/StructElem/S/${role}/P ${parent} 0 R/Pg ${pageIds[i]} 0 R/K ${t.mcid}${t.alt !== undefined ? `/Alt${pdfText(t.alt)}` : ""}>>`;
+        if (!t.list) {
+          open = undefined;
+          kids.push((byMcid[t.mcid] = file.add(elem(t.role, docElem))));
+          continue;
+        }
+        if (open?.kind !== t.list) { lists.push((open = { id: file.alloc(), kind: t.list, items: [] })); kids.push(open.id); }
+        const item = file.alloc(), body = file.add(elem("LBody", item));
+        file.set(item, `<</Type/StructElem/S/LI/P ${open.id} 0 R/K ${body} 0 R>>`);
+        open.items.push(item);
+        byMcid[t.mcid] = body;
       }
+      for (const l of lists) file.set(l.id, `<</Type/StructElem/S/L/P ${docElem} 0 R/K[${l.items.map((k) => `${k} 0 R`).join(" ")}]>>`);
       nums.push(`${i}[${byMcid.map((id) => `${id} 0 R`).join(" ")}]`);
-      const order = [...r.tags].sort((a, c) => a.y - c.y || a.x - c.x);
-      for (const t of order) kids.push(byMcid[t.mcid]!);
     });
     file.set(docElem, `<</Type/StructElem/S/Document/P ${treeRoot} 0 R/K[${kids.map((k) => `${k} 0 R`).join(" ")}]>>`);
     file.set(parentTree, `<</Nums[${nums.join(" ")}]>>`);
@@ -238,7 +249,7 @@ export async function buildPdf(b: PdfBuild): Promise<{ bytes: Uint8Array; report
 
   const header = mode === "x4" ? "%PDF-1.6\n" : mode === "none" ? "%PDF-1.7\n" : "%PDF-1.4\n";
   const bytes = await file.build(root, { info, fileId: b.docId ?? b.title, header });
-  const tags = rendered.flatMap(({ r }) => [...r.tags].sort((a, c) => a.y - c.y || a.x - c.x));
+  const tags = rendered.flatMap(({ r }) => r.tags);
   const figures = tags.filter((t) => t.role === "Figure");
   const facts = {
     pdfx: mode, tagged: b.tagged === true, language: b.tagged ? b.language || "en" : undefined, title: b.title, pages: b.pages.length,

@@ -31,6 +31,8 @@ export interface TextLayout {
   // list marker column) and the marker of the paragraph's FIRST line ("" elsewhere).
   leads: number[];
   markers: string[];
+  /** Parallel to `lines`: the paragraph each line belongs to. */
+  paras: number[];
 }
 
 // Small caps are SYNTHESISED (lowercase letters drawn as capitals at this fraction of
@@ -306,7 +308,7 @@ export function layoutText(
   // half-leading as in CSS: the excess line spacing is split above and below,
   // so the first line does not stick to the box's top edge.
   const ascent = (lineHeight - fontSizeOf(style)) / 2 + fontSizeOf(style) * ASCENT_RATIO;
-  if (content === "") return { lines: [], lineHeight, ascent, width: 0, height: 0, leads: [], markers: [] };
+  if (content === "") return { lines: [], lineHeight, ascent, width: 0, height: 0, leads: [], markers: [], paras: [] };
 
   // Case first (the wrap must see the glyphs that are drawn), then runs-aware measure.
   const m = styledMeasure(measure, style);
@@ -323,6 +325,7 @@ export function layoutText(
   const lines: string[] = [];
   const leads: number[] = [];
   const markers: string[] = [];
+  const paraOf: number[] = [];
   paras.forEach((para, pi) => {
     const before = lines.length;
     // The lead narrows the wrap; at least 1 so a huge indent still terminates (breakWord).
@@ -330,6 +333,7 @@ export function layoutText(
     wrapParagraph(m, para, room, lines);
     for (let i = before; i < lines.length; i++) {
       leads.push(lead);
+      paraOf.push(pi);
       markers.push(i === before ? markerOf[pi] : "");
     }
   });
@@ -338,7 +342,7 @@ export function layoutText(
     const paint = visible(line);
     width = Math.max(width, paint === "" ? 0 : leads[i] + m(paint));
   });
-  return { lines, lineHeight, ascent, width, height: lines.length * lineHeight, leads, markers };
+  return { lines, lineHeight, ascent, width, height: lines.length * lineHeight, leads, markers, paras: paraOf };
 }
 
 // Measure of ONE line with the given style, in world units.
@@ -378,6 +382,10 @@ export interface PlacedLine {
   // the pieces to draw, each with its own position (baseline y) and size scale. Whoever draws uses
   // them INSTEAD of text/x/y.
   pieces?: PlacedPiece[];
+  /** The paragraph the line belongs to (index into the content's paragraphs); absent for the first of a plain text. */
+  para?: number;
+  /** The line broke at a space, which is not in `text`: without it the last word runs into the next line's first. */
+  space?: boolean;
 }
 export interface PlacedPiece { text: string; x: number; y: number; scale: number }
 
@@ -476,7 +484,13 @@ function placeLines(
   const spare = n.height - 2 * inset - layout.height;
   const top = n.y + inset + (spare > 0 ? (style.verticalAlign === "middle" ? spare / 2 : style.verticalAlign === "bottom" ? spare : 0) : 0);
   const runs = needsRuns(style);
+  // The lines are the content without what they broke at (a space, a line end, nothing): walked to know which.
+  const source = caseText(n.text?.content ?? "", style).replace(/\r\n?/g, "\n");
+  let at = 0;
   for (let i = 0; i < layout.lines.length; i++) {
+    at += layout.lines[i].length;
+    const space = source[at] === " " || /\s$/.test(layout.lines[i]);
+    if (source[at] === " " || source[at] === "\n") at++;
     // Trailing spaces are not drawn (they are invisible) but would widen
     // the measure, and with align center/right would shift the line.
     const line = visible(layout.lines[i]);
@@ -488,7 +502,7 @@ function placeLines(
     const rtl = style.direction === "rtl";
     const x = n.x + inset + (rtl ? 0 : lead) + alignOffsetX(effectiveAlign(style.align, style), width, inner > 0 ? Math.max(0, inner - lead) : inner);
     const baseline = top + layout.ascent + i * layout.lineHeight;
-    const placed: PlacedLine = { text: line, x, y: baseline, width };
+    const placed: PlacedLine = { text: line, x, y: baseline, width, ...(layout.paras[i] ? { para: layout.paras[i] } : {}), ...(space ? { space: true } : {}) };
     const marker = layout.markers[i] ?? "";
     if (runs || marker !== "") {
       const pieces: PlacedPiece[] = [];
@@ -1272,6 +1286,7 @@ function placeRichLines(measureFor: MeasureFor, n: NodeLite, layout: RichLayout)
   // The box-level settings come from the text's own style: inset, and the vertical alignment in a box
   // taller than the text (a taller text starts at the top).
   const own = n.text?.style;
+  const content = (n.text?.content ?? "").replace(/\r\n?/g, "\n");
   const inset = insetOf(own);
   const spare = n.height - 2 * inset - layout.height;
   const top = n.y + inset + (spare > 0 ? (own?.verticalAlign === "middle" ? spare / 2 : own?.verticalAlign === "bottom" ? spare : 0) : 0);
@@ -1326,6 +1341,8 @@ function placeRichLines(measureFor: MeasureFor, n: NodeLite, layout: RichLayout)
       y: baseline,
       width: l.width,
       segments,
+      para: l.para,
+      ...(content[l.end] === " " || content[l.end - 1] === " " ? { space: true } : {}),
     });
   }
   return out;
