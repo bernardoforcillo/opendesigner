@@ -110,6 +110,21 @@ describe("PagesPanel", () => {
     expect(useScene.getState().scene!.pages.map((p) => p.id)).toEqual(["page1", "m1", "p2", "p3"]);
   });
 
+  // None of these was in the panel: a master could be made, and never applied, renamed or deleted.
+  it("deletes the page on screen, applies a master and renames with a double click", () => {
+    render(<PagesPanel />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Master for this page" }), { target: { value: "m1" } });
+    expect(useScene.getState().scene!.pages[0].masterId).toBe("m1");
+    fireEvent.doubleClick(screen.getByRole("button", { name: /^Open Cover/ }));
+    const name = screen.getByRole("textbox", { name: "Page name" });
+    fireEvent.change(name, { target: { value: "Front" } });
+    fireEvent.keyDown(name, { key: "Enter" });
+    expect(useScene.getState().scene!.pages[0].name).toBe("Front");
+    fireEvent.click(screen.getByRole("button", { name: "Delete page" }));
+    expect(useScene.getState().scene!.pages.map((p) => p.id)).toEqual(["m1", "p2", "p3"]);
+    expect(useScene.getState().currentPageId).toBe("p2");
+  });
+
   it("lays the pages out as spreads with facing pages, numbered by section", () => {
     cleanup();
     install({ ...book(), settings: { vertical: "publishing", facingPages: true } });
@@ -127,7 +142,7 @@ describe("PagesPanel for someone who cannot edit", () => {
     useAccess.setState({ role: "view" });
     render(<PagesPanel />);
     expect(screen.getAllByRole("button", { name: /^Open / }).length).toBeGreaterThan(0);
-    for (const name of ["Page", "Master", "Setup…", "Duplicate", "Move page later"]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+    for (const name of ["Page", "Master", "Setup…", "Duplicate", "Move page later", "Delete page"]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
   });
 });
 

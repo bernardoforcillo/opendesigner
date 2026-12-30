@@ -60,6 +60,7 @@ describe("PagesList", () => {
     try {
       render(<PagesList />);
       expect(screen.queryByRole("button", { name: "Add a page" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^Delete / })).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Settings" }));
       expect(useScene.getState().currentPageId).toBe("page2");
     } finally {
@@ -83,6 +84,14 @@ describe("PagesList", () => {
     fireEvent.keyDown(field, { key: "Enter" });
     expect(useScene.getState().scene!.pages.find((p) => p.id === "page2")!.name).toBe("Preferences");
     expect(useScene.getState().undoStack).toHaveLength(1);
+  });
+
+  // A page could be added and never deleted.
+  it("deletes a page from its row, but not the last one", () => {
+    render(<PagesList />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete Home" }));
+    expect(useScene.getState().scene!.pages.filter((p) => !p.isMaster).map((p) => p.name)).toEqual(["Settings"]);
+    expect(screen.queryByRole("button", { name: /^Delete / })).toBeNull();
   });
 });
 

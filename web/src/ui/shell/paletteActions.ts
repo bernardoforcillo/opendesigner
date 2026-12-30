@@ -1,3 +1,4 @@
+import { deletePage } from "@/tools/pageEdits";
 import { runZoom } from "@/canvas/zoomCommands";
 import type { PaletteAction } from "@/store/actions";
 import { useFlowUi, type EditorMode } from "@/store/flowUi";
@@ -99,6 +100,10 @@ export function buildPaletteActions(o: {
     // The button in Flows says "Present": that word finds it too.
     out[out.length - 1]!.also = [...new Set([tr, EN].flatMap((x) => [x.t("Present"), x.t("play, preview")]))].join(", ");
   }
+  // "edit:": like every command that changes the drawing, not offered to a reader nor in Develop.
+  add("edit:delete-page", plain("Delete page", "Edit"), () => {
+    if (!deletePage(useScene.getState().currentPageId)) useScene.setState({ notice: tr.t("This is the only page: it stays.") });
+  });
   add("zoom:in", plain("Zoom in", "View"), () => runZoom("in"), modKey("+"));
   add("zoom:out", plain("Zoom out", "View"), () => runZoom("out"), modKey("−"));
   add("zoom:100", plain("Zoom to 100%", "View"), () => runZoom("100"), "⇧0");

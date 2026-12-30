@@ -978,6 +978,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Snippet": "Trecho",
   "Snippet made from the selection.": "Trecho criado a partir da seleção.",
   "Select something first.": "Selecione algo primeiro.",
+  "This is the only page: it stays.": "É a única página: ela fica.",
   "Pick a template above, or start from the blank one.": "Escolha um modelo acima ou comece pelo vazio.",
   "The top of the pages still prints \"{text}\", from the template. Change it on the master page.": "O topo das páginas ainda mostra \"{text}\", o texto do modelo. Altere-o na página mestra.",
   "It takes two screens: draw the one this leads to.": "São necessárias duas telas: desenhe aquela a que esta leva.",

@@ -257,6 +257,12 @@ export function invertOp(scene: SceneState, op: Op): Op[] | null {
       }
       ops.push(...restoreFlowsOps(scene, op.docId, gone));
       ops.push(...restoreClipsOps(scene, op.docId, gone));
+      // createPage puts the page at the END: back to where it was, or undoing the deletion of a chapter moved it
+      // after the last one.
+      const index = scene.pages.indexOf(page);
+      if (index < scene.pages.length - 1) {
+        ops.push(create(OpSchema, { opId: newOpId(), docId: op.docId, kind: { case: "movePage", value: { id, index } } }));
+      }
       return ops;
     }
     case "renamePage": {

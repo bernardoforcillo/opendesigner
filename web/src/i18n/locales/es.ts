@@ -978,6 +978,7 @@ export const es: Record<MessageKey, Message> = {
   "Snippet": "Fragmento",
   "Snippet made from the selection.": "Fragmento creado a partir de la selección.",
   "Select something first.": "Seleccione algo primero.",
+  "This is the only page: it stays.": "Es la única página: se queda.",
   "Pick a template above, or start from the blank one.": "Elige una plantilla arriba o empieza por la vacía.",
   "The top of the pages still prints \"{text}\", from the template. Change it on the master page.": "En la cabecera de las páginas sigue \"{text}\", el texto de la plantilla. Cámbialo en la página maestra.",
   "It takes two screens: draw the one this leads to.": "Hacen falta dos pantallas: dibuja la siguiente.",

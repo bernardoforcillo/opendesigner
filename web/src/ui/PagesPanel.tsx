@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { useT } from "@/i18n";
-import { Button } from "@/ui/ds";
+import { Button, cls } from "@/ui/ds";
+import { PageRenameField } from "@/ui/PageBar";
+import { canDeletePage, deletePage, mastersFor, renamePage, setPageMaster } from "@/tools/pageEdits";
 import { useScene } from "@/store/store";
 import { canWrite, useAccess } from "@/rpc/access";
 import { resolveScene } from "@/store/variables";
@@ -54,6 +56,7 @@ export function PagesPanel() {
   const scene = useScene((s) => s.scene);
   const currentPageId = useScene((s) => s.currentPageId);
   const [setupOpen, setSetupOpen] = useState(false);
+  const [renaming, setRenaming] = useState<string | null>(null);
   // Someone who cannot edit browses the pages; adding, setting up, duplicating and moving are not offered.
   const writable = canWrite(useAccess((st) => st.role));
   // The drawn document: master content in place, text flowed. Top-level nodes only, for the thumbnails.
@@ -120,6 +123,7 @@ export function PagesPanel() {
           aria-label={[t("Open {name}", { name: p.name || t("page") }), ...(p.isMaster || label === "" ? [] : [`${t("Page")}: ${label}`]), ...(master ? [`${t("Master")}: ${master.name}`] : [])].join(". ")}
           aria-current={active ? "page" : undefined}
           onClick={() => useScene.getState().setCurrentPage(p.id)}
+          onDoubleClick={() => { if (writable) setRenaming(p.id); }}
           className={"flex w-full flex-col items-center gap-1 rounded-md p-1.5 outline-none focus-visible:shadow-[var(--ring)] " + (active ? "bg-accent-soft" : "hover:bg-surface-3")}
         >
           <span className="flex h-[112px] w-full items-center justify-center">
@@ -133,9 +137,25 @@ export function PagesPanel() {
             {master && <span className="shrink-0 rounded-sm bg-surface-3 px-1 font-mono text-[10px] text-fg-subtle">{master.name.slice(0, 1)}</span>}
           </span>
         </button>
+        {renaming === p.id && (
+          <div className="flex px-1.5 pb-1.5">
+            <PageRenameField initial={p.name} placeholder={p.name || t("Page")} onCommit={(v) => { setRenaming(null); renamePage(p.id, v); }} onCancel={() => setRenaming(null)} />
+          </div>
+        )}
       </div>
     );
   };
+  // The master of the page on screen. A master could be made and never applied: this choice was nowhere.
+  const choices = current ? mastersFor(pages, current) : [];
+  const masterRow = (label: string, name: string, field: "masterId" | "leftMasterId", none: string) => current && (
+    <label className="grid grid-cols-[5.5rem_1fr] items-center gap-2">
+      <span className={cls.label}>{label}</span>
+      <select aria-label={name} className={cls.select} value={current[field] ?? ""} onChange={(e) => setPageMaster(current.id, e.target.value, field)}>
+        <option value="">{none}</option>
+        {choices.map((m) => <option key={m.id} value={m.id}>{m.name || t("Unnamed page")}</option>)}
+      </select>
+    </label>
+  );
   const item = (p: PageLite, label: string) => <li key={p.id}>{card(p, label)}</li>;
 
   return (
@@ -160,6 +180,14 @@ export function PagesPanel() {
           </>
         )}
       </div>
+      {writable && current && choices.length > 0 && (
+        <div className="flex shrink-0 flex-col gap-1.5 border-t border-line p-2">
+          {current.isMaster
+            ? masterRow(t("Based on"), t("Master this master is based on"), "masterId", t("None"))
+            : masterRow(t("Master"), t("Master for this page"), "masterId", t("None"))}
+          {!current.isMaster && facing && masterRow(t("Left pages"), t("Master for left-hand pages"), "leftMasterId", t("Same as the master"))}
+        </div>
+      )}
       {writable && <div className="flex shrink-0 flex-wrap gap-1.5 border-t border-line p-2">
         <Button icon="plus" onPress={() => add(false)}>{t("Page")}</Button>
         <Button icon="plus" onPress={() => add(true)}>{t("Master")}</Button>
@@ -167,6 +195,7 @@ export function PagesPanel() {
         <Button onPress={duplicate} isDisabled={!current}>{t("Duplicate")}</Button>
         <Button aria-label={t("Move page earlier")} onPress={() => move(-1)} isDisabled={!current || pages.indexOf(current) === 0}>{t("Earlier")}</Button>
         <Button aria-label={t("Move page later")} onPress={() => move(1)} isDisabled={!current || pages.indexOf(current) === pages.length - 1}>{t("Later")}</Button>
+        <Button aria-label={t("Delete page")} onPress={() => deletePage(current?.id)} isDisabled={!canDeletePage(pages, current?.id)}>{t("Delete")}</Button>
       </div>}
       <PageSetupDialog isOpen={setupOpen} onOpenChange={setSetupOpen} />
     </div>

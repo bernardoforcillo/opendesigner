@@ -1,11 +1,10 @@
-import { keepCopiesOps, noteKeptCopies } from "@/tools/keepCopies";
+import { deletePage, setPageMaster } from "@/tools/pageEdits";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n";
 import { Dialog, DialogTrigger, Popover } from "react-aria-components";
 import { Button, Icon, IconButton, cls } from "@/ui/ds";
 import { useScene } from "@/store/store";
-import { childrenOf } from "@/store/tree";
-import { makeCreatePageWithMasterOp, makeDeletePageOp, makeRenamePageOp, makeUpdatePageOp, uuid } from "@/tools/ops";
+import { makeCreatePageWithMasterOp, makeRenamePageOp, makeUpdatePageOp, uuid } from "@/tools/ops";
 import { masterFieldsValid, regularPages } from "@/store/masters";
 import { PageSetupDialog } from "@/ui/PageSetupDialog";
 import { setupOf } from "@/store/docSettings";
@@ -160,21 +159,9 @@ export function PageBar({ compact = false }: { compact?: boolean } = {}) {
   // disabled below. A master that pages apply is detached from them in the SAME gesture
   // (one undo brings everything back).
   const canDelete = (id: string | null) => id !== null && pages.some((p) => p.id === id) && regularPages(pages, id).length > 0;
-  function deletePage(id: string | null) {
-    if (!canDelete(id) || id === null) return;
-    const cur = useScene.getState().scene;
-    const kept = cur ? keepCopiesOps(cur, childrenOf(cur, id).map((n) => n.id)) : { ops: [], copies: 0 };
-    submit(...kept.ops, ...detachMasterOps(pages, id), makeDeletePageOp(id));
-    noteKeptCopies(kept.copies);
-  }
-
   // The master a page applies (`masterId`), the one for its left-hand pages of a spread (`leftMasterId`), or the
   // master a master is based on (`masterId` of a master). Each keeps the rest of the page.
-  function setMaster(pageId: string, masterId: string, field: "masterId" | "leftMasterId" = "masterId") {
-    const page = pages.find((p) => p.id === pageId);
-    if (!page || (page[field] ?? "") === masterId) return;
-    submit(makeUpdatePageOp({ ...page, [field]: masterId || undefined }));
-  }
+  const setMaster = setPageMaster;
 
   // A page becomes a master (or a master a normal page) in place, content included.
   // Pages applying a master are detached first when it stops being one.
