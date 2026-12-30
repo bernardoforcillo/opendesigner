@@ -12,7 +12,7 @@ import {
   mapBounds,
   type Transform,
 } from "@/canvas/transform";
-import { castsAsOne, fadesAsOne, reachOf, solidOf, unshadowedOf } from "@/renderer/opacityGroup";
+import { borderReach, castsAsOne, fadesAsOne, reachOf, solidOf, unshadowedOf } from "@/renderer/opacityGroup";
 import { effectsOutset, sceneIndexOf } from "@/renderer/sceneIndex";
 import { contentWorldBounds } from "@/store/groups";
 import { instanceDescentLocal, instanceOverrideMap, resolveInstance } from "@/store/instances";
@@ -383,10 +383,13 @@ function drawOverlays(ctx: CanvasRenderingContext2D, n: NodeLite, outline: Path2
 
 // Draws `body` once per extra drop shadow, parked off canvas (see above).
 function drawExtraShadows(ctx: CanvasRenderingContext2D, n: NodeLite, scale: number, body: () => void): void {
-  const extras = extraShadows(n);
+  parkShadows(ctx, extraShadows(n), scale, body);
+}
+
+function parkShadows(ctx: CanvasRenderingContext2D, shadows: readonly DropShadowLite[], scale: number, body: () => void): void {
   // The last shadow is the lowest, as in a design editor's list.
-  for (let i = extras.length - 1; i >= 0; i--) {
-    const sh = extras[i];
+  for (let i = shadows.length - 1; i >= 0; i--) {
+    const sh = shadows[i];
     const m = ctx.getTransform();
     const at = shadowShift(ctx, sh, scale);
     ctx.save();
@@ -829,15 +832,67 @@ function onLayer(ctx: CanvasRenderingContext2D, n: NodeLite, beyond: number, bod
     x1 = Math.min(x1, Math.ceil(Math.max(...pts.map((p) => p.x)))); y1 = Math.min(y1, Math.ceil(Math.max(...pts.map((p) => p.y))));
   }
   if (x1 <= x0 || y1 <= y0) return true; // out of the canvas: nothing to see
-  const layer = new OffscreenCanvas(x1 - x0, y1 - y0);
+  const layer = takeLayer(x1 - x0, y1 - y0);
   const lctx = layer.getContext("2d") as unknown as CanvasRenderingContext2D | null;
   if (!lctx) return false;
+  lctx.save();
+  lctx.setTransform(1, 0, 0, 1, 0, 0);
+  lctx.clearRect(0, 0, layer.width, layer.height);
   lctx.setTransform(m.a, m.b, m.c, m.d, m.e - x0, m.f - y0);
   body(lctx);
+  lctx.restore();
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (n.blendMode !== undefined) ctx.globalCompositeOperation = n.blendMode as GlobalCompositeOperation;
   paint(layer, x0, y0);
+  ctx.restore();
+  giveLayer(layer);
+  return true;
+}
+
+// The layers are used again: a new canvas for each node of each frame took most of the time of drawing it. Their sizes go by
+// steps, so nodes of about one size share one; a large one is not kept.
+const LAYER_STEP = 64, LAYERS_KEPT = 12, LAYER_KEPT_AREA = 1 << 20;
+const freeLayers: OffscreenCanvas[] = [];
+
+function takeLayer(width: number, height: number): OffscreenCanvas {
+  const w = Math.ceil(width / LAYER_STEP) * LAYER_STEP, h = Math.ceil(height / LAYER_STEP) * LAYER_STEP;
+  const i = freeLayers.findIndex((l) => l.width === w && l.height === h);
+  return i >= 0 ? freeLayers.splice(i, 1)[0]! : new OffscreenCanvas(w, h);
+}
+
+function giveLayer(layer: OffscreenCanvas): void {
+  if (layer.width * layer.height > LAYER_KEPT_AREA) return;
+  freeLayers.unshift(layer);
+  if (freeLayers.length > LAYERS_KEPT) freeLayers.pop();
+}
+
+// The common case of the one above without its cost: an opaque box or ellipse with an opaque border (a card) covers its own
+// shadow, so that is the shadow of its outer edge, and the node is drawn on top. False for any other node.
+function drawBoxShadows(ctx: CanvasRenderingContext2D, n: NodeLite, scale: number): boolean {
+  const opaque = (f: FillLite) => f.a >= 1 && !f.gradient && !f.image && !f.mesh;
+  const box = (n.kind === "rect" || n.kind === "frame" || n.kind === "ellipse") && !hasComputedOutline(n);
+  if (!box || n.opacity !== 1 || n.blendMode !== undefined || n.animScale !== undefined || firstBlur(n) || !n.fills.every(opaque)) return false;
+  if (!n.strokes.every((s) => opaque(s.color) && !s.sides) || n.animDraw !== undefined) return false;
+  const o = borderReach(n), c = nodeCenter(n);
+  const x = n.x - o, y = n.y - o, w = n.width + 2 * o, h = n.height + 2 * o;
+  const edge = new Path2D();
+  if (n.kind === "ellipse") edge.ellipse(c.x, c.y, w / 2, h / 2, 0, 0, Math.PI * 2);
+  else {
+    const r = n.kind === "rect" ? Math.min(n.cornerRadius, n.width / 2, n.height / 2) : 0;
+    if (r > 0) edge.roundRect(x, y, w, h, r + o);
+    else edge.rect(x, y, w, h);
+  }
+  ctx.save();
+  if (n.rotation !== 0) {
+    ctx.translate(c.x, c.y);
+    ctx.rotate(n.rotation * DEG_TO_RAD);
+    ctx.translate(-c.x, -c.y);
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "#000";
+  const all = [firstShadow(n)!, ...extraShadows(n)];
+  parkShadows(ctx, all, scale, () => ctx.fill(edge));
   ctx.restore();
   return true;
 }
@@ -935,7 +990,11 @@ function drawNode(
   }
   // The opacity of a node with a border or a shadow is of the two together (renderer/opacityGroup.ts).
   if (fadesAsOne(eff) && drawFaded(ctx, eff, (layer) => drawNode(layer, state, solidOf(eff), cam, px, images, null))) return;
-  if (castsAsOne(eff) && drawCasting(ctx, eff, deviceScale(ctx, cam), (layer) => drawNode(layer, state, unshadowedOf(eff), cam, px, images, null))) return;
+  if (castsAsOne(eff)) {
+    const scale = deviceScale(ctx, cam);
+    if (typeof ctx.getTransform === "function" && drawBoxShadows(ctx, eff, scale)) return drawNode(ctx, state, unshadowedOf(eff), cam, px, images, null);
+    if (drawCasting(ctx, eff, scale, (layer) => drawNode(layer, state, unshadowedOf(eff), cam, px, images, null))) return;
+  }
   // ROTATION (track 2): it is the CONTEXT that rotates around the box center
   // (nodeCenter, the same function hit-test uses in the opposite direction), not
   // the geometry -- nodePath and drawText stay axis-aligned. The node is

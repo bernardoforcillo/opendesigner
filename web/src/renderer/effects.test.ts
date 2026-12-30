@@ -118,7 +118,18 @@ describe("effects in the canvas", () => {
     const fill = r.log.find((l) => l.at === "fill")!;
     const stroke = r.log.find((l) => l.at === "stroke")!;
     expect(fill.shadowColor).toBe("rgba(0, 0, 0, 0.5)");
-    expect(stroke.shadowColor).toBe("transparent");
+    expect(["transparent", "rgba(0, 0, 0, 0)"]).toContain(stroke.shadowColor); // none, set or never given
+  });
+
+  it("a card casts the shadow of its outer edge, without a layer of its own", () => {
+    const edges: number[][] = [];
+    vi.stubGlobal("Path2D", class extends FakePath2D { rect(...r: number[]) { edges.push(r); } });
+    vi.stubGlobal("OffscreenCanvas", class { constructor() { throw new Error("no layer"); } });
+    const r = recCtx();
+    drawScene(r.ctx, sceneOf(rectNode([shadow(), shadow({ blur: 20 })], { strokes: [{ color: { r: 1, g: 0, b: 0, a: 1 }, weight: 4, align: "center" }] })), cam(1));
+    expect(edges[0]).toEqual([-2, -2, 54, 44]);
+    expect(r.log.map((l) => [l.at, l.shadowBlur])).toEqual([["fill", 20], ["fill", 6], ["fill", 0], ["stroke", 0]]);
+    expect(r.depth()).toBe(0);
   });
 
   it("nor does the line around a path, which would cast it on the fill", () => {
