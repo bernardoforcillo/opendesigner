@@ -979,8 +979,12 @@ func (b *builder) textElement(n, eff *opendesignerv1.Node, c bctx) *Element {
 		rich = richParagraphs(b.doc, t)
 	}
 	textExtras(el, st, size, lh, eff.GetHeight(), c.bind[n.GetId()].text == "" && rich == nil, rotates(eff.GetRotation()))
+	level := b.wholeTextLevel(n)
 	if rich != nil {
-		richText(el, st, rich)
+		richText(el, st, rich, level)
+	} else if level > 0 {
+		el.Tag = headingTag(level)
+		el.addStyle("margin", "0")
 	}
 	if gradient != "" {
 		for _, p := range gradientProps {

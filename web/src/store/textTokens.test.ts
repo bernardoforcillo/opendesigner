@@ -120,6 +120,12 @@ describe("headings, running heads and variables", () => {
   it("lists the headings in reading order, without markers", () => {
     expect(headingsOf(s).map((x) => [x.level, x.text, x.pageId])).toEqual([[1, "Intro", "p1"], [2, "A section", "p1"], [1, "Chapter two", "p3"]]);
   });
+  it("counts a heading style given to the whole text, and a paragraph's own style wins over it", () => {
+    const s2 = scene([{ id: "p1", name: "1" }], [
+      text("a", "p1", "Title", { textStyleId: "h1" }), text("b", "p1", "Sub\nplain", { textStyleId: "h1", y: 50 }, ["h2", "body"]), text("c", "p1", "x", { textStyleId: "gone", y: 90 }),
+    ], [h(1), h(2), { id: "body", name: "Body", style: STYLE }]);
+    expect(headingsOf(s2).map((x) => [x.level, x.text])).toEqual([[1, "Title"], [2, "Sub"]]);
+  });
   it("carries the running head to the pages without a heading and resets deeper levels", () => {
     const heads = runningHeads(s);
     expect(heads.get("p1")).toEqual({ 1: "Intro", 2: "A section" });

@@ -1,5 +1,5 @@
 import { drawnStyles, mainFamily } from "@/renderer/text";
-import { flattenStyle } from "@/store/richText";
+import { outlineLevelOf } from "@/store/richText";
 import type { FontLite, NodeLite, PageLite, SceneState } from "@/store/types";
 import type { Bounds } from "@/canvas/geometry";
 import { headingsOf, visibleText } from "@/store/textTokens";
@@ -279,8 +279,7 @@ function tablesOf(scene: SceneState): (nodeId: string) => PdfTable | null {
 
 /** The outline level (1..9) of a paragraph of a text node, 0 for body text. */
 function headingLevelOf(scene: SceneState, n: NodeLite, para: number): number {
-  const id = n.text?.paragraphStyles?.[para];
-  return id ? flattenStyle(scene.textStyles, id)?.outlineLevel ?? 0 : 0;
+  return outlineLevelOf(scene.textStyles, n, n.text?.paragraphStyles?.[para]);
 }
 
 /** Link annotations: URLs from a node's `link.url`, and prototype transitions from an element to another page. */

@@ -178,6 +178,13 @@ func decorationOf(st *opendesignerv1.TextStyle) string {
 	return strings.Join(parts, " ")
 }
 
+func headingTag(level uint32) string { return "h" + strconv.Itoa(int(min(level, 6))) }
+
+// wholeTextLevel is the heading level of the text style given to the whole text, 0 for body text.
+func (b *builder) wholeTextLevel(n *opendesignerv1.Node) uint32 {
+	return flatTextStyle(b.doc, n.GetTextStyleId(), opendesignerv1.TextStyleKind_TEXT_STYLE_KIND_PARAGRAPH).GetOutlineLevel()
+}
+
 // lineExtras: the declarations of the fields every text takes, formatted or not.
 func lineExtras(el *Element, st *opendesignerv1.TextStyle) {
 	if ls := st.GetLetterSpacing(); ls != 0 {
@@ -278,8 +285,8 @@ func pieceElement(around *opendesignerv1.TextStyle, p richPiece) *Element {
 }
 
 // richText writes the paragraphs as the children of el. The plain text stays on el for the targets
-// that draw a text as one piece.
-func richText(el *Element, base *opendesignerv1.TextStyle, paras []richPara) {
+// that draw a text as one piece. `level` is the heading level of the paragraphs with no style of their own.
+func richText(el *Element, base *opendesignerv1.TextStyle, paras []richPara, level uint32) {
 	el.Rich = true
 	// The paragraphs are separate blocks: the source whitespace between them is not text.
 	space := el.style("white-space")
@@ -298,9 +305,13 @@ func richText(el *Element, base *opendesignerv1.TextStyle, paras []richPara) {
 			d.addStyle("overflow-wrap", "break-word")
 		}
 		styleDiff(d, base, p.style)
-		if l := p.def.GetOutlineLevel(); l > 0 && len(p.pieces) > 0 {
+		l := level
+		if p.def != nil {
+			l = p.def.GetOutlineLevel()
+		}
+		if l > 0 && len(p.pieces) > 0 {
 			// A heading of the document is one in the code; the browser's own look for it is undone.
-			d.Tag = "h" + strconv.Itoa(int(min(l, 6)))
+			d.Tag = headingTag(l)
 			d.addStyle("margin", "0")
 			if d.style("font-size") == "" {
 				d.addStyle("font-size", px(fontSizeOf(p.style)*scriptScale(p.style)))

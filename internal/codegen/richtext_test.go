@@ -101,6 +101,15 @@ func TestPrivateMarkersStayOutOfTheCode(t *testing.T) {
 	}
 }
 
+// A heading style given to the whole text, as the panel does, makes a heading too.
+func TestAWholeTextInAHeadingStyle(t *testing.T) {
+	h := &opendesignerv1.TextStyleDef{Id: "h", Kind: para, OutlineLevel: 1, Style: &opendesignerv1.TextStyle{FontSize: 30}}
+	doc := richDoc("Welcome", nil, nil, h)
+	doc.Nodes["t"].TextStyleId = "h"
+	html := screenHTML(t, doc)
+	wantAll(t, html, ">Welcome</h1>", "margin: 0;", "font-size: 30px;")
+}
+
 // A paragraph with a heading level is a heading; the size and weight the browser would give it are its own.
 func TestHeadingLevelsBecomeHeadings(t *testing.T) {
 	h := &opendesignerv1.TextStyleDef{Id: "h", Kind: para, OutlineLevel: 2, Style: &opendesignerv1.TextStyle{}}

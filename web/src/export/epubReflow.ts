@@ -1,7 +1,7 @@
 import { fontDataUri, fontFaceCss, fontFile, type WebFont } from "@/export/webFonts";
 import { readTable, spanOf, tableIdOf } from "@/tools/tableOps";
 import type { NodeLite, NumberStyle, SceneState, TextStyleLite } from "@/store/types";
-import { flattenStyle, type FlatStyle } from "@/store/richText";
+import { flattenStyle, paragraphStyleIdOf, type FlatStyle } from "@/store/richText";
 import { anchorTarget, destinationsOf, textNodesInReadingOrder, tokensOf, visibleText } from "@/store/textTokens";
 import { formatPageNumber, pageNumbers } from "@/store/pageNumbers";
 import { zipStore, type ZipEntry } from "@/export/zip";
@@ -189,7 +189,7 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
     for (const { n } of items) {
       if (n.kind !== "text" || !n.text) continue;
       n.text.content.replace(/\r\n?/g, "\n").split("\n").forEach((para, pi) => {
-        const id = n.text!.paragraphStyles?.[pi] ?? "";
+        const id = paragraphStyleIdOf(scene.textStyles, n, n.text!.paragraphStyles?.[pi]);
         const flat = id ? flattenStyle(scene.textStyles, id) : null;
         if (!flat || (flat.outlineLevel ?? 0) > 0 || !flat.style.fontSize) return;
         weight.set(flat.style.fontSize, (weight.get(flat.style.fontSize) ?? 0) + para.length);
@@ -216,8 +216,11 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
     let listCount = 0, counting = "";
     content.split("\n").forEach((para, pi) => {
       const start = ps; ps += para.length + 1;
-      const styleId = t.paragraphStyles?.[pi] ?? "";
-      const flat = styleId ? flattenStyle(scene.textStyles, styleId) : null;
+      const styleId = paragraphStyleIdOf(scene.textStyles, n, t.paragraphStyles?.[pi]);
+      const whole = styleId !== "" && styleId !== t.paragraphStyles?.[pi]; // the text style of the whole text
+      const full = styleId ? flattenStyle(scene.textStyles, styleId) : null;
+      // Of a style given to the whole text only the type is drawn: its lists and spaces belong to paragraphs.
+      const flat: FlatStyle | null = full && whole ? { ...full, listKind: undefined, spaceBefore: 0, spaceAfter: 0, indentFirst: 0, indentLeft: 0 } : full;
       const level = flat?.outlineLevel ?? 0;
       // Walk the paragraph's characters, applying character-style runs and turning footnote tokens into notes.
       let html = "", plain = "", current = "";
@@ -276,7 +279,7 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
       if (tables.length > 0 && plain.trim() === "" && html === "") { ch.blocks.push(...tables); return; }
       // A line that is only its images is a figure.
       if (figs.length > 0 && plain.trim() === "" && !/<sup>/.test(html)) { ch.blocks.push(...figs, ...tables); return; }
-      const c = styleId ? cls("p", styleId, cssOf(flat!.style, flat!, base)) : "";
+      const c = styleId ? cls("p", whole ? `${styleId}@text` : styleId, cssOf(flat!.style, flat!, base)) : "";
       if (level > 0) ch.headings.push({ level, text: plain.trim(), id: `h${++headingCount}` });
       ch.blocks.push({ kind: "p", level, cls: c, html, text: plain, ...(flat?.listKind ? { list: flat.listKind === "bullet" ? "ul" as const : "ol" as const } : {}), ...(level > 0 ? { hid: `h${headingCount}` } : {}) });
       ch.blocks.push(...tables);

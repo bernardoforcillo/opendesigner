@@ -167,6 +167,21 @@ export function flattenStyle(textStyles: Readonly<Record<string, TextStyleDefLit
   return out;
 }
 
+/**
+ * The paragraph style a paragraph of `n` is in: the one given to the paragraph, else the text style given to the whole
+ * text ("" when neither exists). A heading style chosen for a whole text makes headings just as well.
+ */
+export function paragraphStyleIdOf(textStyles: Readonly<Record<string, TextStyleDefLite>>, n: Pick<NodeLite, "textStyleId">, own: string | undefined): string {
+  for (const id of [own, n.textStyleId]) if (id && textStyles[id] && textStyles[id].kind !== "character") return id;
+  return "";
+}
+
+/** The heading level (1..9) of a paragraph of `n` whose own paragraph style is `own`; 0 for body text. */
+export function outlineLevelOf(textStyles: Readonly<Record<string, TextStyleDefLite>>, n: Pick<NodeLite, "textStyleId">, own: string | undefined): number {
+  const id = paragraphStyleIdOf(textStyles, n, own);
+  return id ? flattenStyle(textStyles, id)?.outlineLevel ?? 0 : 0;
+}
+
 /** Distance from a list marker to its text when the style does not say. */
 export const DEFAULT_LIST_INDENT = 18;
 

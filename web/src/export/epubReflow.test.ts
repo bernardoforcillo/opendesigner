@@ -54,6 +54,20 @@ describe("buildReflowEpub", () => {
     expect([...files.keys()][0]).toBe("mimetype");
   });
 
+  it("a style given to the whole text sets its type and its heading level, not the lists and spaces of paragraphs", () => {
+    const s = book();
+    s.textStyles = { ...s.textStyles, big: { id: "big", name: "Big", style: { ...style, fontSize: 40 }, outlineLevel: 1, spaceAfter: 30, listKind: "bullet" } };
+    s.nodes = s.nodes.set("w", { ...text("w", 0, "Foreword"), orderKey: "0", y: -50, textStyleId: "big" });
+    const files = unzip(buildReflowEpub(s, { title: "Book", modified: "2026-01-01T00:00:00Z" }, new Map()));
+    const first = files.get("OEBPS/chapter-001.xhtml")!;
+    expect(first).toMatch(/<h1 class="p1" id="h1">Foreword<\/h1>/);
+    expect(files.get("OEBPS/nav.xhtml")).toContain(">Foreword</a>");
+    const rule = files.get("OEBPS/style.css")!.split("\n").find((l) => l.startsWith(".p1{"))!;
+    expect(rule).toContain("font-size");
+    expect(rule).not.toContain("40px");
+    expect(rule).not.toMatch(/margin[^;}]*[1-9]/);
+  });
+
   it("sets headings as h1/h2, body as p with a style class, and turns styles into CSS", () => {
     const files = unzip(buildReflowEpub(book(), { title: "Book" }, new Map()));
     const c1 = files.get("OEBPS/chapter-001.xhtml")!;

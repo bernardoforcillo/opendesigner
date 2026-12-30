@@ -1,6 +1,6 @@
 import { worldTransformOf } from "@/canvas/transform";
 import { footNodes } from "@/store/footnotes";
-import { flattenStyle } from "@/store/richText";
+import { flattenStyle, paragraphStyleIdOf } from "@/store/richText";
 import { pageNumbers } from "@/store/pageNumbers";
 import { recordDelta } from "@/store/sceneDelta";
 import type { NodeLite, SceneState, TextLite, TextRunLite } from "@/store/types";
@@ -31,7 +31,8 @@ import type { NodeLite, SceneState, TextLite, TextRunLite } from "@/store/types"
 //                  while the document's condition `name` is hidden (DocSettings.conditions); the markers are
 //                  never drawn. A condition nobody defined is visible.
 //
-// Headings are the paragraphs whose paragraph style has an outline level (Styles… → Heading level).
+// Headings are the paragraphs whose paragraph style has an outline level (Styles… → Heading level); a paragraph without one
+// is in the text style of the whole text.
 
 const TOKEN_RE = /\[\^([^\]\n]*)\]|\[#([^\]\n]*)\]|\[@([0-9A-Za-z_-]{4,64})\]|\[\*([^\]\n]*)\]|\[=([A-Za-z0-9_-]{1,40})\]|\[>([A-Za-z0-9_-]{1,40})(?::(page|text))?\]|\[!([^\]\n]*)\]|\[\?([A-Za-z0-9_ -]{1,40})\]|(\[\/\?\])/g;
 const SUPER = "⁰¹²³⁴⁵⁶⁷⁸⁹";
@@ -224,13 +225,13 @@ export function headingsOf(scene: SceneState): Heading[] {
   for (const { node, pageId } of textNodesInReadingOrder(scene)) {
     // Conditional text first: a hidden span (or paragraph) is not a heading.
     const vt = visibleText(scene, node.text!);
-    const ids = vt.paragraphStyles;
-    if (!ids || ids.every((id) => !levelOf.has(id))) continue;
+    const own = vt.paragraphStyles ?? [];
+    if (!levelOf.has(node.textStyleId ?? "") && own.every((id) => !levelOf.has(id))) continue;
     // A paragraph's text without the markers it carries.
     const paragraphs = vt.content.replace(/\r\n?/g, "\n").split("\n");
-    ids.forEach((id, i) => {
-      const level = levelOf.get(id);
-      const text = paragraphs[i]?.replace(TOKEN_RE, "").trim();
+    paragraphs.forEach((para, i) => {
+      const level = levelOf.get(paragraphStyleIdOf(scene.textStyles, node, own[i]));
+      const text = para.replace(TOKEN_RE, "").trim();
       if (level && text) out.push({ level, text, pageId, nodeId: node.id });
     });
   }

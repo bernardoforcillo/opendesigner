@@ -1,4 +1,4 @@
-import { flattenStyle } from "@/store/richText";
+import { outlineLevelOf } from "@/store/richText";
 import { textNodesInReadingOrder } from "@/store/textTokens";
 import type { SceneState } from "@/store/types";
 
@@ -14,9 +14,7 @@ export function pageReadingText(scene: SceneState, pageId: string): ReadingItem[
     const paras = node.text.content.replace(/\r\n?/g, "\n").split("\n");
     paras.forEach((text, i) => {
       if (text.trim() === "") return;
-      const id = node.text!.paragraphStyles?.[i];
-      const level = id ? flattenStyle(scene.textStyles, id)?.outlineLevel ?? 0 : 0;
-      out.push({ level, text: text.trim() });
+      out.push({ level: outlineLevelOf(scene.textStyles, node, node.text!.paragraphStyles?.[i]), text: text.trim() });
     });
   }
   return out;
