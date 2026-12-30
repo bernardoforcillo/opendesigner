@@ -242,7 +242,7 @@ type RichFlow = { texts: TextLite[]; overset: boolean; notes?: StoryNotes };
 // frames, styles and measure are what they were last time has the flow it had last time.
 interface FlowInputs {
   content: string; style: string; paras: readonly string[]; runs: readonly TextRunLite[];
-  frames: string; wraps: string; notes: string; textStyles: SceneState["textStyles"]; settings: string;
+  frames: string; wraps: string; notes: string; objects: string; textStyles: SceneState["textStyles"]; settings: string;
   variables: SceneState["variables"]; fonts: SceneState["fonts"]; measure: MeasureFor;
 }
 /**
@@ -262,21 +262,22 @@ const sameIds = (a: readonly string[], b: readonly string[]) => a === b || (a.le
 
 function flowRich(scene: SceneState, chain: NodeLite[]): RichFlow | null {
   const head = chain[0].text!;
-  // Inline objects take their size from other nodes: such a story is always flowed afresh.
-  if ((head.inlineObjects?.length ?? 0) > 0) return flowWithNotes(scene, chain, (notes) => { const flow = flowRichNow(scene, chain, notes); return flow && { ...flow, ...(notes ? { notes } : {}) }; });
+  // Inline objects take their size from other nodes: it is part of what the flow is computed from.
+  const inline = head.inlineObjects ?? [];
   const wrapRects = chain.map((f) => wrapRectsOf(scene, f));
   const inputs: FlowInputs = {
     content: head.content, style: JSON.stringify(head.style), paras: head.paragraphStyles ?? [], runs: head.runs ?? [],
     frames: chain.map((f) => `${f.id}:${f.width}:${f.height}:${f.rotation}:${f.y + worldTransformOf(scene, f.parentId).f}`).join("|"),
     wraps: wrapRects.some((r) => r.length > 0) ? JSON.stringify(wrapRects) : "",
     notes: head.footnotes?.length ? new StoryNotes(scene, chain, head.footnotes).signature : "",
+    objects: inline.map((o) => { const n = scene.nodes.get(o.id); return `${o.at}:${o.id}:${n?.width}:${n?.height}`; }).join("|"),
     textStyles: scene.textStyles, settings: JSON.stringify(scene.settings ?? null),
     variables: scene.variables, fonts: scene.fonts, measure: injected ?? defaultMeasureFor,
   };
   const was = flows.get(chain[0].id);
   if (was) {
     const p = was.inputs;
-    if (p.content === inputs.content && p.style === inputs.style && p.frames === inputs.frames && p.wraps === inputs.wraps && p.notes === inputs.notes
+    if (p.content === inputs.content && p.style === inputs.style && p.frames === inputs.frames && p.wraps === inputs.wraps && p.notes === inputs.notes && p.objects === inputs.objects
       && p.settings === inputs.settings && p.variables === inputs.variables && p.fonts === inputs.fonts && p.measure === inputs.measure
       && (p.textStyles === inputs.textStyles || JSON.stringify(p.textStyles) === JSON.stringify(inputs.textStyles))
       && sameIds(p.paras, inputs.paras) && sameRuns(p.runs, inputs.runs)) {
@@ -285,7 +286,7 @@ function flowRich(scene: SceneState, chain: NodeLite[]): RichFlow | null {
     }
   }
   // The same styles, settings and measure: frame by frame, what did not change is kept.
-  const kept = was && was.inputs.style === inputs.style && was.inputs.settings === inputs.settings && was.inputs.variables === inputs.variables
+  const kept = was && inline.length === 0 && was.inputs.objects === "" && was.inputs.style === inputs.style && was.inputs.settings === inputs.settings && was.inputs.variables === inputs.variables
     && was.inputs.fonts === inputs.fonts && was.inputs.measure === inputs.measure
     && (was.inputs.textStyles === inputs.textStyles || JSON.stringify(was.inputs.textStyles) === JSON.stringify(inputs.textStyles)) ? was.frames : [];
   let frames: (FrameFlow | undefined)[] = [];

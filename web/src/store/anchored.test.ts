@@ -88,6 +88,22 @@ describe("anchored objects", () => {
     expect(out.nodes.get("pic12345xyz")!.y).toBeGreaterThanOrEqual(300);
   });
 
+  it("draws the object on the page its place in the text has run on to", () => {
+    measure();
+    const pages = [{ id: "page1", name: "1", width: 100, height: 100 }, { id: "page2", name: "2", width: 100, height: 100 }];
+    const s = { ...scene([
+      text("a", "aaaa bbbb cccc [@pic12345] dddd", { x: 0, y: 0, width: 50, height: 10, meta: { "text.next": "b" } }),
+      text("b", "", { parentId: "page2", x: 20, y: 30, width: 80, height: 60 }),
+      node({ id: "pic12345xyz", width: 10, height: 10 }),
+      node({ id: "box", kind: "frame", x: 5, y: 5 }), node({ id: "inbox", parentId: "box" }),
+    ]), pages };
+    const pic = resolveScene(s).nodes.get("pic12345xyz")!;
+    expect(pic.parentId).toBe("page2");
+    expect(pic.x).toBeGreaterThanOrEqual(20);
+    // The document keeps it where it was put.
+    expect(s.nodes.get("pic12345xyz")!.parentId).toBe("page1");
+  });
+
   it("anchors an object with an op, and releases it by taking the marker out", () => {
     const s = scene([text("t", "hello"), node({ id: "pic12345xyz" })]);
     expect(anchorRef(s, "pic12345xyz")).toBe("pic12345");

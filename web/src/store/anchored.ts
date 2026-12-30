@@ -2,6 +2,7 @@ import { applyTransform, invertTransform, worldTransformOf } from "@/canvas/tran
 import { inlinePositions } from "@/renderer/text";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { makeSetTextOp } from "@/tools/ops";
+import { pageOf } from "@/store/footnotes";
 import { contentWorldBounds } from "@/store/groups";
 import { recordDelta } from "@/store/sceneDelta";
 import { derivedMeasureFor } from "@/store/threads";
@@ -13,7 +14,8 @@ import type { NodeLite, SceneState } from "@/store/types";
 // place in the text: the text leaves a box in the line, sized like the object and standing on the baseline, and the
 // object is drawn there -- it moves with the text, and with the text's edits and reflow. Like threads and wrap the
 // position is DERIVED (resolveScene): the object's own x and y are ignored while it is anchored. The object may be
-// any shape, picture, group or frame; it is best on the same page as the text. A threaded story anchors it in the
+// any shape, picture, group or frame. One that is inside no other layer is drawn on the page its place in the text
+// is on, whatever page it was put on. A threaded story anchors it in the
 // frame the marker falls in. See docs/graphics-colour.md.
 
 const derived = new WeakMap<SceneState, SceneState>();
@@ -32,7 +34,10 @@ export function deriveAnchored(scene: SceneState): SceneState {
       const target = scene.nodes.get(id);
       if (!target) continue;
       const w = applyTransform(toWorld, p.x, p.y);
-      const local = applyTransform(invertTransform(worldTransformOf(scene, target.parentId)), w.x, w.y);
+      // A page draws only what is on it: an object on a page of its own goes along to the page the text has reached.
+      const page = pageOf(scene, n);
+      const parentId = !scene.nodes.has(target.parentId) ? page : target.parentId;
+      const local = applyTransform(invertTransform(worldTransformOf(scene, parentId)), w.x, w.y);
       let x = local.x, y = local.y;
       // A group (or instance) has no box of its own: move it by the distance between where its content is and where it should be.
       if (target.kind === "group" || target.kind === "instance") {
@@ -41,8 +46,8 @@ export function deriveAnchored(scene: SceneState): SceneState {
         x = target.x + (w.x - b.x);
         y = target.y + (w.y - b.y);
       }
-      if (Math.abs(x - target.x) < 1e-6 && Math.abs(y - target.y) < 1e-6) continue;
-      (edit ??= scene.nodes.edit()).set(id, { ...target, x, y });
+      if (parentId === target.parentId && Math.abs(x - target.x) < 1e-6 && Math.abs(y - target.y) < 1e-6) continue;
+      (edit ??= scene.nodes.edit()).set(id, { ...target, parentId, x, y });
       changed.push(id);
     }
   }
