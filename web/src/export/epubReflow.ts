@@ -1,10 +1,11 @@
+import { fontDataUri, fontFaceCss, fontFile, type WebFont } from "@/export/webFonts";
 import { readTable, spanOf, tableIdOf } from "@/tools/tableOps";
 import type { NodeLite, NumberStyle, SceneState, TextStyleLite } from "@/store/types";
 import { flattenStyle, type FlatStyle } from "@/store/richText";
 import { anchorTarget, destinationsOf, textNodesInReadingOrder, tokensOf, visibleText } from "@/store/textTokens";
 import { formatPageNumber, pageNumbers } from "@/store/pageNumbers";
 import { zipStore, type ZipEntry } from "@/export/zip";
-import { accessibilityMeta, opfMetadata, xmlEscape, type EpubMeta } from "@/export/epub";
+import { accessibilityMeta, opfMetadata, xmlEscape, type EpubMeta, fontItems } from "@/export/epub";
 
 // EPUB 3, REFLOWABLE: the document's stories in reading order as real text -- headings, paragraphs,
 // character styling, footnotes as notes, images -- with the paragraph and character styles turned into
@@ -296,14 +297,15 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
 }
 
 /** The EPUB, ready to download. `images` holds the bytes of each image asset by hash. */
-export function buildReflowEpub(scene: SceneState, meta: EpubMeta, images: ReadonlyMap<string, ReflowImage>): Uint8Array {
+export function buildReflowEpub(scene: SceneState, meta: EpubMeta, images: ReadonlyMap<string, ReflowImage>, fonts: readonly WebFont[] = []): Uint8Array {
   const lang = meta.language ?? meta.book?.language ?? "en";
   const { chapters, notes, css, assetFiles, described } = collectReflow(scene, images, true);
   const fileOf = (i: number) => `chapter-${String(i + 1).padStart(3, "0")}.xhtml`;
   const entries: ZipEntry[] = [
     { name: "mimetype", data: bytes("application/epub+zip") },
     { name: "META-INF/container.xml", data: bytes(`<?xml version="1.0" encoding="UTF-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`) },
-    { name: "OEBPS/style.css", data: bytes(css.join("\n") + "\n") },
+    { name: "OEBPS/style.css", data: bytes([...(fonts.length > 0 ? [fontFaceCss(fonts, fontFile)] : []), ...css].join("\n") + "\n") },
+    ...fonts.map((f, i) => ({ name: `OEBPS/${fontFile(f, i)}`, data: f.bytes })),
   ];
   chapters.forEach((ch, i) => {
     const body = blocksHtml(ch.blocks, (href) => href, (h) => h);
@@ -334,6 +336,7 @@ export function buildReflowEpub(scene: SceneState, meta: EpubMeta, images: Reado
     `<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>`, `<item id="css" href="style.css" media-type="text/css"/>`,
     ...chapters.map((_, i) => `<item id="c${i + 1}" href="${fileOf(i)}" media-type="application/xhtml+xml"/>`),
     ...[...assetFiles.values()].map((f, i) => `<item id="i${i + 1}" href="${f.href}" media-type="${f.mime}"/>`),
+    fontItems(fonts, false),
   ];
   entries.splice(2, 0, {
     name: "OEBPS/content.opf",
@@ -347,7 +350,7 @@ export function buildReflowEpub(scene: SceneState, meta: EpubMeta, images: Reado
  * table of contents linked to the headings, footnotes as `doc-footnote` notes at the end of their chapter and the
  * images inlined as data URIs, so the file is the whole document and opens anywhere.
  */
-export function buildReflowHtml(scene: SceneState, meta: EpubMeta, images: ReadonlyMap<string, ReflowImage>): string {
+export function buildReflowHtml(scene: SceneState, meta: EpubMeta, images: ReadonlyMap<string, ReflowImage>, fonts: readonly WebFont[] = []): string {
   const lang = meta.language ?? meta.book?.language ?? "en";
   const { chapters, notes, css, assetFiles } = collectReflow(scene, images);
   const uri = new Map<string, string>();
@@ -368,6 +371,6 @@ export function buildReflowHtml(scene: SceneState, meta: EpubMeta, images: Reado
     return `<section role="doc-chapter" id="ch${i + 1}">\n${body}\n${foot}\n</section>`;
   });
   const nav = toc.length > 1 ? `<nav role="doc-toc" aria-label="Contents"><ol>${toc.join("")}</ol></nav>\n` : "";
-  const style = [...css, "main{max-width:42em;margin:0 auto;padding:1.5em 1em}nav ol{list-style:none;padding:0}nav li.l2{margin-left:1em}nav li.l3{margin-left:2em}"].join("\n");
+  const style = [...(fonts.length > 0 ? [fontFaceCss(fonts, fontDataUri)] : []), ...css, "main{max-width:42em;margin:0 auto;padding:1.5em 1em}nav ol{list-style:none;padding:0}nav li.l2{margin-left:1em}nav li.l3{margin-left:2em}"].join("\n");
   return `<!DOCTYPE html>\n<html lang="${xmlEscape(lang)}"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${xmlEscape(meta.title)}</title><style>\n${style}\n</style></head><body><main>\n<h1 class="doc-title">${xmlEscape(meta.title)}</h1>\n${nav}${sections.join("\n")}\n</main></body></html>\n`;
 }

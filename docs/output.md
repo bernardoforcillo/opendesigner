@@ -47,7 +47,7 @@ One zip: `<Name>/<Name>.pdf` (with the options chosen), `Fonts/` (the uploaded f
 
 ## Export text as EPUB (reflowable)
 
-The stories in reading order (page by page, top to bottom, left to right; a threaded story counts once) as real text: headings (`h1`–`h6` from the outline level), paragraphs with a class per paragraph style, character styles as spans, lists (`ul`, `ol`) with the marks and numbers of their styles, footnotes as numbered notes, images (one anchored in the text is where its marker is), and a nested navigation from the headings. A level-1 heading starts a new chapter file. The paragraph and character styles become the CSS (size in `em`, margins, indents, alignment, hyphenation). Page geometry is **not** kept: use the fixed-layout export for that. Not carried over: tab leaders, drop caps, text on a path, wrap geometry, OpenType features; a table's cell text reads in place.
+The stories in reading order (page by page, top to bottom, left to right; a threaded story counts once) as real text: headings (`h1`–`h6` from the outline level), paragraphs with a class per paragraph style, character styles as spans, lists (`ul`, `ol`) with the marks and numbers of their styles, footnotes as numbered notes, images (one anchored in the text is where its marker is), and a nested navigation from the headings. A level-1 heading starts a new chapter file. The uploaded fonts the text uses go along. The paragraph and character styles become the CSS (size in `em`, margins, indents, alignment, hyphenation). Page geometry is **not** kept: use the fixed-layout export for that. Not carried over: tab leaders, drop caps, text on a path, wrap geometry, OpenType features; a table's cell text reads in place.
 
 ## Data merge (CSV)…
 

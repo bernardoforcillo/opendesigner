@@ -1,3 +1,4 @@
+import { fontFaceCss, fontFile, type WebFont } from "@/export/webFonts";
 import type { BookLite } from "@/store/types";
 import { zipStore, type ZipEntry } from "@/export/zip";
 
@@ -97,6 +98,10 @@ function inlineSvg(svg: string): string {
     : body.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"');
 }
 
+/** The manifest entries of the fonts, and of the sheet that declares them unless they are in one of the book's own. */
+export const fontItems = (fonts: readonly WebFont[], sheet = true): string =>
+  (sheet && fonts.length > 0 ? '<item id="fonts" href="fonts.css" media-type="text/css"/>' : "") + fonts.map((f, i) => `<item id="f${i + 1}" href="${fontFile(f, i)}" media-type="${f.mime}"/>`).join("");
+
 const fileOf = (i: number) => `page-${String(i + 1).padStart(3, "0")}.xhtml`;
 
 const SR_ONLY = ".sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}";
@@ -106,7 +111,7 @@ function textLayer(p: EpubPage): string {
   return `<div class="sr-only">${p.text.map((t) => { const tag = t.level > 0 ? `h${Math.min(6, t.level)}` : "p"; return `<${tag}>${xmlEscape(t.text)}</${tag}>`; }).join("")}</div>`;
 }
 
-export function buildEpub(pages: readonly EpubPage[], meta: EpubMeta): Uint8Array {
+export function buildEpub(pages: readonly EpubPage[], meta: EpubMeta, fonts: readonly WebFont[] = []): Uint8Array {
   if (pages.length === 0) throw new Error("an EPUB needs at least one page");
   const lang = meta.language ?? meta.book?.language ?? "en";
   const title = xmlEscape(meta.book?.title || meta.title);
@@ -133,7 +138,7 @@ export function buildEpub(pages: readonly EpubPage[], meta: EpubMeta): Uint8Arra
           fixedLayout: true, hasImages: pages.some((p) => (p.imageAlts?.length ?? 0) > 0), allImagesDescribed: pages.every((p) => (p.imageAlts ?? []).every((a) => a.trim() !== "")),
           hasHeadings: pages.some((p) => p.text?.some((t) => t.level > 0)), hasText: pages.some((p) => (p.text?.length ?? 0) > 0),
         })) +
-        `</metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>${manifest.join("")}</manifest>` +
+        `</metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>${manifest.join("")}${fontItems(fonts)}</manifest>` +
         `<spine>${spine.join("")}</spine></package>`,
     ),
   });
@@ -151,13 +156,16 @@ export function buildEpub(pages: readonly EpubPage[], meta: EpubMeta): Uint8Arra
     ),
   });
 
+  if (fonts.length > 0) entries.push({ name: "OEBPS/fonts.css", data: bytes(`${fontFaceCss(fonts, fontFile)}\n`) }, ...fonts.map((f, i) => ({ name: `OEBPS/${fontFile(f, i)}`, data: f.bytes })));
+  const fontLink = fonts.length > 0 ? '<link rel="stylesheet" type="text/css" href="fonts.css"/>' : "";
+
   pages.forEach((p, i) => {
     const w = Math.max(1, Math.ceil(p.width)), h = Math.max(1, Math.ceil(p.height));
     entries.push({
       name: `OEBPS/${fileOf(i)}`,
       data: bytes(
         `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" lang="${xmlEscape(lang)}"><head><meta charset="utf-8"/><title>${xmlEscape(p.name || `Page ${i + 1}`)}</title>` +
-          `<meta name="viewport" content="width=${w}, height=${h}"/><style>html,body{margin:0;padding:0}svg{display:block}${SR_ONLY}</style></head><body>${p.text ? inlineSvg(p.svg).replace("<svg", '<svg aria-hidden="true"') : inlineSvg(p.svg)}${textLayer(p)}</body></html>`,
+          `<meta name="viewport" content="width=${w}, height=${h}"/>${fontLink}<style>html,body{margin:0;padding:0}svg{display:block}${SR_ONLY}</style></head><body>${p.text ? inlineSvg(p.svg).replace("<svg", '<svg aria-hidden="true"') : inlineSvg(p.svg)}${textLayer(p)}</body></html>`,
       ),
     });
   });

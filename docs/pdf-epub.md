@@ -32,7 +32,7 @@ A real PDF written by the editor itself (`web/src/pdf/write/*`), one PDF page pe
 
 ## Export all pages as EPUB
 
-Downloads `<name>.epub` (EPUB 3, **fixed layout**; the reflowable export is in [output.md](output.md)): one XHTML spine item per non-empty page containing that page's SVG, a navigation document listing the page names, and the document id as identifier. Fixed layout keeps the geometry of the design instead of reflowing it as text. Images are embedded in the SVG, as in the SVG export. The container is a store-only zip written by `web/src/export/zip.ts`, no extra dependency.
+Downloads `<name>.epub` (EPUB 3, **fixed layout**; the reflowable export is in [output.md](output.md)): one XHTML spine item per non-empty page containing that page's SVG, a navigation document listing the page names, and the document id as identifier. Fixed layout keeps the geometry of the design instead of reflowing it as text. Images are embedded in the SVG, as in the SVG export. The uploaded fonts the pages use, and the weights of Inter they use, are in `fonts/` (`web/src/export/webFonts.ts`); a font that is not uploaded is only named. The container is a store-only zip written by `web/src/export/zip.ts`, no extra dependency.
 
 Empty pages are skipped; if every page is empty nothing is exported and a notice says so.
 
