@@ -237,6 +237,8 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
   // Where the cursor was when the field was taken away (null: it was not).
   const putBack = useRef<{ start: number; end: number } | null>(null);
   const rescued = useRef(false);
+  const pageId = useScene((s) => s.currentPageId);
+  const page = useRef(pageId);
 
   // The node vanished under the fingers. Someone deleted it while it was being written: the words typed so far were
   // lost, and the next keys fell on the canvas as shortcuts. It is put back with them and the writing goes on;
@@ -264,6 +266,7 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
     session.current = { ...session.current, start: text, startRich: { paragraphStyles: [...rich.paragraphStyles], runs: rich.runs.map((run) => ({ ...run })) }, made: [] };
     putBack.current = selection;
     st.setSelection([nodeId]);
+    page.current = useScene.getState().currentPageId;
     st.beginGesture();
     useScene.setState({ notice: t("Someone else deleted the text you were writing: it was put back, with your words.") });
     return true;
@@ -277,6 +280,11 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
     el.setSelectionRange(at.start, at.end);
     // Only the coming and going of the node matters: `rescue` reads what it needs from refs and from the store.
   }, [editable, finish]);
+  // Another page came on screen without a press (the browser's Back): the field would stay there over a page the text
+  // is not on. The session ends, and what was typed is kept.
+  useLayoutEffect(() => {
+    if (pageId !== page.current) finish(true);
+  }, [pageId, finish]);
 
   // The field must COVER the text the canvas draws: if the content
   // grows beyond the node's box, it grows too. `height: 0` before

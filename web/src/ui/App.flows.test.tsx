@@ -102,6 +102,20 @@ describe("Flows mode", () => {
     act(() => { useScene.getState().setScene(emptyScene("doc-1", "Untitled")); });
   });
 
+  it("leaving the page saves what is still in the field being typed in, and then asks", () => {
+    useScene.getState().setScene(emptyScene("doc-1", "Untitled"));
+    render(<App />);
+    const field = document.createElement("textarea");
+    field.addEventListener("blur", () => act(() => useScene.getState().applyPending(create(OpSchema, { opId: "o2", docId: "doc-1", kind: { case: "renamePage", value: { id: "page1", name: "Cover" } } }))));
+    document.body.appendChild(field);
+    field.focus();
+    const leave = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(leave);
+    expect(leave.defaultPrevented).toBe(true);
+    field.remove();
+    act(() => { useScene.getState().setScene(emptyScene("doc-1", "Untitled")); });
+  });
+
   it("F and K do not fire while typing in a text field", () => {
     useScene.getState().setScene(emptyScene("doc-1", "Untitled"));
     render(<App />);

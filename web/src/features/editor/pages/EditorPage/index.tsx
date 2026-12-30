@@ -659,6 +659,9 @@ export function App() {
   // arrived, with no word: the browser now asks first, for as long as something is still to be sent.
   useEffect(() => {
     const onLeave = (e: BeforeUnloadEvent) => {
+      // What is being typed is saved when its field is left, and a page that goes away leaves no field: a chapter
+      // written in one go was lost. Leaving it here sends it, and the question below gives it the time to arrive.
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       if (useScene.getState().pending.length === 0) return;
       e.preventDefault();
       e.returnValue = "";

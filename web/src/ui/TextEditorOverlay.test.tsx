@@ -771,6 +771,14 @@ describe("App mounts the overlay", () => {
 
 // --- robustness -------------------------------------------------------------
 
+it("another page on screen (the browser's Back) ends the session and keeps what was typed", async () => {
+  render(<TextEditorOverlay nodeId="t1" />);
+  await userEvent.type(field(), " world");
+  act(() => useScene.setState({ currentPageId: "elsewhere" }));
+  expect(useScene.getState().editingNodeId).toBeNull();
+  expect(useScene.getState().scene!.nodes.at("t1")!.text!.content).toBe("hello world");
+});
+
 describe("the node disappears while it is being edited", () => {
   it("the words typed so far are kept and the writing goes on; undoing takes the text away", async () => {
     render(<TextEditorOverlay nodeId="t1" />);
