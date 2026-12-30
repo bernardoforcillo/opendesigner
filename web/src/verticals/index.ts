@@ -43,7 +43,7 @@ const PAGE_LAYOUT_PANEL = ["text-wrap", "object-style", "text-thread", "cmyk"] a
 // Document-menu entries of the book trade (EPUB, bleed, page setup, InDesign and Word exchange, inks, object
 // styles, linked pictures, long-document and book records, data merge): not offered on a screen design.
 const SCREEN_HIDDEN_MENU = [
-  "export-epub", "export-pdf-bleed", "page-setup", "contents",
+  "export-epub", "export-pdf-bleed", "page-setup", "contents", "index", "endnotes",
   "import-idml", "place-document", "export-idml", "object-styles", "links", "ink-manager", "long-document", "book-metadata", "data-merge",
 ] as const;
 

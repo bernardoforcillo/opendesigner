@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 
@@ -9,6 +9,7 @@ vi.mock("@/rpc/client", () => ({ docClient: {} }));
 
 import { menuShows, modeFor, VERTICAL_DEFS, VERTICAL_LIST, verticalDef } from "@/verticals";
 import { DocMenu } from "@/ui/shell/DocMenu";
+import { useDocumentActions } from "@/ui/shell/documentActions";
 import { ModeTabs } from "@/ui/shell/ModeTabs";
 import { TopBar } from "@/ui/shell/TopBar";
 import { useScene } from "@/store/store";
@@ -115,6 +116,16 @@ describe("DocMenu by vertical", () => {
     expect(items).toContain("Variables");
     expect(items).toContain("Plugins");
     expect(items).not.toContain("EPUB");
+  });
+
+  it.each(["publishing", "design", "product"] as const)("in %s the palette offers no document command the menu leaves out", async (v) => {
+    openAs(v);
+    await open();
+    const items = names();
+    const { result } = renderHook(() => useDocumentActions());
+    const offered = result.current.filter((a) => /^(menu|export):/.test(a.id)).map((a) => a.label);
+    expect(offered.length).toBeGreaterThan(5);
+    expect(offered.filter((l) => !items.some((i) => i.includes(l)))).toEqual([]);
   });
 
   it("lists the three document types with the current one checked, and switching writes the setting (one undo)", async () => {
