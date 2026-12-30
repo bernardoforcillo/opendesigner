@@ -49,3 +49,28 @@ func TestAnUnboundedPageStillExportsItsElements(t *testing.T) {
 		t.Errorf("warnings = %v", out.Warnings)
 	}
 }
+
+// A story that runs on to the next page keeps all its words, and the page it only continues on is not exported blank.
+func TestAStoryThatRunsOnIsNotCut(t *testing.T) {
+	doc := poster(300, 400)
+	doc.Nodes["t"].Meta = map[string]string{"text.next": "u"}
+	next := proto.Clone(doc.Pages[0]).(*opendesignerv1.Page)
+	next.Id, next.Name = "page2", "Back"
+	doc.Pages = append(doc.Pages, next)
+	u := proto.Clone(doc.Nodes["t"]).(*opendesignerv1.Node)
+	u.Id, u.ParentId, u.Meta = "u", "page2", nil
+	u.GetText().Content = ""
+	doc.Nodes["u"] = u
+	out := gen(t, doc, codegen.TargetHTML, nil)
+	for _, f := range out.Files {
+		if strings.Contains(string(f.Content), "overflow: hidden;") {
+			t.Errorf("%s cuts the story", f.Path)
+		}
+		if f.Path == "back.html" {
+			t.Error("a blank page is exported")
+		}
+	}
+	if len(out.Warnings) != 1 || !strings.Contains(out.Warnings[0], `page "Front"`) {
+		t.Errorf("warnings = %v", out.Warnings)
+	}
+}

@@ -24,7 +24,6 @@ package codegen
 import (
 	"errors"
 	"fmt"
-	"slices"
 	"sort"
 	"strings"
 
@@ -243,8 +242,10 @@ func collectScreens(d *opendesignerv1.Document, flowID string, warnings *[]strin
 			if p.GetIsMaster() {
 				continue
 			}
-			if s := sheetScreen(d, p); s != nil {
-				screens = append(screens, s)
+			if p.GetWidth() > 0 && p.GetHeight() > 0 {
+				if s := sheetScreen(d, p, warnings); s != nil {
+					screens = append(screens, s)
+				}
 				continue
 			}
 			for _, n := range core.ChildrenOf(d, p.GetId()) {
@@ -274,21 +275,37 @@ func collectScreens(d *opendesignerv1.Document, flowID string, warnings *[]strin
 	return screens
 }
 
+// metaTextNext: the next frame of a threaded story (docs/text-frames.md).
+const metaTextNext = "text.next"
+
 // sheetScreen makes a sized page with something on it a screen: a white frame of the page's size takes the
-// page's id, so what is on the page is in it. It writes into `d`, which is the generator's own copy. nil for
-// an unbounded or an empty page.
-func sheetScreen(d *opendesignerv1.Document, p *opendesignerv1.Page) *Screen {
+// page's id, so what is on the page is in it, cut at the edge unless a story
+// that runs on to other pages would lose its words. It writes into `d`, which is the generator's own copy. nil for
+// a page with nothing of its own on it.
+func sheetScreen(d *opendesignerv1.Document, p *opendesignerv1.Page, warnings *[]string) *Screen {
 	id := p.GetId()
-	if p.GetWidth() <= 0 || p.GetHeight() <= 0 || d.GetNodes()[id] != nil {
+	// The frames a story runs on to hold no text of their own: a page with nothing else would come out blank.
+	drawn, runsOn := false, false
+	for _, n := range core.ChildrenOf(d, id) {
+		if n.GetVisible() && (n.GetText() == nil || n.GetText().GetContent() != "") {
+			drawn = true
+		}
+	}
+	for _, n := range d.GetNodes() {
+		if n.GetMeta()[metaTextNext] != "" && core.IsAncestorOf(d, id, n.GetId()) && n.GetText().GetContent() != "" {
+			runsOn = true
+		}
+	}
+	if !drawn {
 		return nil
 	}
-	if !slices.ContainsFunc(core.ChildrenOf(d, id), (*opendesignerv1.Node).GetVisible) {
-		return nil
+	if runsOn {
+		*warnings = append(*warnings, fmt.Sprintf("page %q: its text runs on to other frames, which the generated code does not do: it is written whole, past the edge of the page", p.GetName()))
 	}
 	d.Nodes[id] = &opendesignerv1.Node{
 		Id: id, Name: p.GetName(), Visible: true, Opacity: 1, Width: p.GetWidth(), Height: p.GetHeight(),
 		Fills: []*opendesignerv1.Paint{{Kind: &opendesignerv1.Paint_Solid{Solid: &opendesignerv1.SolidPaint{Color: &opendesignerv1.Color{R: 1, G: 1, B: 1, A: 1}}}}},
-		Shape: &opendesignerv1.Node_Frame{Frame: &opendesignerv1.FrameNode{ClipsContent: true}},
+		Shape: &opendesignerv1.Node_Frame{Frame: &opendesignerv1.FrameNode{ClipsContent: !runsOn}},
 	}
 	return &Screen{NodeID: id, Width: p.GetWidth(), Height: p.GetHeight()}
 }

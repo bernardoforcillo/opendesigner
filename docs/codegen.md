@@ -56,8 +56,9 @@ are not) plus any top-level node that a flow references. Component name =
 Screens have a **fixed size** and sit at the top left.
 
 A document with no such frame exports each **page that has a size** (a poster, a page of a report) as one screen:
-a white sheet, clipped to its edges, with what is on the page in it. What a master page adds and the text that runs from
-one frame to the next are not composed. On a page without a size every top-level element is a screen of its own (an icon,
+a white sheet, clipped to its edges, with what is on the page in it. What a master page adds is left
+out, and a text that runs from frame to frame is written whole in the first one, past the edge of the page (a warning says so;
+a page with only its continuation is skipped). On a page without a size every top-level element is a screen of its own (an icon,
 an illustration).
 
 ## Mapping rules
