@@ -1,3 +1,4 @@
+import { isAnchored, seenScene } from "@/store/variables";
 import { cellOf } from "@/tools/tableOps";
 import { useMemo } from "react";
 import { useScrollFade } from "@/shared/hooks/useScrollFade";
@@ -95,13 +96,15 @@ function TextControls({ scene, ids }: { scene: SceneState; ids: readonly string[
 export function ControlPanel() {
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
-  const summary = useMemo(() => (scene ? selectionSummary(scene, selection) : null), [scene, selection]);
+  const summary = useMemo(() => (scene ? selectionSummary(seenScene(scene), selection) : null), [scene, selection]);
   const { t, tn } = useT();
   const writable = canWrite(useAccess((s) => s.role));
   // A group has no box of its own (store/groups.ts): W and H would be zeros that move nothing.
   const fields = summary?.kind === "group" ? POSITION_FIELDS : FIELDS;
   // A table's cell is placed and sized by its table: its numbers are read here, not typed.
   const cellsOnly = !!scene && selection.length > 0 && selection.every((id) => cellOf(scene, id) !== null);
+  // So are the X and Y of an object anchored in a text.
+  const textPlaced = !!scene && selection.length > 0 && selection.every((id) => isAnchored(scene, id));
 
   function commit(field: (typeof FIELDS)[number], value: number) {
     const store = useScene.getState();
@@ -141,7 +144,7 @@ export function ControlPanel() {
               label={field.label}
               glyph={field.glyph}
               minValue={field.minValue}
-              isDisabled={!summary || cellsOnly}
+              isDisabled={!summary || cellsOnly || (textPlaced && (field.key === "x" || field.key === "y"))}
               value={summary && v !== MIXED ? (v as number) : NaN}
               placeholder={summary && v === MIXED ? t("Mixed") : undefined}
               onCommit={(n) => commit(field, n)}

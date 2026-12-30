@@ -1,3 +1,4 @@
+import { isAnchored, seenScene } from "@/store/variables";
 import { cellOf } from "@/tools/tableOps";
 import { usePosedScene } from "@/animation/posedScene";
 import { useT } from "@/i18n";
@@ -179,8 +180,9 @@ function PrintColor({ children }: { children: ReactNode }) {
 export function numericOps(ids: readonly string[], field: NumericField, value: number): Op[] {
   const scene = useScene.getState().scene;
   // A table's cell is placed and sized by its table (row height and column width, above): a number typed in
-  // X, Y, W, H or the angle would take it out of the grid.
-  return ids.filter((id) => !scene || cellOf(scene, id) === null).map((id) => {
+  // X, Y, W, H or the angle would take it out of the grid. An object anchored in a text has its place from the text.
+  const placed = field.key === "x" || field.key === "y";
+  return ids.filter((id) => !scene || (cellOf(scene, id) === null && !(placed && isAnchored(scene, id)))).map((id) => {
     const n = scene?.nodes.at(id);
     const v = scene && n && (field.key === "x" || field.key === "y")
       ? positionValueFor(scene, n, field.key, value)
@@ -622,7 +624,8 @@ function PropertiesPanelBody() {
   // the store's scene, the same instance as before (animation/posedScene.ts).
   const scene = usePosedScene();
   const selection = useScene((s) => s.selection);
-  const summary = scene ? selectionSummary(scene, selection) : null;
+  // (An anchored object is where its text puts it: seenScene.)
+  const summary = scene ? selectionSummary(seenScene(scene), selection) : null;
   const nodes = scene ? selection.map((id) => scene.nodes.at(id)).filter((n): n is NodeLite => n !== undefined) : [];
   // A rectangle with independent corners ignores the single radius: the Corners section edits the four.
   const selectionHasRadii = nodes.some((n) => n.radii !== undefined);
@@ -957,7 +960,7 @@ function PropertiesPanelBody() {
             <NumberField
               key={field.key}
               // A table's cell is placed and sized by its table (column width and row height, above).
-              isDisabled={(hasInstance && (field.key === "width" || field.key === "height")) || (!!scene && nodes.every((n) => cellOf(scene, n.id) !== null))}
+              isDisabled={(hasInstance && (field.key === "width" || field.key === "height")) || (!!scene && nodes.every((n) => cellOf(scene, n.id) !== null || ((field.key === "x" || field.key === "y") && isAnchored(scene, n.id))))}
               label={field.label}
               glyph={field.glyph}
               minValue={field.minValue}

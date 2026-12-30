@@ -5,6 +5,7 @@ import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { ControlPanel } from "@/ui/shell/ControlPanel";
 import { StatusBar } from "@/ui/shell/StatusBar";
 import { ToolDock } from "@/ui/shell/ToolDock";
+import { POSITION_FIELDS, SIZE_FIELDS, numericOps } from "@/ui/PropertiesPanel";
 import { useScene } from "@/store/store";
 import { applyOp } from "@/store/applyOp";
 import { createTableOps, readTable } from "@/tools/tableOps";
@@ -60,6 +61,23 @@ describe("ControlPanel", () => {
     render(<ControlPanel />);
     expect(screen.getByRole("textbox", { name: "X" })).toHaveValue("120");
     for (const name of ["X", "Y", "W", "H"]) expect(screen.getByRole("textbox", { name })).toBeDisabled();
+  });
+
+  it("an object anchored in a text shows where the text puts it, and takes a size but no position", () => {
+    const base = useScene.getState().scene!;
+    const a = base.nodes.get("a")!;
+    const style = { fontFamily: "", fontSize: 10, fontWeight: "", lineHeight: 1, align: "left" as const };
+    const nodes = base.nodes.set("pic12345", { ...a, id: "pic12345", kind: "rect", text: undefined, x: 900, y: 900, width: 50, height: 40 })
+      .set("story", { ...a, id: "story", kind: "text", x: 40, y: 100, width: 300, height: 200, text: { content: "[@pic12345] after", style } });
+    useScene.getState().setScene({ ...base, nodes });
+    useScene.setState({ selection: ["pic12345"] });
+    render(<ControlPanel />);
+    expect(screen.getByRole("textbox", { name: "X" })).toHaveValue("40");
+    for (const name of ["X", "Y"]) expect(screen.getByRole("textbox", { name })).toBeDisabled();
+    expect(screen.getByRole("textbox", { name: "W" })).toBeEnabled();
+    const [x, , w] = [...POSITION_FIELDS, ...SIZE_FIELDS];
+    expect(numericOps(["pic12345", "a"], x, 5)).toHaveLength(1);
+    expect(numericOps(["pic12345", "a"], w, 5)).toHaveLength(2);
   });
 
   it("someone who cannot edit reads the geometry in fields that take no input", () => {
