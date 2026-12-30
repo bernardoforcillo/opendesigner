@@ -226,3 +226,14 @@ describe("content palette contrast", () => {
     expect(ratio(PALETTE.ok, PALETTE.okSoft)).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+// What our own design review asks of everybody else (internal/review, MinTouchTarget).
+describe("templates pass the design review", () => {
+  it.each(TEMPLATES.map((t) => [t.id, t] as const))("%s: whatever leads somewhere is at least 44 × 44", (_id, t) => {
+    const s = apply(t);
+    const small = Object.values(s.transitions)
+      .flatMap((x) => (x.elementId ? [s.nodes.get(x.elementId)!] : []))
+      .filter((n) => n.width < 44 || n.height < 44);
+    expect(small.map((n) => `${n.name} ${n.width}x${n.height}`)).toEqual([]);
+  });
+});

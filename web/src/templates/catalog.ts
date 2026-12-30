@@ -92,10 +92,10 @@ const auth: Template = {
     login.text("Sign in to continue.", PAD, 166, CW, { size: 16, color: PALETTE.muted, name: "Subtitle" });
     login.input("Email", "name@company.com", PAD, 240, CW, "login-email");
     login.input("Password", "••••••••", PAD, 330, CW, "login-password");
-    const forgot = login.button("Forgot password?", PAD, 410, CW, "login-forgot", "link", 32);
+    const forgot = login.button("Forgot password?", PAD, 410, CW, "login-forgot", "link", 44);
     const submit = login.button("Sign in", PAD, 470, CW, "login-submit");
     login.text("Don't have an account?", PAD, 760, CW, { size: 14, color: PALETTE.muted, align: "center", name: "Prompt" });
-    const toSignup = login.button("Sign up", PAD, 784, CW, "login-signup", "link", 32);
+    const toSignup = login.button("Sign up", PAD, 784, CW, "login-signup", "link", 44);
 
     const signup = b.screen("Sign up", 1, 0, { route: "/signup" });
     signup.text("Create your account", PAD, 120, CW, { size: 30, weight: "700", name: "Title" });
@@ -105,14 +105,14 @@ const auth: Template = {
     signup.input("Password", "At least 8 characters", PAD, 400, CW, "signup-password");
     const create = signup.button("Create account", PAD, 500, CW, "signup-submit");
     signup.text("Already have an account?", PAD, 760, CW, { size: 14, color: PALETTE.muted, align: "center", name: "Prompt" });
-    const toLogin = signup.button("Sign in", PAD, 784, CW, "signup-login", "link", 32);
+    const toLogin = signup.button("Sign in", PAD, 784, CW, "signup-login", "link", 44);
 
     const recovery = b.screen("Password recovery", 2, 0, { route: "/recovery" });
     recovery.text("Reset your password", PAD, 120, CW, { size: 30, weight: "700", name: "Title" });
     recovery.text("We will send you a link to choose a new one.", PAD, 166, CW, { size: 16, color: PALETTE.muted, h: 44, name: "Subtitle" });
     recovery.input("Email", "name@company.com", PAD, 250, CW, "recovery-email");
     const send = recovery.button("Send the link", PAD, 350, CW, "recovery-submit");
-    const recBack = recovery.button("Back to login", PAD, 414, CW, "recovery-back", "link", 32);
+    const recBack = recovery.button("Back to login", PAD, 414, CW, "recovery-back", "link", 44);
 
     const dash = b.screen("Dashboard", 3, 0, { route: "/app" });
     dash.header("Dashboard");
@@ -160,7 +160,7 @@ const checkout: Template = {
     ship.input("ZIP", "10001", PAD, 300, (CW - 12) / 2, "ship-zip");
     ship.input("City", "Springfield", PAD + (CW - 12) / 2 + 12, 300, (CW - 12) / 2, "ship-city");
     const toPay = ship.button("Continue to payment", PAD, 700, CW, "ship-next");
-    const shipBack = ship.button("Back", PAD, 760, CW, "ship-back", "link", 32);
+    const shipBack = ship.button("Back", PAD, 760, CW, "ship-back", "link", 44);
 
     const pay = b.screen("Payment", 2, 0, { route: "/payment" });
     pay.header("Payment");
@@ -169,7 +169,7 @@ const checkout: Template = {
     pay.input("CVV", "123", PAD + (CW - 12) / 2 + 12, 210, (CW - 12) / 2, "pay-cvv");
     pay.text("Total to pay: $148.00", PAD, 330, CW, { size: 15, color: PALETTE.muted, name: "Summary" });
     const payNow = pay.button("Pay now", PAD, 700, CW, "pay-submit");
-    const payBack = pay.button("Back", PAD, 760, CW, "pay-back", "link", 32);
+    const payBack = pay.button("Back", PAD, 760, CW, "pay-back", "link", 44);
 
     // A DECISION is not a real screen: a short box that in the
     // prototype is crossed on its own according to the conditions (`flow.kind`).
@@ -207,7 +207,7 @@ const saas: Template = {
       s.box(0, 764, W, 80, { fill: PALETTE.white, name: "Tab bar" });
       s.box(0, 764, W, 1, { fill: PALETTE.line, name: "Tab line" });
       s.text("Projects", 0, 790, W / 2, { size: 13, weight: active === "home" ? "700" : "500", color: active === "home" ? PALETTE.accent : PALETTE.muted, align: "center", name: "Projects tab" });
-      return s.button("Settings", W / 2, 784, W / 2, active === "home" ? "tab-settings" : "tab-settings-active", "link", 40);
+      return s.button("Settings", W / 2, 784, W / 2, active === "home" ? "tab-settings" : "tab-settings-active", "link", 44);
     };
 
     const list = b.screen("Dashboard", 0, 0, { route: "/projects", bg: PALETTE.bgSoft });
@@ -231,7 +231,7 @@ const saas: Template = {
     detail.row("Julia B.", "Owner", PAD, 312, CW, "detail-owner");
     detail.row("Design Team", "4 people", PAD, 388, CW, "detail-team");
     const edit = detail.button("Edit settings", PAD, 560, CW, "detail-edit");
-    const detailBack = detail.button("Back to projects", PAD, 624, CW, "detail-back", "link", 32);
+    const detailBack = detail.button("Back to projects", PAD, 624, CW, "detail-back", "link", 44);
 
     const settings = b.screen("Settings", 2, 0, { route: "/settings", bg: PALETTE.bgSoft });
     settings.header("Settings");
