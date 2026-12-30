@@ -15,7 +15,7 @@ import { cellTextNeed, createTableOps, lettersWidth, readTable, resizeTableOps }
 
 // PLACE WORD, RTF AND EXCEL. A Word or RTF file becomes ONE text frame whose paragraphs carry styles (headings get an outline level, so
 // the table of contents sees them) and whose bold/italic runs carry character styles. An Excel sheet becomes a table. What is NOT
-// carried over: images and footnotes inside Word files (a table's rows become lines, cells a tab apart), fonts and colours, page layout, formulas (Excel gives the cached values).
+// carried over: images inside Word files (a table's rows become lines, cells a tab apart), fonts and colours, page layout, formulas (Excel gives the cached values).
 
 export interface PlacedParagraph { text: string; level: number; runs: { start: number; end: number; bold: boolean; italic: boolean }[]; list?: PlacedListItem }
 
@@ -111,7 +111,31 @@ async function listReader(zip: ReturnType<typeof openZip>): Promise<(p: Element)
   };
 }
 
-/** The paragraphs of a .docx (body only: headings, lists, text, bold and italic, line breaks, tabs). */
+/** A note as the marker the editor keeps in the text (store/textTokens.ts); a "]" in it would end the marker early. */
+const noteToken = (kind: "^" | "*", text: string) => {
+  const clean = text.replace(/\s+/g, " ").trim().replace(/\[/g, "(").replace(/\]/g, ")");
+  return clean === "" ? "" : `[${kind}${clean}]`;
+};
+
+type Notes = Record<"footnote" | "endnote", Map<string, string>>;
+
+/** The notes of a .docx by their id, each on one line: Word keeps them in files of their own. */
+async function readNotes(zip: ReturnType<typeof openZip>): Promise<Notes> {
+  const out: Notes = { footnote: new Map(), endnote: new Map() };
+  for (const kind of ["footnote", "endnote"] as const) {
+    const xml = await readZipText(zip, `word/${kind}s.xml`);
+    if (xml === null) continue;
+    for (const n of W(parseXml(xml).documentElement, kind)) {
+      // The rule above the notes and its continuation are "notes" with a type.
+      const type = attr(n, "type");
+      if (type !== null && type !== "normal") continue;
+      out[kind].set(attr(n, "id") ?? "", [...n.getElementsByTagName("*")].filter((e) => e.localName === "p").map((p) => paragraphOf(p).text).join(" "));
+    }
+  }
+  return out;
+}
+
+/** The paragraphs of a .docx (body only: headings, lists, text, notes, bold and italic, line breaks, tabs). */
 export async function parseDocx(bytes: Uint8Array): Promise<PlacedParagraph[]> {
   let zip;
   try { zip = openZip(bytes); } catch { throw new PlaceError("that is not a .docx file"); }
@@ -119,12 +143,12 @@ export async function parseDocx(bytes: Uint8Array): Promise<PlacedParagraph[]> {
   if (xml === null) throw new PlaceError("that is not a .docx file (no word/document.xml)");
   const body = parseXml(xml).getElementsByTagName("w:body")[0] ?? [...parseXml(xml).getElementsByTagName("*")].find((e) => e.localName === "body");
   if (!body) throw new PlaceError("the document has no body");
-  const listOf = await listReader(zip);
+  const listOf = await listReader(zip), notes = await readNotes(zip);
   const out: PlacedParagraph[] = [];
   const walk = (parent: Element) => {
     for (const el of parent.children) {
       if (el.localName === "p") {
-        const made = paragraphOf(el);
+        const made = paragraphOf(el, notes);
         // A numbered heading stays a heading: its number is not carried over.
         const list = made.level === 0 && made.text.trim() !== "" ? listOf(el) : undefined;
         out.push(list ? { ...made, list } : made);
@@ -141,7 +165,7 @@ export async function parseDocx(bytes: Uint8Array): Promise<PlacedParagraph[]> {
           let inCell = false;
           for (const p of tc.getElementsByTagName("*")) {
             if (p.localName !== "p") continue;
-            const part = paragraphOf(p);
+            const part = paragraphOf(p, notes);
             if (part.text.trim() === "") continue;
             if (inCell) row.text += " ";
             inCell = true;
@@ -159,7 +183,10 @@ export async function parseDocx(bytes: Uint8Array): Promise<PlacedParagraph[]> {
   return out;
 }
 
-function paragraphOf(p: Element): PlacedParagraph {
+/** What holds runs inside a paragraph: links, fields, content controls, and text added or moved here with tracked changes (what they delete stays out). */
+const RUN_HOLDERS = new Set(["hyperlink", "smartTag", "ins", "moveTo", "fldSimple", "sdt", "sdtContent"]);
+
+function paragraphOf(p: Element, notes?: Notes): PlacedParagraph {
   const pPr = W(p, "pPr")[0];
   const style = pPr ? W(pPr, "pStyle")[0]?.getAttribute("w:val") ?? W(pPr, "pStyle")[0]?.getAttribute("val") ?? "" : "";
   const m = /^(?:heading|titre|überschrift|intestazione)\s*(\d)$/i.exec(style) ?? (/^title$/i.test(style) ? [style, "1"] : null);
@@ -168,13 +195,16 @@ function paragraphOf(p: Element): PlacedParagraph {
   const runs: PlacedParagraph["runs"] = [];
   const addRuns = (parent: Element) => {
     for (const r of parent.children) {
-      if (r.localName === "hyperlink" || r.localName === "smartTag") { addRuns(r); continue; }
+      if (RUN_HOLDERS.has(r.localName)) { addRuns(r); continue; }
       if (r.localName !== "r") continue;
       const rPr = W(r, "rPr")[0];
       const on = (n: string) => { const e = rPr ? W(rPr, n)[0] : undefined; const v = e?.getAttribute("w:val") ?? e?.getAttribute("val"); return e !== undefined && v !== "0" && v !== "false"; };
       const start = text.length;
       for (const c of r.children) {
-        if (c.localName === "t") text += c.textContent ?? "";
+        if (c.localName === "footnoteReference") text += noteToken("^", notes?.footnote.get(attr(c, "id") ?? "") ?? "");
+        else if (c.localName === "endnoteReference") text += noteToken("*", notes?.endnote.get(attr(c, "id") ?? "") ?? "");
+        else if (c.localName === "noBreakHyphen") text += "‑";
+        else if (c.localName === "t") text += c.textContent ?? "";
         else if (c.localName === "tab") text += "\t";
         else if (c.localName === "br" || c.localName === "cr") text += "\n";
       }
@@ -209,12 +239,14 @@ export function parseRtf(text: string): PlacedParagraph[] {
   let level = 0, ls = "", depth = 0;
   // The mark written beside a list item, in a group of its own: kept out of the text.
   let marking = false, mark = "";
-  const stack: { bold: boolean; italic: boolean; skip: boolean; level: number; ls: string; depth: number; marking: boolean }[] = [];
+  // A note is a group where its reference is: its text goes into the marker, not into the paragraph.
+  let noting: "" | "^" | "*" = "", note = "";
+  const stack: { bold: boolean; italic: boolean; skip: boolean; level: number; ls: string; depth: number; marking: boolean; noting: "" | "^" | "*" }[] = [];
   let skip = false;
   let runStart = -1;
-  const SKIP = new Set(["fonttbl", "colortbl", "stylesheet", "info", "pict", "header", "footer", "footnote", "listtable", "listoverridetable", "generator", "themedata"]);
+  const SKIP = new Set(["fonttbl", "colortbl", "stylesheet", "info", "pict", "header", "footer", "listtable", "listoverridetable", "generator", "themedata"]);
   const closeRun = () => { if (runStart >= 0 && cur.text.length > runStart && (bold || italic)) cur.runs.push({ start: runStart, end: cur.text.length, bold, italic }); runStart = -1; };
-  const put = (s: string) => { if (skip) return; if (marking) { mark += s; return; } if (runStart < 0) runStart = cur.text.length; cur.text += s; };
+  const put = (s: string) => { if (skip) return; if (noting) { note += s; return; } if (marking) { mark += s; return; } if (runStart < 0) runStart = cur.text.length; cur.text += s; };
   const endPara = () => {
     closeRun();
     cur.level = level;
@@ -227,8 +259,12 @@ export function parseRtf(text: string): PlacedParagraph[] {
   let skipUc = 0;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i]!;
-    if (ch === "{") { closeRun(); stack.push({ bold, italic, skip, level, ls, depth, marking }); if (text[i + 1] === "\\" && text[i + 2] === "*") skip = true; }
-    else if (ch === "}") { closeRun(); const s = stack.pop(); if (s) ({ bold, italic, skip, level, ls, depth, marking } = s); }
+    if (ch === "{") { closeRun(); stack.push({ bold, italic, skip, level, ls, depth, marking, noting }); if (text[i + 1] === "\\" && text[i + 2] === "*") skip = true; }
+    else if (ch === "}") { closeRun(); const s = stack.pop(); if (s) {
+      const ended = noting;
+      ({ bold, italic, skip, level, ls, depth, marking, noting } = s);
+      if (ended && !noting) { cur.text += noteToken(ended, note); note = ""; }
+    } }
     else if (ch === "\\") {
       const next = text[i + 1] ?? "";
       if (next === "'") { const code = parseInt(text.slice(i + 2, i + 4), 16); if (skipUc > 0) skipUc--; else if (Number.isFinite(code)) put(new TextDecoder("windows-1252").decode(new Uint8Array([code]))); i += 3; continue; }
@@ -241,7 +277,9 @@ export function parseRtf(text: string): PlacedParagraph[] {
       const word = m[1]!, arg = m[2] === undefined ? undefined : Number(m[2]);
       if (SKIP.has(word) && stack.length > 0 && text[i - m[0].length] === "*") skip = true;
       if (SKIP.has(word)) skip = true;
-      if (word === "par") endPara();
+      if (word === "footnote") { skip = false; noting = "^"; note = ""; }
+      else if (word === "ftnalt" && noting) noting = "*";
+      else if (word === "par") { if (noting) put(" "); else if (!skip) endPara(); }
       else if (word === "line") put(" ");
       else if (word === "tab") put("\t");
       else if (word === "b" || word === "i") { closeRun(); if (word === "b") bold = arg !== 0; else italic = arg !== 0; }

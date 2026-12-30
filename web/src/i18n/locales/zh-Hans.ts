@@ -202,7 +202,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Another edit is in progress.": "另一项编辑正在进行。",
   "The PDF has no pages.": "该 PDF 没有页面。",
   "The document changed during the import: try again.": "导入期间文档发生了变化:请重试。",
-  "Text, headings and lists (bold, italic) were placed, a table as lines of text; images, footnotes, fonts and colours of the file were not carried over.": "已置入文本、标题和列表(粗体、斜体),表格以文本行置入;文件中的图片、脚注、字体和颜色未带入。",
+  "Text, headings, lists and notes (bold, italic) were placed, a table as lines of text; images, fonts and colours of the file were not carried over.": "已置入文本、标题、列表和注释(粗体、斜体),表格以文本行置入;文件中的图片、字体和颜色未带入。",
   "No document is open.": "没有打开的文档。",
   "Could not insert it (another edit is in progress).": "无法插入(另一项编辑正在进行)。",
   "some images could not be read": "部分图片无法读取",

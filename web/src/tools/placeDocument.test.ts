@@ -245,6 +245,25 @@ describe("the lists of a Word file", () => {
   });
 });
 
+describe("the notes of a Word file", () => {
+  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  it("go into the text as the editor's own notes, with text added by tracked changes and without what they delete", async () => {
+    const enc = (s: string) => new TextEncoder().encode(s);
+    const run = (t: string) => `<w:r><w:t xml:space="preserve">${t}</w:t></w:r>`;
+    const body = `<w:p>${run("One")}<w:r><w:footnoteReference w:id="2"/></w:r>${run(" two")}<w:r><w:endnoteReference w:id="2"/></w:r><w:ins>${run(" added")}</w:ins><w:del><w:r><w:delText>gone</w:delText></w:r></w:del>${run(".")}</w:p>`;
+    const ps = await parseDocx(zipStore([
+      { name: "word/document.xml", data: enc(`<w:document ${W}><w:body>${body}</w:body></w:document>`) },
+      { name: "word/footnotes.xml", data: enc(`<w:footnotes ${W}><w:footnote w:type="separator" w:id="0"><w:p/></w:footnote><w:footnote w:id="2"><w:p><w:r><w:footnoteRef/></w:r>${run(" See [1].")}</w:p><w:p>${run("More.")}</w:p></w:footnote></w:footnotes>`) },
+      { name: "word/endnotes.xml", data: enc(`<w:endnotes ${W}><w:endnote w:id="2"><w:p>${run("The end.")}</w:p></w:endnote></w:endnotes>`) },
+    ]));
+    expect(ps.map((p) => p.text)).toEqual(["One[^See (1). More.] two[*The end.] added."]);
+  });
+  it("are read from RTF too", () => {
+    const ps = parseRtf("{\\rtf1\\pard\\plain One{\\super\\chftn{\\*\\footnote\\pard\\plain\\chftn  See {\\i this}.\\par More.}} two{\\*\\footnote\\ftnalt The end.}.\\par}");
+    expect(ps.map((p) => [p.text, p.runs])).toEqual([["One[^See this. More.] two[*The end.].", []]]);
+  });
+});
+
 describe("place messages are translatable", () => {
   it("each refusal is a key of the English catalog", () => {
     const src = readFileSync(join(process.cwd(), "src/tools/placeDocument.ts"), "utf8") + readFileSync(join(process.cwd(), "src/jobs/commands.ts"), "utf8").split("place_document")[1]!.split("register_font")[0]!;
