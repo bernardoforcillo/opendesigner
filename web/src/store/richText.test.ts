@@ -127,6 +127,18 @@ describe("reconcileRich", () => {
   const rec = (prev: TextLite, next: string) => reconcileRich(s, prev, next);
   const t = (content: string, extra: Partial<TextLite> = {}): TextLite => ({ content, style: STYLE, ...extra });
 
+  it("a paragraph keeps its style when the empty line, or the whole line, above it goes", () => {
+    const styles = (content: string, paragraphStyles: string[], next: string) => rec(t(content, { paragraphStyles }), next).paragraphStyles;
+    expect(styles("one\n\nTitle\ntwo", ["body", "", "h1", "body"], "one\nTitle\ntwo")).toEqual(["body", "h1", "body"]);
+    expect(styles("\nTitle", ["body", "h1"], "Title")).toEqual(["h1"]);
+    expect(styles("one\nTitle", ["body", "h1"], "Title")).toEqual(["h1"]);
+    // Two that both have text: the first one's, as before. Two empty ones too.
+    expect(styles("one\nTitle", ["body", "h1"], "oneTitle")).toEqual(["body"]);
+    expect(styles("a\n\n\nb", ["body", "h1", "h2", "body"], "a\n\nb")).toHaveLength(3);
+    // Emptying a line keeps its style, and so does typing over it.
+    expect(styles("one\nTitle", ["body", "h1"], "one\n")).toEqual(["body", "h1"]);
+    expect(styles("one\nTitle", ["body", "h1"], "X")).toEqual(["body"]);
+  });
   it("moves runs with their characters when text is inserted before or deleted before them", () => {
     const prev = t("hello world", { runs: [run(6, 11)] });
     expect(rec(prev, "oh hello world").runs).toEqual([run(9, 14)]);

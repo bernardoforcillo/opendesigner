@@ -317,6 +317,9 @@ export function resolveRichNode(state: SceneState, n: NodeLite): NodeLite {
   return rich ? { ...n, text: { ...n.text, rich } } : n;
 }
 
+/** Whether the paragraph that goes on at `at` has nothing more in it. */
+const atOldEnd = (text: string, at: number): boolean => at >= text.length || text[at] === "\n";
+
 // --- editing --------------------------------------------------------------------------------------
 
 /**
@@ -326,7 +329,7 @@ export function resolveRichNode(state: SceneState, n: NodeLite): NodeLite {
  *    disappears;
  *  - paragraph styles follow their paragraphs; a paragraph split at its end by Enter gets the style's
  *    "next style" (or the same style), a paragraph split in the middle keeps the style on both halves,
- *    and merged paragraphs keep the first one's style.
+ *    and merged paragraphs keep the first one's style, unless nothing is left of it.
  */
 export function reconcileRich(
   state: SceneState,
@@ -385,6 +388,11 @@ export function reconcileRich(
     const atEnd = pn >= oldN.length || oldN[pn] === "\n";
     const cur = styles[idx] ?? "";
     const nextStyle = (cur && state.textStyles[cur]?.nextStyleId) || cur;
+    // Nothing is left of the first paragraph (an empty line taken out, or a whole line with its break): there is
+    // nothing to merge into, and the paragraph that comes up in its place stays what it was. A heading used to turn
+    // into plain text when the empty line above it was deleted.
+    const nothingLeft = removedBreaks > 0 && insertedZone === "" && (pn === 0 || oldN[pn - 1] === "\n") && !atOldEnd(oldN, pn + removedZone.length);
+    if (nothingLeft) styles[idx] = styles[idx + removedBreaks] ?? "";
     const fresh = Array.from({ length: insertedBreaks }, () => (atEnd && removedBreaks === 0 ? nextStyle : cur));
     styles = [...styles.slice(0, idx + 1), ...fresh, ...styles.slice(idx + 1 + removedBreaks)];
     const n = paragraphCount(next);
