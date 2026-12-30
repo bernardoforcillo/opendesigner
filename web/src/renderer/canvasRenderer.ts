@@ -12,8 +12,8 @@ import {
   mapBounds,
   type Transform,
 } from "@/canvas/transform";
-import { fadesAsOne, reachOf, solidOf } from "@/renderer/opacityGroup";
-import { sceneIndexOf } from "@/renderer/sceneIndex";
+import { castsAsOne, fadesAsOne, reachOf, solidOf, unshadowedOf } from "@/renderer/opacityGroup";
+import { effectsOutset, sceneIndexOf } from "@/renderer/sceneIndex";
 import { contentWorldBounds } from "@/store/groups";
 import { instanceDescentLocal, instanceOverrideMap, resolveInstance } from "@/store/instances";
 import {
@@ -258,6 +258,16 @@ function deviceScale(ctx: CanvasRenderingContext2D, cam: Camera): number {
   return m ? Math.hypot(m.a, m.b) : cam.zoom;
 }
 
+// Where a shadow falls, in device px. The canvas does not turn it with the rest, and the page (ck/ckRenderer.ts), the SVG, the
+// PDF and the exported code do: the PNG of a turned card had its shadow on another side. `turn` is what `ctx` has not turned yet.
+function shadowShift(ctx: CanvasRenderingContext2D, sh: { offsetX: number; offsetY: number }, scale: number, turn = 0): { x: number; y: number } {
+  const m = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
+  const a = (m ? Math.atan2(m.b, m.a) : 0) + turn * DEG_TO_RAD;
+  if (a === 0) return { x: sh.offsetX * scale, y: sh.offsetY * scale };
+  const cos = Math.cos(a) * scale, sin = Math.sin(a) * scale;
+  return { x: sh.offsetX * cos - sh.offsetY * sin, y: sh.offsetX * sin + sh.offsetY * cos };
+}
+
 // Sets shadow and blur on the context for drawing the node. Returns true
 // if it did a save(): the caller must do the matching restore. No
 // effect = no save, no cost.
@@ -268,8 +278,9 @@ function applyEffects(ctx: CanvasRenderingContext2D, n: NodeLite, scale: number)
   ctx.save();
   if (shadow) {
     ctx.shadowColor = cssRgba(shadow.color);
-    ctx.shadowOffsetX = shadow.offsetX * scale;
-    ctx.shadowOffsetY = shadow.offsetY * scale;
+    const at = shadowShift(ctx, shadow, scale);
+    ctx.shadowOffsetX = at.x;
+    ctx.shadowOffsetY = at.y;
     ctx.shadowBlur = Math.max(0, shadow.blur) * scale;
   }
   // `radius` is the standard deviation of the gaussian, as in CSS blur().
@@ -377,12 +388,13 @@ function drawExtraShadows(ctx: CanvasRenderingContext2D, n: NodeLite, scale: num
   for (let i = extras.length - 1; i >= 0; i--) {
     const sh = extras[i];
     const m = ctx.getTransform();
+    const at = shadowShift(ctx, sh, scale);
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, -SHADOW_PARK, 0);
     ctx.transform(m.a, m.b, m.c, m.d, m.e, m.f);
     ctx.shadowColor = cssRgba(sh.color);
-    ctx.shadowOffsetX = sh.offsetX * scale + SHADOW_PARK;
-    ctx.shadowOffsetY = sh.offsetY * scale;
+    ctx.shadowOffsetX = at.x + SHADOW_PARK;
+    ctx.shadowOffsetY = at.y;
     ctx.shadowBlur = Math.max(0, sh.blur) * scale;
     body();
     ctx.restore();
@@ -399,8 +411,9 @@ function drawInnerShadows(ctx: CanvasRenderingContext2D, n: NodeLite, path: Path
     ctx.save();
     ctx.clip(path);
     ctx.shadowColor = cssRgba(sh.color);
-    ctx.shadowOffsetX = sh.offsetX * scale;
-    ctx.shadowOffsetY = sh.offsetY * scale;
+    const at = shadowShift(ctx, sh, scale);
+    ctx.shadowOffsetX = at.x;
+    ctx.shadowOffsetY = at.y;
     ctx.shadowBlur = Math.max(0, sh.blur) * scale;
     ctx.fillStyle = "#000";
     ctx.fill(ring, "evenodd");
@@ -796,14 +809,15 @@ export function plainShape(n: NodeLite, px: number): "box" | "ellipse" | null {
   return f === undefined || (!f.gradient && !f.image && !f.mesh) ? kind : null;
 }
 
-// Draws `body` opaque on a canvas of its own, over the part of `ctx` the node can reach, and that canvas at the node's opacity.
-// False where there is no such canvas (a test double): the caller paints each part at the opacity instead.
-function drawFaded(ctx: CanvasRenderingContext2D, n: NodeLite, body: (layer: CanvasRenderingContext2D) => void): boolean {
+// Draws `body` on a canvas of its own, over the part of `ctx` the node can reach (and `beyond` device px around it, for what
+// is out of sight and still casts a shadow into it), and hands it to `paint`, with the transform of `ctx` at rest.
+// False where there is no such canvas (a test double): the caller paints each part by itself instead.
+function onLayer(ctx: CanvasRenderingContext2D, n: NodeLite, beyond: number, body: (layer: CanvasRenderingContext2D) => void, paint: (layer: OffscreenCanvas, x: number, y: number) => void): boolean {
   if (typeof OffscreenCanvas === "undefined") return false;
   const m = ctx.getTransform();
   // A text is as large as its lines, which nobody has measured yet, and a scaled one grows: the whole canvas, then.
   const b = n.kind === "text" || n.animScale !== undefined ? null : inflateBounds(boundsOfNode(n), reachOf(n));
-  let x0 = 0, y0 = 0, x1 = ctx.canvas.width, y1 = ctx.canvas.height;
+  let x0 = -beyond, y0 = -beyond, x1 = ctx.canvas.width + beyond, y1 = ctx.canvas.height + beyond;
   if (b) {
     const c = nodeCenter(n), a = n.rotation * DEG_TO_RAD;
     const pts = [[b.x, b.y], [b.x + b.width, b.y], [b.x + b.width, b.y + b.height], [b.x, b.y + b.height]].map(([x, y]) => {
@@ -822,11 +836,41 @@ function drawFaded(ctx: CanvasRenderingContext2D, n: NodeLite, body: (layer: Can
   body(lctx);
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.globalAlpha = n.opacity;
   if (n.blendMode !== undefined) ctx.globalCompositeOperation = n.blendMode as GlobalCompositeOperation;
-  ctx.drawImage(layer, x0, y0);
+  paint(layer, x0, y0);
   ctx.restore();
   return true;
+}
+
+// The node opaque on a layer, and the layer at the node's opacity.
+function drawFaded(ctx: CanvasRenderingContext2D, n: NodeLite, body: (layer: CanvasRenderingContext2D) => void): boolean {
+  return onLayer(ctx, n, 0, body, (layer, x, y) => {
+    ctx.globalAlpha = n.opacity;
+    ctx.drawImage(layer, x, y);
+  });
+}
+
+// The node without its shadows and its blur on a layer, and the shadows and the blur of the layer: of the border too, as the GPU renderer and the SVG
+// give them. The last one is the lowest; those under the first are parked off canvas (see drawExtraShadows).
+function drawCasting(ctx: CanvasRenderingContext2D, n: NodeLite, scale: number, body: (layer: CanvasRenderingContext2D) => void): boolean {
+  // Worked out here: the layer is painted with the transform at rest.
+  const first = firstShadow(n), blur = firstBlur(n);
+  const shifts = new Map((first ? [first, ...extraShadows(n)] : []).map((sh) => [sh, shadowShift(ctx, sh, scale, n.rotation)] as const));
+  return onLayer(ctx, n, Math.ceil(effectsOutset(n) * scale), body, (layer, x, y) => {
+    ctx.globalAlpha = n.opacity;
+    if (blur) ctx.filter = `blur(${blur.radius * scale}px)`;
+    const cast = (sh: DropShadowLite, park: number) => {
+      ctx.shadowColor = cssRgba(sh.color);
+      const at = shifts.get(sh)!;
+      ctx.shadowOffsetX = at.x + park;
+      ctx.shadowOffsetY = at.y;
+      ctx.shadowBlur = Math.max(0, sh.blur) * scale;
+      ctx.drawImage(layer, x - park, y);
+    };
+    for (const sh of extraShadows(n).reverse()) cast(sh, SHADOW_PARK);
+    if (first) cast(first, 0);
+    else ctx.drawImage(layer, x, y);
+  });
 }
 
 function drawNode(
@@ -891,6 +935,7 @@ function drawNode(
   }
   // The opacity of a node with a border or a shadow is of the two together (renderer/opacityGroup.ts).
   if (fadesAsOne(eff) && drawFaded(ctx, eff, (layer) => drawNode(layer, state, solidOf(eff), cam, px, images, null))) return;
+  if (castsAsOne(eff) && drawCasting(ctx, eff, deviceScale(ctx, cam), (layer) => drawNode(layer, state, unshadowedOf(eff), cam, px, images, null))) return;
   // ROTATION (track 2): it is the CONTEXT that rotates around the box center
   // (nodeCenter, the same function hit-test uses in the opposite direction), not
   // the geometry -- nodePath and drawText stay axis-aligned. The node is

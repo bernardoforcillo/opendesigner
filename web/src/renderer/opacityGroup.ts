@@ -22,8 +22,37 @@ export function fadesAsOne(n: NodeLite): boolean {
 
 /** How far outside its box the layer of `n` has to reach. The point of a sharp corner goes up to ten times the overhang of its stroke (the miter limit), and a head on a line less. */
 export function reachOf(n: NodeLite): number {
+  return effectsOutset(n) + strokeReach(n) + 1;
+}
+
+/** The part of `reachOf` that is of the strokes. */
+export function strokeReach(n: NodeLite): number {
   const pointed = n.kind === "vector" || n.kind === "star" || n.kind === "polygon";
-  return effectsOutset(n) + strokeOutsetOfNode(n) * (pointed ? 10 : 1) + 1;
+  return strokeOutsetOfNode(n) * (pointed ? 10 : 1);
+}
+
+/** How far the borders of a box go outside it: its shadow is of the two, and starts from there. 0 when a border has a weight on each side. */
+export function borderReach(n: NodeLite): number {
+  return n.strokes.some((s) => s.sides) ? 0 : strokeOutsetOfNode(n);
+}
+
+/** True when the border has to cast its shadow, or blur, with its shape: the 2D canvas gives a shadow and a blur to each thing painted. */
+export function castsAsOne(n: NodeLite): boolean {
+  if (n.fills.length === 0 || n.kind === "image" || n.kind === "text" || !n.effects || !n.strokes.some((s) => s.weight > 0)) return false;
+  return n.effects.some((e) => (e.kind === "dropShadow" && strokeOutsetOfNode(n) > 0) || (e.kind === "layerBlur" && e.radius > 0))
+    && !n.effects.some((e) => e.kind === "backgroundBlur" || e.kind === "glass" || e.kind === "progressiveBlur" || e.kind === "gradientFeather");
+}
+
+const unshadowed = new WeakMap<NodeLite, NodeLite>();
+
+/** `n` as it is drawn on the layer that casts its shadow and is blurred: without them. */
+export function unshadowedOf(n: NodeLite): NodeLite {
+  let s = unshadowed.get(n);
+  if (!s) {
+    s = { ...solidOf(n), effects: n.effects?.filter((e) => e.kind !== "dropShadow" && e.kind !== "layerBlur") };
+    unshadowed.set(n, s);
+  }
+  return s;
 }
 
 const solids = new WeakMap<NodeLite, NodeLite>();

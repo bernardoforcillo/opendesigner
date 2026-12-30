@@ -67,10 +67,10 @@ describe("extent", () => {
   it("shadow and blur widen the extent", () => {
     const s = sceneOf([node("a", "page1", "a", {
       x: 100, y: 100, width: 50, height: 50,
-      effects: [{ kind: "dropShadow", color: { r: 0, g: 0, b: 0, a: 1 }, offsetX: 10, offsetY: 4, blur: 8 }],
+      effects: [{ kind: "dropShadow", color: { r: 0, g: 0, b: 0, a: 1 }, offsetX: 6, offsetY: 8, blur: 8 }],
     })]);
     const e = sceneIndexOf(s).extent.get("a")!;
-    // 10 (offset) + 12 (1.5 * blur) = 22 per side.
+    // 10 (offset, as far as a turn of the node can send it) + 12 (1.5 * blur) = 22 per side.
     expect(e).toEqual({ x: 78, y: 78, width: 94, height: 94 });
   });
 

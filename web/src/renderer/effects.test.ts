@@ -101,6 +101,15 @@ describe("effects in the canvas", () => {
     expect(r.depth()).toBe(0);
   });
 
+  it("the shadow turns with the shape, as on the page and in the files", () => {
+    vi.stubGlobal("Path2D", FakePath2D);
+    const r = recCtx();
+    r.raw.getTransform = () => ({ a: 0, b: 2 }); // a quarter turn, at twice the size
+    drawScene(r.ctx, sceneOf(rectNode([shadow()])), cam(1));
+    expect(r.log[0]!.ox).toBeCloseTo(-8);
+    expect(r.log[0]!.oy).toBeCloseTo(4);
+  });
+
   it("with a fill the stroke does not redo the shadow (no double dark border)", () => {
     vi.stubGlobal("Path2D", FakePath2D);
     const r = recCtx();

@@ -102,11 +102,11 @@ export function effectsOutset(n: NodeLite): number {
   let out = 0;
   let shadow = 0;
   let blurSeen = false;
-  // Every drop shadow counts (the widest wins); inner shadows and background
+  // Every drop shadow counts (the widest wins), wherever the node's turn sends it; inner shadows and background
   // blur stay inside the outline.
   for (const e of n.effects) {
     if (e.kind === "dropShadow") {
-      shadow = Math.max(shadow, Math.max(Math.abs(e.offsetX), Math.abs(e.offsetY)) + e.blur * 1.5);
+      shadow = Math.max(shadow, Math.hypot(e.offsetX, e.offsetY) + e.blur * 1.5);
     } else if (e.kind === "layerBlur" && !blurSeen && e.radius > 0) {
       blurSeen = true;
       out += e.radius * 3;

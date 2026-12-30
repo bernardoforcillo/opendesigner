@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fadesAsOne, reachOf, solidOf } from "@/renderer/opacityGroup";
+import { borderReach, castsAsOne, fadesAsOne, reachOf, solidOf, unshadowedOf } from "@/renderer/opacityGroup";
 import { nodesToSvg } from "@/export/svg";
 import type { NodeLite } from "@/store/types";
 
@@ -41,6 +41,33 @@ describe("fadesAsOne", () => {
     const n = node({ blendMode: "multiply" });
     expect(solidOf(n)).toMatchObject({ opacity: 1, blendMode: undefined });
     expect(solidOf(n)).toBe(solidOf(n));
+  });
+});
+
+describe("castsAsOne", () => {
+  const effects: NodeLite["effects"] = [{ kind: "dropShadow", color: black, offsetX: 2, offsetY: 4, blur: 6 }, { kind: "innerShadow", color: black, offsetX: 1, offsetY: 1, blur: 2 }, { kind: "layerBlur", radius: 2 }];
+  const cast = effects!.slice(0, 1);
+
+  it("is for a border that goes outside a filled shape with a shadow", () => {
+    expect(castsAsOne(node({ effects }))).toBe(true);
+    expect(castsAsOne(node())).toBe(false);
+    expect(castsAsOne(node({ effects, fills: [] }))).toBe(false);
+    const inside: NodeLite["strokes"] = [{ color: black, weight: 8, align: "inside" }];
+    expect(castsAsOne(node({ effects: cast, strokes: inside }))).toBe(false);
+    expect(castsAsOne(node({ effects, strokes: inside }))).toBe(true); // blurred together
+    expect(castsAsOne(node({ effects, strokes: [] }))).toBe(false);
+  });
+
+  it("draws the node once more without its shadows, so it does not ask again", () => {
+    const bare = unshadowedOf(node({ effects }));
+    expect(bare.effects).toEqual([effects![1]]);
+    expect(castsAsOne(bare)).toBe(false);
+  });
+
+  it("the border reaches as far as it goes outside", () => {
+    expect(borderReach(node())).toBe(4);
+    expect(borderReach(node({ strokes: [{ color: black, weight: 8, align: "outside" }] }))).toBe(8);
+    expect(borderReach(node({ strokes: [{ color: black, weight: 8, align: "outside", sides: { top: 1, right: 0, bottom: 0, left: 0 } }] }))).toBe(0);
   });
 });
 
