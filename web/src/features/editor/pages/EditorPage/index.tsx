@@ -1,6 +1,7 @@
 import { useHeldWhilePressed } from "@/shared/hooks/heldWhilePressed";
 import { useSettleFieldOnPress } from "@/shared/hooks/settleField";
 import { withoutTyped } from "@/canvas/typingGround";
+import { placeSheets, sheetRects } from "@/renderer/paper";
 import { uuid } from "@/shared/uuid";
 import { effectiveGuides, isLeftPage } from "@/store/masters";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -209,6 +210,7 @@ export function App() {
   const navigate = useAppNavigate();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
+  const paperRef = useRef<HTMLDivElement>(null);
   // The renderer's WebGL canvas on GPU, BELOW the 2D one (which stays on top because
   // it receives events): see renderer/sceneSurface.ts.
   const glRef = useRef<HTMLCanvasElement>(null);
@@ -534,6 +536,7 @@ export function App() {
       const spread = scene && useSpreadView.getState().on ? facingPartner(scene, useScene.getState().currentPageId) : null;
       if (canvas && scene) {
         resizeCanvasToDisplaySize(canvas);
+        if (paperRef.current) placeSheets(paperRef.current, sheetRects(scene, useScene.getState().currentPageId, spread, useScene.getState().camera, canvas.clientWidth, canvas.clientHeight));
         const ctx = canvas.getContext("2d");
         if (ctx && surface) {
           const exact = surface.draw(withoutTyped(scene, useScene.getState().scene, useScene.getState().editingNodeId), useScene.getState().camera, useScene.getState().currentPageId, force, spread);
@@ -940,6 +943,11 @@ export function App() {
         <div data-board={mode === "board" ? "" : undefined} className="@container relative min-h-0 min-w-0 flex-1 overflow-hidden bg-canvas">
           {/* The cursor comes from the active tool; during a temporary pan (space
               or middle button) the tool manager overrides it on the DOM. */}
+          {/* The white sheets of a page with a size (renderer/paper), under every canvas: the draw loop places them. */}
+          <div ref={paperRef} aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+            <div data-sheet="page" className="absolute hidden bg-white" />
+            <div data-sheet="facing" className="absolute hidden bg-white" />
+          </div>
           {/* The GPU's WebGL canvas: below, without events, hidden until the
               GPU is chosen and ready. */}
           <canvas
