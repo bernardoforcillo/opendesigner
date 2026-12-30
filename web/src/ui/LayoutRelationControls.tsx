@@ -98,6 +98,11 @@ export function LayoutRelationControls() {
       );
     };
     const pos = positioningOf(nodes);
+    // An instance is drawn as large as its component: filling, or a limit, would move the room it takes and not the
+    // drawing. Offered only where it is already on (an agent can set it), so that it can be turned off.
+    const own = nodes.every((n) => n.kind === "instance");
+    const sized = (axis: "x" | "y") => !own || sizingOf(nodes, axis) !== "fixed";
+    const limited = !own || LIMITS.some(({ field }) => (limitOf(nodes, field) ?? 1) > 0);
     // The cell controls need a grid parent (0 = auto-placed / one cell).
     const inGrid = nodes.every((n) => scene.nodes.at(n.parentId)?.autoLayout?.mode === "grid");
     return (
@@ -113,8 +118,8 @@ export function LayoutRelationControls() {
                 <option value="absolute">{t("Absolute")}</option>
               </select>
             </label>
-            {pos === "absolute" ? constraintRows() : <>{row("x", "Width")}{row("y", "Height")}</>}
-            <LimitFields nodes={nodes} />
+            {pos === "absolute" ? constraintRows() : <>{sized("x") && row("x", "Width")}{sized("y") && row("y", "Height")}</>}
+            {limited && <LimitFields nodes={nodes} />}
           </div>
         </Section>
         {inGrid && pos !== "absolute" && (

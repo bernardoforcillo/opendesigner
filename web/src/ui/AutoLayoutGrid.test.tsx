@@ -80,6 +80,21 @@ describe("Grid cell section", () => {
     expect(useScene.getState().scene!.nodes.at("a").gridCell).toEqual({ column: 2 });
   });
 
+  it("offers an instance no size of its own, except to turn off one it already has", () => {
+    install(false);
+    const s = useScene.getState().scene!;
+    const a = s.nodes.at("a")!;
+    const put = (over: Partial<NodeLite>) => useScene.setState({ scene: { ...s, nodes: s.nodes.set("a", { ...a, kind: "instance", instance: { componentId: "c", overrides: [] }, ...over }) }, selection: ["a"] });
+    put({});
+    const { rerender } = render(<LayoutRelationControls />);
+    expect(screen.getByRole("combobox", { name: "Layout position" })).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Width sizing" })).toBeNull();
+    expect(screen.queryAllByRole("textbox")).toEqual([]);
+    act(() => put({ layoutSizingX: "fill" }));
+    rerender(<LayoutRelationControls />);
+    expect(screen.getByRole("combobox", { name: "Width sizing" })).toBeInTheDocument();
+  });
+
   it("is absent in a flex layout", () => {
     install(false);
     useScene.setState({ selection: ["a"] });
