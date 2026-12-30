@@ -12,6 +12,7 @@ import {
   mapBounds,
   type Transform,
 } from "@/canvas/transform";
+import { fadesAsOne, reachOf, solidOf } from "@/renderer/opacityGroup";
 import { sceneIndexOf } from "@/renderer/sceneIndex";
 import { contentWorldBounds } from "@/store/groups";
 import { instanceDescentLocal, instanceOverrideMap, resolveInstance } from "@/store/instances";
@@ -795,6 +796,39 @@ export function plainShape(n: NodeLite, px: number): "box" | "ellipse" | null {
   return f === undefined || (!f.gradient && !f.image && !f.mesh) ? kind : null;
 }
 
+// Draws `body` opaque on a canvas of its own, over the part of `ctx` the node can reach, and that canvas at the node's opacity.
+// False where there is no such canvas (a test double): the caller paints each part at the opacity instead.
+function drawFaded(ctx: CanvasRenderingContext2D, n: NodeLite, body: (layer: CanvasRenderingContext2D) => void): boolean {
+  if (typeof OffscreenCanvas === "undefined") return false;
+  const m = ctx.getTransform();
+  // A text is as large as its lines, which nobody has measured yet, and a scaled one grows: the whole canvas, then.
+  const b = n.kind === "text" || n.animScale !== undefined ? null : inflateBounds(boundsOfNode(n), reachOf(n));
+  let x0 = 0, y0 = 0, x1 = ctx.canvas.width, y1 = ctx.canvas.height;
+  if (b) {
+    const c = nodeCenter(n), a = n.rotation * DEG_TO_RAD;
+    const pts = [[b.x, b.y], [b.x + b.width, b.y], [b.x + b.width, b.y + b.height], [b.x, b.y + b.height]].map(([x, y]) => {
+      const dx = x - c.x, dy = y - c.y;
+      const rx = c.x + dx * Math.cos(a) - dy * Math.sin(a), ry = c.y + dx * Math.sin(a) + dy * Math.cos(a);
+      return { x: m.a * rx + m.c * ry + m.e, y: m.b * rx + m.d * ry + m.f };
+    });
+    x0 = Math.max(x0, Math.floor(Math.min(...pts.map((p) => p.x)))); y0 = Math.max(y0, Math.floor(Math.min(...pts.map((p) => p.y))));
+    x1 = Math.min(x1, Math.ceil(Math.max(...pts.map((p) => p.x)))); y1 = Math.min(y1, Math.ceil(Math.max(...pts.map((p) => p.y))));
+  }
+  if (x1 <= x0 || y1 <= y0) return true; // out of the canvas: nothing to see
+  const layer = new OffscreenCanvas(x1 - x0, y1 - y0);
+  const lctx = layer.getContext("2d") as unknown as CanvasRenderingContext2D | null;
+  if (!lctx) return false;
+  lctx.setTransform(m.a, m.b, m.c, m.d, m.e - x0, m.f - y0);
+  body(lctx);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = n.opacity;
+  if (n.blendMode !== undefined) ctx.globalCompositeOperation = n.blendMode as GlobalCompositeOperation;
+  ctx.drawImage(layer, x0, y0);
+  ctx.restore();
+  return true;
+}
+
 function drawNode(
   ctx: CanvasRenderingContext2D,
   state: SceneState,
@@ -855,6 +889,8 @@ function drawNode(
     }
     return;
   }
+  // The opacity of a node with a border or a shadow is of the two together (renderer/opacityGroup.ts).
+  if (fadesAsOne(eff) && drawFaded(ctx, eff, (layer) => drawNode(layer, state, solidOf(eff), cam, px, images, null))) return;
   // ROTATION (track 2): it is the CONTEXT that rotates around the box center
   // (nodeCenter, the same function hit-test uses in the opposite direction), not
   // the geometry -- nodePath and drawText stay axis-aligned. The node is
@@ -907,7 +943,7 @@ function drawNode(
       // every outline): it is NOT the model's box, so it does not go through the
       // rectangle branch below. The vector stroke is drawVector's, not
       // drawStrokes' (which is for a box's perimeter).
-      drawVector(ctx, eff, color, cam.zoom);
+      drawVector(ctx, eff, color, cam.zoom, castsShadow);
     } else {
       // rect / ellipse / FRAME. A frame is drawn like a rectangle with its
       // fills (nodePath keeps it sharp-cornered even with a cornerRadius), behind
@@ -1080,7 +1116,7 @@ function outsideClip(n: NodeLite, path: Path2D, weight: number): Path2D {
 // The two Path2Ds are separate because an open outline put in the fill's
 // would be implicitly closed by the canvas and filled -- and that is why
 // vectorPaths returns two of them.
-function drawVector(ctx: CanvasRenderingContext2D, n: NodeLite, color: string, zoom: number): void {
+function drawVector(ctx: CanvasRenderingContext2D, n: NodeLite, color: string, zoom: number, castsShadow: boolean): void {
   // animated DRAW-ON (< 1): only the stroke is seen, each outline for the given fraction
   // of its own length; the fill appears when the path is
   // complete (at 1 it falls back to the normal drawing below).
@@ -1104,6 +1140,9 @@ function drawVector(ctx: CanvasRenderingContext2D, n: NodeLite, color: string, z
   // two different rules.
   const vs = vectorStyleOf(n);
   if (fill) ctx.fill(fill, vs.fillRule ?? VECTOR_FILL_RULE);
+  // The fill has given the shadow, as for a box: given again by the line around it, it fell on the fill itself.
+  // (An open line among closed ones has no fill to give it.)
+  if (fill && castsShadow && n.fills.length > 0 && (n.vector?.subpaths ?? []).every((sp) => sp.closed)) ctx.shadowColor = "transparent";
   if (stroke && hasRealStroke(n)) {
     // REAL STROKE (nodes imported from SVG, or with a stroke from the panel): weight
     // in world units, own color/gradient, and caps/joins/dashing from the

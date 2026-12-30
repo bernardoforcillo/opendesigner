@@ -4,7 +4,7 @@ import { drawScene, firstBlur, firstShadow } from "@/renderer/canvasRenderer";
 import { emptyScene } from "@/store/types";
 import type { EffectLite, NodeLite, SceneState } from "@/store/types";
 
-class FakePath2D { rect() {} roundRect() {} ellipse() {} addPath() {} }
+class FakePath2D { rect() {} roundRect() {} ellipse() {} addPath() {} moveTo() {} lineTo() {} bezierCurveTo() {} closePath() {} }
 
 function rectNode(effects?: EffectLite[], over: Partial<NodeLite> = {}): NodeLite {
   return {
@@ -110,6 +110,18 @@ describe("effects in the canvas", () => {
     const stroke = r.log.find((l) => l.at === "stroke")!;
     expect(fill.shadowColor).toBe("rgba(0, 0, 0, 0.5)");
     expect(stroke.shadowColor).toBe("transparent");
+  });
+
+  it("nor does the line around a path, which would cast it on the fill", () => {
+    vi.stubGlobal("Path2D", FakePath2D);
+    const at = (x: number, y: number) => ({ x, y, inX: 0, inY: 0, outX: 0, outY: 0 });
+    const colours = (closed: boolean) => {
+      const r = recCtx();
+      drawScene(r.ctx, sceneOf(rectNode([shadow()], { kind: "vector", vector: { subpaths: [{ closed: true, anchors: [at(0, 0), at(40, 0), at(20, 30)] }, { closed, anchors: [at(0, 40), at(40, 40), at(20, 60)] }] } })), cam(1));
+      return Object.fromEntries(r.log.map((l) => [l.at, l.shadowColor]));
+    };
+    expect(colours(true)).toMatchObject({ evenodd: "rgba(0, 0, 0, 0.5)", stroke: "transparent" });
+    expect(colours(false)).toMatchObject({ stroke: "rgba(0, 0, 0, 0.5)" });
   });
 
   it("without a fill the shadow comes from the stroke", () => {

@@ -10,6 +10,7 @@ import { anchorPoint, inHandlePoint, outHandlePoint, subpathFills } from "@/stor
 import {
   CLIP_MIN_PX, FAST_BOX_PX, LOD_FLAT_PX, SKIP_SUBTREE_PX, type ImageSource, plainShape, resolvedFill, rootsOf, withOverride,
 } from "@/renderer/canvasRenderer";
+import { fadesAsOne, reachOf, solidOf } from "@/renderer/opacityGroup";
 import { effectsOutset, sceneIndexOf } from "@/renderer/sceneIndex";
 import { HEAVY_MS } from "@/renderer/layerCache";
 import { MESH_BITMAP_SIZE, meshBitmap } from "@/renderer/mesh";
@@ -438,6 +439,21 @@ export class CanvasKitRenderer {
     if (plain !== null) {
       if (eff.kind === "frame" && eff.fills.length === 0) return;
       this.flatRect(sk, this.fillP, eff, resolvedFill(eff), eff.opacity, plain === "ellipse");
+      return;
+    }
+
+    // The opacity of a node with a border or a shadow is of the two together (renderer/opacityGroup.ts).
+    if (fadesAsOne(eff)) {
+      const lp = new this.CK.Paint();
+      lp.setAlphaf(eff.opacity);
+      if (eff.blendMode) lp.setBlendMode(this.blendModeOf(eff.blendMode));
+      // The bound of the layer is in the node's own space: a turned node goes without.
+      const box = eff.kind === "text" || eff.rotation % 360 !== 0 || eff.animScale !== undefined || eff.animFx ? null
+        : inflateBounds(boundsOfNode(eff), reachOf(eff));
+      sk.saveLayer(lp, box ? this.CK.XYWHRect(box.x, box.y, box.width, box.height) : null);
+      lp.delete();
+      this.drawNode(sk, solidOf(eff), null);
+      sk.restore();
       return;
     }
 
