@@ -1,13 +1,15 @@
 import { forPdf } from "@/renderer/bidi";
 import { rotatedCorners } from "@/canvas/transform";
 import type { BlendModeLite, ClipBox, FillLite, GradientLite, NodeLite } from "@/store/types";
-import type { Bounds } from "@/canvas/geometry";
+import { type Bounds, boundsOfNode, inflateBounds } from "@/canvas/geometry";
+import { reachOf } from "@/renderer/opacityGroup";
 import { decorationBars, fontSizeOf, paragraphDecorations, piecesOfLine, piecesOfSegment, placeTextLines, stretchOf, type MeasureText } from "@/renderer/text";
 import { strokeHeads } from "@/renderer/arrowheads";
 import { isMaskShape, resolvedFill } from "@/renderer/canvasRenderer";
 import { outlineCommands, type PathCmd } from "@/renderer/shapeGeometry";
 import { strokeInk } from "@/renderer/strokeInk";
 import { hasRealStroke, vectorStyleOf } from "@/renderer/vectorStyle";
+import { GRADIENT_BITMAP_SIZE, gradientBitmap, gradientDrawable } from "@/renderer/gradientBitmap";
 import { meshBitmap } from "@/renderer/mesh";
 import { writeImage, type PreparedImage } from "@/pdf/write/pdfImages";
 import { effectBitmap, type FxBitmap, type FxShape, type FxSpec } from "@/pdf/write/pdfEffects";
@@ -74,12 +76,17 @@ export interface PageRender {
   tags: PdfTag[];
 }
 
+type Matrix = [number, number, number, number, number, number];
+
 class Page {
   out: string[] = [];
   xobjects = new Map<string, number>();
   gstates: string[] = [];
   gsKey = new Map<string, string>();
   shadings: string[] = [];
+  patterns: string[] = [];
+  /** From the space the node is drawn in to the page's own (or the form's, inside one): where a pattern is laid. */
+  space: Matrix = [1, 0, 0, 1, 0, 0];
   placed: Placed[] = [];
   transparency = false;
   baked = false;
@@ -286,17 +293,19 @@ function cmykOf(c: { r: number; g: number; b: number }): number[] {
 function paintFill(pg: Page, n: NodeLite, f: FillLite, slot: string, evenOdd: boolean, path: string): void {
   const op = evenOdd ? "f*" : "f";
   const clip = evenOdd ? "W*" : "W";
-  if (f.mesh && n.width > 0 && n.height > 0) {
-    const SIZE = 32;
-    const px = meshBitmap(f.mesh, SIZE, 0);
+  // Neither a mesh nor an angular or diamond gradient is among a PDF's shadings: a small picture of it.
+  const drawn = f.gradient && (f.gradient.kind === "angular" || f.gradient.kind === "diamond") && gradientDrawable(f.gradient, n.width, n.height) ? f.gradient : null;
+  if ((f.mesh || drawn) && n.width > 0 && n.height > 0) {
+    const SIZE = f.mesh ? 32 : GRADIENT_BITMAP_SIZE;
+    const px = f.mesh ? meshBitmap(f.mesh, SIZE, 0) : gradientBitmap(drawn!, n.width, n.height, SIZE);
     // Flattening: the node's opacity scales the pixels' alpha, and the result is composited on white in pg.image.
     if (pg.d.flatten && pg.nodeOpacity < 1) for (let i = 3; i < px.length; i += 4) px[i] = Math.round(px[i]! * pg.nodeOpacity);
     const prepared: PreparedImage = { kind: "rgba", width: SIZE, height: SIZE, rgba: px };
-    const key = `mesh:${n.id}`;
+    const key = `mesh:${n.id}:${slot}`;
     pg.d.images.set(key, prepared);
     const name = pg.image(key);
     if (name) {
-      if (!pg.d.flatten) pg.transparency ||= f.mesh.colors.some((c) => c.a < 1);
+      if (!pg.d.flatten) pg.transparency ||= (f.mesh ? f.mesh.colors : drawn!.stops.map((s) => s.color)).some((c) => c.a < 1);
       pg.out.push(`q\n${path}${clip} n\n${num(n.width)} 0 0 ${num(-n.height)} ${num(n.x)} ${num(n.y + n.height)} cm\n${pdfName(name)} Do\nQ\n`);
       return;
     }
@@ -338,6 +347,17 @@ function strokeOf(n: NodeLite) {
   return n.strokes.find((s) => s.weight > 0);
 }
 
+/** The colour operators of a stroke painted with a linear or radial gradient; null for any other. */
+function strokePattern(pg: Page, n: NodeLite, f: FillLite): string | null {
+  if (!f.gradient || (f.gradient.kind !== "linear" && f.gradient.kind !== "radial")) return null;
+  const sh = shadingFor(pg, n, f.gradient);
+  if (!sh) return null;
+  const name = `Pt${pg.patterns.length + 1}`;
+  const shading = pg.shadings.pop()!.replace(/^\S+ /, "");
+  pg.patterns.push(`${pdfName(name)} ${pg.d.file.add(`<</Type/Pattern/PatternType 2/Shading ${shading}/Matrix[${pg.space.map(num).join(" ")}]>>`)} 0 R`);
+  return `${sh.mask ? `${pdfName(sh.mask)} gs\n` : ""}/Pattern CS ${pdfName(name)} SCN\n`;
+}
+
 function strokeOps(pg: Page, n: NodeLite): string {
   const s = strokeOf(n);
   if (!s) return "";
@@ -349,7 +369,7 @@ function strokeOps(pg: Page, n: NodeLite): string {
     `${num(s.weight)} w ${cap} J ${join} j\n` +
     (vs && hasRealStroke(n) && vs.miter !== 10 ? `${num(vs.miter)} M\n` : "") +
     (vs && vs.dash.length > 0 ? `[${vs.dash.map(num).join(" ")}] ${num(vs.dashOffset)} d\n` : "[] 0 d\n") +
-    pg.d.colors.ops(pg.d.colors.paintOf(n, `strokes.${idx}`, s.color), true)
+    (strokePattern(pg, n, s.color) ?? pg.d.colors.ops(pg.d.colors.paintOf(n, `strokes.${idx}`, s.color), true))
   );
 }
 
@@ -420,7 +440,7 @@ function drawShape(pg: Page, n: NodeLite): void {
     const heads = !ink && n.kind === "vector" ? strokeHeads(n, s.startCap, s.endCap, s.weight) : [];
     const fill = pg.d.colors.ops(pg.d.colors.paintOf(n, `strokes.${n.strokes.indexOf(s)}`, s.color), false);
     pg.out.push(`q\n${pg.gs(s.color.a, s.color.a)}`);
-    if (ink) pg.out.push(`${fill}${pathOf(ink.cmds)}${ink.rule === "evenodd" ? "f*" : "f"}\n`);
+    if (ink) paintFill(pg, n, s.color, `strokes.${n.strokes.indexOf(s)}`, ink.rule === "evenodd", pathOf(ink.cmds));
     else pg.out.push(`${strokeOps(pg, n)}${outline(n, false)}S\n`);
     for (const g of heads) {
       if (g.filled.length > 0) pg.out.push(`${fill}${pathOf(g.filled)}f\n`);
@@ -523,6 +543,17 @@ function boxPath(c: ClipBox): string {
   return `${num(a.x)} ${num(a.y)} m ${num(b.x)} ${num(b.y)} l ${num(d.x)} ${num(d.y)} l ${num(e.x)} ${num(e.y)} l h\n`;
 }
 
+/** `page` with the node's own turn before it (see turnOp). */
+function turnedSpace(n: NodeLite, page: Matrix): Matrix {
+  if (n.rotation % 360 === 0) return page;
+  const a = (n.rotation * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a);
+  const cx = n.x + n.width / 2, cy = n.y + n.height / 2;
+  const t: Matrix = [cos, sin, -sin, cos, cx - cx * cos + cy * sin, cy - cx * sin - cy * cos];
+  const mul = (x: number, y: number) => [x * page[0] + y * page[2], x * page[1] + y * page[3]] as const;
+  const [e, f] = mul(t[4], t[5]);
+  return [...mul(t[0], t[1]), ...mul(t[2], t[3]), e + page[4], f + page[5]];
+}
+
 // Turns the space around the centre of the node's box, one way or back. Nothing for an upright node.
 function turnOp(n: NodeLite, way: 1 | -1): string {
   if (n.rotation % 360 === 0) return "";
@@ -554,7 +585,10 @@ export function renderPage(deps: PageDeps, nodes: readonly NodeLite[], bounds: B
   // Reading order: top to bottom, left to right by OBJECT; within a text its paragraphs, each followed by what is anchored in it.
   const reading: { id: string; parentId: string; x: number; y: number; items: (PdfTag | string)[] }[] = [];
   // y flipped, origin at the bounds' top-left, scaled to points.
-  pg.out.push(`${num(PT)} 0 0 ${num(-PT)} ${num(-bounds.x * PT)} ${num((bounds.y + bounds.height) * PT)} cm\n`);
+  const page: Matrix = [PT, 0, 0, -PT, -bounds.x * PT, (bounds.y + bounds.height) * PT];
+  pg.out.push(`${page.map(num).join(" ")} cm\n`);
+  // What the groups draw with is known at the end of the page: they share its resources.
+  let shared = 0;
   for (const n of nodes) {
     if (skip(n)) continue;
     if (n.isMask) {
@@ -606,9 +640,25 @@ export function renderPage(deps: PageDeps, nodes: readonly NodeLite[], bounds: B
     pg.d.colors.fillAlpha = pg.d.colors.strokeAlpha = 1;
     if (n.opacity !== 1 || n.blendMode) pg.out.push(pg.gs(n.opacity, n.opacity, n.blendMode));
     if (pg.d.flatten) pg.nodeOpacity = n.opacity;
+    // The opacity is of the whole node: its parts, with the alpha of their own, are painted in a group and the group is faded.
+    // (Flattened, the colours are opaque already and nothing shows through.)
+    const whole = !pg.d.flatten && n.opacity < 1 && n.kind !== "text" && n.kind !== "image" ? pg.out : null;
+    if (whole) pg.out = [];
+    pg.space = whole ? [1, 0, 0, 1, 0, 0] : turnedSpace(n, page);
     if (n.kind === "text") drawText(pg, n, marks);
     else if (n.kind === "image") drawImage(pg, n);
     else drawShape(pg, n);
+    if (whole) {
+      shared ||= pg.d.file.alloc();
+      const box = inflateBounds(boundsOfNode(n), reachOf(n));
+      const form = pg.d.file.stream(
+        `/Type/XObject/Subtype/Form/BBox[${num(box.x)} ${num(box.y)} ${num(box.x + box.width)} ${num(box.y + box.height)}]/Group<</S/Transparency/CS${cmykDoc(pg) ? "/DeviceCMYK" : "/DeviceRGB"}>>/Resources ${shared} 0 R`,
+        pg.out.join(""),
+      );
+      pg.xobjects.set(`Gr${form}`, form);
+      pg.out = whole;
+      pg.out.push(`/Gr${form} Do\n`);
+    }
     pg.out.push("Q\n");
     if (deps.tagged && !marks) pg.out.push("EMC\n");
   }
@@ -616,6 +666,8 @@ export function renderPage(deps: PageDeps, nodes: readonly NodeLite[], bounds: B
   if (pg.xobjects.size) res.push(`/XObject<<${[...pg.xobjects].map(([k, v]) => `${pdfName(k)} ${v} 0 R`).join(" ")}>>`);
   if (pg.gstates.length) res.push(`/ExtGState<<${pg.gstates.join(" ")}>>`);
   if (pg.shadings.length) res.push(`/Shading<<${pg.shadings.join(" ")}>>`);
+  if (pg.patterns.length) res.push(`/Pattern<<${pg.patterns.join(" ")}>>`);
+  if (shared) pg.d.file.set(shared, `<<${res.join("")}>>`);
   // What is anchored in a text is read there: an image, or a group (a table) with all it holds.
   const anchored = new Set(reading.flatMap((r) => r.items.filter((i): i is string => typeof i === "string")));
   const ordered = reading.sort((a, b) => a.y - b.y || a.x - b.x);

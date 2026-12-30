@@ -14,6 +14,7 @@ Two more gradient kinds beside linear and radial (`Paint.angular`, `Paint.diamon
 | Canvas 2D | native `createConicGradient` (flat color where a browser lacks it) | rasterized (`renderer/gradientBitmap.ts`, 128 px) and drawn as a pattern, like a mesh |
 | GPU (CanvasKit) | `MakeSweepGradient` | the same bitmap as an image shader |
 | SVG export | embedded PNG `<pattern>` of the same bitmap (SVG has no conic gradient) | the same |
+| PDF | a 128 px picture (a PDF has neither shading) | the same |
 | CSS code | `conic-gradient(from <deg> at x y, ...)` | four layered `linear-gradient(45/135/225/315deg, ...)`, one per quadrant around the centre, each in a no-repeat tile (`background-size` / `background-position`): exact, because inside a quadrant `abs(dx)+abs(dy)` is linear |
 | SVG code (vector nodes) | a `<pattern>` of 120 wedges (3 degrees each), each the stops' color at its middle angle | a `<pattern>` of four `<rect>`s, each filled with a `linearGradient` along the quadrant's diagonal |
 

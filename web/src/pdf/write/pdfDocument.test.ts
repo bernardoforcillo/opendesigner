@@ -416,6 +416,39 @@ describe("buildPdf — shapes as the canvas draws them", () => {
     expect(await drawn({ ...star, isMask: true }, node({ id: "x", width: 100, height: 100 }))).toMatch(/30 10 m[^W]*W\* n/);
   });
 
+  const fade = (kind: "linear" | "angular" | "diamond") => ({ r: 1, g: 0, b: 0, a: 1, gradient: { kind, x1: 0, y1: 0, x2: 1, y2: 0, stops: [{ color: { r: 1, g: 0, b: 0, a: 1 }, position: 0 }, { color: { r: 0, g: 0, b: 1, a: 1 }, position: 1 }] } });
+
+  it("a border with a gradient is painted with it, where the shape is and turned with it", async () => {
+    const box = node({ id: "g", x: 10, y: 20, width: 40, height: 20, strokes: [{ color: fade("linear"), weight: 4, align: "center" }] });
+    const { bytes } = await build([page([box])]);
+    const raw = Buffer.from(bytes).toString("latin1");
+    expect(await contentOf(bytes)).toContain("/Pattern CS /Pt1 SCN");
+    expect(raw).toMatch(/\/PatternType 2\/Shading \d+ 0 R\/Matrix\[0\.75 0 0 -0\.75 0 75\]/);
+    expect(raw).toContain("/Pattern<</Pt1 ");
+    // Turned a quarter around (30, 30): the corner (0, 0) of its space is at (60, 0) of the page.
+    const turned = Buffer.from((await build([page([{ ...box, rotation: 90 }])])).bytes).toString("latin1");
+    expect(turned).toContain("/Matrix[0 -0.75 -0.75 0 45 75]");
+  });
+
+  it("an angular or a diamond gradient is not a radial one", async () => {
+    for (const kind of ["angular", "diamond"] as const) {
+      const raw = Buffer.from((await build([page([node({ id: "g", width: 40, height: 40, fills: [fade(kind)] })])])).bytes).toString("latin1");
+      expect(raw).not.toContain("/ShadingType 3");
+      expect(raw).toContain("/Subtype/Image");
+    }
+  });
+
+  it("a shape is faded as one: its own alpha and its border are inside the group", async () => {
+    const { bytes, report } = await build([page([node({ id: "o", x: 10, y: 10, width: 40, height: 40, opacity: 0.5, fills: [{ r: 0, g: 0, b: 1, a: 0.4 }], strokes: [{ color: black, weight: 8, align: "center" }] })])]);
+    const raw = Buffer.from(bytes).toString("latin1"), out = await contentOf(bytes);
+    expect(raw).toMatch(/\/Subtype\/Form\/BBox\[5 5 55 55\]\/Group<<\/S\/Transparency/);
+    expect(out).toMatch(/\/GS1 gs\n\/Gr\d+ Do/);
+    expect(raw).toContain("/ca 0.5/CA 0.5");
+    expect(raw).toContain("/ca 0.4/CA 1");
+    expect(report.pages).toBe(1);
+    expect((await (await read(bytes)).getPage(1)).view).toHaveLength(4);
+  });
+
   it("a turned shape is turned around its centre", async () => {
     expect(await drawn(node({ id: "r", x: 10, y: 10, width: 40, height: 20, rotation: 90 }))).toContain("0 1 -1 0 50 -10 cm");
   });
