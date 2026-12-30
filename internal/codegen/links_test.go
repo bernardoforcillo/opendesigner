@@ -72,3 +72,37 @@ func TestAnImageSaysWhatItsAlternativeTextSays(t *testing.T) {
 		t.Errorf("the link has no box:\n%s", out)
 	}
 }
+
+func TestALinkInAComponentWorksInItsInstances(t *testing.T) {
+	home := func(doc *opendesignerv1.Document) string {
+		return string(file(t, gen(t, doc, codegen.TargetReact, nil), "src/screens/Home.tsx"))
+	}
+	doc := buttonDoc()
+	doc.Nodes["ma"].Meta = map[string]string{"link.url": "https://in.test"}
+	// The master itself, and the two instances that show it (i2 shows the other member).
+	if n := strings.Count(htmlContaining(t, doc, "in.test"), `href="https://in.test"`); n != 3 {
+		t.Errorf("%d links, want 3", n)
+	}
+	wantAll(t, string(file(t, gen(t, doc, codegen.TargetReact, nil), "src/components/Button.tsx")), `href="https://in.test"`)
+	wantAll(t, home(doc), "<Button />")
+
+	// An instance with a link of its own cannot hold the component's: it is written out, with the outer one.
+	doc.Nodes["i1"].Meta = map[string]string{"link.url": "https://out.test"}
+	out := home(doc)
+	wantAll(t, out, `href="https://out.test"`, `<Button size="L" />`)
+	if strings.Contains(out, "<Button />") {
+		t.Errorf("a link inside a link, through the component:\n%s", out)
+	}
+	if n := strings.Count(out, "in.test"); n != 2 { // the master, and i3
+		t.Errorf("%d inner links, want 2:\n%s", n, out)
+	}
+
+	// A component drawn inside a linked frame still links from an instance outside of it.
+	doc = buttonDoc()
+	doc.Nodes["ma"].Meta = map[string]string{"link.url": "https://in.test"}
+	doc.Nodes["s2"] = &opendesignerv1.Node{Id: "s2", ParentId: "page1", OrderKey: "b", Name: "Other", Visible: true, Opacity: 1, X: 500, Width: 400, Height: 300, Meta: map[string]string{"link.url": "https://out.test"}, Shape: &opendesignerv1.Node_Frame{Frame: &opendesignerv1.FrameNode{}}}
+	doc.Nodes["ma"].ParentId = "s2"
+	if n := strings.Count(home(doc), "in.test"); n != 1 { // i3, inline; i1 calls the component
+		t.Errorf("%d links, want 1:\n%s", n, home(doc))
+	}
+}

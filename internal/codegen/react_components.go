@@ -229,6 +229,7 @@ func (r *compRegistry) prepareSwap(compID string) {
 	if tree == nil {
 		return
 	}
+	settleLinks(tree, false)
 	r.swapTrees[compID] = tree
 	r.discover(tree)
 }
@@ -316,6 +317,7 @@ func (r *compRegistry) need(key string) *compUnit {
 		if root == nil {
 			continue
 		}
+		settleLinks(root, false)
 		u.variants = append(u.variants, &compVariant{name: comp.GetName(), variant: comp.GetVariant(), root: root})
 	}
 	for _, v := range u.variants {

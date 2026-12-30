@@ -7,7 +7,6 @@ import (
 	"unicode"
 
 	opendesignerv1 "github.com/bernardoforcillo/opendesigner/gen/opendesigner/v1"
-	"github.com/bernardoforcillo/opendesigner/internal/core"
 )
 
 // What the document says about a node for those who do not see it drawn: the alternative text of a picture
@@ -54,24 +53,36 @@ func webLink(n *opendesignerv1.Node) string {
 	return raw
 }
 
-// linkOf is the address `n` links to, "" when it has none or cannot be a link: one cannot contain another,
-// nor an element that fires a transition, and the outermost wins.
-func (b *builder) linkOf(n *opendesignerv1.Node) string {
-	link := webLink(n)
-	if link == "" || len(b.triggers[n.GetId()]) > 0 {
-		return ""
+// settleLinks leaves in the tree of a screen (or of a shared component) the links it can hold: one cannot contain
+// another, nor an element that fires a transition, and the outermost wins. It looks at the exported tree and not at
+// the document, because an instance shows a master that lives elsewhere. An instance inside a link cannot call a
+// shared component that has links of its own: it is written out in full. Tells whether it took any link off.
+func settleLinks(e *Element, inside bool) bool {
+	took := false
+	if e.Link != "" && (inside || fires(e)) {
+		e.Link, took = "", true
 	}
-	for up, guard := b.doc.GetNodes()[n.GetParentId()], 0; up != nil && guard < 256; up, guard = b.doc.GetNodes()[up.GetParentId()], guard+1 {
-		if webLink(up) != "" || len(b.triggers[up.GetId()]) > 0 {
-			return ""
+	inside = inside || e.Link != "" || len(e.Triggers) > 0
+	if e.Use != nil && inside {
+		for _, k := range e.Children {
+			settleLinks(k, false) // as the component has them
 		}
 	}
-	for id := range b.triggers {
-		if core.IsAncestorOf(b.doc, n.GetId(), id) {
-			return ""
-		}
+	lost := false
+	for _, k := range e.Children {
+		lost = settleLinks(k, inside) || lost
 	}
-	return link
+	if lost && inside {
+		e.Use = nil
+	}
+	return took || lost
+}
+
+// fires: `e` or something in it fires a transition.
+func fires(e *Element) bool {
+	yes := false
+	e.walk(func(x *Element) { yes = yes || len(x.Triggers) > 0 })
+	return yes
 }
 
 // linked is the element as the web targets write it: with an address, it is an <a>. A picture is wrapped in one,

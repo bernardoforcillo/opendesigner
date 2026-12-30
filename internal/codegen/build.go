@@ -181,6 +181,7 @@ func (b *builder) buildScreen(n *opendesignerv1.Node) *Element {
 	el := b.element(n, bctx{root: true, visited: map[string]bool{}})
 	if el != nil {
 		el.Notes = append(b.readyNote(n.GetId()), el.Notes...)
+		settleLinks(el, false)
 	}
 	return el
 }
@@ -239,7 +240,7 @@ func (b *builder) element(n *opendesignerv1.Node, c bctx) *Element {
 	el.NodeID = n.GetId()
 	el.NodeName = n.GetName()
 	el.Meta = n.GetMeta()
-	el.Link = b.linkOf(n)
+	el.Link = webLink(n)
 	if !c.inInstance() {
 		el.Notes = b.notes(n.GetId())
 	}
