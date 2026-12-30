@@ -47,6 +47,9 @@
   --shadow-bar: 0 0 0 1px rgb(16 18 20 / 0.10);
   /* Liquid glass: a floating surface lets the canvas show through, lit by a thin highlight on its top edge. */
   --glass-fill: 66%;
+  /* What passes behind is pulled toward the theme's own light before it shows through, or a dark screen under a light
+     card (and white paper under a dark one) takes the card's text below 4.5:1. */
+  --glass-tame: contrast(0.35) brightness(1.45);
   --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 0 0 1px rgb(16 18 20 / 0.08), 0 12px 32px -14px rgb(16 18 20 / 0.35);
   --ring: 0 0 0 1px var(--surface), 0 0 0 2px var(--accent);
 }
@@ -80,7 +83,8 @@
     --danger-soft: #3a1a1f;
     --shadow-pop: 0 10px 32px -6px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(255 255 255 / 0.07);
     --shadow-bar: 0 8px 24px -8px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.08);
-  --glass-fill: 58%;
+  --glass-fill: 66%;
+  --glass-tame: brightness(0.42);
   --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 0 0 1px rgb(255 255 255 / 0.10), 0 14px 36px -14px rgb(0 0 0 / 0.75);
   }
 }
@@ -113,7 +117,8 @@
   --danger-soft: #3a1a1f;
   --shadow-pop: 0 10px 32px -6px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(255 255 255 / 0.07);
   --shadow-bar: 0 8px 24px -8px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.08);
-  --glass-fill: 58%;
+  --glass-fill: 66%;
+  --glass-tame: brightness(0.42);
   --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 0 0 1px rgb(255 255 255 / 0.10), 0 14px 36px -14px rgb(0 0 0 / 0.75);
 }
 
@@ -200,8 +205,8 @@ body {
   box-shadow: var(--glass-edge);
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     background: color-mix(in srgb, var(--raised) var(--glass-fill), transparent);
-    -webkit-backdrop-filter: blur(22px) saturate(180%);
-    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%) var(--glass-tame);
+    backdrop-filter: blur(22px) saturate(180%) var(--glass-tame);
   }
 }
 
