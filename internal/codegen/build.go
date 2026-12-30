@@ -980,7 +980,11 @@ func (b *builder) textElement(n, eff *opendesignerv1.Node, c bctx) *Element {
 	if c.bind[n.GetId()].text == "" {
 		rich = richParagraphs(b.doc, t)
 	}
-	textExtras(el, st, size, lh, eff.GetHeight(), c.bind[n.GetId()].text == "" && rich == nil, rotates(eff.GetRotation()))
+	if rich == nil && st.GetWritingMode() == opendesignerv1.WritingMode_WRITING_MODE_VERTICAL_RL {
+		verticalText(el, st, size, lh, eff.GetHeight())
+	} else {
+		textExtras(el, st, size, lh, eff.GetHeight(), c.bind[n.GetId()].text == "" && rich == nil, rotates(eff.GetRotation()))
+	}
 	level := b.wholeTextLevel(n)
 	if rich != nil {
 		richText(el, st, rich, level)

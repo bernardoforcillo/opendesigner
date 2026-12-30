@@ -113,6 +113,9 @@ type Element struct {
 	// background-image, where that one is a layered gradient they cannot parse back (the
 	// diamond: four quadrant layers in html/react, a radial approximation here).
 	NativeBG string
+	// NativeText: the declarations of a text the web targets write another way (the letter spacing of a text drawn
+	// with a scale, a line that sits on the pieces); the native targets read these first.
+	NativeText []Prop
 	// SwapProp: this nested instance is replaceable through the prop of that
 	// property name; it (or its Use) is the default content.
 	SwapProp string

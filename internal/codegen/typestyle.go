@@ -31,14 +31,46 @@ func scriptScale(st *opendesignerv1.TextStyle) float64 {
 // stretchOf is how wide the glyphs are drawn, as a factor. A style says it in two fields, and both count
 // (renderer/text.ts::stretchOf).
 func stretchOf(st *opendesignerv1.TextStyle) float64 {
-	k := 1.0
-	if h := st.GetHorizontalScale(); h >= 0.1 && h <= 10 {
-		k = h
-	}
+	k := horizontalOf(st)
 	if sc := st.GetTextScale(); sc > 0 && sc <= 1000 {
 		k *= sc / 100
 	}
 	return k
+}
+
+// horizontalOf is the horizontal_scale of a style, 1 when it has none.
+func horizontalOf(st *opendesignerv1.TextStyle) float64 {
+	if h := st.GetHorizontalScale(); h >= 0.1 && h <= 10 {
+		return h
+	}
+	return 1
+}
+
+// verticalText writes a text in columns from the right edge to the left, its characters upright one under
+// another, breaking where the box ends (renderer/textIntl.ts::layoutVertical). Lists, scripts, the width of the
+// letters and the space between them have no part in it there, nor here.
+//
+// DECLARED DIFFERENCE: a character takes as much of the column as its font says. That is the font size, as on the
+// canvas, for the scripts written this way; a Latin letter takes a little more.
+func verticalText(el *Element, st *opendesignerv1.TextStyle, size, lh, height float64) {
+	textExtras(el, &opendesignerv1.TextStyle{TextCase: st.GetTextCase(), FontFeatures: st.GetFontFeatures()}, size, lh, 0, false, false)
+	for _, name := range []string{"letter-spacing", "font-size", "white-space", "height"} {
+		el.delStyle(name)
+	}
+	el.addStyle("font-size", px(size))
+	el.addStyle("writing-mode", "vertical-rl")
+	el.addStyle("text-orientation", "upright")
+	if height > 0 {
+		el.addStyle("height", px(height))
+		el.addStyle("white-space", "pre-wrap")
+		el.addStyle("word-break", "break-all")
+	} else {
+		el.addStyle("white-space", "pre")
+	}
+	if inset := st.GetInset(); inset > 0 {
+		el.addStyle("box-sizing", "border-box")
+		el.addStyle("padding", px(inset))
+	}
 }
 
 // textExtras adds the declarations for the style's type extras to a text element.
@@ -87,6 +119,12 @@ func textExtras(el *Element, st *opendesignerv1.TextStyle, size, lh float64, hei
 		}
 		el.addStyle("transform", "scaleX("+num(k)+")")
 		el.addStyle("transform-origin", origin)
+		// The space between the letters is stretched with them, and the canvas adds it after horizontal_scale.
+		if ls, h := st.GetLetterSpacing(), horizontalOf(st); ls != 0 && h != 1 {
+			el.NativeText = append(el.NativeText, Prop{"letter-spacing", px(ls)})
+			el.delStyle("letter-spacing")
+			el.addStyle("letter-spacing", px(ls/h))
+		}
 		if w := el.style("width"); strings.HasSuffix(w, "px") {
 			if v, err := strconv.ParseFloat(strings.TrimSuffix(w, "px"), 64); err == nil {
 				el.delStyle("width")

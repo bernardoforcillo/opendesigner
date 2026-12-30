@@ -122,3 +122,54 @@ func TestHeadingLevelsBecomeHeadings(t *testing.T) {
 	}
 	wantAll(t, string(file(t, gen(t, doc, codegen.TargetReact, nil), "src/screens/Screen.tsx")), "<h2", "</h2>")
 }
+
+// allFiles is everything a target writes for one text, warnings after it.
+func allFiles(t *testing.T, target codegen.Target, content string, st *opendesignerv1.TextStyle) string {
+	t.Helper()
+	res := gen(t, screenDoc(func(b *B, s string) { b.Add("t", s, "T", 0, 0, 90, 80, TextStyled(content, st)) }), target, nil)
+	out := ""
+	for _, f := range res.Files {
+		out += string(f.Content)
+	}
+	return out + strings.Join(res.Warnings, "\n")
+}
+
+// The line of a subscript is through the subscript: on the block it was drawn below it.
+func TestTheLineOfAScriptIsOnTheScript(t *testing.T) {
+	st := &opendesignerv1.TextStyle{FontSize: 20, Strikethrough: true, Script: opendesignerv1.TextScript_TEXT_SCRIPT_SUB}
+	html := typeHTML(t, "low", st)
+	if n := strings.Count(html, "text-decoration: line-through;"); n != 1 {
+		t.Errorf("%d lines, want one:\n%s", n, html)
+	}
+	span := html[strings.Index(html, ".span-"):]
+	wantAll(t, span[:strings.Index(span, "}")], "text-decoration: line-through;", "vertical-align:")
+	wantAll(t, allFiles(t, codegen.TargetSwiftUI, "low", st), ".strikethrough()")
+}
+
+// The browser stretches the space between the letters with them; the canvas adds it afterwards.
+func TestTrackingOfAWideTextInTheExport(t *testing.T) {
+	st := &opendesignerv1.TextStyle{FontSize: 20, LetterSpacing: 6, HorizontalScale: 1.5}
+	wantAll(t, typeHTML(t, "wide", st), "letter-spacing: 4px;", "scaleX(1.5)")
+	wantAll(t, allFiles(t, codegen.TargetSwiftUI, "wide", st), ".tracking(6)", "the width of the letters")
+	wantAll(t, allFiles(t, codegen.TargetCompose, "wide", st), "letterSpacing = 6.sp", "the width of the letters")
+}
+
+func TestVerticalWritingInTheExport(t *testing.T) {
+	st := &opendesignerv1.TextStyle{FontSize: 20, LetterSpacing: 6, WritingMode: opendesignerv1.WritingMode_WRITING_MODE_VERTICAL_RL}
+	html := typeHTML(t, "縦書き", st)
+	wantAll(t, html, "writing-mode: vertical-rl;", "text-orientation: upright;", "height: 80px;", "word-break: break-all;")
+	if strings.Contains(html, "letter-spacing") {
+		t.Errorf("the canvas does not space a column:\n%s", html)
+	}
+	wantAll(t, allFiles(t, codegen.TargetCompose, "縦書き", st), "vertical writing")
+}
+
+// The native targets have no text-transform: the case was lost.
+func TestCaseInTheNativeExport(t *testing.T) {
+	upper := &opendesignerv1.TextStyle{TextCase: opendesignerv1.TextCase_TEXT_CASE_UPPER}
+	title := &opendesignerv1.TextStyle{TextCase: opendesignerv1.TextCase_TEXT_CASE_TITLE}
+	for _, target := range []codegen.Target{codegen.TargetSwiftUI, codegen.TargetCompose} {
+		wantAll(t, allFiles(t, target, "Pay now", upper), `"PAY NOW"`)
+		wantAll(t, allFiles(t, target, "PAY now", title), `"Pay Now"`)
+	}
+}

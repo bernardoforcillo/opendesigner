@@ -5,6 +5,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // NATIVE TARGETS (SwiftUI, Jetpack Compose). They read the SAME IR as html and
@@ -401,6 +402,50 @@ type ntext struct {
 // richUnsupported: SwiftUI and Compose write a text as one piece, in its own style.
 const richUnsupported = "formatting inside a text (paragraph and character styles)"
 
+// textStyle is a declaration of a text as the native targets read it (see NativeText).
+func (e *Element) textStyle(name string) string {
+	for _, p := range e.NativeText {
+		if p.Name == name {
+			return p.Value
+		}
+	}
+	return e.style(name)
+}
+
+// textUnsupported notes what a text has and SwiftUI and Compose do not draw.
+func textUnsupported(e *Element, unsup map[string]bool) {
+	if e.Rich {
+		unsup[richUnsupported] = true
+	}
+	if strings.HasPrefix(e.style("transform"), "scaleX(") {
+		unsup["the width of the letters (drawn at their own)"] = true
+	}
+	if e.style("writing-mode") != "" {
+		unsup["vertical writing (drawn in lines)"] = true
+	}
+}
+
+// nativeText is the text of a text as it reads: the native targets have no text-transform to leave it to.
+func nativeText(e *Element) string {
+	switch e.style("text-transform") {
+	case "uppercase":
+		return strings.ToUpper(e.Text)
+	case "lowercase":
+		return strings.ToLower(e.Text)
+	case "capitalize":
+		start := true
+		return strings.Map(func(r rune) rune {
+			first := start
+			start = unicode.IsSpace(r)
+			if first {
+				return unicode.ToUpper(r)
+			}
+			return r
+		}, e.Text)
+	}
+	return e.Text
+}
+
 func parseText(e *Element) ntext {
 	t := ntext{size: defaultFontSize, weight: 400, lineHeight: defaultLineHeight, align: "left", color: ncolor{0, 0, 0, 1}}
 	fam := strings.Split(e.style("font-family"), ",")[0]
@@ -415,8 +460,8 @@ func parseText(e *Element) ntext {
 	if v, ok := cssNum(e.style("line-height")); ok {
 		t.lineHeight = v
 	}
-	t.tracking, _ = cssNum(e.style("letter-spacing"))
-	deco := e.style("text-decoration")
+	t.tracking, _ = cssNum(e.textStyle("letter-spacing"))
+	deco := e.textStyle("text-decoration")
 	t.underline, t.strike = strings.Contains(deco, "underline"), strings.Contains(deco, "line-through")
 	if a := e.style("text-align"); a != "" {
 		t.align = a

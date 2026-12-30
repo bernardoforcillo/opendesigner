@@ -284,6 +284,17 @@ func pieceElement(around *opendesignerv1.TextStyle, p richPiece) *Element {
 	return el
 }
 
+func hasScript(paras []richPara) bool {
+	for _, p := range paras {
+		for _, pc := range p.pieces {
+			if pc.style.GetScript() != opendesignerv1.TextScript_TEXT_SCRIPT_UNSPECIFIED || pc.style.GetTextScript() != opendesignerv1.TextScript_TEXT_SCRIPT_UNSPECIFIED {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // richText writes the paragraphs as the children of el. The plain text stays on el for the targets
 // that draw a text as one piece. `level` is the heading level of the paragraphs with no style of their own.
 func richText(el *Element, base *opendesignerv1.TextStyle, paras []richPara, level uint32) {
@@ -292,6 +303,13 @@ func richText(el *Element, base *opendesignerv1.TextStyle, paras []richPara, lev
 	space := el.style("white-space")
 	el.delStyle("white-space")
 	el.addStyle("white-space", "normal")
+	// A line under or through a text is drawn where its block says, so it would miss a superscript or a
+	// subscript: with one in the text, the lines sit on the pieces.
+	onPieces := hasScript(paras)
+	if d := el.style("text-decoration"); onPieces && d != "" {
+		el.NativeText = append(el.NativeText, Prop{"text-decoration", d})
+		el.delStyle("text-decoration")
+	}
 	counter, counting, items := 0, "", 0
 	for _, p := range paras {
 		if len(p.pieces) > 0 {
@@ -305,6 +323,12 @@ func richText(el *Element, base *opendesignerv1.TextStyle, paras []richPara, lev
 			d.addStyle("overflow-wrap", "break-word")
 		}
 		styleDiff(d, base, p.style)
+		around := p.style
+		if onPieces {
+			d.delStyle("text-decoration")
+			around = proto.Clone(p.style).(*opendesignerv1.TextStyle)
+			around.Underline, around.Strikethrough = false, false
+		}
 		l := level
 		if p.def != nil {
 			l = p.def.GetOutlineLevel()
@@ -386,7 +410,7 @@ func richText(el *Element, base *opendesignerv1.TextStyle, paras []richPara, lev
 			d.addStyle("padding-bottom", px(s))
 		}
 		for _, pc := range p.pieces {
-			d.Children = append(d.Children, pieceElement(p.style, pc))
+			d.Children = append(d.Children, pieceElement(around, pc))
 		}
 		el.Children = append(el.Children, d)
 	}

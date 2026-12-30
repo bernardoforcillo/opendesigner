@@ -354,9 +354,15 @@ func (w *kwWriter) box(e *Element, n *nbox, parent *nbox, base string, chain []s
 
 func (w *kwWriter) text(e *Element, n *nbox, parent *nbox, base string, chain []string, trig *Trigger) []string {
 	t := parseText(e)
-	content := quote(e.Text, true)
+	content := quote(nativeText(e), true)
 	if e.TextProp != "" && w.ident != nil {
 		content = w.ident(e.TextProp)
+		switch e.style("text-transform") {
+		case "uppercase":
+			content += ".uppercase()"
+		case "lowercase":
+			content += ".lowercase()"
+		}
 	}
 	size := lit(t.size) + ".sp"
 	if d := w.dyn(e, "fontSize"); d != "" {
@@ -393,9 +399,7 @@ func (w *kwWriter) text(e *Element, n *nbox, parent *nbox, base string, chain []
 	case t.strike:
 		params = append(params, "textDecoration = TextDecoration.LineThrough")
 	}
-	if e.Rich {
-		w.unsup[richUnsupported] = true
-	}
+	textUnsupported(e, w.unsup)
 	switch strings.ToLower(t.family) {
 	case "monospace", "courier", "courier new", "menlo":
 		params = append(params, "fontFamily = FontFamily.Monospace")

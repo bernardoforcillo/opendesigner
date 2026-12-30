@@ -400,9 +400,15 @@ func (w *swWriter) box(e *Element, n *nbox, parent *nbox) []string {
 
 func (w *swWriter) text(e *Element, n *nbox, parent *nbox) []string {
 	t := parseText(e)
-	content := quote(e.Text, false)
+	content := quote(nativeText(e), false)
 	if e.TextProp != "" && w.ident != nil {
 		content = "verbatim: " + w.ident(e.TextProp)
+		switch e.style("text-transform") {
+		case "uppercase":
+			content += ".uppercased()"
+		case "lowercase":
+			content += ".lowercased()"
+		}
 	}
 	size := lit(t.size)
 	if d := w.dyn(e, "fontSize"); d != "" {
@@ -427,9 +433,7 @@ func (w *swWriter) text(e *Element, n *nbox, parent *nbox) []string {
 	if t.strike {
 		m.add("strikethrough()")
 	}
-	if e.Rich {
-		w.unsup[richUnsupported] = true
-	}
+	textUnsupported(e, w.unsup)
 	if t.gradientTxt {
 		w.unsup["gradient text (first stop used)"] = true
 	}
