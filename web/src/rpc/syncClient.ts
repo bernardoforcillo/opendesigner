@@ -155,19 +155,29 @@ export class SyncClient {
   onAccessLost: ((message: string) => void) | null = null;
 
   submit(op: Op) {
+    this.submitAll([op]);
+  }
+
+  /**
+   * The ops of ONE gesture: all of them on screen in one update, then queued one by one as ever. With an update
+   * per op, everything that listens to the document went through the whole selection once per layer.
+   */
+  submitAll(all: readonly Op[]) {
     if (this.stopped) {
       // Detached client: the queue no longer starts and the store, in StrictMode, is
       // already another client's. Applying optimistically would leave an op in
       // `pending` forever -- visible on the scene, sent to no one and
       // impossible to confirm, because the only live stream is the new
       // client's, which knows nothing about this op.
-      console.warn("opendesigner: submit on a stopped SyncClient — op ignored", op.opId);
+      console.warn("opendesigner: submit on a stopped SyncClient — op ignored", ...all.map((op) => op.opId));
       return;
     }
     // A view-only or comment-only link: the server refuses the edit, so it is not made at all. Tools and
     // menus already hide what the role cannot do; this is the one gate every remaining path (a keyboard
     // shortcut, a paste) goes through, instead of an optimistic change that rolls back under an error.
-    if (!mayChange(useAccess.getState().role, op.kind.case)) {
+    const ops = all.filter((op) => mayChange(useAccess.getState().role, op.kind.case));
+    const refused = ops.length < all.length ? all.find((op) => !mayChange(useAccess.getState().role, op.kind.case)) : undefined;
+    if (refused) {
       // And it says so: a rename field that opens, a Hide button that clicks and a page that is not added all
       // ended here without a word, which reads as the product being broken.
       useScene.setState({ notice: currentT().t("Your link does not allow editing: nothing was changed.") });
@@ -176,10 +186,10 @@ export class SyncClient {
       void docClient.getAccess({ docId: this.docId }).then((r) => {
         useAccess.getState().setRole(r.role as Role);
         // Allowed after all: the notice just raised is no longer true, and would sit there contradicting the page.
-        if (mayChange(r.role as Role, op.kind.case)) useScene.setState({ notice: currentT().t("You can edit this document now. Try again.") });
+        if (mayChange(r.role as Role, refused.kind.case)) useScene.setState({ notice: currentT().t("You can edit this document now. Try again.") });
       }, () => {});
-      return;
     }
+    if (ops.length === 0) return;
     // Stamp for the server's per-property LWW registers (internal/server/propversions.go):
     // the highest seq this client had applied when the user made the edit. Of two
     // concurrent writes to one property, the writer who had seen more wins whatever
@@ -187,12 +197,17 @@ export class SyncClient {
     // echo (not the optimistic view) is what this client then converges on. Stamped
     // here, not in drain(), so a queued op does not claim to have seen records that
     // arrived after the gesture.
-    op.baseSeq = BigInt(this.seq);
-    // OPTIMISTIC apply: it enters the in-flight ops queue and shows up immediately.
+    for (const op of ops) op.baseSeq = BigInt(this.seq);
+    // OPTIMISTIC apply: each enters the in-flight ops queue and shows up immediately.
     // It is not confirmed yet: it will become so when its echo returns from
     // Subscribe. It stays SYNCHRONOUS -- only the sending is serialized, the
     // on-screen feedback is not.
-    useScene.getState().applyPending(op);
+    useScene.getState().applyPendingAll(ops);
+    for (const op of ops) this.enqueue(op);
+  }
+
+  /** Puts on the way to the server an op that is already on screen, or takes it back. */
+  private enqueue(op: Op) {
     if (this.givenUp) {
       // Given up: the stream will not come back, so NOTHING can confirm
       // this op anymore. Sending it anyway would have it applied durably on the

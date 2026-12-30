@@ -32,6 +32,14 @@ import { headOf, isThreaded } from "@/store/threads";
 // a double without touching the network, and the store does not depend on rpc/.
 export interface OpSink {
   submit(op: Op): void;
+  /** The ops of one gesture together: shown in one update, sent in order. */
+  submitAll?(ops: readonly Op[]): void;
+}
+
+/** Sends the ops of one gesture, together where the transport can. */
+function sendAll(sync: OpSink, ops: readonly Op[]): void {
+  if (sync.submitAll) sync.submitAll(ops);
+  else for (const op of ops) sync.submit(op);
 }
 
 // The state of the connection to the server, in the way the UI must be able to
@@ -1085,6 +1093,8 @@ interface SceneStore {
   // undo step, in the other it rewrites somebody else's work.
   apply: (op: Op, own?: boolean) => void;
   applyPending: (op: Op) => void;
+  /** applyPending for the ops of one gesture: one update of the interface, not one per op. */
+  applyPendingAll: (ops: readonly Op[]) => void;
   rejectPending: (opId: string, message: string, revocable?: boolean) => void;
   clearError: () => void;
   clearNotice: () => void;
@@ -1348,6 +1358,25 @@ export const useScene = createStore<SceneStore>((set, get) => ({
   // view shows it immediately. It does not touch `confirmed` -- it will get there only when its
   // echo comes back (apply), or it will leave forever if the server
   // rejects it (rejectPending).
+  applyPendingAll: (ops) => {
+    // An op without an id has its own path (below); one by one, then.
+    if (ops.length < 2 || ops.some((op) => op.opId === "")) {
+      for (const op of ops) get().applyPending(op);
+      return;
+    }
+    set((st) => {
+      if (!st.scene || !st.confirmed) return st;
+      let scene = st.scene;
+      for (const op of ops) scene = applyOp(scene, op);
+      const currentPageId = validCurrentPage(scene.pages, st.currentPageId);
+      return {
+        scene,
+        pending: [...st.pending, ...ops.map((op) => ({ opId: op.opId, op }))],
+        selection: pruneSelectionToPage(st.selection, scene, currentPageId),
+        currentPageId,
+      };
+    });
+  },
   applyPending: (op) =>
     set((st) => {
       if (!st.scene || !st.confirmed) return st;
@@ -1602,7 +1631,8 @@ export const useScene = createStore<SceneStore>((set, get) => ({
         }));
       }
     }
-    for (const op of finalOps) {
+    if (sync) sendAll(sync, finalOps);
+    else for (const op of finalOps) {
       // Without a registered transport we stay consistent locally anyway
       // instead of losing the gesture's result. apply() and not applyLocal():
       // without a wire there is no "confirmed by the server", so the op IS the
@@ -1611,8 +1641,7 @@ export const useScene = createStore<SceneStore>((set, get) => ({
       // `true` = the op is OURS: without this it would be mistaken for a
       // remote record and would invalidate the undo entry this very gesture
       // has just pushed (see apply).
-      if (sync) sync.submit(op);
-      else get().apply(op, true);
+      get().apply(op, true);
     }
     // Final reconciliation: the wanted selection, pruned against the scene
     // actually produced by the gesture. Ids created by finalOps are still there;
@@ -1801,9 +1830,9 @@ export const useScene = createStore<SceneStore>((set, get) => ({
         }));
       }
     }
-    for (const op of entry) {
-      if (sync) sync.submit(op);
-      else get().apply(op, true); // no wire: the op is directly the confirmed state (see endGesture)
+    if (sync) sendAll(sync, entry);
+    else for (const op of entry) {
+      get().apply(op, true); // no wire: the op is directly the confirmed state (see endGesture)
     }
   },
 
@@ -1846,9 +1875,9 @@ export const useScene = createStore<SceneStore>((set, get) => ({
         }));
       }
     }
-    for (const op of entry) {
-      if (sync) sync.submit(op);
-      else get().apply(op, true); // no wire: the op is directly the confirmed state (see endGesture)
+    if (sync) sendAll(sync, entry);
+    else for (const op of entry) {
+      get().apply(op, true); // no wire: the op is directly the confirmed state (see endGesture)
     }
   },
 }));

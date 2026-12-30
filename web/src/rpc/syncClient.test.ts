@@ -204,6 +204,22 @@ describe("SyncClient: confirmed/pending model", () => {
     logged.mockRestore();
   });
 
+  it("the ops of one gesture show up in ONE update and go out in order", async () => {
+    const { sync, stream } = await boot({ a: rectNode("a", 0, 0), b: rectNode("b", 0, 0) });
+    const sent: string[] = [];
+    rpc.submitOp.mockImplementation(async (req: { op: Op }) => { sent.push(req.op.opId); return {}; });
+    let updates = 0;
+    const off = useScene.subscribe(() => { updates++; });
+    sync.submitAll([moveOp("1", "a", 5, 0), moveOp("2", "b", 6, 0), moveOp("3", "a", 7, 0)]);
+    off();
+    expect(updates).toBe(1);
+    expect(useScene.getState().scene!.nodes.at("a")!.x).toBe(7);
+    expect(useScene.getState().pending.map((p) => p.opId)).toEqual(["1", "2", "3"]);
+    await flush();
+    expect(sent).toEqual(["1", "2", "3"]);
+    stream.close();
+  });
+
   it("a view-only link: the edit is not made, not sent, and the person is told why", async () => {
     const { sync, stream } = await boot({ n1: rectNode("n1", 0, 0) });
     useAccess.setState({ role: "view" });
