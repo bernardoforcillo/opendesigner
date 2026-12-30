@@ -4,6 +4,7 @@ import { create } from "@bufbuild/protobuf";
 import { ReviewDesignRequestSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { ReviewIssue } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useT } from "@/i18n";
+import { reviewRule, reviewText } from "@/dev/reviewText";
 import { docClient } from "@/rpc/client";
 import { useScene } from "@/store/store";
 import { Badge, Button, cls } from "@/ui/ds";
@@ -17,7 +18,8 @@ export function ReviewSection() {
   const [issues, setIssues] = useState<ReviewIssue[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { t } = useT();
+  const tr = useT();
+  const { t } = tr;
 
   const run = async () => {
     setBusy(true);
@@ -58,10 +60,10 @@ export function ReviewSection() {
               className="flex w-full flex-col gap-0.5 px-3 py-1.5 text-left outline-none hover:bg-surface-3 focus-visible:shadow-[var(--ring)]"
             >
               <span className="flex items-center gap-1.5 text-[11px] text-fg-subtle">
-                <span className={i.severity === "error" ? "font-semibold text-danger" : "font-semibold text-warn"}>{i.rule}</span>
+                <span className={i.severity === "error" ? "font-semibold text-danger" : "font-semibold text-warn"}>{reviewRule(i.rule, tr)}</span>
                 <span className="truncate">{i.nodeName || t("(unnamed)")}</span>
               </span>
-              <span className="text-[12px] text-fg-muted">{i.message}</span>
+              <span className="text-[12px] text-fg-muted">{reviewText(i, tr)}</span>
             </button>
           </li>
         ))}
