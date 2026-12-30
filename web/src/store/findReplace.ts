@@ -17,7 +17,7 @@ import type { NodeLite, SceneState, TextLite, TextRunLite } from "@/store/types"
 
 export interface FindOptions { query: string; matchCase?: boolean; wholeWord?: boolean; regex?: boolean;
   /** The InDesign-style GREP dialect (store/grep.ts); takes the place of `regex`. */ grep?: boolean }
-export interface Match { nodeId: string; /** In a threaded story: the frame the match is shown in (`nodeId` is the first, where the text lives). */ frameId?: string; pageId: string; start: number; end: number; text: string; context: string; /** Capture groups, kept for GREP so the change can expand $1. */ groups?: (string | undefined)[] }
+export interface Match { nodeId: string; /** In a threaded story: the frame the match is shown in (`nodeId` is the first, where the text lives). */ frameId?: string; pageId: string; start: number; end: number; text: string; context: string; /** Capture groups of a pattern, so the change can expand $1. */ groups?: (string | undefined)[]; /** Its named groups, for $<name>. */ named?: Record<string, string | undefined> }
 
 /** How many matches are LISTED. A change of all of them goes through the whole document: see findAll's `max`. */
 export const MAX_MATCHES = 5000;
@@ -97,7 +97,7 @@ export function findAll(scene: SceneState, opts: FindOptions, max = MAX_MATCHES)
         while (fi < frames.length - 1 && frames[fi]!.end <= m.index) fi++;
         if (frames[fi]) { frameId = frames[fi]!.id; pageId = frames[fi]!.pageId; }
       }
-      out.push({ nodeId: n.id, ...(frameId ? { frameId } : {}), pageId, start: m.index, end: m.index + m[0].length, text: m[0], context: content.slice(from, to).replace(/\s+/g, " "), ...(opts.grep ? { groups: m.slice(1) } : {}) });
+      out.push({ nodeId: n.id, ...(frameId ? { frameId } : {}), pageId, start: m.index, end: m.index + m[0].length, text: m[0], context: content.slice(from, to).replace(/\s+/g, " "), ...(opts.grep || opts.regex ? { groups: m.slice(1), ...(m.groups ? { named: { ...m.groups } } : {}) } : {}) });
       if (out.length >= max) return out;
     }
   }
@@ -113,9 +113,20 @@ export function replacementFor(m: Match, opts: FindOptions, replacement: string)
       return replacement;
     }
   }
-  const re = compile(opts);
-  if (!opts.regex || !re || "error" in re) return replacement;
-  return m.text.replace(new RegExp(re.source, re.flags.replace("g", "")), replacement);
+  if (!opts.regex) return replacement;
+  // From the groups of the match itself. Matching its text again, on its own, failed for a pattern that looks at what
+  // is around it ("(?<=pag\. )\d+"): the text stayed as it was and was counted as changed.
+  const groups = m.groups ?? [];
+  return replacement.replace(/\$(?:([$&])|(\d{1,2})|<([^>]*)>)/g, (whole, sign: string | undefined, digits: string | undefined, name: string | undefined) => {
+    if (sign) return sign === "$" ? "$" : m.text;
+    if (name !== undefined) return m.named ? m.named[name] ?? "" : whole;
+    // "$12" is group 12, or group 1 followed by a 2 when there are fewer.
+    for (let k = digits!.length; k > 0; k--) {
+      const n = Number(digits!.slice(0, k));
+      if (n >= 1 && n <= groups.length) return (groups[n - 1] ?? "") + digits!.slice(k);
+    }
+    return whole;
+  });
 }
 
 /** SetText ops that replace `matches` (all in the current document) with `replacement`; formatting stays attached. */

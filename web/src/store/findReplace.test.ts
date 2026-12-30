@@ -61,6 +61,16 @@ describe("change", () => {
     expect(replacementFor(matches[0], opts, "$3/$2/$1")).toBe("06/05/2024");
     expect(replaceOps(s, matches, opts, "$3/$2/$1").reduce(applyOp, s).nodes.get("a")!.text!.content).toBe("06/05/2024");
   });
+  it("changes what a pattern found by looking at the text around it", () => {
+    const s = doc([text("a", "p1", "pag. 12 e 34, pag. 5")]);
+    const run = (query: string, replacement: string) => {
+      const opts = { query, regex: true };
+      return replaceOps(s, ok(findAll(s, opts)), opts, replacement).reduce(applyOp, s).nodes.get("a")!.text!.content;
+    };
+    expect(run("(?<=pag\\. )\\d+", "[$&]")).toBe("pag. [12] e 34, pag. [5]");
+    expect(run("(?<=pag\\. )(\\d)(\\d)?", "$2$10")).toBe("pag. 210 e 34, pag. 50");
+    expect(run("pag\\. (?<n>\\d+)", "p.$<n> $$ $7")).toBe("p.12 $ $7 e 34, p.5 $ $7");
+  });
   it("can delete matches with an empty replacement", () => {
     const s = doc([text("a", "p1", "a--b--c")]);
     expect(replaceOps(s, ok(findAll(s, { query: "--" })), { query: "--" }, "").reduce(applyOp, s).nodes.get("a")!.text!.content).toBe("abc");
