@@ -1,6 +1,7 @@
 import { withMeta } from "@/flow/meta";
 import { fontString, insetOf, layoutRich, layoutText, lineHeightOf, fontSizeOf, trackedMeasure, trackedMeasureFor } from "@/renderer/text";
 import { worldTransformOf } from "@/canvas/transform";
+import { anchoredSize } from "@/store/groups";
 import { paragraphCount, resolveRich } from "@/store/richText";
 import { keepBreak } from "@/store/keeps";
 import { StoryNotes, footNodes, pageOf } from "@/store/footnotes";
@@ -270,7 +271,7 @@ function flowRich(scene: SceneState, chain: NodeLite[]): RichFlow | null {
     frames: chain.map((f) => `${f.id}:${f.width}:${f.height}:${f.rotation}:${f.y + worldTransformOf(scene, f.parentId).f}`).join("|"),
     wraps: wrapRects.some((r) => r.length > 0) ? JSON.stringify(wrapRects) : "",
     notes: head.footnotes?.length ? new StoryNotes(scene, chain, head.footnotes).signature : "",
-    objects: inline.map((o) => { const n = scene.nodes.get(o.id); return `${o.at}:${o.id}:${n?.width}:${n?.height}`; }).join("|"),
+    objects: inline.map((o) => { const n = scene.nodes.get(o.id), box = n && anchoredSize(scene, n); return `${o.at}:${o.id}:${box?.width}:${box?.height}`; }).join("|"),
     textStyles: scene.textStyles, settings: JSON.stringify(scene.settings ?? null),
     variables: scene.variables, fonts: scene.fonts, measure: injected ?? defaultMeasureFor,
   };

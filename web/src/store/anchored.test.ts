@@ -104,6 +104,15 @@ describe("anchored objects", () => {
     expect(s.nodes.get("pic12345xyz")!.parentId).toBe("page1");
   });
 
+  it("leaves room for a group, which has no size of its own", () => {
+    measure();
+    const s = scene([
+      text("t", "aa [@grp12345] bb", { width: 400, height: 100 }),
+      node({ id: "grp12345x", kind: "group", width: 0, height: 0 }), node({ id: "in", parentId: "grp12345x", x: 300, y: 300, width: 60, height: 40 }),
+    ]);
+    expect(resolveScene(s).nodes.get("t")!.text!.rich!.inlines).toMatchObject([{ width: 60, height: 40 }]);
+  });
+
   it("anchors an object with an op, and releases it by taking the marker out", () => {
     const s = scene([text("t", "hello"), node({ id: "pic12345xyz" })]);
     expect(anchorRef(s, "pic12345xyz")).toBe("pic12345");

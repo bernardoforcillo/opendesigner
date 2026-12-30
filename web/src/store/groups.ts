@@ -53,6 +53,12 @@ export function contentWorldBounds(scene: SceneState, n: NodeLite): Bounds | nul
   return contentIn(scene, n, new Set());
 }
 
+/** The room an object anchored in a text takes in its line: a group (a table) has no size of its own, its content has. */
+export function anchoredSize(scene: SceneState, n: NodeLite): { width: number; height: number } {
+  const b = n.kind === "group" || n.kind === "instance" ? contentWorldBounds(scene, n) : n;
+  return { width: b?.width ?? 0, height: b?.height ?? 0 };
+}
+
 // The WORLD box of a node, CLIPPED to the ancestor frames with clipsContent. It is the
 // same rule, identical, as the renderer's three descents: a FRAME with
 // clipsContent hides children outside its own box, and that cut applies

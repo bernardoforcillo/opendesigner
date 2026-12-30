@@ -1,4 +1,5 @@
 import { worldTransformOf } from "@/canvas/transform";
+import { anchoredSize } from "@/store/groups";
 import { formatPageNumber } from "@/store/pageNumbers";
 import type { NestedStyleLite, NodeLite, ParagraphRuleLite, ResolvedParagraph, ResolvedRun, RichText, SceneState, TabStopLite, TextLite, TextRunLite, TextStyleDefLite, TextStyleLite } from "@/store/types";
 
@@ -277,7 +278,7 @@ export function resolveRich(state: SceneState, t: TextLite, base: TextStyleLite,
   // Objects anchored in the text take a box in their line: their size comes from the nodes.
   const inlines = (t.inlineObjects ?? []).flatMap((o) => {
     const n = state.nodes.get(o.id);
-    return n ? [{ at: o.at, id: o.id, width: n.width, height: n.height }] : [];
+    return n ? [{ at: o.at, id: o.id, ...anchoredSize(state, n) }] : [];
   });
   if (!any && runs.length === 0 && !base.smallCaps && !base.script && exclusions.length === 0 && inlines.length === 0) return null;
   // The baseline grid matters only to paragraphs that ask for it, and only when the document has one.
