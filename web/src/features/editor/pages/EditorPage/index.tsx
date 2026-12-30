@@ -968,17 +968,18 @@ export function App() {
         </div>
         {mode === "design" && !publishing && <TimelinePanel />}
         </div>
+        {/* Six tabs in one row: at 320 px the last one, Comments, fell off the window in German and Portuguese. */}
         {publishing ? (
-          <aside aria-label={t("Dock")} className={`${rightOpen ? "flex" : "hidden"} w-80 shrink-0 flex-col overflow-hidden ${ISLAND_CLS}`}>
+          <aside aria-label={t("Dock")} className={`${rightOpen ? "flex" : "hidden"} w-[356px] shrink-0 flex-col overflow-hidden ${ISLAND_CLS}`}>
             <Tabs className="flex min-h-0 flex-1 flex-col" selectedKey={dockTab} onSelectionChange={(k) => setDockTab(String(k) as DockTab)}>
-              <TabList aria-label={t("Dock")} className="flex shrink-0 gap-0 border-b border-line px-1 pt-1">
+              <TabList aria-label={t("Dock")} className="flex shrink-0 justify-between border-b border-line px-1 pt-1">
                 {([["properties", "Properties"], ["pages", "Pages"], ["layers", "Layers"], ["styles", "Styles"], ["preflight", "Preflight"], ["comments", "Comments"]] as const).map(([id, label]) => (
                   <Tab
                     key={id}
                     id={id}
                     aria-label={t(label)}
                     className={({ isSelected }) =>
-                      `flex h-9 cursor-default items-center border-b-2 px-1.5 text-[12px] font-medium outline-none focus-visible:shadow-[var(--ring)] ` +
+                      `flex h-9 cursor-default items-center border-b-2 px-1 text-[12px] leading-tight font-medium outline-none focus-visible:shadow-[var(--ring)] ` +
                       (isSelected ? "border-accent text-fg" : "border-transparent text-fg-subtle hover:text-fg")
                     }
                   >
