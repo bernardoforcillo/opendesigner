@@ -200,6 +200,8 @@ function isTextField(target: EventTarget | null): boolean {
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
 }
 
+const NOTICE_CLS = "pointer-events-auto max-w-2xl overflow-hidden rounded-lg shadow-pop";
+
 export function App() {
   const routeDocId = useRouteDocId();
   const navigate = useAppNavigate();
@@ -827,15 +829,6 @@ export function App() {
           {!canComment(role) ? t("Connection to the server lost and not coming back by itself. Reload the page to see the document as it is now.") : t("Connection to the server lost ({error}). Reconnection attempts are over: changes are no longer confirmed, reload the page to resume.", { error: syncError ?? "" })}
         </Banner>
       )}
-      {lastError && (
-        <Banner tone="danger" onClose={clearError}>
-          {/* The network's failure is said in a person's words; the server's own refusal keeps its reason. */}
-          {isNetworkFailure(lastError)
-            ? t("No connection: the change was not saved and has been undone. Try again once you are back online.")
-            : t("Change not saved and rolled back: {error}", { error: lastError })}
-        </Banner>
-      )}
-      {notice && <Banner tone="info" onClose={clearNotice}>{tx(notice)}</Banner>}
       {/* The document bar: a full-width island above the columns. */}
       {/* Landmarks (header, main) let a screen reader jump between the bar, the panels and the drawing;
           `contents`, so they take no part in the layout. */}
@@ -853,7 +846,24 @@ export function App() {
           resizes on its own: resizeCanvasToDisplaySize reads clientWidth on
           every frame and eventToCanvasPoint starts from getBoundingClientRect).
           Each column is an island (ISLAND_CLS) set apart from the others by the gap. */}
-      <div className="flex min-h-0 flex-1 gap-px">
+      <div className="relative flex min-h-0 flex-1 gap-px">
+        {/* A notice that comes and goes lies over the drawing. As a row at the top it pushed the whole editor down
+            when it came, and what was being dragged at that moment landed away from the pointer. */}
+        {(lastError || notice) && (
+          <div className="pointer-events-none absolute inset-x-3 top-2 z-40 flex flex-col items-center gap-2">
+            {lastError && (
+              <div className={NOTICE_CLS}>
+                <Banner tone="danger" onClose={clearError}>
+                  {/* The network's failure is said in a person's words; the server's own refusal keeps its reason. */}
+                  {isNetworkFailure(lastError)
+                    ? t("No connection: the change was not saved and has been undone. Try again once you are back online.")
+                    : t("Change not saved and rolled back: {error}", { error: lastError })}
+                </Banner>
+              </div>
+            )}
+            {notice && <div className={NOTICE_CLS}><Banner tone="info" onClose={clearNotice}>{tx(notice)}</Banner></div>}
+          </div>
+        )}
         {publishing && <ToolDock variant="rail" tools={toolsForMode(mode, role)} toolId={toolId} onChoose={chooseTool} mode={mode} />}
         {publishing ? null : mode === "dev" ? (
           <aside aria-label={t("Readiness")} className={`${leftOpen ? "flex" : "hidden"} w-72 shrink-0 flex-col overflow-hidden ${ISLAND_CLS}`}>

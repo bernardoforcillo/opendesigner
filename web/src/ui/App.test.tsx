@@ -444,3 +444,16 @@ describe("editor landmarks", () => {
     expect(within(main).getByRole("img", { name: useScene.getState().scene!.pages[0]!.name })).toHaveAttribute("id", "scene");
   });
 });
+
+describe("a notice", () => {
+  it("lies over the drawing and pushes nothing down, so a drag under way stays under the pointer", () => {
+    const { container } = render(<App />);
+    const rows = () => [...container.firstElementChild!.children].length;
+    const before = rows();
+    act(() => useScene.setState({ notice: "Someone else changed the same elements: your earlier changes to them can no longer be undone.", lastError: "no" }));
+    expect(screen.getByText(/Someone else changed/)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Change not saved and rolled back: no");
+    expect(rows()).toBe(before);
+    act(() => useScene.setState({ notice: null, lastError: null }));
+  });
+});
