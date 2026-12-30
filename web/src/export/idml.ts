@@ -1,3 +1,4 @@
+import type { MessageKey } from "@/i18n";
 import { simpleNodes } from "@/export/region";
 import { anchorPoint, inHandlePoint, outHandlePoint } from "@/store/vectorGeometry";
 import { orderKeyBetween } from "@/store/orderKey";
@@ -6,6 +7,7 @@ import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { makeCreateNodeOp, makeCreatePageWithMasterOp, uuid } from "@/tools/ops";
 import { openZip, readZipText } from "@/export/zipRead";
 import { isBold, isSmallCapsStyle, listGap, scriptOf, textParagraphs } from "@/export/textRuns";
+import { imageSizeOf } from "@/svg/importSvg";
 import { xmlEscape } from "@/export/epub";
 import { zipStore, type ZipEntry } from "@/export/zip";
 
@@ -14,8 +16,8 @@ import { zipStore, type ZipEntry } from "@/export/zip";
 // paragraph style per text style used. IMPORT reads the same things from any IDML (including InDesign's own): pages and their
 // sizes, rectangles/ovals/polygons/lines/text frames with their transforms, solid fills and strokes (CMYK is converted naively),
 // and the text of the stories.
-// Not carried over either way: images and links, effects, master pages' items, gradients, character styles, tables, footnotes,
-// tracking and OpenType features. The package follows the IDML structure but was NOT opened in InDesign; the tests read it back
+// Not carried over either way: links, effects, master pages' items, gradients, character styles by name, tables, footnotes
+// and OpenType features; import also drops placed pictures and tracking. The package follows the IDML structure but was NOT opened in InDesign; the tests read it back
 // with the importer below.
 
 const PT = 0.75; // one document px in points
@@ -23,8 +25,10 @@ const IDPKG = 'xmlns:idPkg="http://ns.adobe.com/AdobeInDesign/idml/1.0/packaging
 const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const enc = new TextEncoder();
 const f = (v: number) => String(Math.round(v * 10000) / 10000);
+// A large photo is scaled to a few hundredths: four decimals would miss its frame by some points.
+const scale = (v: number) => String(Number(v.toFixed(8)));
 
-export interface IdmlResult { bytes: Uint8Array; pages: number; skipped: string[] }
+export interface IdmlResult { bytes: Uint8Array; pages: number; skipped: MessageKey[] }
 
 /** The package, or null when the document has no pages. */
 /** Image bytes by asset hash. Only PNG and JPEG are embedded (as base64 in the Image's Contents). */
@@ -39,7 +43,7 @@ function base64(b: Uint8Array): string {
 export function buildIdml(scene: SceneState, title: string, fallback = { width: 612 / PT, height: 792 / PT }, images: ReadonlyMap<string, IdmlImage> = new Map()): IdmlResult | null {
   const pages = scene.pages.filter((p) => !p.isMaster);
   if (pages.length === 0) return null;
-  const skipped = new Set<string>();
+  const skipped = new Set<MessageKey>();
   const colors = new Map<string, string>(); // swatch id -> "r g b"
   const colorRef = (c: { r: number; g: number; b: number }) => {
     const v = `${Math.round(c.r * 255)} ${Math.round(c.g * 255)} ${Math.round(c.b * 255)}`;
@@ -53,6 +57,23 @@ export function buildIdml(scene: SceneState, title: string, fallback = { width: 
   let uid = 100;
   const nextId = () => `u${(uid++).toString(16)}`;
 
+  // A picture in its frame, at 1 px = 1 pt and then scaled (and moved, for one that is cropped).
+  const placed = (img: IdmlImage, original: string, layer: string, pw: number, ph: number, sx: number, sy: number, dx = 0, dy = 0) => {
+    const ext = img.mime === "image/png" ? "png" : "jpg";
+    const name = xmlEscape(original || `${layer || "image"}.${ext}`);
+    return `<Image Self="${nextId()}" ItemTransform="${scale(sx)} 0 0 ${scale(sy)} ${f(dx)} ${f(dy)}" Space="$ID/#Links_RGB" ActualPpi="72 72" EffectivePpi="72 72"><Properties><GraphicBounds Left="0" Top="0" Right="${pw}" Bottom="${ph}"/><Contents><![CDATA[${base64(img.bytes)}]]></Contents></Properties><Link Self="${nextId()}" LinkResourceURI="file:${name}" LinkResourceFormat="$ID/${img.mime === "image/png" ? "PNG" : "JPEG"}" StoredState="Embedded"/></Image>`;
+  };
+  // The photo that fills a shape, cropped to it or fitted in it as on the canvas; "" when it cannot be carried.
+  const photoFill = (n: NodeLite): string => {
+    const photo = n.fills[0]?.image;
+    if (!photo) return "";
+    const img = images.get(photo.assetHash);
+    const size = img && (img.mime === "image/png" || img.mime === "image/jpeg") ? imageSizeOf(img.bytes) : null;
+    if (!img || !size || !(size.width > 0) || !(size.height > 0) || photo.mode === "tile") { skipped.add(photo.mode === "tile" ? "photos repeated as a pattern" : "photos used as a fill"); return ""; }
+    const rx = n.width / size.width, ry = n.height / size.height;
+    const k = photo.mode === "fit" ? Math.min(rx, ry) : Math.max(rx, ry);
+    return placed(img, "", n.name, size.width, size.height, k * PT, k * PT, ((n.width - size.width * k) / 2) * PT, ((n.height - size.height * k) / 2) * PT);
+  };
   pages.forEach((page, pi) => {
     const W = page.width || fallback.width, H = page.height || fallback.height;
     const spreadId = nextId(), pageId = nextId();
@@ -68,24 +89,25 @@ export function buildIdml(scene: SceneState, title: string, fallback = { width: 
       const rectPath = `<PathGeometry><GeometryPathType PathOpen="false"><PathPointArray>${[[0, 0], [0, h1], [w1, h1], [w1, 0]].map(([x, y]) => `<PathPointType Anchor="${x} ${y}" LeftDirection="${x} ${y}" RightDirection="${x} ${y}"/>`).join("")}</PathPointArray></GeometryPathType></PathGeometry>`;
       const fill = n.fills.find((x) => !x.image && !x.gradient) ?? n.fills[0];
       if (n.fills.some((x) => x.gradient)) skipped.add("gradients (first colour used)");
-      if (fill?.image) skipped.add("photos used as a fill");
+      const photo = n.kind === "rect" || n.kind === "ellipse" || n.kind === "vector" ? photoFill(n) : "";
+      const content = photo ? "GraphicType" : "Unassigned";
       if (n.effects?.length) skipped.add("effects");
       const line = n.strokes.find((x) => x.weight > 0);
       const paint = `FillColor="${fill && !fill.image && fill.a > 0 ? colorRef(fill) : "Swatch/None"}" ${line ? `StrokeColor="${colorRef(line.color)}" StrokeWeight="${f(line.weight * PT)}" StrokeAlignment="${{ center: "Center", inside: "Inside", outside: "Outside" }[line.align]}Alignment"` : 'StrokeColor="Swatch/None" StrokeWeight="0"'}`;
       const id = nextId();
       const common = `Self="${id}" Name="${xmlEscape(n.name)}" ItemTransform="${m}" ContentType=`;
-      if (n.kind === "rect") items += `<Rectangle ${common}"Unassigned" ${paint}>${rectPath}</Rectangle>`;
+      if (n.kind === "rect") items += `<Rectangle ${common}"${content}" ${paint}>${rectPath}${photo}</Rectangle>`;
       else if (n.kind === "ellipse") {
         const k = 0.5522847498;
         const cx = n.width * PT / 2, cy = n.height * PT / 2;
         const P = (ax: number, ay: number, lx: number, ly: number, rx: number, ry: number) => `<PathPointType Anchor="${f(ax)} ${f(ay)}" LeftDirection="${f(lx)} ${f(ly)}" RightDirection="${f(rx)} ${f(ry)}"/>`;
-        items += `<Oval ${common}"Unassigned" ${paint}><PathGeometry><GeometryPathType PathOpen="false"><PathPointArray>${P(cx, 0, cx - k * cx, 0, cx + k * cx, 0)}${P(2 * cx, cy, 2 * cx, cy - k * cy, 2 * cx, cy + k * cy)}${P(cx, 2 * cy, cx + k * cx, 2 * cy, cx - k * cx, 2 * cy)}${P(0, cy, 0, cy + k * cy, 0, cy - k * cy)}</PathPointArray></GeometryPathType></PathGeometry></Oval>`;
+        items += `<Oval ${common}"${content}" ${paint}><PathGeometry><GeometryPathType PathOpen="false"><PathPointArray>${P(cx, 0, cx - k * cx, 0, cx + k * cx, 0)}${P(2 * cx, cy, 2 * cx, cy - k * cy, 2 * cx, cy + k * cy)}${P(cx, 2 * cy, cx + k * cx, 2 * cy, cx - k * cx, 2 * cy)}${P(0, cy, 0, cy + k * cy, 0, cy - k * cy)}</PathPointArray></GeometryPathType></PathGeometry>${photo}</Oval>`;
       } else if (n.kind === "vector" && n.vector) {
         const paths = n.vector.subpaths.filter((s) => s.anchors.length >= 2).map((sp) => {
           const pt = (p: { x: number; y: number }) => `${f((p.x - n.x) * PT)} ${f((p.y - n.y) * PT)}`;
           return `<GeometryPathType PathOpen="${sp.closed ? "false" : "true"}"><PathPointArray>${sp.anchors.map((a) => `<PathPointType Anchor="${pt(anchorPoint(n, a))}" LeftDirection="${pt(inHandlePoint(n, a))}" RightDirection="${pt(outHandlePoint(n, a))}"/>`).join("")}</PathPointArray></GeometryPathType>`;
         }).join("");
-        if (paths) items += `<Polygon ${common}"Unassigned" ${paint}><PathGeometry>${paths}</PathGeometry></Polygon>`;
+        if (paths) items += `<Polygon ${common}"${content}" ${paint}><PathGeometry>${paths}</PathGeometry>${photo}</Polygon>`;
       } else if (n.kind === "text" && n.text) {
         const sid = nextId();
         const color = n.fills[0] ?? { r: 0, g: 0, b: 0, a: 1 };
@@ -121,13 +143,10 @@ export function buildIdml(scene: SceneState, title: string, fallback = { width: 
         items += `<TextFrame ${common}"TextType" ParentStory="${sid}" PreviousTextFrame="n" NextTextFrame="n" ${`FillColor="Swatch/None" StrokeColor="Swatch/None" StrokeWeight="0"`}><Properties/>${rectPath}<TextFramePreference TextColumnCount="1" TextColumnGutter="12"/></TextFrame>`;
       } else if (n.kind === "image") {
         const img = images.get(n.image?.assetHash ?? "");
-        if (!img || (img.mime !== "image/png" && img.mime !== "image/jpeg")) { skipped.add(img ? `${img.mime} images` : "missing images"); continue; }
+        if (!img || (img.mime !== "image/png" && img.mime !== "image/jpeg")) { skipped.add(img ? "images that are not PNG or JPEG" : "missing images"); continue; }
         // The picture is placed at 1 px = 1 pt, then scaled to stretch over the frame.
         const pw = Math.max(1, n.image?.pixelWidth || 1), ph = Math.max(1, n.image?.pixelHeight || 1);
-        const ext = img.mime === "image/png" ? "png" : "jpg";
-        const name = xmlEscape(n.image?.originalName || `${n.name || "image"}.${ext}`);
-        const sx = f((n.width * PT) / pw), sy = f((n.height * PT) / ph);
-        items += `<Rectangle ${common}"GraphicType" FillColor="Swatch/None" StrokeColor="Swatch/None" StrokeWeight="0">${rectPath}<Image Self="${nextId()}" ItemTransform="${sx} 0 0 ${sy} 0 0" Space="$ID/#Links_RGB" ActualPpi="72 72" EffectivePpi="72 72"><Properties><GraphicBounds Left="0" Top="0" Right="${pw}" Bottom="${ph}"/><Contents><![CDATA[${base64(img.bytes)}]]></Contents></Properties><Link Self="${nextId()}" LinkResourceURI="file:${name}" LinkResourceFormat="$ID/${img.mime === "image/png" ? "PNG" : "JPEG"}" StoredState="Embedded"/></Image></Rectangle>`;
+        items += `<Rectangle ${common}"GraphicType" FillColor="Swatch/None" StrokeColor="Swatch/None" StrokeWeight="0">${rectPath}${placed(img, n.image?.originalName || "", n.name, pw, ph, (n.width * PT) / pw, (n.height * PT) / ph)}</Rectangle>`;
       }
     }
     spreads.push({

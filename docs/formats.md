@@ -24,7 +24,7 @@ Menu *Document*; every one is also an MCP tool (they run in the open editor, see
 
 ## Limits
 - INDD (InDesign's binary format) cannot be opened: it is proprietary and undocumented.
-- IDML export embeds PNG/JPEG images (base64 in the Image, stretched over the frame); IDML import still drops placed pictures. Both: no links, effects, master-page items, character styles, tables, gradients, tracking or OpenType; rotation of imported boxes is dropped (they come in upright).
+- IDML export embeds PNG/JPEG images (base64 in the Image, stretched over the frame; as the fill of a shape, cropped or fitted, not repeated); IDML import still drops placed pictures. Both: no links, effects, master-page items, character styles, tables, gradients, tracking or OpenType; rotation of imported boxes is dropped (they come in upright).
 - PPTX: effects, masks, auto layout and master pages are not carried; one slide size for the deck (the first page's).
 - Word: images, tables, footnotes, comments, fonts and colours inside the file are not carried; the frame is sized by an estimate and may overflow (thread more frames).
 - Booklet: pages of different sizes are placed side by side as they are; creep is a single distance per sheet that you work out from the paper's thickness (no paper-weight calculation) and applies to page content only, not to marks or bleed boxes; there is no gutter compensation.

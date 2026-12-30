@@ -653,6 +653,13 @@ describe("runDocumentExport", () => {
       expect(useScene.getState().notice).toMatch(/^File PowerPoint scritto \(2 diapositive\)\. Effetti, maschere/);
       await runDocumentExport("idml", d);
       expect(useScene.getState().notice).toMatch(/^IDML scritto \(2 pagine\)/);
+      // What this document in particular leaves out is a list of its own: it stayed in English inside the sentence.
+      const s = twoPages();
+      const [first] = [...s.nodes.values()];
+      s.nodes = s.nodes.set("m", { ...first!, id: "m", kind: "rect", text: undefined, isMask: true });
+      install(s);
+      await runDocumentExport("pptx", d);
+      expect(useScene.getState().notice).toMatch(/Non riportati: maschere\.$/);
     } finally {
       useLanguage.getState().set("system");
     }

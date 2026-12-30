@@ -1,3 +1,4 @@
+import type { MessageKey } from "@/i18n";
 import { NodeMap } from "@/store/nodeMap";
 import type { NodeLite, SceneState } from "@/store/types";
 import { type Bounds, boundsOfNode, inflateBounds, intersectBounds, strokeOutsetOfNode, unionBounds, worldAabbOfNode } from "@/canvas/geometry";
@@ -264,7 +265,7 @@ function splitStroke(n: NodeLite): NodeLite[] {
  * the rectangle of its background, and a star as a path: both were dropped, so a screen lost its background. `lost`
  * collects what cannot be carried.
  */
-export function simpleNodes(scene: SceneState, pageId: string, lost: Set<string>): NodeLite[] {
+export function simpleNodes(scene: SceneState, pageId: string, lost: Set<MessageKey>): NodeLite[] {
   const out: NodeLite[] = [];
   for (const { flat: n } of walkTree(scene, null, pageId)) {
     // The shape that cuts is not a shape to see: it covered the very picture it should let through.

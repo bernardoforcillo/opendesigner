@@ -106,7 +106,26 @@ describe("IDML", () => {
     const s = applyOp(scene(), makeCreateNodeOp(toPbNode(base({ id: "g", orderKey: "zzzz", kind: "image", image: { assetHash: "a".repeat(64), originalName: "", pixelWidth: 1, pixelHeight: 1 } }))));
     expect(buildIdml(s, "d")!.skipped).toContain("missing images");
     const webp = new Map([["a".repeat(64), { bytes: new Uint8Array([1]), mime: "image/webp" }]]);
-    expect(buildIdml(s, "d", undefined, webp)!.skipped).toContain("image/webp images");
+    expect(buildIdml(s, "d", undefined, webp)!.skipped).toContain("images that are not PNG or JPEG");
+  });
+
+  it("puts the photo that fills a shape in it, cropped or fitted", async () => {
+    const png = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="), (c) => c.charCodeAt(0));
+    const hash = "c".repeat(64);
+    const photo = (id: string, kind: "rect" | "ellipse", mode: "fill" | "fit" | "tile") => base({ id, kind, width: 200, height: 100, fills: [{ r: 0, g: 0, b: 0, a: 1, image: { assetHash: hash, mode } }] });
+    const make = (...nodes: ReturnType<typeof photo>[]) => {
+      const s = emptyScene("d", "t");
+      for (const n of nodes) s.nodes = s.nodes.set(n.id, n);
+      return buildIdml(s, "d", undefined, new Map([[hash, { bytes: png, mime: "image/png" }]]))!;
+    };
+    const out = make(photo("crop", "rect", "fill"), photo("whole", "ellipse", "fit"));
+    const zip = openZip(out.bytes);
+    const spread = (await readZipText(zip, zip.names.find((n) => n.startsWith("Spreads/"))!))!;
+    // A square of 1 px on 200 x 100 px (150 x 75 pt): 150 pt and up by a half of what hangs out, or 75 pt and in the middle.
+    expect([...spread.matchAll(/<Image [^>]*ItemTransform="([^"]*)"/g)].map((m) => m[1])).toEqual(["150 0 0 150 0 -37.5", "75 0 0 75 37.5 0"]);
+    expect(spread).toMatch(/<Oval [^>]*ContentType="GraphicType"/);
+    expect(out.skipped).toEqual([]);
+    expect(make(photo("t", "rect", "tile")).skipped).toEqual(["photos repeated as a pattern"]);
   });
 
   it("embeds a PNG image as a placed picture", async () => {

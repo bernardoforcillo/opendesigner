@@ -518,7 +518,7 @@ export async function runDocumentExport(
       }
       (deps.download ?? downloadBlob)(new Blob([deck.bytes as BlobPart], { type: PPTX_MIME }), documentFileName(scene.name, "pptx"));
       const written = currentT().tn("PowerPoint file written ({n} slides). Effects, masks and auto layout are not carried over; fonts are named, not embedded.", deck.slides);
-      useScene.setState({ notice: deck.skipped.length > 0 ? currentT().t("{text} Not carried over: {items}.", { text: written, items: deck.skipped.join(", ") }) : written });
+      useScene.setState({ notice: deck.skipped.length > 0 ? currentT().t("{text} Not carried over: {items}.", { text: written, items: deck.skipped.map((k) => currentT().t(k)).join(", ") }) : written });
       return true;
     }
 
@@ -530,7 +530,7 @@ export async function runDocumentExport(
       }
       (deps.download ?? downloadBlob)(new Blob([pkg.bytes as BlobPart], { type: IDML_MIME }), documentFileName(scene.name, "idml"));
       const written = currentT().tn("IDML written ({n} pages). Images are embedded as PNG/JPEG. Not carried over: effects, master pages' items, tables.", pkg.pages);
-      useScene.setState({ notice: pkg.skipped.length ? currentT().t("{text} Also left out here: {items}.", { text: written, items: pkg.skipped.join(", ") }) : written });
+      useScene.setState({ notice: pkg.skipped.length ? currentT().t("{text} Also left out here: {items}.", { text: written, items: pkg.skipped.map((k) => currentT().t(k)).join(", ") }) : written });
       return true;
     }
 

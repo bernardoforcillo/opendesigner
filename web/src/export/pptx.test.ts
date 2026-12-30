@@ -99,7 +99,7 @@ describe("buildPptx", () => {
   });
   it("reports images it cannot carry", () => {
     const r = buildPptx(scene(), new Map(), "Deck")!;
-    expect(r.skipped).toEqual(["missing image"]);
+    expect(r.skipped).toEqual(["missing images"]);
   });
   it("has nothing to write without pages", () => {
     const s = { ...emptyScene("d", "d"), pages: [] };
