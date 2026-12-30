@@ -126,9 +126,11 @@ export function DiagramDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
           </div>
           <textarea
             aria-label={t("Mermaid code")}
+            autoFocus
             value={source}
             onChange={(e) => { setSource(e.target.value); setError(null); }}
-            onKeyDown={(e) => e.stopPropagation()}
+            // Escape goes on, to close the dialog.
+            onKeyDown={(e) => { if (e.key !== "Escape") e.stopPropagation(); }}
             placeholder={EXAMPLES[0].source}
             spellCheck={false}
             rows={12}

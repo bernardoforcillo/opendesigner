@@ -29,6 +29,14 @@ beforeEach(() => {
 });
 
 describe("DiagramDialog", () => {
+  it("is ready to type in, and Escape from there closes it", async () => {
+    const onOpenChange = vi.fn();
+    render(<DiagramDialog isOpen onOpenChange={onOpenChange} />);
+    expect(document.activeElement).toBe(screen.getByLabelText("Mermaid code"));
+    await userEvent.keyboard("graph TD{Escape}");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
   it("an example fills the text; Create sends it to the server and inserts the diagram", async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();

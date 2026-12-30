@@ -52,6 +52,7 @@ export function GenerateDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
           <label className="flex flex-col gap-1">
             {t("Description")}
             <textarea
+              autoFocus
               value={description}
               onChange={(e) => { setDescription(e.target.value); setCopied(null); }}
               rows={4}

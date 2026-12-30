@@ -41,7 +41,7 @@ export function DataMergeDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
             {t("Write {field} in the text of the page you are on, then paste a table (CSV, semicolon or tab separated) with the field names in the first row.", { field: "{{Field}}" })}
           </p>
           <p>{t("Template page: {name}", { name: page?.name || "—" })} · {used.length > 0 ? t("placeholders: {list}", { list: used.map((f) => `{{${f}}}`).join(" ") }) : t("no placeholders on it")}</p>
-          <textarea aria-label={t("Table")} rows={7} value={source} onChange={(e) => setSource(e.target.value)} placeholder={"Name,City\nAda,London\nGrace,New York"}
+          <textarea aria-label={t("Table")} autoFocus rows={7} value={source} onChange={(e) => setSource(e.target.value)} placeholder={"Name,City\nAda,London\nGrace,New York"}
             className="w-full rounded-md border border-line bg-surface p-2 font-mono text-[12px]" />
           <div className="flex items-center gap-2">
             <label className="text-fg-subtle">
