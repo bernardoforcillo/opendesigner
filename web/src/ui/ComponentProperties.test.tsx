@@ -92,6 +92,7 @@ describe("property builders", () => {
     const apply = (ops: Op[]) => { ops.forEach((o) => useScene.getState().apply(o)); return useScene.getState().scene!; };
     const next = apply(setPropertyOptionsOps(s, "c1", "Tone", ["x", "y"]));
     expect(next.components.c1.properties!.find((p) => p.name === "Tone")).toMatchObject({ defaultValue: "x", options: ["x", "y"] });
+    expect(setPropertyOptionsOps(next, "c1", "Tone", ["x", " y "])).toEqual([]); // nothing changed
     const free = apply(setPropertyOptionsOps(next, "c1", "Tone", []));
     expect(free.components.c1.properties!.find((p) => p.name === "Tone")!.options).toBeUndefined();
     expect(setPropertyDefaultOps(s, "c1", "Radius", "-1")).toEqual([]);

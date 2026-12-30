@@ -268,6 +268,8 @@ export function setPropertyOptionsOps(scene: SceneState, componentId: string, na
   const p = c?.properties?.find((x) => x.name === name);
   if (!c || !p || p.type !== "text") return [];
   const list = [...new Set(options.map((o) => o.trim()).filter((o) => o !== ""))];
+  // Going through the field and out of it changes nothing, and is not a step to undo.
+  if (list.join("\n") === (p.options ?? []).join("\n")) return [];
   const next: ComponentPropertyLite = { ...p, defaultValue: list.length > 0 && !list.includes(p.defaultValue) ? list[0] : p.defaultValue };
   if (list.length > 0) next.options = list; else delete next.options;
   return [def(componentId, c, { properties: c.properties!.map((x) => (x.name === name ? next : x)) })];
