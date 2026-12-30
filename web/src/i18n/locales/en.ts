@@ -2146,6 +2146,7 @@ const PLURALS = {
   "{n} resolved hidden": { one: "{n} resolved hidden", other: "{n} resolved hidden" },
   "{n} matches": { one: "{n} match", other: "{n} matches" },
   "{n} image could not be read and is drawn as a placeholder.": { one: "{n} image could not be read and is drawn as a placeholder.", other: "{n} images could not be read and are drawn as placeholders." },
+  "{n} pages have no bleed; artwork that reaches the edge may show white slivers when trimmed.": { one: "{n} page has no bleed; artwork that reaches the edge may show white slivers when trimmed.", other: "{n} pages have no bleed; artwork that reaches the edge may show white slivers when trimmed." },
   "{n} uploaded font could not be read.": { one: "{n} uploaded font could not be read.", other: "{n} uploaded fonts could not be read." },
   "{n} object uses blur or inner-shadow effects the PDF cannot reproduce (drop shadows are drawn hard-edged).": { one: "{n} object uses blur or inner-shadow effects the PDF cannot reproduce (drop shadows are drawn hard-edged).", other: "{n} objects use blur or inner-shadow effects the PDF cannot reproduce (drop shadows are drawn hard-edged)." },
   "{n} images were not included: their files are not reachable, and placeholders take their place": { one: "one image was not included: its file is not reachable, and a placeholder takes its place", other: "{n} images were not included: their files are not reachable, and placeholders take their place" },

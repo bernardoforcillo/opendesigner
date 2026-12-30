@@ -548,6 +548,7 @@ export const ja: Record<MessageKey, Message> = {
   "Opacity was flattened onto white paper for {mode}: translucent areas print lighter than on screen.": "{mode} のため、不透明度を白い紙の上に統合しました。半透明の部分は画面より薄く印刷されます。",
   "RGB content remains (images); PDF/X-1a is CMYK only.": "RGB のコンテンツ (画像) が残っています。PDF/X-1a は CMYK のみです。",
   "{n} image could not be read and is drawn as a placeholder.": { one: "{n} 件の画像を読み込めず、プレースホルダーとして描画されます。", other: "{n} 件の画像を読み込めず、プレースホルダーとして描画されます。" },
+  "{n} pages have no bleed; artwork that reaches the edge may show white slivers when trimmed.": { one: "{n} ページに裁ち落としがありません。端まで届く画像は、断裁時に白い隙間が出ることがあります。", other: "{n} ページに裁ち落としがありません。端まで届く画像は、断裁時に白い隙間が出ることがあります。" },
   "{n} uploaded font could not be read.": { one: "アップロードしたフォント {n} 件を読み込めませんでした。", other: "アップロードしたフォント {n} 件を読み込めませんでした。" },
   "{n} object uses blur or inner-shadow effects the PDF cannot reproduce (drop shadows are drawn hard-edged).": { one: "{n} 個のオブジェクトが、PDF で再現できないぼかしまたは内側の影を使っています (ドロップシャドウはエッジが硬く描画されます)。", other: "{n} 個のオブジェクトが、PDF で再現できないぼかしまたは内側の影を使っています (ドロップシャドウはエッジが硬く描画されます)。" },
   "{n} images were not included: their files are not reachable, and placeholders take their place": { one: "{n} 個の画像は含まれていません。ファイルにアクセスできないため、プレースホルダーに置き換えられています", other: "{n} 個の画像は含まれていません。ファイルにアクセスできないため、プレースホルダーに置き換えられています" },

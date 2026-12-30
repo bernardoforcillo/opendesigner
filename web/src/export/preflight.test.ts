@@ -97,7 +97,9 @@ describe("preflightScene", () => {
     const s = sceneWith();
     s.pages = [{ id: "page1", name: "One", width: 100, height: 100 }, { id: "p2", name: "Free" }];
     expect(codes(preflightScene(s))).toEqual(["page-unsized"]);
-    expect(codes(preflightScene(s, { marks: true }))).toEqual(["no-bleed", "page-unsized"]);
+    expect(codes(preflightScene(s, { marks: true }))).toEqual(["page-unsized", "no-bleed"]);
+    s.pages = ["One", "Two", "Three"].map((name) => ({ id: name, name, width: 100, height: 100 }));
+    expect(preflightScene(s, { bleed: true }).map((i) => i.message)).toEqual(["3 pages have no bleed; artwork that reaches the edge may show white slivers when trimmed."]);
   });
   it("mentions layers that do not print and spot colours", () => {
     const s = sceneWith();

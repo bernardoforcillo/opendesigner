@@ -45,6 +45,7 @@ function msg(key: string, args?: Record<string, string | number>, plural = false
   return { message: interpolate(text, args), key, ...(args ? { args } : {}), ...(plural ? { plural } : {}) };
 }
 const PLURAL_EN: Record<string, [string, string]> = {
+  "{n} pages have no bleed; artwork that reaches the edge may show white slivers when trimmed.": ["{n} page has no bleed; artwork that reaches the edge may show white slivers when trimmed.", "{n} pages have no bleed; artwork that reaches the edge may show white slivers when trimmed."],
   "{n} image could not be read and is drawn as a placeholder.": ["{n} image could not be read and is drawn as a placeholder.", "{n} images could not be read and are drawn as placeholders."],
   "{n} uploaded font could not be read.": ["{n} uploaded font could not be read.", "{n} uploaded fonts could not be read."],
   "{n} object uses blur or inner-shadow effects the PDF cannot reproduce (drop shadows are drawn hard-edged).": ["{n} object uses blur or inner-shadow effects the PDF cannot reproduce (drop shadows are drawn hard-edged).", "{n} objects use blur or inner-shadow effects the PDF cannot reproduce (drop shadows are drawn hard-edged)."],
@@ -141,7 +142,13 @@ export function preflightScene(scene: SceneState, opts: PreflightOptions = {}, m
   const pages = scene.pages.filter((p) => !p.isMaster);
   for (const p of pages) {
     if (!(p.width && p.height)) out.push({ severity: "warning", code: "page-unsized", pageId: p.id, ...msg('Page "{name}" has no size; it is exported as the bounds of what is drawn on it.', { name: p.name }) });
-    else if ((opts.bleed || opts.marks) && !p.bleed) out.push({ severity: "warning", code: "no-bleed", pageId: p.id, ...msg('Page "{name}" has no bleed; artwork that reaches the edge may show white slivers when trimmed.', { name: p.name }) });
+  }
+  // Said once: a book has as many pages without a bleed as it has pages, and they hid every other warning.
+  const bare = opts.bleed || opts.marks ? pages.filter((p) => p.width && p.height && !p.bleed) : [];
+  if (bare.length > 0) {
+    out.push({ severity: "warning", code: "no-bleed", pageId: bare[0]!.id, ...(bare.length === 1
+      ? msg('Page "{name}" has no bleed; artwork that reaches the edge may show white slivers when trimmed.', { name: bare[0]!.name })
+      : msg("{n} pages have no bleed; artwork that reaches the edge may show white slivers when trimmed.", { n: bare.length }, true)) });
   }
 
   if (scene.layers.some((l) => l.noPrint)) {

@@ -548,6 +548,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Opacity was flattened onto white paper for {mode}: translucent areas print lighter than on screen.": "为满足 {mode}，不透明度已拼合到白纸上：半透明区域的印刷效果会比屏幕上更浅。",
   "RGB content remains (images); PDF/X-1a is CMYK only.": "仍有 RGB 内容（图片）；PDF/X-1a 仅支持 CMYK。",
   "{n} image could not be read and is drawn as a placeholder.": { one: "有 {n} 张图片无法读取，将绘制为占位图。", other: "有 {n} 张图片无法读取，将绘制为占位图。" },
+  "{n} pages have no bleed; artwork that reaches the edge may show white slivers when trimmed.": { one: "{n} 个页面没有出血；延伸到边缘的图稿在裁切后可能出现白边。", other: "{n} 个页面没有出血；延伸到边缘的图稿在裁切后可能出现白边。" },
   "{n} uploaded font could not be read.": { one: "有 {n} 个已上传的字体无法读取。", other: "有 {n} 个已上传的字体无法读取。" },
   "{n} object uses blur or inner-shadow effects the PDF cannot reproduce (drop shadows are drawn hard-edged).": { one: "有 {n} 个对象使用了 PDF 无法再现的模糊或内阴影效果（投影将以硬边绘制）。", other: "有 {n} 个对象使用了 PDF 无法再现的模糊或内阴影效果（投影将以硬边绘制）。" },
   "{n} images were not included: their files are not reachable, and placeholders take their place": { one: "有 {n} 张图片未包含：其文件无法访问，已用占位符代替", other: "有 {n} 张图片未包含：其文件无法访问，已用占位符代替" },
