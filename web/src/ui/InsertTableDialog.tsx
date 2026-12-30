@@ -48,10 +48,12 @@ export function InsertTableDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
       <Modal className="w-full max-w-[420px] rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Dialog aria-label={t("Insert table")} className="flex flex-col gap-3 outline-none">
           <h2 className="text-[14px] font-semibold">{t("Insert table")}</h2>
+          {/* A form, so that Enter in any field inserts the table: the field gives its value first. */}
+          <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (valid) insert(); }}>
           {/* Two per row: the label sits inside the field, and three across left no room for the number under a
               long one ("Filas de encabezado"). */}
           <div className="grid grid-cols-2 gap-2">
-            <NumberField label="Rows" minValue={1} value={rows} onCommit={(v) => setRows(Math.round(v))} />
+            <NumberField label="Rows" autoFocus minValue={1} value={rows} onCommit={(v) => setRows(Math.round(v))} />
             <NumberField label="Columns" minValue={1} value={cols} onCommit={(v) => setCols(Math.round(v))} />
             <NumberField label="Header rows" minValue={0} value={head} onCommit={(v) => setHead(Math.round(v))} />
             <NumberField label="Cell width" minValue={8} value={cellW} onCommit={setCellW} />
@@ -59,9 +61,10 @@ export function InsertTableDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
           </div>
           {!valid && <p role="alert" className="text-danger">{t("A table has 1 to {n} rows and columns.", { n: MAX_TABLE_SIDE })}</p>}
           <div className="flex justify-end gap-2">
-            <Button variant="primary" isDisabled={!valid} onPress={insert}>{t("Insert")}</Button>
+            <Button variant="primary" type="submit" isDisabled={!valid}>{t("Insert")}</Button>
             <Button onPress={() => onOpenChange(false)}>{t("Cancel")}</Button>
           </div>
+          </form>
         </Dialog>
       </Modal>
     </ModalOverlay>

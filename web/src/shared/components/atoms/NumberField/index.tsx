@@ -1,4 +1,4 @@
-import { useContext, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useContext, useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useT } from "@/i18n";
 import { leaveOnEnterOrEscape } from "@/shared/hooks/leaveField";
 import { NumberField as AriaNumberField, NumberFieldStateContext, I18nProvider, Label, Input } from "react-aria-components";
@@ -88,16 +88,26 @@ export interface NumberFieldProps {
    * accidentally emptied -- see ui/PropertiesPanel.tsx::MIXED_LABEL.
    */
   placeholder?: string;
+  /** The first field of a dialog that asks for a number: focused when it opens, with its value selected to type over. */
+  autoFocus?: boolean;
 }
 
 const FORMAT = { useGrouping: false, maximumFractionDigits: 2 } as const;
 const written = new Intl.NumberFormat("en-US", FORMAT);
 
 /** The field's own input: it needs the state of the field around it, to drop a typed value on Escape. */
-function ValueInput({ value, placeholder, tight }: { value: number; placeholder?: string; tight: boolean }) {
+function ValueInput({ value, placeholder, tight, autoFocus }: { value: number; placeholder?: string; tight: boolean; autoFocus?: boolean }) {
+  const ref = useRef<HTMLInputElement>(null);
+  // Not the `autoFocus` of the input: it leaves the caret by the old value, and "6" over a 4 gave 64.
+  useEffect(() => {
+    if (!autoFocus) return;
+    ref.current?.focus();
+    ref.current?.select();
+  }, [autoFocus]);
   const state = useContext(NumberFieldStateContext);
   return (
     <Input
+      ref={ref}
       placeholder={placeholder}
       onKeyDown={(e) => leaveOnEnterOrEscape(e, () => state?.setInputValue(Number.isFinite(value) ? written.format(value) : ""))}
       className={
@@ -123,6 +133,7 @@ export function NumberField({
   suffix,
   isDisabled,
   placeholder,
+  autoFocus,
 }: NumberFieldProps) {
   const { tx } = useT();
   const label = tx(labelProp);
@@ -247,7 +258,7 @@ export function NumberField({
           label
         )}
       </Label>
-      <ValueInput value={value} placeholder={placeholder} tight={suffix !== undefined} />
+      <ValueInput value={value} placeholder={placeholder} tight={suffix !== undefined} autoFocus={autoFocus} />
       {suffix && <span aria-hidden="true" className="select-none pr-2 text-[12px] text-fg-subtle">{suffix}</span>}
     </AriaNumberField>
     </I18nProvider>
