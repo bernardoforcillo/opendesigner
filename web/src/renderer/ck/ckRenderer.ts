@@ -1073,7 +1073,9 @@ export class CanvasKitRenderer {
         else if (g.kind === "angular") {
           // A sweep gradient starts at +x and runs clockwise (y points down), like the 2D canvas's conic one.
           const start = (angularStart(g, n.width, n.height) * 180) / Math.PI;
-          shader = CK.Shader.MakeSweepGradient(x1, y1, colors, pos, CK.TileMode.Clamp, null, 0, start, start + 360);
+          // Off the centre by a hundredth of a pixel: the sweep has no angle for the pixels exactly on its axis, and drew
+          // that row in the colour of the other end.
+          shader = CK.Shader.MakeSweepGradient(x1, y1 + (this.frame as Frame).px * 0.01, colors, pos, CK.TileMode.Clamp, null, 0, start, start + 360);
         } else shader = CK.Shader.MakeRadialGradient([x1, y1], len, colors, pos, CK.TileMode.Clamp);
         (this.frame as Frame).garbage.push(shader);
         p.setColor(CK.BLACK);
