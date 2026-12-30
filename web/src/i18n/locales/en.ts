@@ -958,6 +958,7 @@ const PLAIN = [
   "conflict: {what}",
   "Otherwise the original keeps its own, and these conflicts are not offered again.",
   "Text, headings, lists, notes, images and tables were placed; fonts and colours of the file were not carried over.",
+  "The text places this object: it moves with the text. Release it to move it by hand.",
   "Select something first.",
   "A mask needs something to cut: put the shape over a photo or another layer.",
   "More effects",

@@ -1,7 +1,7 @@
 import { applyTransform, invertTransform, worldTransformOf } from "@/canvas/transform";
 import { inlinePositions } from "@/renderer/text";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
-import { makeSetTextOp } from "@/tools/ops";
+import { makeReparentOp, makeSetPropsOp, makeSetTextOp } from "@/tools/ops";
 import { pageOf } from "@/store/footnotes";
 import { contentWorldBounds } from "@/store/groups";
 import { orderKeyBetween } from "@/store/orderKey";
@@ -113,12 +113,30 @@ export function anchorOps(scene: SceneState, textId: string, objectId: string, a
   return [makeSetTextOp(t.id, next, undefined, { paragraphStyles: t.text.paragraphStyles ?? [], runs: reconcileRich(scene, t.text, next).runs ?? [] })];
 }
 
-/** Ops that take the marker `token` (as `anchorsOf` returns it) out of the text, releasing the object where it stands. */
-export function releaseAnchorOps(scene: SceneState, textId: string, at: number, end: number): Op[] {
+/**
+ * Ops that take the marker `token` (as `anchorsOf` returns it) out of the text, releasing the object where it stands: on
+ * the page and at the place the text gave it, read from `seen` (store/variables.ts::seenScene).
+ */
+export function releaseAnchorOps(scene: SceneState, seen: SceneState, textId: string, at: number, end: number): Op[] {
   const t = scene.nodes.get(textId);
   if (!t || t.kind !== "text" || !t.text) return [];
   const next = t.text.content.slice(0, at) + t.text.content.slice(end);
   const rich = reconcileRich(scene, t.text, next);
-  return [makeSetTextOp(t.id, next, undefined, { paragraphStyles: rich.paragraphStyles ?? [], runs: rich.runs ?? [] })];
+  const ops = [makeSetTextOp(t.id, next, undefined, { paragraphStyles: rich.paragraphStyles ?? [], runs: rich.runs ?? [] })];
+  const id = anchorsOf(scene, t).find((a) => a.at === at)?.node.id;
+  const own = id ? scene.nodes.get(id) : undefined, stood = id ? seen.nodes.get(id) : undefined;
+  if (!own || !stood || own === stood) return ops;
+  if (own.parentId !== stood.parentId) ops.push(makeReparentOp(own.id, stood.parentId, stood.orderKey));
+  ops.push(makeSetPropsOp(own.id, { x: stood.x, y: stood.y }, ["x", "y"]));
+  return ops;
 }
 
+/** The marker that ties the object `id` to a text, and that text. Null when no text has one. */
+export function anchorHolding(scene: SceneState, id: string): { textId: string; at: number; end: number } | null {
+  for (const n of scene.nodes.values()) {
+    if (n.kind !== "text" || !n.text?.content.includes("[@")) continue;
+    const a = anchorsOf(scene, n).find((x) => x.node.id === id);
+    if (a) return { textId: n.id, at: a.at, end: a.end };
+  }
+  return null;
+}

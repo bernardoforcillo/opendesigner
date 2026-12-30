@@ -1070,6 +1070,7 @@ export const fr: Record<MessageKey, Message> = {
   "Text, headings, lists, notes, images and tables were placed; fonts and colours of the file were not carried over.": "Le texte, les titres, les listes, les notes, les images et les tableaux ont été placés ; les polices et les couleurs du fichier n’ont pas été reprises.",
   "{n} tables came in as lines of text.": { one: "{n} tableau est arrivé sous forme de lignes de texte.", other: "{n} tableaux sont arrivés sous forme de lignes de texte." },
   "{n} images could not be read and were left out.": { one: "{n} image n’a pas pu être lue et manque.", other: "{n} images n’ont pas pu être lues et manquent." },
+  "The text places this object: it moves with the text. Release it to move it by hand.": "C’est le texte qui place cet objet : il se déplace avec lui. Libérez-le pour le déplacer à la main.",
   "Select something first.": "Sélectionnez d’abord quelque chose.",
   "A mask needs something to cut: put the shape over a photo or another layer.": "Un masque a besoin de quelque chose à découper : placez la forme sur une photo ou un autre calque.",
   "More effects": "Plus d’effets",

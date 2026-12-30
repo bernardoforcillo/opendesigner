@@ -5,7 +5,8 @@ import { useT } from "@/i18n";
 import { DEFAULT_WRAP_OFFSET, isWrapper, wrapOffsetOf, wrapOps } from "@/store/wrap";
 import { META_TEXT_PATH, textOnPathOps } from "@/store/textPath";
 import { addColumnOps, addRowOps, cellOf, deleteColumnOps, deleteRowOps, mergeCellsOps, readTable, resizeTableOps, selectionCellRange, spanOf, splitCellOps, tableIdOf } from "@/tools/tableOps";
-import { anchorOps, anchorsOf, releaseAnchorOps } from "@/store/anchored";
+import { anchorHolding, anchorOps, anchorsOf, releaseAnchorOps } from "@/store/anchored";
+import { isAnchored, seenScene } from "@/store/variables";
 import { Button } from "@/ui/ds";
 import { NumberField } from "@/ui/fields/NumberField";
 
@@ -91,6 +92,16 @@ export function AnchorControls() {
       </Box>
     );
   }
+  // The object itself: why it does not follow the pointer, and the way out.
+  const held = selection.length === 1 && isAnchored(scene, selection[0]) ? anchorHolding(scene, selection[0]) : null;
+  if (held) {
+    return (
+      <Box title={t("Anchored object")}>
+        <p className="text-[12px] text-fg-subtle">{t("The text places this object: it moves with the text. Release it to move it by hand.")}</p>
+        <Button onPress={() => run(releaseAnchorOps(scene, seenScene(scene), held.textId, held.at, held.end))}>Release</Button>
+      </Box>
+    );
+  }
   if (texts.length === 1 && selection.length === 1) {
     const text = scene.nodes.get(texts[0])!;
     const anchors = anchorsOf(scene, text);
@@ -100,7 +111,7 @@ export function AnchorControls() {
         {anchors.map((a) => (
           <div key={a.at} className="flex items-center justify-between gap-2">
             <span className="min-w-0 truncate text-[13px]">{a.node.name || a.node.kind}</span>
-            <Button onPress={() => run(releaseAnchorOps(scene, text.id, a.at, a.end))}>Release</Button>
+            <Button onPress={() => run(releaseAnchorOps(scene, seenScene(scene), text.id, a.at, a.end))}>Release</Button>
           </div>
         ))}
       </Box>

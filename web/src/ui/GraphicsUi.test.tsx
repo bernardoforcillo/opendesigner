@@ -214,4 +214,16 @@ describe("AnchorControls", () => {
     fireEvent.click(screen.getByRole("button", { name: "Release" }));
     expect(scene().nodes.get("t")!.text!.content).toBe("hello");
   });
+
+  it("says why an anchored object does not move, and releases it from its own panel", () => {
+    install([node({ id: "t", kind: "text", fills: [], text: { content: "hello [@pic12345]", style: STYLE } }), node({ id: "pic12345xyz" }), node({ id: "free" })]);
+    useScene.setState({ selection: ["pic12345xyz"] });
+    const { container } = render(<AnchorControls />);
+    expect(screen.getByText(/The text places this object/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Release" }));
+    expect(scene().nodes.get("t")!.text!.content).toBe("hello ");
+    expect(container).toBeEmptyDOMElement();
+    act(() => useScene.setState({ selection: ["free"] }));
+    expect(container).toBeEmptyDOMElement();
+  });
 });

@@ -1069,6 +1069,7 @@ export const es: Record<MessageKey, Message> = {
   "Text, headings, lists, notes, images and tables were placed; fonts and colours of the file were not carried over.": "Se colocaron el texto, los títulos, las listas, las notas, las imágenes y las tablas; las fuentes y los colores del archivo no se conservaron.",
   "{n} tables came in as lines of text.": { one: "{n} tabla llegó como líneas de texto.", other: "{n} tablas llegaron como líneas de texto." },
   "{n} images could not be read and were left out.": { one: "{n} imagen no se pudo leer y falta.", other: "{n} imágenes no se pudieron leer y faltan." },
+  "The text places this object: it moves with the text. Release it to move it by hand.": "El texto coloca este objeto: se mueve con el texto. Suéltalo para moverlo a mano.",
   "Select something first.": "Seleccione algo primero.",
   "A mask needs something to cut: put the shape over a photo or another layer.": "Una máscara necesita algo que recortar: coloque la forma sobre una foto u otra capa.",
   "More effects": "Más efectos",

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { layoutRich, type MeasureFor } from "@/renderer/text";
 import { applyOp } from "@/store/applyOp";
-import { anchorOps, anchorRef, anchorsOf, releaseAnchorOps } from "@/store/anchored";
+import { anchorHolding, anchorOps, anchorRef, anchorsOf, releaseAnchorOps } from "@/store/anchored";
 import { isAnchored, resolveScene, seenScene } from "@/store/variables";
 import { setThreadMeasure } from "@/store/threads";
 import { hitTest } from "@/renderer/canvasRenderer";
@@ -112,6 +112,12 @@ describe("anchored objects", () => {
     expect(isAnchored(s, "pic12345xyz")).toBe(true);
     expect(nudgeOps(seen, ["pic12345xyz"], 1, 0)).toEqual([]);
     expect(nudgeOps(seen, ["box"], 1, 0)).toHaveLength(1);
+    // Released, it stays where it was seen, on that page.
+    const held = anchorHolding(s, "pic12345xyz")!;
+    const free = releaseAnchorOps(s, seen, held.textId, held.at, held.end).reduce(applyOp, s);
+    expect(free.nodes.get("pic12345xyz")).toMatchObject({ parentId: "page2", x: pic.x, y: pic.y });
+    expect(isAnchored(free, "pic12345xyz")).toBe(false);
+    expect(anchorHolding(free, "pic12345xyz")).toBeNull();
     // The document keeps it where it was put.
     expect(s.nodes.get("pic12345xyz")!.parentId).toBe("page1");
   });
@@ -138,7 +144,7 @@ describe("anchored objects", () => {
     expect(next.nodes.get("t")!.text!.content).toBe("he[@pic12345]llo");
     const [a] = anchorsOf(next, next.nodes.get("t")!);
     expect(a.node.id).toBe("pic12345xyz");
-    const back = releaseAnchorOps(next, "t", a.at, a.end).reduce(applyOp, next);
+    const back = releaseAnchorOps(next, seenScene(next), "t", a.at, a.end).reduce(applyOp, next);
     expect(back.nodes.get("t")!.text!.content).toBe("hello");
     expect(anchorOps(s, "t", "t")).toEqual([]);
   });
