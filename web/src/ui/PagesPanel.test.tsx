@@ -154,6 +154,12 @@ describe("PagesPanel for someone who cannot edit", () => {
 });
 
 describe("PageThumb", () => {
+  it("shows where a picture and a table stand", () => {
+    const at = (id: string, kind: "image" | "group") => ({ ...frame(""), id, kind, text: undefined, fills: [], x: 60, y: 70, width: 200, height: 90 });
+    const { container } = render(<PageThumb page={{ id: "p", name: "1", width: 500, height: 820 }} nodes={[at("i", "image"), at("g", "group")]} />);
+    expect(container.querySelectorAll('rect[x="60"][width="200"]:not([fill="none"])')).toHaveLength(2);
+  });
+
   const frame = (content: string) => ({
     id: "t", parentId: "p", orderKey: "a0", name: "t", visible: true, opacity: 1, x: 50, y: 50, width: 400, height: 720, rotation: 0,
     fills: [{ r: 0, g: 0, b: 0, a: 1 }], strokes: [], kind: "text" as const, cornerRadius: 0, clipsContent: false,

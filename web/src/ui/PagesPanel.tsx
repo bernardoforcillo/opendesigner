@@ -5,6 +5,7 @@ import { PageRenameField } from "@/shared/components/molecules/PageRenameField";
 import { canDeletePage, deletePage, mastersFor, renamePage, setPageMaster } from "@/tools/pageEdits";
 import { useScene } from "@/store/store";
 import { canWrite, useAccess } from "@/rpc/access";
+import { contentWorldBounds } from "@/store/groups";
 import { resolveScene } from "@/store/variables";
 import { makeCreatePageWithMasterOp, uuid } from "@/tools/ops";
 import { duplicatePageOps, movePageBy } from "@/tools/pageOps";
@@ -41,6 +42,10 @@ export function PageThumb({ page, nodes }: { page: PageLite; nodes: readonly Nod
       <rect width={w} height={h} fill="#fff" />
       {nodes.map((n) => {
         if (n.kind === "text") return <g key={n.id}>{n.text?.content ? bar(n) : null}</g>;
+        // A picture, and a group (a table, mostly), whose shapes are not at hand here: a box where it stands.
+        if (n.kind === "image" || n.kind === "group" || n.kind === "instance") {
+          return <rect key={n.id} x={n.x} y={n.y} width={n.width} height={n.height} fill={n.kind === "image" ? "#b4bac4" : "#e4e7ec"} stroke="#b4bac4" strokeWidth={Math.max(1, w / 200)} />;
+        }
         const fill = n.fills.length > 0 ? css(n.fills[0]) : "none";
         if (n.kind === "ellipse") return <ellipse key={n.id} cx={n.x + n.width / 2} cy={n.y + n.height / 2} rx={n.width / 2} ry={n.height / 2} fill={fill} />;
         return <rect key={n.id} x={n.x} y={n.y} width={n.width} height={n.height} fill={fill} />;
@@ -66,7 +71,12 @@ export function PagesPanel() {
     const m = new Map<string, NodeLite[]>();
     if (resolved) {
       const sorted = [...resolved.nodes.values()].sort((a, b) => (a.orderKey < b.orderKey ? -1 : a.orderKey > b.orderKey ? 1 : 0));
-      for (const n of sorted) if (n.visible) m.set(n.parentId, [...(m.get(n.parentId) ?? []), n]);
+      for (const n of sorted) {
+        if (!n.visible) continue;
+        // A group has no box of its own: the one of what is in it.
+        const box = !resolved.nodes.has(n.parentId) && (n.kind === "group" || n.kind === "instance") ? contentWorldBounds(resolved, n) : null;
+        m.set(n.parentId, [...(m.get(n.parentId) ?? []), box ? { ...n, ...box } : n]);
+      }
     }
     return m;
   }, [resolved]);
