@@ -4,6 +4,7 @@ import { Button, EmptyState, Icon, IconButton, cls } from "@/ui/ds";
 import { useScene } from "@/store/store";
 import { canWrite, useAccess } from "@/rpc/access";
 import { useT } from "@/i18n";
+import { ComponentThumb } from "@features/editor/components/atoms/ComponentThumb";
 import { ComponentDialog } from "@/ui/ComponentDialog";
 import { createComponentFromSelection } from "@/tools/createComponent";
 import { placeInstance } from "@/tools/placeInstance";
@@ -69,15 +70,13 @@ export function ComponentsPanel() {
                   aria-label={label}
                   onPress={() => placeInstance(id)}
                   className={
-                    "group flex h-11 w-full items-center gap-2.5 rounded-lg border border-line bg-surface pl-2 pr-8 text-left outline-none " +
+                    "group flex h-12 w-full items-center gap-2.5 rounded-lg border border-line bg-surface pl-1.5 pr-8 text-left outline-none " +
                     "transition-colors hover:border-line-strong hover:bg-surface-2 data-[pressed]:bg-surface-3 " +
                     "data-[focus-visible]:shadow-[var(--ring)]"
                   }
                 >
-                  <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
-                    <Icon name="components" size={15} />
-                  </span>
-                  <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
+                  <ComponentThumb rootNodeId={comp.rootNodeId} />
+                  <span title={label} className="line-clamp-2 min-w-0 flex-1 break-words font-medium leading-tight">{label}</span>
                   <span
                     aria-hidden
                     className="hidden shrink-0 items-center gap-1 text-[11px] font-medium text-fg-subtle [@media(hover:none)]:flex group-hover:flex group-data-[focus-visible]:flex"
