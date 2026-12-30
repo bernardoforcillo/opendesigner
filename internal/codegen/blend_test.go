@@ -208,3 +208,19 @@ func TestShadowOfABorderedBox(t *testing.T) {
 		t.Errorf("both cast one:\n%s", swift)
 	}
 }
+
+// A star has no box to put an inset shadow in: the code says it left it out. A rectangle keeps it.
+func TestInnerShadowOfAStarIsReported(t *testing.T) {
+	doc := screenDoc(func(b *B, s string) {
+		b.Add("star", s, "Star", 20, 20, 100, 100, Rect(0), Fill(Solid(C(0, 0, 1))))
+		b.Add("box", s, "Box", 20, 20, 100, 100, Rect(0), Fill(Solid(C(0, 0, 1))))
+	})
+	doc.Nodes["star"].Shape = &opendesignerv1.Node_Star{Star: &opendesignerv1.StarNode{Points: 5, InnerRatio: 0.5}}
+	for _, id := range []string{"star", "box"} {
+		doc.Nodes[id].Effects = []*opendesignerv1.Effect{{Kind: &opendesignerv1.Effect_InnerShadow{InnerShadow: &opendesignerv1.InnerShadow{Color: C(0, 0, 0), OffsetY: 2, Blur: 4}}}}
+	}
+	all := strings.Join(gen(t, doc, codegen.TargetHTML, nil).Warnings, "\n")
+	if !strings.Contains(all, `"Star": the inner shadow`) || strings.Contains(all, "Box") {
+		t.Errorf("the star's, and only that:\n%s", all)
+	}
+}

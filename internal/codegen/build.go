@@ -1341,6 +1341,12 @@ func (b *builder) notInCode(n *opendesignerv1.Node) {
 			lost("the noise is not exported")
 		case *opendesignerv1.Effect_Texture:
 			lost("the texture is not exported")
+		case *opendesignerv1.Effect_InnerShadow, *opendesignerv1.Effect_Glass:
+			// An inset box-shadow is of a box: a star, an arc or a rectangle with corners of its own is a path. (On a drawn
+			// path the canvas has none either.)
+			if computedCmds(n) != nil {
+				lost("the inner shadow is not exported on a shape that is not a box or an ellipse")
+			}
 		}
 	}
 }

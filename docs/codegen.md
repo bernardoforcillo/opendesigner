@@ -109,7 +109,8 @@ rects with a `linearGradient` each for diamond. SwiftUI and Compose keep a radia
 
 **What the code cannot draw is in the warnings**, one line per node and thing: a mesh fill (its average colour), a
 gradient, image or mesh on a stroke (one colour), a brush or a variable width on a path (an even stroke), progressive
-blur, gradient feather, noise and texture (left out).
+blur, gradient feather, noise and texture (left out), and the inner shadow of a star, a polygon, an arc or a rectangle with
+corners of its own (left out).
 
 ## Components (react)
 
