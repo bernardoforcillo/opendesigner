@@ -132,7 +132,7 @@ const PLAIN = [
   "some images were not uploaded",
   "No document is open.",
   "Could not insert it (another edit is in progress).",
-  "Text and headings (bold, italic) were placed, a table as lines of text; images, footnotes, fonts and colours of the file were not carried over.",
+  "Text, headings and lists (bold, italic) were placed, a table as lines of text; images, footnotes, fonts and colours of the file were not carried over.",
   "Repeated word.",
   "More than one space in a row.",
   "A space before , . ; or :.",

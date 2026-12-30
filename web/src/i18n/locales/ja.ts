@@ -202,7 +202,7 @@ export const ja: Record<MessageKey, Message> = {
   "Another edit is in progress.": "別の編集が進行中です。",
   "The PDF has no pages.": "この PDF にはページがありません。",
   "The document changed during the import: try again.": "読み込み中にドキュメントが変更されました。もう一度お試しください。",
-  "Text and headings (bold, italic) were placed, a table as lines of text; images, footnotes, fonts and colours of the file were not carried over.": "テキストと見出し(太字、斜体)を配置しました。表はテキストの行として配置されます。ファイルの画像、脚注、フォント、色は引き継がれていません。",
+  "Text, headings and lists (bold, italic) were placed, a table as lines of text; images, footnotes, fonts and colours of the file were not carried over.": "テキスト、見出し、リスト(太字、斜体)を配置しました。表はテキストの行として配置されます。ファイルの画像、脚注、フォント、色は引き継がれていません。",
   "No document is open.": "ドキュメントが開かれていません。",
   "Could not insert it (another edit is in progress).": "挿入できませんでした(別の編集が進行中です)。",
   "some images could not be read": "一部の画像を読み込めませんでした",

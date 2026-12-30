@@ -3,9 +3,10 @@ import { openZip, readZipText } from "@/export/zipRead";
 import { applyOp } from "@/store/applyOp";
 import { orderKeyBetween } from "@/store/orderKey";
 import { childrenOf } from "@/store/tree";
-import { toPbNode, type NodeLite, type SceneState, type TextStyleDefLite, type TextStyleLite } from "@/store/types";
+import { toPbNode, type NodeLite, type NumberStyle, type SceneState, type TextStyleDefLite, type TextStyleLite } from "@/store/types";
 import { makeCreateNodeOp, makeCreatePageWithMasterOp, makeSetPropsOp, makeSetTextOp, makeSetTextStyleDefOp, uuid } from "@/tools/ops";
 import { withMeta } from "@/flow/meta";
+import { formatPageNumber } from "@/store/pageNumbers";
 import { pageTextArea, setupOf } from "@/store/docSettings";
 import { isLeftPage } from "@/store/masters";
 import { META_NEXT, chainFrom, headOf } from "@/store/threads";
@@ -16,7 +17,10 @@ import { cellTextNeed, createTableOps, readTable, resizeTableOps } from "@/tools
 // the table of contents sees them) and whose bold/italic runs carry character styles. An Excel sheet becomes a table. What is NOT
 // carried over: images and footnotes inside Word files (a table's rows become lines, cells a tab apart), fonts and colours, page layout, formulas (Excel gives the cached values).
 
-export interface PlacedParagraph { text: string; level: number; runs: { start: number; end: number; bold: boolean; italic: boolean }[] }
+export interface PlacedParagraph { text: string; level: number; runs: { start: number; end: number; bold: boolean; italic: boolean }[]; list?: PlacedListItem }
+
+/** An item of a Word list. `marker` is the bullet, or the number's pattern with # for the number ("" when a list style cannot say it, as 1.2). */
+export interface PlacedListItem { kind: "bullet" | "number"; level: number; marker: string; format: "" | NumberStyle; number: number; label: string; list: string }
 
 export class PlaceError extends Error {}
 
@@ -34,7 +38,80 @@ function parseXml(text: string): Document {
 
 const W = (el: Element, name: string) => [...el.children].filter((c) => c.localName === name);
 
-/** The paragraphs of a .docx (body only: headings, text, bold and italic, line breaks, tabs). */
+const val = (el: Element | undefined): string | null => (el ? el.getAttribute("w:val") ?? el.getAttribute("val") : null);
+const attr = (el: Element, name: string) => el.getAttribute(`w:${name}`) ?? el.getAttribute(name);
+
+const NUMBER_FORMATS: Record<string, "" | NumberStyle> = { lowerRoman: "i", upperRoman: "I", lowerLetter: "a", upperLetter: "A" };
+/** The deepest list level that gets a style of its own: deeper items are drawn at this one. */
+const LIST_LEVELS = 3;
+
+/**
+ * What marks each paragraph of the file's lists. Word keeps bullets and numbers out of the text (word/numbering.xml,
+ * reached from the paragraph or from its style): read without them, a list came in as loose paragraphs.
+ */
+async function listReader(zip: ReturnType<typeof openZip>): Promise<(p: Element) => PlacedListItem | undefined> {
+  const xml = await readZipText(zip, "word/numbering.xml");
+  if (xml === null) return () => undefined;
+  const root = parseXml(xml).documentElement;
+  interface Level { start: number; format: string; text: string; style: string | null }
+  const abstracts = new Map<string, Map<number, Level>>();
+  for (const a of W(root, "abstractNum")) {
+    abstracts.set(attr(a, "abstractNumId") ?? "", new Map(W(a, "lvl").map((l) => [Number(attr(l, "ilvl") ?? 0), {
+      start: Number(val(W(l, "start")[0]) ?? 1), format: val(W(l, "numFmt")[0]) ?? "decimal", text: val(W(l, "lvlText")[0]) ?? "", style: val(W(l, "pStyle")[0]),
+    }])));
+  }
+  const nums = new Map(W(root, "num").map((n) => [attr(n, "numId") ?? "", {
+    abstract: val(W(n, "abstractNumId")[0]) ?? "",
+    restarts: W(n, "lvlOverride").flatMap((o) => { const s = val(W(o, "startOverride")[0]); return s === null ? [] : [[Number(attr(o, "ilvl") ?? 0), Number(s)] as const]; }),
+  }]));
+  const byStyle = new Map<string, { numId: string | null; ilvl: string | null; basedOn: string | null }>();
+  const st = await readZipText(zip, "word/styles.xml");
+  for (const s of st === null ? [] : W(parseXml(st).documentElement, "style")) {
+    const pPr = W(s, "pPr")[0], numPr = pPr && W(pPr, "numPr")[0];
+    byStyle.set(attr(s, "styleId") ?? "", { numId: numPr ? val(W(numPr, "numId")[0]) : null, ilvl: numPr ? val(W(numPr, "ilvl")[0]) : null, basedOn: val(W(s, "basedOn")[0]) });
+  }
+  // The numbers run on per abstract list: two w:num of the same one continue each other, unless one restarts.
+  const counts = new Map<string, Map<number, number>>();
+  const seen = new Set<string>();
+  return (p) => {
+    const pPr = W(p, "pPr")[0];
+    if (!pPr) return undefined;
+    const own = W(pPr, "numPr")[0];
+    let numId = own ? val(W(own, "numId")[0]) : null, ilvl = own ? val(W(own, "ilvl")[0]) : null;
+    let from: string | null = null;
+    for (let id = val(W(pPr, "pStyle")[0]), hops = 0; numId === null && id !== null && hops < 10; hops++) {
+      const s = byStyle.get(id);
+      if (s?.numId) { numId = s.numId; ilvl ??= s.ilvl; from = id; }
+      id = s?.basedOn ?? null;
+    }
+    const num = numId === null ? undefined : nums.get(numId);
+    const levels = num && abstracts.get(num.abstract);
+    if (!num || !levels) return undefined;
+    const at = ilvl !== null ? Number(ilvl) : [...levels].find(([, l]) => l.style !== null && l.style === from)?.[0] ?? 0;
+    const lvl = levels.get(at);
+    if (!lvl || lvl.format === "none") return undefined;
+    const level = Math.min(LIST_LEVELS - 1, at);
+    if (lvl.format === "bullet") {
+      // Word's bullets are glyphs of its symbol fonts, in the private use area: a square there is a dot here.
+      const marker = lvl.text === "o" ? "◦" : /^[^\uE000-\uF8FF\s]$/u.test(lvl.text) ? lvl.text : "•";
+      return { kind: "bullet", level, marker, format: "", number: 0, label: marker, list: numId! };
+    }
+    const count = counts.get(num.abstract) ?? new Map<number, number>();
+    counts.set(num.abstract, count);
+    if (!seen.has(numId!)) { seen.add(numId!); for (const [i, n] of num.restarts) count.set(i, n - 1); }
+    const number = (count.get(at) ?? lvl.start - 1) + 1;
+    count.set(at, number);
+    for (const deeper of [...count.keys()]) if (deeper > at) count.delete(deeper);
+    const label = lvl.text.replace(/%(\d)/g, (_, d) => {
+      const i = Number(d) - 1, l = levels.get(i);
+      return formatPageNumber(i === at ? number : count.get(i) ?? l?.start ?? 1, NUMBER_FORMATS[l?.format ?? ""] || undefined);
+    });
+    const simple = lvl.text.replace(`%${at + 1}`, "#");
+    return { kind: "number", level, marker: /^[^%#]*#[^%#]*$/.test(simple) && new TextEncoder().encode(simple).length <= 16 ? simple : "", format: NUMBER_FORMATS[lvl.format] ?? "", number, label, list: numId! };
+  };
+}
+
+/** The paragraphs of a .docx (body only: headings, lists, text, bold and italic, line breaks, tabs). */
 export async function parseDocx(bytes: Uint8Array): Promise<PlacedParagraph[]> {
   let zip;
   try { zip = openZip(bytes); } catch { throw new PlaceError("that is not a .docx file"); }
@@ -42,11 +119,15 @@ export async function parseDocx(bytes: Uint8Array): Promise<PlacedParagraph[]> {
   if (xml === null) throw new PlaceError("that is not a .docx file (no word/document.xml)");
   const body = parseXml(xml).getElementsByTagName("w:body")[0] ?? [...parseXml(xml).getElementsByTagName("*")].find((e) => e.localName === "body");
   if (!body) throw new PlaceError("the document has no body");
+  const listOf = await listReader(zip);
   const out: PlacedParagraph[] = [];
   const walk = (parent: Element) => {
     for (const el of parent.children) {
       if (el.localName === "p") {
-        out.push(paragraphOf(el));
+        const made = paragraphOf(el);
+        // A numbered heading stays a heading: its number is not carried over.
+        const list = made.level === 0 && made.text.trim() !== "" ? listOf(el) : undefined;
+        out.push(list ? { ...made, list } : made);
         if (out.length > MAX_PARAGRAPHS) throw new PlaceError("the document has too many paragraphs");
       } else if (el.localName === "tr") {
         // A ROW OF A TABLE IS ONE LINE, its cells a tab apart. Each cell used to be a paragraph of its own: a
@@ -252,6 +333,40 @@ function styleDefs(): TextStyleDefLite[] {
   ];
 }
 
+const LIST_STEP = 18;
+const code = (s: string) => [...s].map((c) => c.codePointAt(0)!.toString(16)).join("-");
+
+/** The style a list item is given, and the text to write before it when a list style would not show the number the file shows. */
+function listStyles(paragraphs: readonly PlacedParagraph[]): { of: (p: PlacedParagraph) => { styleId: string; prefix: string } | null; defs: TextStyleDefLite[] } {
+  const nativeId = (l: PlacedListItem) => `placed-${l.kind}-${l.level + 1}-${l.format || "1"}-${code(l.marker)}`;
+  // A list style counts the paragraphs one after the other. A Word list may go on after a nested item or a plain
+  // paragraph, start from 5, or say 1.2: those numbers are written in the text, right rather than automatic.
+  const written = new Set<string>();
+  let counter = 0, counting = "";
+  for (const { list: l } of paragraphs) {
+    const id = l?.kind === "number" ? nativeId(l) : "";
+    counter = id !== "" && id === counting ? counter + 1 : 1;
+    counting = id;
+    if (l?.kind === "number" && (l.marker === "" || l.number !== counter)) written.add(l.list);
+  }
+  const defs = new Map<string, TextStyleDefLite>();
+  const of = (p: PlacedParagraph) => {
+    const l = p.list;
+    if (!l) return null;
+    const asText = l.kind === "number" && written.has(l.list);
+    const styleId = asText ? `placed-item-${l.level + 1}` : nativeId(l);
+    const depth = l.level > 0 ? ` ${l.level + 1}` : "";
+    const base = { id: styleId, style: BODY, spaceAfter: 3 };
+    if (!defs.has(styleId)) {
+      defs.set(styleId, asText ? { ...base, name: `List item${depth} (placed)`, ...(l.level > 0 ? { indentLeft: LIST_STEP * l.level } : {}) }
+        : { ...base, name: `${l.kind === "bullet" ? "Bulleted" : "Numbered"} list ${l.marker.replace("#", l.format || "1")}${depth} (placed)`, listKind: l.kind, listMarker: l.marker, listIndent: LIST_STEP, ...(l.format ? { listNumberStyle: l.format } : {}), ...(l.level > 0 ? { indentLeft: LIST_STEP * l.level } : {}) });
+    }
+    return { styleId, prefix: asText ? `${l.label} ` : "" };
+  };
+  for (const p of paragraphs) of(p);
+  return { of, defs: [...defs.values()] };
+}
+
 export interface PlacedText { ops: Op[]; nodeId: string; paragraphs: number; estimatedHeight: number }
 
 /** One text frame with the paragraphs, sized to an estimated height (a long text may overflow: thread more frames). */
@@ -261,11 +376,13 @@ export function placeTextOps(scene: SceneState, paragraphs: readonly PlacedParag
   let content = "";
   const styles: string[] = [];
   const runs: { start: number; end: number; styleId: string }[] = [];
+  const lists = listStyles(paragraphs);
   paragraphs.forEach((p, i) => {
     const at = content.length;
-    content += (i > 0 ? "\n" : "") + p.text;
-    const base = i > 0 ? at + 1 : at;
-    styles.push(p.level > 0 ? PLACED_STYLES.h(p.level) : PLACED_STYLES.body);
+    const item = lists.of(p);
+    content += (i > 0 ? "\n" : "") + (item?.prefix ?? "") + p.text;
+    const base = (i > 0 ? at + 1 : at) + (item?.prefix.length ?? 0);
+    styles.push(p.level > 0 ? PLACED_STYLES.h(p.level) : item ? item.styleId : PLACED_STYLES.body);
     for (const r of p.runs) runs.push({ start: base + r.start, end: base + r.end, styleId: r.bold && r.italic ? PLACED_STYLES.boldItalic : r.bold ? PLACED_STYLES.bold : PLACED_STYLES.italic });
   });
   const perLine = Math.max(8, Math.floor(width / (BODY.fontSize * 0.5)));
@@ -277,7 +394,7 @@ export function placeTextOps(scene: SceneState, paragraphs: readonly PlacedParag
     fills: [{ r: 0, g: 0, b: 0, a: 1 }], strokes: [], kind: "text", cornerRadius: 0, clipsContent: false,
     text: { content: "", style: BODY },
   };
-  const ops: Op[] = [...styleDefs().map(makeSetTextStyleDefOp), makeCreateNodeOp(toPbNode(node)), makeSetTextOp(node.id, content, BODY, { paragraphStyles: styles, runs })];
+  const ops: Op[] = [...[...styleDefs(), ...lists.defs].map(makeSetTextStyleDefOp), makeCreateNodeOp(toPbNode(node)), makeSetTextOp(node.id, content, BODY, { paragraphStyles: styles, runs })];
   return { ops, nodeId: node.id, paragraphs: paragraphs.length, estimatedHeight: height };
 }
 

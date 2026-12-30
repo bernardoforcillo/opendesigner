@@ -7,6 +7,7 @@ import { applyOp } from "@/store/applyOp";
 import { emptyScene } from "@/store/types";
 import { headingsOf } from "@/store/textTokens";
 import { parseDocx, parseRtf, parseXlsx, placeTableAcrossPagesOps, placeTableOps, placeTextOps, runOnOps, PlaceError, type PlacedText } from "@/tools/placeDocument";
+import { zipStore } from "@/export/zip";
 import { setThreadMeasure } from "@/store/threads";
 import { resolveScene } from "@/store/variables";
 import type { NodeLite } from "@/store/types";
@@ -193,6 +194,38 @@ describe("a table inside a Word file", () => {
     const head = ps[2]!;
     expect(head.runs.filter((r) => r.bold).map((r) => head.text.slice(r.start, r.end))).toEqual(["Titolo", "Autore", "Prezzo"]);
     expect(ps[3]!.runs.some((r) => r.bold)).toBe(false);
+  });
+});
+
+describe("the lists of a Word file", () => {
+  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const lvl = (i: number, fmt: string, text: string, more = "") => `<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="${fmt}"/>${more}<w:lvlText w:val="${text}"/></w:lvl>`;
+  const num = (id: number, abs: number, more = "") => `<w:num w:numId="${id}"><w:abstractNumId w:val="${abs}"/>${more}</w:num>`;
+  const numbering = `<w:numbering ${W}>
+    <w:abstractNum w:abstractNumId="0">${lvl(0, "bullet", "\uF0B7")}${lvl(1, "bullet", "o")}</w:abstractNum>
+    <w:abstractNum w:abstractNumId="1">${lvl(0, "decimal", "%1.")}${lvl(1, "lowerLetter", "%2)")}</w:abstractNum>
+    <w:abstractNum w:abstractNumId="2">${lvl(0, "decimal", "%1.")}${lvl(1, "decimal", "%1.%2")}</w:abstractNum>
+    ${num(1, 0)}${num(2, 1)}${num(3, 1, '<w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride>')}${num(4, 2)}</w:numbering>`;
+  const styles = `<w:styles ${W}><w:style w:styleId="ListBullet"><w:pPr><w:numPr><w:numId w:val="1"/></w:numPr></w:pPr></w:style><w:style w:styleId="Mine"><w:basedOn w:val="ListBullet"/></w:style></w:styles>`;
+  const item = (n: number, i: number, t: string) => `<w:p><w:pPr><w:numPr><w:ilvl w:val="${i}"/><w:numId w:val="${n}"/></w:numPr></w:pPr><w:r><w:t>${t}</w:t></w:r></w:p>`;
+  const styled = (s: string, t: string) => `<w:p><w:pPr><w:pStyle w:val="${s}"/></w:pPr><w:r><w:t>${t}</w:t></w:r></w:p>`;
+  const place = async (body: string) => {
+    const enc = (s: string) => new TextEncoder().encode(s);
+    const ps = await parseDocx(zipStore([{ name: "word/document.xml", data: enc(`<w:document ${W}><w:body>${body}</w:body></w:document>`) }, { name: "word/numbering.xml", data: enc(numbering) }, { name: "word/styles.xml", data: enc(styles) }]));
+    const base = emptyScene("d", "d");
+    const made = placeTextOps(base, ps, "page1", 0, 0, 400) as PlacedText;
+    const t = resolveScene(made.ops.reduce(applyOp, base)).nodes.get(made.nodeId)!.text!;
+    return t.content.split("\n").map((line, i) => `${"  ".repeat((t.rich!.paragraphs[i]!.indentLeft ?? 0) / 18)}${t.rich!.paragraphs[i]!.marker ?? ""}|${line}`);
+  };
+  it("keeps bullets, nested ones too, from the paragraph or from its style", async () => {
+    expect(await place(item(1, 0, "a") + item(1, 1, "b") + styled("ListBullet", "c") + styled("Mine", "d") + styled("Body", "e"))).toEqual(["•|a", "  ◦|b", "•|c", "•|d", "|e"]);
+  });
+  it("counts a numbered list, and a second one from 1 again", async () => {
+    expect(await place(item(2, 0, "a") + item(2, 0, "b") + styled("Body", "x") + item(3, 0, "c") + item(3, 0, "d"))).toEqual(["1.|a", "2.|b", "|x", "1.|c", "2.|d"]);
+  });
+  it("writes the numbers the file shows when a list style would count them wrong", async () => {
+    expect(await place(item(2, 0, "a") + item(2, 1, "in") + item(2, 0, "b"))).toEqual(["|1. a", "  |a) in", "|2. b"]);
+    expect(await place(item(4, 0, "a") + item(4, 1, "in") + item(4, 1, "in2"))).toEqual(["|1. a", "  |1.1 in", "  |1.2 in2"]);
   });
 });
 

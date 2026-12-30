@@ -199,7 +199,7 @@ async function runFileCommand(o: Record<string, unknown>, file: File): Promise<J
         // On a sheet the text fills the text area and runs on, page after page (see flowAcrossPagesOps).
         const flow = area ? flowAcrossPagesOps(scene, made, page) : { ops: [], pages: 0 };
         commit([...made.ops, ...flow.ops]);
-        return ok({ nodeId: made.nodeId, kind: "text", paragraphs: made.paragraphs, pagesAdded: flow.pages, message: "Text and headings (bold, italic) were placed, a table as lines of text; images, footnotes, fonts and colours of the file were not carried over." });
+        return ok({ nodeId: made.nodeId, kind: "text", paragraphs: made.paragraphs, pagesAdded: flow.pages, message: "Text, headings and lists (bold, italic) were placed, a table as lines of text; images, footnotes, fonts and colours of the file were not carried over." });
       } catch (e) {
         return fail(e instanceof PlaceError ? e.message : "the file could not be read");
       }

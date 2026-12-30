@@ -202,7 +202,7 @@ export const es: Record<MessageKey, Message> = {
   "Another edit is in progress.": "Hay otra edición en curso.",
   "The PDF has no pages.": "El PDF no tiene páginas.",
   "The document changed during the import: try again.": "El documento cambió durante la importación: inténtalo de nuevo.",
-  "Text and headings (bold, italic) were placed, a table as lines of text; images, footnotes, fonts and colours of the file were not carried over.": "Se colocaron el texto y los títulos (negrita, cursiva), y las tablas como líneas de texto; no se trasladaron las imágenes, notas al pie, fuentes ni colores del archivo.",
+  "Text, headings and lists (bold, italic) were placed, a table as lines of text; images, footnotes, fonts and colours of the file were not carried over.": "Se colocaron el texto, los títulos y las listas (negrita, cursiva), y las tablas como líneas de texto; no se trasladaron las imágenes, notas al pie, fuentes ni colores del archivo.",
   "No document is open.": "No hay ningún documento abierto.",
   "Could not insert it (another edit is in progress).": "No se pudo insertar (hay otra edición en curso).",
   "some images could not be read": "algunas imágenes no se pudieron leer",
