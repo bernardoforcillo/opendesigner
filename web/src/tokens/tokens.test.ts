@@ -54,6 +54,29 @@ describe("tokens in", () => {
     expect((byName["color/accent/primary"].values[light] as { a: number }).a).toBeCloseTo(0.5, 1);
   });
 
+  // Our own file came back without its texts and its switches.
+  it("round trip: text and yes/no variables come back too", () => {
+    const s = scene();
+    s.variables = {
+      a: { id: "a", collectionId: "c1", name: "label/buy", type: "string", values: { m1: "12", m2: "" } },
+      b: { id: "b", collectionId: "c1", name: "show/badge", type: "boolean", values: { m1: true, m2: false } },
+    };
+    const back = fromDtcg(toDtcg(s), emptyScene("d", "t"));
+    expect(back.skipped).toEqual([]);
+    expect(back.variables.map((v) => [v.name, v.type, Object.values(v.values)])).toEqual([
+      ["label/buy", "string", ["12", ""]], ["show/badge", "boolean", [true, false]],
+    ]);
+  });
+
+  it("round trip: a variable whose name is also a group's keeps its value, whatever the order", () => {
+    const s = scene();
+    const n = (id: string, name: string, x: number) => ({ id, collectionId: "c1", name, type: "number" as const, values: { m1: x, m2: x } });
+    s.variables = { a: n("a", "gap", 1), b: n("b", "gap/lg", 2), c: n("c", "gap-x/lg", 3), d: n("d", "gap/lg/xl", 4) };
+    expect(JSON.parse(toDtcg(s)).Theme.gap.$root.$value).toBe(1);
+    const back = fromDtcg(toDtcg(s), emptyScene("d", "t"));
+    expect(Object.fromEntries(back.variables.map((v) => [v.name, Object.values(v.values)[0]]))).toEqual({ gap: 1, "gap/lg": 2, "gap-x/lg": 3, "gap/lg/xl": 4 });
+  });
+
   it("reads a plain DTCG file: inherited $type, px strings, a single mode, name clashes", () => {
     const text = JSON.stringify({
       brand: { $type: "color", blue: { $value: "#0a84ff" }, red: { $value: "rgb(255, 0, 0)" } },

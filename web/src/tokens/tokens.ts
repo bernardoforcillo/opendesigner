@@ -33,13 +33,19 @@ function valueOf(scene: SceneState, v: VariableLite, mode: string): Value | unde
 
 type Json = { [k: string]: unknown };
 
+const isObject = (x: unknown): x is Json => typeof x === "object" && x !== null && !Array.isArray(x);
+
+// "primary" beside "primary/hover": the format has no token that is also a group, and gives the group's own value the
+// reserved name $root. The token used to be overwritten by the group, and was missing from the file.
 function put(root: Json, path: string[], leaf: Json): void {
   let cur = root;
   for (const seg of path.slice(0, -1)) {
     const next = cur[seg];
-    cur = (typeof next === "object" && next !== null && !("$value" in next) ? next : (cur[seg] = {})) as Json;
+    cur = (!isObject(next) ? (cur[seg] = {}) : "$value" in next ? (cur[seg] = { $root: next }) : next) as Json;
   }
-  cur[path[path.length - 1]] = leaf;
+  const last = path[path.length - 1], there = cur[last];
+  if (isObject(there) && !("$value" in there)) there.$root = leaf;
+  else cur[last] = leaf;
 }
 
 /** The document's variables as a DTCG token tree. */
@@ -105,7 +111,13 @@ export interface ImportedTokens {
   skipped: string[];
 }
 
-function parseValue(type: string | undefined, raw: unknown): FillLite | number | null {
+/** The variable types a token's `$type` can become; the others (fontFamily, shadow…) are skipped. */
+const READABLE: ReadonlySet<string | undefined> = new Set(["color", "number", "dimension", "string", "boolean", undefined]);
+
+function parseValue(type: string | undefined, raw: unknown): Value | null {
+  if (type === "string") return typeof raw === "string" ? raw : null;
+  if (typeof raw === "boolean") return type === "boolean" || type === undefined ? raw : null;
+  if (type === "boolean") return null;
   if (typeof raw === "number" && Number.isFinite(raw)) return type === "color" ? null : raw;
   if (typeof raw !== "string") return null;
   if (type === "color" || (type === undefined && /^(#|rgb|hsl)/i.test(raw.trim()))) {
@@ -142,22 +154,22 @@ export function fromDtcg(text: string, scene: SceneState): ImportedTokens {
       const type = typeof node.$type === "string" ? node.$type : inherited;
       if ("$value" in node) {
         const label = path.join("/");
-        if (type !== "color" && type !== "number" && type !== "dimension" && type !== undefined) { out.skipped.push(`${groupName}/${label}: type ${type}`); return; }
+        if (!READABLE.has(type)) { out.skipped.push(`${groupName}/${label}: type ${type}`); return; }
         const first = parseValue(type === "dimension" ? "number" : type, node.$value);
         if (first === null) { out.skipped.push(`${groupName}/${label}: unreadable value`); return; }
-        const isColor = typeof first !== "number";
+        const kind: VariableLite["type"] = typeof first === "object" ? "color" : typeof first as "number" | "string" | "boolean";
         const values: VariableLite["values"] = { [modes[0].id]: first };
         const extra = ((node.$extensions as Json | undefined)?.[EXT] as Json | undefined)?.modes as Json | undefined;
         for (const m of modes.slice(1)) {
-          const v = parseValue(isColor ? "color" : "number", extra?.[m.name]);
-          values[m.id] = v !== null && (typeof v !== "number") === isColor ? v : first;
+          values[m.id] = parseValue(kind, extra?.[m.name]) ?? first;
         }
-        out.variables.push({ id: uuid(), collectionId: col.id, name: label, type: isColor ? "color" : "number", values });
+        out.variables.push({ id: uuid(), collectionId: col.id, name: label, type: kind, values });
         return;
       }
       for (const [k, child] of Object.entries(node)) {
-        if (k.startsWith("$") || typeof child !== "object" || child === null || Array.isArray(child)) continue;
-        walk(child as Json, [...path, k], type);
+        if (!isObject(child)) continue;
+        if (k === "$root" && path.length > 0) walk(child, path, type);
+        else if (!k.startsWith("$")) walk(child, [...path, k], type);
       }
     };
     walk(group as Json, [], undefined);

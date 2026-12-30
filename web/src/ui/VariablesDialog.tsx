@@ -196,7 +196,7 @@ function VariableRow({ v, col }: { v: VariableLite; col: CollectionLite }) {
                 onBlur={(e) => { if (e.target.value !== val) run(setVariableOps(withValue(v, m.id, e.target.value))); }}
                 onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
             ) : (
-              <NumberField label={`${v.name} ${m.name}`} value={typeof val === "number" ? val : NaN}
+              <NumberField label={`${v.name} ${m.name}`} glyph="#" value={typeof val === "number" ? val : NaN}
                 onCommit={(n) => run(setVariableOps(withValue(v, m.id, n)))} />
             )}
           </div>
