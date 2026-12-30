@@ -979,6 +979,7 @@ export const de: Record<MessageKey, Message> = {
   "Snippet": "Snippet",
   "Snippet made from the selection.": "Snippet aus der Auswahl erstellt.",
   "Select something first.": "Wählen Sie zuerst etwas aus.",
+  "timeline, motion, keyframe, fade": "zeitleiste, bewegung, keyframe, einblenden",
   "Paint {n}": "Farbe {n}",
   "Changes here reach every layer that uses this style.": "Änderungen hier wirken auf jede Ebene, die diesen Stil verwendet.",
   "Instances can change": "Instanzen können ändern",

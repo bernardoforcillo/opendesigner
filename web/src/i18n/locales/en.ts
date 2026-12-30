@@ -880,6 +880,7 @@ const PLAIN = [
   "Snippet",
   "Snippet made from the selection.",
   "Select something first.",
+  "timeline, motion, keyframe, fade",
   "Paint {n}",
   "Changes here reach every layer that uses this style.",
   "Instances can change",

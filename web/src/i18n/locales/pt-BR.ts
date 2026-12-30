@@ -979,6 +979,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Snippet": "Trecho",
   "Snippet made from the selection.": "Trecho criado a partir da seleção.",
   "Select something first.": "Selecione algo primeiro.",
+  "timeline, motion, keyframe, fade": "linha do tempo, movimento, quadro-chave, esmaecer",
   "Paint {n}": "Pintura {n}",
   "Changes here reach every layer that uses this style.": "As alterações valem para todas as camadas que usam este estilo.",
   "Instances can change": "As instâncias podem mudar",

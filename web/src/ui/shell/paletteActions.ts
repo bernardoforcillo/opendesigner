@@ -6,6 +6,7 @@ import { useScene } from "@/store/store";
 import { useSpreadView } from "@/store/spread";
 import { showDockTab, type DockTab } from "@/store/dock";
 import { usePanels } from "@/ui/shell/panels";
+import { toggleTimeline } from "@/ui/timeline/shortcuts";
 import { TOOL_KEYS } from "@/ui/shell/ToolDock";
 import type { ToolId } from "@/tools/types";
 import { translator, type MessageKey, type Translator } from "@/i18n";
@@ -123,6 +124,11 @@ export function buildPaletteActions(o: {
   add("zoom:selection", plain("Zoom to selection", "View"), () => runZoom("selection"), "⇧2");
   add("panel:left", plain("Show or hide the left panel", "View"), () => usePanels.getState().toggle("left"), "[");
   add("panel:right", plain("Show or hide the right panel", "View"), () => usePanels.getState().toggle("right"), "]");
+  if (!o.publishing && o.modes.includes("design")) {
+    // No word led to it: "animation", "timeline" or "motion" only found an agent.
+    add("view:animation", plain("Animation", "View"), toggleTimeline, "M");
+    out[out.length - 1]!.also = [...new Set([tr, EN].map((x) => x.t("timeline, motion, keyframe, fade")))].join(", ");
+  }
   if (o.publishing) {
     add("view:spread", plain("Show or hide spreads", "View"), () => useSpreadView.getState().setOn(!useSpreadView.getState().on));
     const tabs: [DockTab, MessageKey][] = [["properties", "Properties"], ["pages", "Pages"], ["layers", "Layers"], ["styles", "Styles"], ["preflight", "Preflight"], ["comments", "Comments"]];

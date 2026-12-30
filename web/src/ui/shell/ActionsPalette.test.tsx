@@ -1,3 +1,4 @@
+import { useTimeline } from "@/animation/timelineStore";
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup, act } from "@testing-library/react";
@@ -52,6 +53,20 @@ describe("rankActions", () => {
 
 describe("buildPaletteActions", () => {
   const base = { tools: [{ id: "select" as const, label: "Select" }, { id: "text" as const, label: "Text" }], chooseTool: () => {}, modes: ["design" as const, "flows" as const] };
+
+  it("opens the animation of a design, and gives no two commands the same key", () => {
+    const all = buildPaletteActions({ ...base, tools: [...base.tools, { id: "builder", label: "Shape builder" }], publishing: false });
+    const animation = all.find((a) => a.id === "view:animation")!;
+    expect(animation.also).toContain("timeline");
+    const before = useTimeline.getState().open;
+    animation.run();
+    expect(useTimeline.getState().open).toBe(!before);
+    useTimeline.getState().setOpen(before);
+    // M opened the animation and picked the shape builder at once.
+    const keys = all.flatMap((a) => (a.keys ? [a.keys] : []));
+    expect(keys.filter((k, n) => keys.indexOf(k) !== n)).toEqual([]);
+    expect(buildPaletteActions({ ...base, publishing: true }).some((a) => a.id === "view:animation")).toBe(false);
+  });
 
   it("offers the tools of the mode, the modes of the vertical, zoom and history", () => {
     const ids = buildPaletteActions({ ...base, publishing: false }).map((a) => a.id);

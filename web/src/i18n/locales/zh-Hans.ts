@@ -979,6 +979,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Snippet": "片段",
   "Snippet made from the selection.": "已根据选区生成片段。",
   "Select something first.": "请先选择内容。",
+  "timeline, motion, keyframe, fade": "时间轴, 动效, 关键帧, 淡入淡出",
   "Paint {n}": "颜料 {n}",
   "Changes here reach every layer that uses this style.": "此处的更改会应用到使用此样式的所有图层。",
   "Instances can change": "实例可以更改",
