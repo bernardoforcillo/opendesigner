@@ -18,7 +18,7 @@ import { instanceOverrideMap } from "@/store/instances";
 import { effectiveComponentId } from "@/store/components";
 import { subtreeOf } from "@/store/tree";
 import { makeSetInstanceOverrideOp, makeSetPropsOp } from "@/tools/ops";
-import { layerDisplayName } from "@/ui/LayersPanel";
+import { layerDisplayName } from "@/store/layerName";
 import { useOverrideFocus } from "@/store/overrideFocus";
 import { leaveOnEnterOrEscape } from "@/shared/hooks/leaveField";
 import { cls, EmptyState, Icon, IconButton, Section } from "@/ui/ds";

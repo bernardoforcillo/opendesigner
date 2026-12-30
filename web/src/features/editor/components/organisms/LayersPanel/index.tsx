@@ -1,3 +1,4 @@
+import { layerDisplayName } from "@/store/layerName";
 import { fold } from "@/store/fold";
 import { cellOf, readTable, removeInOneStep } from "@/tools/tableOps";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -187,49 +188,6 @@ export function dropPlanFor(scene: SceneState, fromId: string, overId: string): 
   const aboveKey = displayed[overIdx - 1]?.orderKey ?? null;
   const key = safeBetween(over.orderKey, aboveKey);
   return key === null ? null : { kind: "reparent", parentId, key };
-}
-
-// Maximum length of the content of a text node used as a
-// fallback name (step 3): enough to recognize the row without pushing the
-// panel horizontally. "…" signals the cut, it is not decorative.
-const TEXT_FALLBACK_MAX = 30;
-
-function fallbackName(n: NodeLite): string {
-  if (n.kind === "rect") return "Rectangle";
-  if (n.kind === "ellipse") return "Ellipse";
-  if (n.kind === "polygon") return "Polygon";
-  if (n.kind === "star") return "Star";
-  // An image usually already has a name (tools/imageDrop.ts uses the file's),
-  // so this fallback shows only for a node renamed to empty or
-  // arrived from a paste without a name.
-  if (n.kind === "image") return "Image";
-  if (n.kind === "vector") return "Vector";
-  // A group is born with a name already (tools/grouping.ts::GROUP_NAME): this is
-  // the fallback for a group renamed to an empty string, or arrived from a
-  // document that did not have it.
-  if (n.kind === "group") return "Group";
-  if (n.kind === "frame") return "Frame";
-  // Shape PRESENT but not recognized by this model (one of the parallel tracks
-  // added it to the `shape` oneof): neutral name. The branch exists
-  // because without it the node would fall into the TEXT fallback below and the
-  // row would say "Text" for something that is not text.
-  if (n.kind === "unknown") return "Shape";
-  // n.kind === "text": newlines and repeated spaces collapsed, so the label
-  // stays on a single line even for multiline text.
-  const flat = (n.text?.content ?? "").replace(/\s+/g, " ").trim();
-  if (flat === "") return "Text";
-  return flat.length > TEXT_FALLBACK_MAX ? `${flat.slice(0, TEXT_FALLBACK_MAX)}…` : flat;
-}
-
-// The name shown for a row: `name` if set, otherwise the
-// per-type fallback (Task 7, step 3). Exported because the properties panel
-// (Task 8) shows the very same name for the same selection -- two
-// independent implementations could silently diverge.
-export function layerDisplayName(n: NodeLite): string {
-  // The text tool names every layer it makes "Text" (tools/textTool.ts): a name nobody chose, which made ten
-  // text layers read "Text" ten times. Until someone renames it, a text layer goes by what it says.
-  if (n.kind === "text" && n.name === "Text") return fallbackName(n);
-  return n.name.trim() !== "" ? n.name : fallbackName(n);
 }
 
 // Same set of ids, in any order -- compares a react-aria-components Selection

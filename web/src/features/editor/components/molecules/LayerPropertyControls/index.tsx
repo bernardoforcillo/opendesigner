@@ -1,7 +1,7 @@
 import { useT, type MessageKey } from "@/i18n";
 import { useScene } from "@/store/store";
 import { componentAround, layerPropertyTypes, propertyOfLayer, toggleLayerPropertyOps, type LayerPropertyType } from "@/tools/layerProperty";
-import { layerDisplayName } from "@features/editor/components/organisms/LayersPanel";
+import { layerDisplayName } from "@/store/layerName";
 import { Section } from "@/ui/ds";
 
 const LABEL: Record<LayerPropertyType, MessageKey> = { text: "Text", swap: "Instance swap", boolean: "Show / hide" };

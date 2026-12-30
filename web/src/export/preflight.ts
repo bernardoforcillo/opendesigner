@@ -3,6 +3,7 @@ import type { NodeLite, SceneState } from "@/store/types";
 import { CATALOGS } from "@/i18n";
 import { interpolate } from "@/i18n/core";
 import { fontFamilyOf, placeTextLines, type MeasureText } from "@/renderer/text";
+import { layerDisplayName } from "@/store/layerName";
 import { resolveScene } from "@/store/variables";
 import { readTable } from "@/tools/tableOps";
 import type { PdfReport, PdfXMode } from "@/pdf/write/pdfDocument";
@@ -111,7 +112,7 @@ export function preflightScene(scene: SceneState, opts: PreflightOptions = {}, m
   for (const n of flowed.nodes.values()) {
     if (!n.overset || !n.visible || n.fromMaster) continue;
     const own = scene.nodes.get(n.id) ?? scene.nodes.get(n.id.split("#c")[0]!) ?? n;
-    out.push({ severity: "warning", code: "overset-story", nodeId: own.id, pageId: pageIdOf(own), ...msg('The story ending in "{name}" has more text than its frames hold: the rest is not printed.', { name: own.name }) });
+    out.push({ severity: "warning", code: "overset-story", nodeId: own.id, pageId: pageIdOf(own), ...msg('The story ending in "{name}" has more text than its frames hold: the rest is not printed.', { name: layerDisplayName(own) }) });
   }
 
   // Text that does not fit its frame (threaded frames are laid out as a story, so they are not judged here).
@@ -124,7 +125,7 @@ export function preflightScene(scene: SceneState, opts: PreflightOptions = {}, m
       const lines = placeTextLines((s) => measure(s, n.text!.style), n, (st) => (s) => measure(s, st));
       const last = lines[lines.length - 1];
       if (last && last.y > n.y + n.height + n.text.style.fontSize * 0.3) {
-        out.push({ severity: "warning", code: "overset", nodeId: n.id, pageId: pageIdOf(n), ...msg('Text in "{name}" does not fit its frame; it runs past the bottom.', { name: n.name }) });
+        out.push({ severity: "warning", code: "overset", nodeId: n.id, pageId: pageIdOf(n), ...msg('Text in "{name}" does not fit its frame; it runs past the bottom.', { name: layerDisplayName(n) }) });
       }
     }
   }
@@ -170,7 +171,7 @@ export function preflightScene(scene: SceneState, opts: PreflightOptions = {}, m
     if (!mode || n.fromMaster) continue;
     const white = (f: { r: number; g: number; b: number } | undefined) => !!f && f.r >= 0.995 && f.g >= 0.995 && f.b >= 0.995;
     if (((mode === "fill" || mode === "both") && white(n.fills[0])) || ((mode === "stroke" || mode === "both") && white(n.strokes[0]?.color))) {
-      out.push({ severity: "warning", code: "overprint-white", nodeId: n.id, pageId: pageIdOf(n), ...msg('"{name}" overprints white: it will not show on press (white knocks nothing out).', { name: n.name }) });
+      out.push({ severity: "warning", code: "overprint-white", nodeId: n.id, pageId: pageIdOf(n), ...msg('"{name}" overprints white: it will not show on press (white knocks nothing out).', { name: layerDisplayName(n) }) });
     }
   }
   if (x && (opts.pdfx === "x1a" || opts.pdfx === "x3")) {

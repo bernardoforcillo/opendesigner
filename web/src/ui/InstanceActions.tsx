@@ -4,7 +4,7 @@ import { swapInstance } from "@/store/instanceOps";
 import { detachSelectedInstances, goToMainComponent, mainComponentOf, resetSelectedInstances, swapSelectedInstances } from "@/tools/instanceActions";
 import { effectiveComponentId } from "@/store/components";
 import { subtreeOf } from "@/store/tree";
-import { layerDisplayName } from "@/ui/LayersPanel";
+import { layerDisplayName } from "@/store/layerName";
 import { Button, cls, Section } from "@/ui/ds";
 
 // THE COMMANDS of a selected component INSTANCE: go to its main component, swap it for another

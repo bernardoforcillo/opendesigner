@@ -92,6 +92,9 @@ describe("preflightScene", () => {
     const s = sceneWith(text("a", "x", "aaaaaaaaaa bbbbbbbbbb cccccccccc dddddddddd", { width: 100, height: 20 }));
     expect(codes(preflightScene(s, {}, (t) => t.length * 10))).toContain("overset");
     expect(codes(preflightScene(s))).not.toContain("overset");
+    // Named as the Layers panel names it: "Text" is what every text is called until someone renames it.
+    const unnamed = sceneWith(text("t", "Inter", "Once upon a time", { name: "Text" }));
+    expect(preflightScene(unnamed, {}, (t) => t.length * 100).find((i) => i.code === "overset")?.args).toEqual({ name: "Once upon a time" });
   });
   it("wants a bleed when printing with bleed or marks, and sizes on pages", () => {
     const s = sceneWith();

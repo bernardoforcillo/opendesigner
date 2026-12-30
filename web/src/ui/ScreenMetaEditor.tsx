@@ -3,7 +3,7 @@ import { useScene } from "@/store/store";
 import { canWrite, useAccess } from "@/rpc/access";
 import { FLOW_KINDS, FLOW_KIND_LABELS, META_KEYS, STATUSES, STATUS_LABELS, kindOf, metaValue, statusOf, type FlowKind, type Status } from "@/flow/meta";
 import { setMetaOp, submit } from "@/flow/commands";
-import { layerDisplayName } from "@/ui/LayersPanel";
+import { layerDisplayName } from "@/store/layerName";
 import { CommitField } from "@/ui/fields/CommitField";
 import { Section, cls } from "@/ui/ds";
 import { Field, FlowIcon, type FlowIconName } from "@/ui/ds/flow-parts";
