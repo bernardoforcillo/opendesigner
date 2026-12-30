@@ -1,9 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useT } from "@/i18n";
 import { formatDate } from "@/i18n/format";
 import { useScene } from "@/store/store";
 import { canComment, useAccess } from "@/rpc/access";
-import { useCommentsUi } from "@/store/commentsUi";
+import { unsentKey, useCommentsUi } from "@/store/commentsUi";
 import { loadNickname } from "@/store/presence";
 import { threadsOf } from "@/store/comments";
 import { makeDeleteCommentOp, makeSetCommentOp, uuid } from "@/tools/ops";
@@ -30,10 +30,25 @@ function when(sec: number): string {
 }
 
 function Composer({
-  placeholder, label, onSend, autoFocus,
-}: { placeholder: string; label: string; onSend: (text: string) => void; autoFocus?: boolean }) {
+  id, placeholder, label, onSend, focusFor, onLeave,
+}: { id: string; placeholder: string; label: string; onSend: (text: string) => void; /** Every new value takes the cursor to the box. */ focusFor?: object; onLeave?: () => void }) {
   const { t: tr } = useT();
-  const [text, setText] = useState("");
+  const text = useCommentsUi((c) => c.unsent[id] ?? "");
+  const setText = (v: string) => useCommentsUi.getState().setUnsent(id, v);
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (!focusFor) return;
+    const focus = () => {
+      const el = box.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    };
+    focus();
+    // Again once the press that placed the pin is over: the browser takes the focus away with it.
+    const later = setTimeout(focus, 0);
+    return () => clearTimeout(later);
+  }, [focusFor]);
   const send = () => {
     const t = text.trim();
     if (t === "") return;
@@ -44,13 +59,15 @@ function Composer({
     <div className="flex flex-col gap-1.5">
       <textarea
         aria-label={label}
-        autoFocus={autoFocus}
+        ref={box}
         value={text}
         placeholder={placeholder}
         rows={2}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); }
+          // Back to the canvas; the words stay (see `unsent`). Not the Escape that closes an input method's list.
+          if (e.key === "Escape" && !e.nativeEvent.isComposing) { e.stopPropagation(); e.currentTarget.blur(); onLeave?.(); }
         }}
         className="w-full resize-none rounded-md border border-line bg-surface px-2 py-1.5 text-[12px] text-fg outline-none placeholder:text-fg-subtle focus-visible:shadow-[var(--ring)]"
       />
@@ -128,7 +145,7 @@ export function CommentsPanel() {
       <div className="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
         {draft && (
           <div className="rounded-lg border border-accent p-2">
-            <Composer label={t("New comment")} placeholder={t("Add a comment… (Ctrl+Enter to send)")} autoFocus onSend={create} />
+            <Composer id={unsentKey(scene.id)} label={t("New comment")} placeholder={t("Add a comment… (Ctrl+Enter to send)")} focusFor={draft} onLeave={() => useCommentsUi.getState().setDraft(null)} onSend={create} />
           </div>
         )}
         {visible.length === 0 && !draft && (
@@ -162,6 +179,7 @@ export function CommentsPanel() {
                   {/* A view link reads the thread: replying, resolving and deleting need the comment role. */}
                   {canComment(role) && <>
                   <Composer
+                    id={unsentKey(scene.id, root.id)}
                     label={t("Reply to {name}", { name: root.author || t("thread") })}
                     placeholder={t("Reply…")}
                     onSend={(text) =>

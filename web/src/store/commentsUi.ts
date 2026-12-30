@@ -18,17 +18,31 @@ export interface CommentsUiState {
   showResolved: boolean;
   /** The side panel asks to come to the front (the comment tool was used). */
   revealRequested: number;
+  /**
+   * What is written and not sent yet, by the box it is in (see unsentKey). Escape, another tool or another thread
+   * take the box away, not the words: they are there when it comes back.
+   */
+  unsent: Readonly<Record<string, string>>;
+  setUnsent: (key: string, text: string) => void;
   setDraft: (d: CommentDraft | null) => void;
   setActive: (id: string | null) => void;
   setShowResolved: (v: boolean) => void;
   requestReveal: () => void;
 }
 
+/** The box of a new comment (no `threadId`) or of the reply to a thread, in one document. */
+export const unsentKey = (docId: string, threadId = "") => `${docId}/${threadId}`;
+
 export const useCommentsUi = create<CommentsUiState>((set) => ({
   draft: null,
   activeId: null,
   showResolved: false,
   revealRequested: 0,
+  unsent: {},
+  setUnsent: (key, text) => set((s) => {
+    const { [key]: _, ...rest } = s.unsent;
+    return { unsent: text === "" ? rest : { ...rest, [key]: text } };
+  }),
   setDraft: (draft) => set(draft ? { draft, activeId: null } : { draft: null }),
   setActive: (activeId) => set({ activeId, draft: null }),
   setShowResolved: (showResolved) => set({ showResolved }),

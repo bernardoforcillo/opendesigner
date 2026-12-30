@@ -29,7 +29,7 @@ beforeEach(() => {
     }),
   });
   useScene.setState({ sync: sync as never, currentPageId: "page1" });
-  useCommentsUi.setState({ draft: null, activeId: null, showResolved: false });
+  useCommentsUi.setState({ draft: null, activeId: null, showResolved: false, unsent: {} });
 });
 afterEach(cleanup);
 
@@ -71,6 +71,31 @@ describe("CommentsPanel", () => {
     expect(screen.getByRole("button", { name: "Send" }).textContent).toContain("Ctrl+↵");
     fireEvent.keyDown(box, { key: "Enter", ctrlKey: true });
     expect(Object.values(useScene.getState().scene!.comments)).toHaveLength(1);
+  });
+
+  it("moving the pin keeps the words and takes the cursor back to them", () => {
+    useCommentsUi.getState().setDraft({ nodeId: "", pageId: "page1", x: 0, y: 0 });
+    render(<CommentsPanel />);
+    const box = screen.getByLabelText("New comment");
+    fireEvent.change(box, { target: { value: "Too big" } });
+    box.blur();
+    act(() => useCommentsUi.getState().setDraft({ nodeId: "", pageId: "page1", x: 50, y: 0 }));
+    expect(box).toHaveFocus();
+    expect(box).toHaveValue("Too big");
+  });
+
+  it("words not sent are there again when the box comes back, and gone once sent", () => {
+    const at = { nodeId: "", pageId: "page1", x: 0, y: 0 };
+    act(() => useCommentsUi.getState().setDraft(at));
+    render(<CommentsPanel />);
+    fireEvent.change(screen.getByLabelText("New comment"), { target: { value: "Too big" } });
+    fireEvent.keyDown(screen.getByLabelText("New comment"), { key: "Escape" });
+    expect(screen.queryByLabelText("New comment")).toBeNull();
+    act(() => useCommentsUi.getState().setDraft({ ...at }));
+    expect(screen.getByLabelText("New comment")).toHaveValue("Too big");
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    act(() => useCommentsUi.getState().setDraft({ ...at }));
+    expect(screen.getByLabelText("New comment")).toHaveValue("");
   });
 
   it("an empty text is not sent", () => {
