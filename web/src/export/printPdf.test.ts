@@ -49,8 +49,9 @@ describe("the app's own font", () => {
     text: { content: "Welcome", style: { fontFamily: family, fontSize: 16, fontWeight: "400", lineHeight: 1.2, align: "left" } },
   });
   const inter = () => new Uint8Array(readFileSync("public/fonts/Inter-400.ttf"));
-  const build = (family: string, asked: string[], fonts: SceneState["fonts"] = {}) => {
+  const build = (family: string, asked: string[], fonts: SceneState["fonts"] = {}, heading?: string) => {
     const n = text(family);
+    if (heading) n.text!.rich = { paragraphs: [{ style: { ...n.text!.style, fontFamily: heading }, spaceBefore: 0, spaceAfter: 0, indentFirst: 0, indentLeft: 0 }], runs: [] };
     const s = { ...sceneOf(1), fonts };
     return buildRegionPdf(s, { bounds: { x: 0, y: 0, width: 100, height: 150 }, nodes: [n] } as never, {
       measure: (t) => t.length * 8,
@@ -65,6 +66,10 @@ describe("the app's own font", () => {
     expect(asked).toContain("/fonts/Inter-400.ttf");
     expect(out.report.embeddedFonts).toBe(1);
     expect(out.missingFonts).toBe(0);
+  });
+
+  it("is embedded when only a paragraph style asks for it", async () => {
+    expect((await build("Georgia", [], {}, "Inter")).report.embeddedFonts).toBe(1);
   });
 
   it("is not read for a document that does not use it, nor when the document has its own Inter", async () => {
