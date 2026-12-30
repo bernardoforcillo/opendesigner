@@ -1,6 +1,6 @@
 import { useLanguage } from "@/i18n";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { runExport, exportFileName, downloadBlob } from "@/export/exportScene";
+import { runExport, exportFileName, selectionName, downloadBlob } from "@/export/exportScene";
 import type { ExportDeps, DocumentExportDeps } from "@/export/exportScene";
 import { runDocumentExport, runPackage } from "@/export/exportScene";
 import { useScene } from "@/store/store";
@@ -118,9 +118,9 @@ describe("runExport — SVG", () => {
     expect(text).toContain('viewBox="10 20 30 40"');
   });
 
-  it("exports the SELECTION: only the chosen nodes, and it shows in the file name", async () => {
+  it("exports the SELECTION: only the chosen nodes, and the file has the layer's name", async () => {
     install(
-      sceneWith("Untitled", node({ id: "a" }), node({ id: "b", orderKey: "a2", kind: "ellipse", x: 100 })),
+      sceneWith("Untitled", node({ id: "a" }), node({ id: "b", name: "Dot", orderKey: "a2", kind: "ellipse", x: 100 })),
       ["b"],
     );
     const d = deps();
@@ -128,7 +128,7 @@ describe("runExport — SVG", () => {
     const text = await d.saved[0].blob.text();
     expect(text).toContain("<ellipse");
     expect(text).not.toContain("<rect");
-    expect(d.saved[0].filename).toBe("Untitled-selection.svg");
+    expect(d.saved[0].filename).toBe("Dot.svg");
   });
 
   it("does NOT depend on the camera: the view does not enter the file", async () => {
@@ -300,8 +300,14 @@ describe("exportFileName", () => {
     expect(exportFileName("///", { format: "svg", scope: "page", scale: 1 })).toBe("opendesigner.svg");
   });
 
-  it("scale and scope appear in the name", () => {
-    expect(exportFileName("Doc", { format: "png", scope: "selection", scale: 3 })).toBe("Doc-selection@3x.png");
+  it("the scale appears in the name", () => {
+    expect(exportFileName("Icon", { format: "png", scope: "selection", scale: 3 })).toBe("Icon@3x.png");
+  });
+
+  it("some layers go by the first one's name and how many more; without a name, by the document's", () => {
+    const scene = sceneWith("Doc", node({ id: "a", name: "Icon" }), node({ id: "b", name: " " }));
+    expect(selectionName(scene, ["a", "b"])).toBe("Icon +1");
+    expect(selectionName(scene, ["b"])).toBe("Doc");
   });
 });
 

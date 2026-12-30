@@ -102,19 +102,31 @@ const TRIM_FROM_FILENAME = /^[-\s.]+|[-\s.]+$/g;
 const FALLBACK_NAME = "opendesigner";
 
 /**
- * The file name proposed for the download: document name, the scope if it is
- * a selection, the scale if it is not 1x, and the extension.
+ * The file name proposed for the download: the document's name -- for a selection
+ * the layer's, see selectionName --, the scale if it is not 1x, and the extension.
  *
  * The scale suffix is the one design editors use (`@2x`), and it serves
  * one concrete thing: exporting the same document at two scales must not
  * produce two files with the same name.
  */
-export function exportFileName(docName: string, req: ExportRequest): string {
+export function exportFileName(name: string, req: ExportRequest): string {
   const base =
-    docName.replace(ILLEGAL_IN_FILENAME, "-").replace(TRIM_FROM_FILENAME, "") || FALLBACK_NAME;
-  const scope = req.scope === "selection" ? "-selection" : "";
+    name.replace(ILLEGAL_IN_FILENAME, "-").replace(TRIM_FROM_FILENAME, "") || FALLBACK_NAME;
   const scale = req.format === "png" && req.scale !== 1 ? `@${req.scale}x` : "";
-  return `${base}${scope}${scale}.${req.format}`;
+  return `${base}${scale}.${req.format}`;
+}
+
+const MAX_NAME = 80;
+
+/**
+ * What a file made from some layers is called: the layer's name, and "+2" when two more come with it. They were
+ * all "<document>-selection", so ten icons exported one by one gave ten files with one name.
+ */
+export function selectionName(scene: SceneState, ids: readonly string[]): string {
+  const n = scene.nodes.at(ids[0]);
+  // A text nobody renamed goes by what it says, as in the Layers panel.
+  const own = n?.kind === "text" && n.name === "Text" ? n.text?.content.split("\n")[0] : n?.name;
+  return `${own?.trim().slice(0, MAX_NAME) || scene.name}${ids.length > 1 ? ` +${ids.length - 1}` : ""}`;
 }
 
 /** The sheet of a sized page as a rectangle at the origin, or null for an unbounded page. */
@@ -366,22 +378,23 @@ export async function runExport(req: ExportRequest, deps: ExportDeps = {}): Prom
       return false;
     }
 
+    const fileName = exportFileName(req.scope === "selection" ? selectionName(scene, selection) : scene.name, req);
     if (req.format === "pdf") {
       const pdf = await buildRegionPdf(scene, region, printDeps(deps, measure));
-      (deps.download ?? downloadBlob)(new Blob([pdf.bytes as BlobPart], { type: PDF_MIME }), exportFileName(scene.name, req));
+      (deps.download ?? downloadBlob)(new Blob([pdf.bytes as BlobPart], { type: PDF_MIME }), fileName);
       const holes = pdf.missingImages;
       if (holes > 0) useScene.setState({ notice: missingImagesNotice(holes) });
       return true;
     }
     if (req.format === "eps") {
       const { eps, warnings } = nodesToEps(region.nodes, region.bounds, measure, scene.name);
-      (deps.download ?? downloadBlob)(new Blob([eps], { type: EPS_MIME }), exportFileName(scene.name, req));
+      (deps.download ?? downloadBlob)(new Blob([eps], { type: EPS_MIME }), fileName);
       if (warnings.length > 0) useScene.setState({ notice: currentT().t("EPS written with limits: {details}", { details: warnings.join("; ") }) });
       return true;
     }
     const assets = await resolveAssets(region.nodes, scene.id, req.format, deps);
     const blob = await exportBlob(region, req, deps, createCanvas, measure, assets);
-    (deps.download ?? downloadBlob)(blob, exportFileName(scene.name, req));
+    (deps.download ?? downloadBlob)(blob, fileName);
     // The file is there and is the requested one, but it contains placeholders in place of
     // photographs: an export that succeeds HALFWAY and does not say so is the
     // worst way to fail, because the user finds out from someone else.
