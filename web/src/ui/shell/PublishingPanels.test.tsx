@@ -1,3 +1,4 @@
+import { useFontsDialog } from "@/store/dialogs";
 import { useAccess } from "@/rpc/access";
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
@@ -136,6 +137,15 @@ describe("ControlPanel text controls", () => {
 });
 
 describe("PreflightPanel", () => {
+  it("opens the fonts from the warning about a font that is not in the document", () => {
+    useFontsDialog.getState().setOpen(false);
+    render(<PreflightPanel />);
+    expect(screen.getByText(/Font "Georgia" is not uploaded/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Upload a font…" }));
+    expect(useFontsDialog.getState().open).toBe(true);
+    useFontsDialog.getState().setOpen(false);
+  });
+
   it("lists what is wrong, grouped, and goes to the page when one is chosen", () => {
     render(<PreflightPanel />);
     expect(screen.getByRole("region", { name: "Warnings" })).toHaveTextContent(/Page "Two" has no size/);

@@ -1074,6 +1074,8 @@ export const fr: Record<MessageKey, Message> = {
   "The text places this object: it moves with the text. Release it to move it by hand.": "C’est le texte qui place cet objet : il se déplace avec lui. Libérez-le pour le déplacer à la main.",
   "While you type, each object is its [@…] marker: move the marker to move the object.": "Pendant la saisie, chaque objet est son repère [@…] : déplacez le repère pour déplacer l’objet.",
   "The text \"{name}\" has more text than its frames hold: the rest is not printed.": "Le texte « {name} » dépasse ses blocs : le reste n’est pas imprimé.",
+  "Upload a font…": "Importer une police…",
+  "font, typeface, upload a font": "typographie, caractère, importer une police",
   "Select something first.": "Sélectionnez d’abord quelque chose.",
   "A mask needs something to cut: put the shape over a photo or another layer.": "Un masque a besoin de quelque chose à découper : placez la forme sur une photo ou un autre calque.",
   "More effects": "Plus d’effets",

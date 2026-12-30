@@ -26,6 +26,7 @@ const ALSO: Record<string, MessageKey | readonly MessageKey[]> = {
   "doc:page-setup": ["page size, margins, bleed", "guides, baseline grid", "page numbers, sections"],
   "doc:book-metadata": ["isbn, publisher, author", "title, subtitle, series, edition"],
   "doc:versions": ["history, restore", "save"],
+  "doc:fonts": "font, typeface, upload a font",
   "doc:home": "open, close, recent documents",
   "doc:share": "invite, collaborate",
   "export:pdf": "print, download",

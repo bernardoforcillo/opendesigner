@@ -961,6 +961,8 @@ const PLAIN = [
   "The text places this object: it moves with the text. Release it to move it by hand.",
   "While you type, each object is its [@…] marker: move the marker to move the object.",
   "The text \"{name}\" has more text than its frames hold: the rest is not printed.",
+  "Upload a font…",
+  "font, typeface, upload a font",
   "Select something first.",
   "A mask needs something to cut: put the shape over a photo or another layer.",
   "More effects",

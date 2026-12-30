@@ -1,7 +1,7 @@
 import { canWrite, useAccess } from "@/rpc/access";
 import { runStoryOn, storyToRunOn } from "@/ui/ThreadControls";
 import { Button } from "@/ui/ds";
-import { useMenuCommand } from "@/store/dialogs";
+import { useFontsDialog, useMenuCommand } from "@/store/dialogs";
 import { useDocNameEditing } from "@/features/editor/components/atoms/DocName";
 import { useScene } from "@/store/store";
 import { useT, type MessageKey, type Translator } from "@/i18n";
@@ -84,6 +84,7 @@ export function PreflightPanel() {
                       <span className="min-w-0 flex-1">{issueText(issue, tr)}</span>
                     </button>
                     {last && <div className="pb-2 pl-7 pr-3 pt-0.5"><Button variant="primary" onPress={() => runStoryOn(last.id)} className="h-7 w-full">Add pages for the rest of the text</Button></div>}
+                    {writable && issue.code === "font-not-embedded" && <div className="pb-2 pl-7 pr-3 pt-0.5"><Button onPress={() => useFontsDialog.getState().setOpen(true)} className="h-7 w-full">Upload a font…</Button></div>}
                   </li>;
                 })}
               </ul>
