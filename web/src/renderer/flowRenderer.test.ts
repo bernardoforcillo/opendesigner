@@ -75,7 +75,7 @@ describe("drawFlows", () => {
     const a = ctxMock();
     drawFlows(a.ctx, scene(), cam, ui(), "page1");
     expect(a.texts).toContain("Accedi");
-    expect(a.texts).toContain("click");
+    expect(a.texts).toContain("Click");
     const b = ctxMock();
     drawFlows(b.ctx, scene(), { x: 0, y: 0, zoom: 0.1 }, ui(), "page1");
     expect(b.texts).not.toContain("Accedi");

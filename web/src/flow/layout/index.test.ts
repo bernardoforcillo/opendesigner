@@ -62,7 +62,7 @@ describe("flowLayout", () => {
 
   it("arrowLabel: the label, otherwise the trigger", () => {
     expect(arrowLabel({ label: " Accedi ", trigger: "click" })).toBe("Accedi");
-    expect(arrowLabel({ label: "", trigger: "submit" })).toBe("submit");
+    expect(arrowLabel({ label: "", trigger: "submit" })).toBe("Form submit");
   });
 });
 

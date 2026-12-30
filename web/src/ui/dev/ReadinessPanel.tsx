@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button as RacButton } from "react-aria-components";
 import { useScene } from "@/store/store";
 import type { Progress, ReadinessItem } from "@/dev/readiness";
+import { issueSentence } from "@/flow/words";
 import { refText, useT } from "@/i18n";
 import { Badge, Button, EmptyState, Icon, cls } from "@/ui/ds";
 import { DevIcon, type DevIconName } from "@/ui/ds/dev-parts";
@@ -53,24 +54,27 @@ function ItemRow({ item }: { item: ReadinessItem }) {
       )}
       {failing && item.rows.length > 0 && scene && (
         <ul className="mt-1.5 flex flex-col gap-px pl-[23px]">
-          {rows.map((r, i) => (
+          {rows.map((r, i) => {
+            const said = r.issue && tr.lang !== "en" ? issueSentence(scene, r.issue, tr) : r.label;
+            return (
             <li key={`${r.label}-${i}`}>
               {r.nodeId ? (
                 <RacButton
                   // What the button does, on WHICH screen, then why it is listed: the row's text may be the
                   // problem's sentence and no longer start with the screen's name.
-                  aria-label={`${t("Select the screen: {name}", { name: scene.nodes.get(r.nodeId)?.name || r.label })}. ${r.label}`}
+                  aria-label={`${t("Select the screen: {name}", { name: scene.nodes.get(r.nodeId)?.name || said })}. ${said}`}
                   onPress={() => selectScreen(scene, r.nodeId!)}
                   className="group flex w-full items-start gap-1 rounded px-1.5 py-0.5 text-left text-[12px] text-fg-muted outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]"
                 >
-                  <span className="min-w-0 flex-1 break-words leading-snug">{r.label}</span>
+                  <span className="min-w-0 flex-1 break-words leading-snug">{said}</span>
                   <Icon name="chevronRight" size={11} className="mt-[3px] shrink-0 text-fg-subtle opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" />
                 </RacButton>
               ) : (
-                <span className="block break-words px-1.5 py-0.5 text-[12px] leading-snug text-fg-muted">{r.label}</span>
+                <span className="block break-words px-1.5 py-0.5 text-[12px] leading-snug text-fg-muted">{said}</span>
               )}
             </li>
-          ))}
+            );
+          })}
           {item.rows.length > ROWS_SHOWN && (
             <li>
               <RacButton

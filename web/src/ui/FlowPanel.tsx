@@ -15,12 +15,13 @@ import {
 import { chainOf, evalGuard } from "@/flow/prototype";
 import { flowLayout } from "@/flow/layout";
 import { transitionsInWalkOrder } from "@/flow/order";
+import { TRIGGER_LABELS, issueSentence } from "@/flow/words";
 import { isScreenNode, screenName, screenOf } from "@/flow/screens";
 import { worldBoundsOfNode } from "@/canvas/transform";
 import { CommitField } from "@/ui/fields/CommitField";
 import { Badge, Button, EmptyState, Icon, IconButton, Section, cls } from "@/ui/ds";
 import { Field, FlowIcon, SwitchRow } from "@/ui/ds/flow-parts";
-import { useT, type MessageKey, type Translator } from "@/i18n";
+import { useT, type MessageKey } from "@/i18n";
 
 // THE FLOWS PANEL (replaces the layers on the left in Flows mode).
 // From the top: the document's flows, the current flow's transitions with
@@ -35,14 +36,6 @@ import { useT, type MessageKey, type Translator } from "@/i18n";
 // accent blue, like the arrow on the canvas.
 
 const TRIGGERS = ["click", "hover", "press", "drag", "scroll", "submit", "auto", "key", "back"] as const;
-// The label tables hold catalog keys (the English text): the view translates them at render.
-const TRIGGER_LABELS: Record<string, MessageKey> = {
-  click: "Click", hover: "Hover", press: "Press", drag: "Drag", scroll: "Scroll",
-  submit: "Form submit",
-  auto: "Automatic",
-  key: "Key",
-  back: "Back",
-};
 
 const ISSUE_LABELS: Record<string, MessageKey> = {
   no_start: "no entry",
@@ -54,25 +47,6 @@ const ISSUE_LABELS: Record<string, MessageKey> = {
   else_orphan: "else with no if",
   shadowed: "unreachable branch",
 };
-
-// The server writes a problem's sentence in English, with the names inside it. In another language the
-// sentence is written here from the kind and the document; the press still goes to the step it speaks of.
-const ISSUE_SENTENCES: Record<string, MessageKey> = {
-  no_start: "This flow has steps but no start screen.",
-  unreachable: "Screen “{screen}” cannot be reached from the start screen.",
-  dead_end: "Screen “{screen}” is a dead end: it has no exit and its type is not “End”.",
-  ambiguous: "Two steps leave “{screen}” with the same trigger: it is unclear which one fires.",
-  empty: "This flow has no transitions.",
-  else_orphan: "An else leaves “{screen}”, but no other step has the same trigger: it is the else of nothing.",
-  shadowed: "A step leaving “{screen}” can never fire: an earlier branch of the chain always wins.",
-};
-
-function issueSentence(scene: SceneState, i: FlowIssue, tr: Translator): string {
-  const key = ISSUE_SENTENCES[i.kind];
-  const from = i.nodeId || scene.transitions[i.transitionId]?.fromId || "";
-  if (tr.lang === "en" || !key || (key.includes("{screen}") && !scene.nodes.has(from))) return i.message;
-  return tr.t(key, { screen: tr.tx(screenName(scene, from)) });
-}
 
 // Severity of a problem, for the color: ambiguity, empty and the if / else chain problems are
 // warnings (the flow works, but needs review); the rest breaks the path (error).

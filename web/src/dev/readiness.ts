@@ -43,6 +43,8 @@ export interface ReadinessRow {
   label: string;
   /** The node to reach with "Select the screen", if any. */
   nodeId?: string;
+  /** The problem the server found, when the row is one: the view says it in the language of the interface. */
+  issue?: ReportLike["issues"][number];
 }
 
 export interface ReadinessItem {
@@ -339,7 +341,7 @@ export function computeReadiness(scene: SceneState, reports: Readonly<Record<str
           // The screen's name leads the row -- unless the message already names it ('Screen "Choose 2" is not
           // reachable...'), where it only said the name twice and pushed the reason further off.
           const name = nodeId ? screenName(scene, nodeId) : "";
-          return { label: nodeId && !i.message.includes(`"${name}"`) ? `${name} — ${i.message}` : i.message, nodeId };
+          return { label: nodeId && !i.message.includes(`"${name}"`) ? `${name} — ${i.message}` : i.message, nodeId, issue: i };
         });
         // A dead end on a screen is, in a flow just drawn, simply where the flow finishes: one click says so.
         const ends = kind === "dead_end" ? [...new Set(found.filter((i) => i.nodeId && scene.nodes.has(i.nodeId)).map((i) => i.nodeId))] : [];

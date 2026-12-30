@@ -1,6 +1,8 @@
 import type { Bounds } from "@/canvas/geometry";
 import { worldBoundsOfNode } from "@/canvas/transform";
 import type { SceneState, TransitionLite } from "@/store/types";
+import { TRIGGER_LABELS } from "@/flow/words";
+import { currentT, useLanguage } from "@/i18n";
 import {
   arrowBetween, bezierBounds, bezierPoint, distanceToBezier, inflate, laneShift, overlaps,
   type Bezier, type Pt,
@@ -39,7 +41,7 @@ export const LABEL_HIT = { w: 40, h: 11 };
 
 const EMPTY: FlowLayout = { arrows: [], byId: new Map() };
 
-let memo: { nodes: unknown; transitions: unknown; layout: FlowLayout } | null = null;
+let memo: { nodes: unknown; transitions: unknown; words: string; layout: FlowLayout } | null = null;
 
 function boundsOf(scene: SceneState, id: string): Bounds | null {
   const n = scene.nodes.at(id);
@@ -52,15 +54,18 @@ function pairKey(a: string, b: string): string {
 
 /** The pill text: the label, otherwise the trigger (the "what" of the transition). */
 export function arrowLabel(t: Pick<TransitionLite, "label" | "trigger">): string {
-  return t.label.trim() !== "" ? t.label.trim() : t.trigger;
+  return t.label.trim() !== "" ? t.label.trim() : currentT().tx(TRIGGER_LABELS[t.trigger] ?? t.trigger);
 }
 
 /** Computes the layout of ALL the document's transitions (memoized). */
 export function flowLayout(scene: SceneState): FlowLayout {
-  if (memo && memo.nodes === scene.nodes && memo.transitions === scene.transitions) return memo.layout;
+  // The labels hold words of the interface: another language is another layout.
+  const { lang, revision } = useLanguage.getState();
+  const words = `${lang}/${revision}`;
+  if (memo && memo.words === words && memo.nodes === scene.nodes && memo.transitions === scene.transitions) return memo.layout;
   const all = Object.values(scene.transitions);
   if (all.length === 0) {
-    memo = { nodes: scene.nodes, transitions: scene.transitions, layout: EMPTY };
+    memo = { nodes: scene.nodes, transitions: scene.transitions, words, layout: EMPTY };
     return EMPTY;
   }
   // Stable order (by id): an arrow's lane must not change when
@@ -107,7 +112,7 @@ export function flowLayout(scene: SceneState): FlowLayout {
     byId.set(arrow.id, arrow);
   }
   const layout = { arrows, byId };
-  memo = { nodes: scene.nodes, transitions: scene.transitions, layout };
+  memo = { nodes: scene.nodes, transitions: scene.transitions, words, layout };
   return layout;
 }
 
