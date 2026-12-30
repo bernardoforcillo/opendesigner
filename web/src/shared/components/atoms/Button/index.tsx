@@ -14,11 +14,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       lg: "h-8 px-3 text-sm",
     };
     const variants = {
-      default: "bg-surface border border-line text-text hover:bg-hover active:bg-active",
+      default: "bg-surface border border-line text-fg hover:bg-surface-3 active:bg-surface-3",
       primary: "bg-accent text-white hover:opacity-90 active:opacity-100",
-      ghost: "bg-transparent text-text-muted hover:text-text hover:bg-hover active:bg-active",
+      ghost: "bg-transparent text-fg-muted hover:text-fg hover:bg-surface-3 active:bg-surface-3",
       danger: "bg-danger text-white hover:opacity-90",
-      icon: "h-7 w-7 p-0 bg-transparent text-text-muted hover:text-text hover:bg-hover",
+      icon: "h-7 w-7 p-0 bg-transparent text-fg-muted hover:text-fg hover:bg-surface-3",
     };
 
     return (

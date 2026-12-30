@@ -67,7 +67,7 @@ export function EffectsControls({ run: runOps }: { run: (build: (ids: readonly s
         <>
           <button
             type="button"
-            className="rounded px-1.5 py-0.5 text-[11px] text-fg-subtle hover:bg-surface-hover"
+            className="rounded px-1.5 py-0.5 text-[11px] text-fg-subtle hover:bg-surface-3"
             onClick={() => run((ids) => addShadowOps(ids, lookup, "innerShadow"))}
           >
             {t("+ Inner")}

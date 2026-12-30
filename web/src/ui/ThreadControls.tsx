@@ -109,14 +109,14 @@ export function ThreadControls() {
   const columnRow = headOf(scene, n.id) === n.id && (
     <div className="flex items-center gap-1.5" role="group" aria-label={t("Columns")}>
       <label className="text-[11px] text-fg-subtle" htmlFor="text-columns">{t("Columns")}</label>
-      <select id="text-columns" className="h-6 rounded border border-border bg-bg px-1 text-[11px]" value={cols}
+      <select id="text-columns" className="h-6 rounded-md border border-line bg-surface px-1 text-[11px]" value={cols}
         onChange={(e) => run(setColumnsOps(n, Number(e.target.value)))}>
         {Array.from({ length: MAX_COLUMNS }, (_, i) => i + 1).map((c) => <option key={c} value={c}>{c}</option>)}
       </select>
       {cols > 1 && (
         <>
           <label className="text-[11px] text-fg-subtle" htmlFor="text-gutter">{t("Gutter")}</label>
-          <input id="text-gutter" type="number" min={0} className="h-6 w-14 rounded border border-border bg-bg px-1 text-[11px]" value={gutterOf(n)}
+          <input id="text-gutter" type="number" min={0} className="h-6 w-14 rounded-md border border-line bg-surface px-1 text-[11px]" value={gutterOf(n)}
             onChange={(e) => run(setColumnsOps(n, cols, Number(e.target.value) || 0))} />
         </>
       )}

@@ -20,7 +20,7 @@ export function CmykField({ value, onCommit }: { value: RgbLite | null; onCommit
   };
   return (
     <div className="flex flex-col gap-1.5">
-      <button type="button" aria-expanded={open} className="self-start rounded px-1.5 py-0.5 text-[11px] text-fg-subtle hover:bg-surface-hover" onClick={() => setOpen((o) => !o)}>
+      <button type="button" aria-expanded={open} className="self-start rounded px-1.5 py-0.5 text-[11px] text-fg-subtle hover:bg-surface-3" onClick={() => setOpen((o) => !o)}>
         {open ? t("Hide CMYK") : "CMYK"}
       </button>
       {open && (

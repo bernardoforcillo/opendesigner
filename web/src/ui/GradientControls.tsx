@@ -157,7 +157,7 @@ export function GradientControls({
           ))}
           <button
             type="button"
-            className="self-start rounded px-1.5 py-0.5 text-[11px] text-fg-subtle hover:bg-surface-hover"
+            className="self-start rounded px-1.5 py-0.5 text-[11px] text-fg-subtle hover:bg-surface-3"
             onClick={() => run((ids) => addGradientStopOps(ids, lookup, target))}
           >
             {t("+ Add stop")}
@@ -192,7 +192,7 @@ function StopRow({
       </div>
       <div className="min-w-0 flex-1">{children}</div>
       {onRemove && (
-        <button type="button" aria-label={removeLabel} className="shrink-0 rounded px-1 text-fg-subtle hover:bg-surface-hover" onClick={onRemove}>
+        <button type="button" aria-label={removeLabel} className="shrink-0 rounded px-1 text-fg-subtle hover:bg-surface-3" onClick={onRemove}>
           ×
         </button>
       )}
