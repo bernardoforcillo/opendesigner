@@ -1,10 +1,11 @@
 import { useScene } from "@/store/store";
 import { useT, type MessageKey } from "@/i18n";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
-import { BLEND_MODES, type BlendModeLite } from "@/store/types";
+import { common } from "@/store/common";
+import { BLEND_MODES, type BlendModeLite, type NodeLite } from "@/store/types";
 import { cls, IconButton, Section } from "@/ui/ds";
 import { EffectsFxControls } from "@/ui/EffectsFxControls";
-import { ColorField } from "@/ui/fields/ColorField";
+import { ColorField, rgbToHex } from "@/ui/fields/ColorField";
 import { NumberField } from "@/ui/fields/NumberField";
 import { effectsIntoStyles, withDrawnEffects } from "@/ui/styleOps";
 import {
@@ -47,6 +48,16 @@ export function EffectsControls({ run: runOps }: { run: (build: (ids: readonly s
   const backdrop = backgroundBlurOf(first);
   const usesMore = Boolean(first?.effects?.some((e) => !COMMON.has(e.kind)));
   const { t } = useT();
+  // The first layer decides which effects are listed; each field says what all of them have, or Mixed.
+  const scene = useScene((s) => s.scene);
+  const selection = useScene((s) => s.selection);
+  const all = selection.flatMap((id) => withDrawnEffects(scene, scene?.nodes.at(id)) ?? []);
+  const shown = (v: number | undefined) => ({ value: v ?? NaN, placeholder: v === undefined ? t("Mixed") : undefined });
+  const number = (of: (n: NodeLite) => number) => shown(common(all, of));
+  // The shadow at the same place in each layer that has one there: those are the ones an edit reaches.
+  const shadowsAt = (index: number) => all.flatMap((n) => shadowsOf(n).filter((s) => s.index === index).map((s) => s.shadow));
+  const ofShadow = (index: number, of: (s: ReturnType<typeof shadowsAt>[number]) => number) => shown(common(shadowsAt(index), of));
+  const blend = common(all, (n) => n.blendMode ?? "");
 
   return (
     <Section
@@ -79,34 +90,35 @@ export function EffectsControls({ run: runOps }: { run: (build: (ids: readonly s
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               <NumberField
-                label="X" value={shadow.offsetX}
+                label="X" {...ofShadow(index, (s) => s.offsetX)}
                 onCommit={(v) => run((ids) => editShadowOps(ids, lookup, index, { offsetX: v }))}
               />
               <NumberField
-                label="Y" value={shadow.offsetY}
+                label="Y" {...ofShadow(index, (s) => s.offsetY)}
                 onCommit={(v) => run((ids) => editShadowOps(ids, lookup, index, { offsetY: v }))}
               />
               <NumberField
-                label="Blur" value={shadow.blur} minValue={0}
+                label="Blur" {...ofShadow(index, (s) => s.blur)} minValue={0}
                 onCommit={(v) => run((ids) => editShadowOps(ids, lookup, index, { blur: v }))}
               />
               <NumberField
-                label="Shadow opacity" glyph="α" suffix="%" value={Math.round(shadow.color.a * 100)} minValue={0}
+                label="Shadow opacity" glyph="α" suffix="%" {...ofShadow(index, (s) => Math.round(s.color.a * 100))} minValue={0}
                 onCommit={(v) => run((ids) => editShadowOps(ids, lookup, index, { alpha: v / 100 }))}
               />
             </div>
             <ColorField
-              label="Shadow color" value={shadow.color}
+              label="Shadow color" placeholder={t("Mixed")}
+              value={common(shadowsAt(index), (s) => rgbToHex(s.color)) === undefined ? null : shadow.color}
               onCommit={(rgb) => run((ids) => editShadowOps(ids, lookup, index, { rgb }))}
             />
           </div>
         ))}
         <NumberField
-          label="Layer blur" value={blur?.radius ?? 0} minValue={0}
+          label="Layer blur" {...number((n) => blurOf(n)?.radius ?? 0)} minValue={0}
           onCommit={(v) => run((ids) => blurOps(ids, lookup, v))}
         />
         <NumberField
-          label="Background blur" value={backdrop?.radius ?? 0} minValue={0}
+          label="Background blur" {...number((n) => backgroundBlurOf(n)?.radius ?? 0)} minValue={0}
           onCommit={(v) => run((ids) => backgroundBlurOps(ids, lookup, v))}
         />
         <label className="flex items-center gap-2 text-[11px] text-fg-subtle">
@@ -114,9 +126,10 @@ export function EffectsControls({ run: runOps }: { run: (build: (ids: readonly s
           <select
             aria-label={t("Blend mode")}
             className={cls.select}
-            value={first?.blendMode ?? ""}
+            value={blend ?? "mixed"}
             onChange={(e) => run((ids) => blendModeOps(ids, lookup, (e.target.value || undefined) as BlendModeLite | undefined))}
           >
+            {blend === undefined && <option value="mixed" disabled>{t("Mixed")}</option>}
             <option value="">{t("Normal")}</option>
             {BLEND_MODES.map((m) => (
               <option key={m} value={m}>{t(BLEND_LABELS[m])}</option>

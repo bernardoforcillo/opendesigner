@@ -1,5 +1,6 @@
 import { useScene } from "@/store/store";
 import { useT } from "@/i18n";
+import { common } from "@/store/common";
 import { leaveTyped } from "@/shared/hooks/leaveField";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { vectorStyleOf } from "@/renderer/vectorStyle";
@@ -25,12 +26,11 @@ export function StrokeStyleControls({ run }: { run: (build: (ids: readonly strin
   if (styles.length === 0) return null;
   // What the selected layers have in common: showing the first one's as everybody's, and writing it on the way out of
   // the dash field, gave all of them its dashes for a press of Tab.
-  const common = <T,>(of: (s: (typeof styles)[number]) => T): T | undefined => (styles.every((s) => of(s) === of(styles[0]!)) ? of(styles[0]!) : undefined);
-  const dash = common((s) => s.dash.join(", "));
+  const dash = common(styles, (s) => s.dash.join(", "));
   return (
     <div className="flex flex-col gap-1.5">
-      <SegButtons label="Stroke cap" value={common((s) => s.cap)} options={CAPS} onPick={(cap) => run((ids) => strokeStyleOps(ids, lookup, { cap }))} />
-      <SegButtons label="Stroke join" value={common((s) => s.join)} options={JOINS} onPick={(join) => run((ids) => strokeStyleOps(ids, lookup, { join }))} />
+      <SegButtons label="Stroke cap" value={common(styles, (s) => s.cap)} options={CAPS} onPick={(cap) => run((ids) => strokeStyleOps(ids, lookup, { cap }))} />
+      <SegButtons label="Stroke join" value={common(styles, (s) => s.join)} options={JOINS} onPick={(join) => run((ids) => strokeStyleOps(ids, lookup, { join }))} />
       <label className="flex items-center gap-2 text-[11px] text-fg-subtle">
         <span className="w-16 shrink-0">{t("Dash")}</span>
         <input

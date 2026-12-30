@@ -1,4 +1,5 @@
 import { useScene } from "@/store/store";
+import { common } from "@/store/common";
 import { useT } from "@/i18n";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { LayoutAlignLite } from "@/store/types";
@@ -88,13 +89,26 @@ function TrackList({ axis, al, patch }: { axis: GridAxis; al: AutoLayoutLite; pa
   );
 }
 
-export function AutoLayoutControls({ run }: { run: (build: (ids: readonly string[]) => Op[]) => void }) {
+export function AutoLayoutControls({ run: runAll }: { run: (build: (ids: readonly string[]) => Op[]) => void }) {
   const { t } = useT();
-  const first = useScene((s) => (s.selection[0] ? s.scene?.nodes.at(s.selection[0]) : undefined));
-  const al = first?.autoLayout;
+  const scene = useScene((s) => s.scene);
+  const selection = useScene((s) => s.selection);
+  // The first frame decides which fields are shown; each field says what all of them have, or Mixed.
+  const al = selection[0] ? scene?.nodes.at(selection[0])?.autoLayout : undefined;
+  const all = selection.flatMap((id) => scene?.nodes.at(id)?.autoLayout ?? []);
+  // A selected frame without auto layout keeps its layers where they are: a padding typed here laid them out too.
+  const run: typeof runAll = (build) => runAll((ids) => build(ids.filter((id) => lookup(id)?.autoLayout)));
+  const number = (of: (a: AutoLayoutLite) => number) => {
+    const v = common(all, of);
+    return { value: v ?? NaN, placeholder: v === undefined ? t("Mixed") : undefined };
+  };
+  const check = (of: (a: AutoLayoutLite) => boolean) => {
+    const v = common(all, of);
+    return { checked: v === true, ref: (el: HTMLInputElement | null) => { if (el) el.indeterminate = v === undefined; } };
+  };
   const num = (key: "spacing" | "paddingLeft" | "paddingTop" | "paddingRight" | "paddingBottom", label: string) => (
     <NumberField
-      label={label} value={al ? al[key] : 0} minValue={0}
+      label={label} {...number((a) => a[key])} minValue={0}
       onCommit={(v) => run((ids) => autoLayoutOps(ids, lookup, { [key]: v }))}
     />
   );
@@ -110,7 +124,7 @@ export function AutoLayoutControls({ run }: { run: (build: (ids: readonly string
         al === undefined ? (
           <IconButton
             icon="plus" label="Add auto layout" shortcut="⇧A" size={24}
-            onPress={() => run((ids) => enableAutoLayoutOps(useScene.getState().scene!, ids))}
+            onPress={() => runAll((ids) => enableAutoLayoutOps(useScene.getState().scene!, ids))}
           />
         ) : (
           <IconButton
@@ -122,20 +136,20 @@ export function AutoLayoutControls({ run }: { run: (build: (ids: readonly string
     >
       {al && (
         <div className="flex flex-col gap-2">
-          <SegButtons label="Layout mode" value={grid ? "grid" : "flex"} options={MODES} onPick={(mode) => patch({ mode })} />
+          <SegButtons label="Layout mode" value={common(all, (a) => (a.mode === "grid" ? "grid" : "flex"))} options={MODES} onPick={(mode) => patch({ mode })} />
           {grid ? (
             <>
               <TrackList axis="columns" al={al} patch={patch} />
               <TrackList axis="rows" al={al} patch={patch} />
               <div className="grid grid-cols-2 gap-1.5">
-                <NumberField label="Column gap" value={al.columnGap ?? 0} minValue={0} onCommit={(v) => patch({ columnGap: v })} />
-                <NumberField label="Row gap" value={al.rowGap ?? 0} minValue={0} onCommit={(v) => patch({ rowGap: v })} />
+                <NumberField label="Column gap" {...number((a) => a.columnGap ?? 0)} minValue={0} onCommit={(v) => patch({ columnGap: v })} />
+                <NumberField label="Row gap" {...number((a) => a.rowGap ?? 0)} minValue={0} onCommit={(v) => patch({ rowGap: v })} />
               </div>
             </>
           ) : (
             <>
               <SegButtons
-                label="Direction" value={al.direction} options={DIRECTIONS}
+                label="Direction" value={common(all, (a) => a.direction)} options={DIRECTIONS}
                 onPick={(direction) => run((ids) => autoLayoutOps(ids, lookup, { direction }))}
               />
               {num("spacing", "Spacing")}
@@ -152,17 +166,17 @@ export function AutoLayoutControls({ run }: { run: (build: (ids: readonly string
           </div>
           {grid ? (
             <>
-              <SegButtons label="Horizontal alignment" showLabel value={al.mainAlign} options={CELL_ALIGNS(false)} onPick={(mainAlign) => patch({ mainAlign })} />
-              <SegButtons label="Vertical alignment" showLabel value={al.crossAlign} options={CELL_ALIGNS(true)} onPick={(crossAlign) => patch({ crossAlign })} />
+              <SegButtons label="Horizontal alignment" showLabel value={common(all, (a) => a.mainAlign)} options={CELL_ALIGNS(false)} onPick={(mainAlign) => patch({ mainAlign })} />
+              <SegButtons label="Vertical alignment" showLabel value={common(all, (a) => a.crossAlign)} options={CELL_ALIGNS(true)} onPick={(crossAlign) => patch({ crossAlign })} />
             </>
           ) : (
             <>
               <SegButtons
-                label="Main alignment" showLabel value={al.mainAlign} options={aligns(!horizontal)}
+                label="Main alignment" showLabel value={common(all, (a) => a.mainAlign)} options={aligns(!horizontal)}
                 onPick={(mainAlign) => run((ids) => autoLayoutOps(ids, lookup, { mainAlign }))}
               />
               <SegButtons
-                label="Cross alignment" showLabel value={al.crossAlign}
+                label="Cross alignment" showLabel value={common(all, (a) => a.crossAlign)}
                 options={[
                   ...aligns(horizontal).filter((a) => a.value !== "space-between"),
                   // Baselines only line up in a row.
@@ -175,14 +189,14 @@ export function AutoLayoutControls({ run }: { run: (build: (ids: readonly string
           {!grid && <div className="flex flex-col gap-1.5">
             <label className="flex cursor-pointer items-center gap-1.5 text-[12px] text-fg-muted">
               <input
-                type="checkbox" className={checkbox} checked={al.wrap === true}
+                type="checkbox" className={checkbox} {...check((a) => a.wrap === true)}
                 onChange={(e) => run((ids) => autoLayoutOps(ids, lookup, { wrap: e.target.checked }))}
               />
               {t("Wrap")}
             </label>
             {al.wrap === true && (
               <NumberField
-                label="Line spacing" value={al.crossSpacing ?? 0} minValue={0}
+                label="Line spacing" {...number((a) => a.crossSpacing ?? 0)} minValue={0}
                 onCommit={(v) => run((ids) => autoLayoutOps(ids, lookup, { crossSpacing: v }))}
               />
             )}
@@ -190,14 +204,14 @@ export function AutoLayoutControls({ run }: { run: (build: (ids: readonly string
           <div className="flex gap-4 text-[12px] text-fg-muted">
             <label className="flex cursor-pointer items-center gap-1.5">
               <input
-                type="checkbox" className={checkbox} checked={al.hugWidth}
+                type="checkbox" className={checkbox} {...check((a) => a.hugWidth)}
                 onChange={(e) => run((ids) => autoLayoutOps(ids, lookup, { hugWidth: e.target.checked }))}
               />
               {t("Hug width")}
             </label>
             <label className="flex cursor-pointer items-center gap-1.5">
               <input
-                type="checkbox" className={checkbox} checked={al.hugHeight}
+                type="checkbox" className={checkbox} {...check((a) => a.hugHeight)}
                 onChange={(e) => run((ids) => autoLayoutOps(ids, lookup, { hugHeight: e.target.checked }))}
               />
               {t("Hug height")}
