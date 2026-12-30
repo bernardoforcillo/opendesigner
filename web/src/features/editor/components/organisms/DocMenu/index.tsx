@@ -7,6 +7,7 @@ import { useScene } from "@/store/store";
 import { canWrite, useAccess } from "@/rpc/access";
 import { useTheme } from "@/ui/shell/theme";
 import { LANGUAGES, useLanguage, useT, type LanguageChoice, currentT } from "@/i18n";
+import { limitList } from "@/i18n/limits";
 import { useDocNameEditing } from "@/ui/shell/DocName";
 import { pickSvgFile } from "@/tools/svgImport";
 import { importFigFile, pickFigFile } from "@/fig/importFig";
@@ -113,7 +114,7 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
               if (!f) return;
               const r = await importFigFile(f);
               // The banner the SVG import uses: what came across, or why nothing did, and what was left out.
-              const left = r.warnings.length > 0 ? " " + t("Not carried over: {list}.", { list: r.warnings.join("; ") }) : "";
+              const left = r.warnings.length > 0 ? " " + t("Not carried over: {list}.", { list: limitList(currentT(), r.warnings) }) : "";
               useScene.setState({ notice: r.ok ? `${r.notice ?? r.message}${left}` : t("The .fig import failed: {message}", { message: tx(r.message) }) });
             });
           }
@@ -130,9 +131,9 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
               if (!f) return;
               useScene.setState({ notice: t("Reading {name}…", { name: f.name }) });
               const r = await runCommand({ name: k === "import-idml" ? "import_idml" : "place_document" }, f);
-              const data = r.ok && r.text ? (JSON.parse(r.text) as { message?: string; pagesAdded?: number; rows?: number; columns?: number }) : null;
+              const data = r.ok && r.text ? (JSON.parse(r.text) as { message?: string; notes?: string[]; pages?: number; pagesAdded?: number; rows?: number; columns?: number }) : null;
               const ran = data?.pagesAdded ? ` ${data.rows ? tn("The table continues over {n} new pages.", data.pagesAdded) : tn("The text runs on over {n} new pages.", data.pagesAdded)}` : "";
-              useScene.setState({ notice: r.ok ? (data?.message ? tx(data.message) + ran : data?.rows ? t("The first sheet was placed as a table of {rows} × {columns} cells; formulas are placed as their values.", { rows: data.rows, columns: data.columns ?? 0 }) + ran : t("Done.")) : `${f.name}: ${tx(r.message ?? "")}` });
+              useScene.setState({ notice: r.ok ? (data?.notes ? [tn("Imported {n} pages with their shapes and text. Images, effects, styles and master pages are not carried over.", data.pages ?? 0), data.notes.length > 0 ? t("Not carried over: {list}.", { list: limitList(currentT(), data.notes) }) : ""].filter(Boolean).join(" ") : data?.message ? tx(data.message) + ran : data?.rows ? t("The first sheet was placed as a table of {rows} × {columns} cells; formulas are placed as their values.", { rows: data.rows, columns: data.columns ?? 0 }) + ran : t("Done.")) : `${f.name}: ${tx(r.message ?? "")}` });
             });
           }
           else if (k === "export-html") void runDocumentExport("html");

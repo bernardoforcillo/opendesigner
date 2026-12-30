@@ -164,7 +164,7 @@ async function runFileCommand(o: Record<string, unknown>, file: File): Promise<J
         commit(made.ops);
         useScene.getState().setCurrentPage(made.pageIds[0]!);
         const left = notes.length > 0 ? ` Not carried over: ${notes.join(", ")}.` : "";
-        return ok({ pages: made.pageIds.length, nodes: made.nodes, message: `Imported ${made.pageIds.length} page(s) with rectangles, ovals, polygons, lines and text. Images, effects, styles and master pages are not carried over.${left}` });
+        return ok({ pages: made.pageIds.length, nodes: made.nodes, notes, message: `Imported ${made.pageIds.length} page(s) with rectangles, ovals, polygons, lines and text. Images, effects, styles and master pages are not carried over.${left}` });
       } catch (e) {
         return fail(e instanceof IdmlError ? e.message : "the IDML file could not be read");
       }

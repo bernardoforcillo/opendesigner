@@ -24,6 +24,7 @@ import { buildPackage } from "@/export/packageForPrint";
 import { buildDocumentPdf, buildRegionPdf, canvasRasterize, imageHashes, type PrintPdfOptions } from "@/export/printPdf";
 import type { Rasterize } from "@/pdf/write/pdfImages";
 import { currentT, refText } from "@/i18n";
+import { limitList } from "@/i18n/limits";
 
 // EXPORT — the command.
 //
@@ -391,7 +392,7 @@ export async function runExport(req: ExportRequest, deps: ExportDeps = {}): Prom
     if (req.format === "eps") {
       const { eps, warnings } = nodesToEps(region.nodes, region.bounds, measure, scene.name);
       (deps.download ?? downloadBlob)(new Blob([eps], { type: EPS_MIME }), fileName);
-      if (warnings.length > 0) useScene.setState({ notice: currentT().t("EPS written with limits: {details}", { details: warnings.join("; ") }) });
+      if (warnings.length > 0) useScene.setState({ notice: currentT().t("EPS written with limits: {details}", { details: limitList(currentT(), warnings) }) });
       return true;
     }
     const assets = await resolveAssets(region.nodes, scene.id, req.format, deps);
