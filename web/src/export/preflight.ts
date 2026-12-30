@@ -3,6 +3,7 @@ import type { NodeLite, SceneState } from "@/store/types";
 import { CATALOGS } from "@/i18n";
 import { interpolate } from "@/i18n/core";
 import { fontFamilyOf, placeTextLines, type MeasureText } from "@/renderer/text";
+import { headOf } from "@/store/threads";
 import { layerDisplayName } from "@/store/layerName";
 import { resolveScene } from "@/store/variables";
 import { readTable } from "@/tools/tableOps";
@@ -107,12 +108,13 @@ export function preflightScene(scene: SceneState, opts: PreflightOptions = {}, m
   }
 
   // A story longer than its frames. Only the scene as it is drawn knows (store/threads.ts, store/columns.ts); an export
-  // is given that one already, the live check the document.
+  // is given that one already, the live check the document. The warning leads to the last frame, where the text is cut,
+  // and names the first, which holds how it begins.
   const flowed = [...scene.nodes.values()].some((n) => n.overset) ? scene : resolveScene(scene);
   for (const n of flowed.nodes.values()) {
     if (!n.overset || !n.visible || n.fromMaster) continue;
     const own = scene.nodes.get(n.id) ?? scene.nodes.get(n.id.split("#c")[0]!) ?? n;
-    out.push({ severity: "warning", code: "overset-story", nodeId: own.id, pageId: pageIdOf(own), ...msg('The story ending in "{name}" has more text than its frames hold: the rest is not printed.', { name: layerDisplayName(own) }) });
+    out.push({ severity: "warning", code: "overset-story", nodeId: own.id, pageId: pageIdOf(own), ...msg('The text "{name}" has more text than its frames hold: the rest is not printed.', { name: layerDisplayName(scene.nodes.get(headOf(scene, own.id)) ?? own) }) });
   }
 
   // Text that does not fit its frame (threaded frames are laid out as a story, so they are not judged here).

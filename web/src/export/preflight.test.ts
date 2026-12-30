@@ -81,9 +81,9 @@ describe("preflightScene", () => {
       const s = emptyScene("d", "d");
       return { ...s, nodes: s.nodes.set("a", frame("a", content, "b")).set("b", frame("b", "")) };
     };
-    const found = (s: SceneState) => preflightScene(s).filter((i) => i.code === "overset-story").map((i) => [i.nodeId, i.pageId]);
-    expect(found(story("aaaa bbbb cccc dddd eeee ffff"))).toEqual([["b", "page1"]]);
-    expect(found(resolveScene(story("aaaa bbbb cccc dddd eeee ffff")))).toEqual([["b", "page1"]]);
+    const found = (s: SceneState) => preflightScene(s).filter((i) => i.code === "overset-story").map((i) => [i.nodeId, i.pageId, i.args?.name]);
+    expect(found(story("aaaa bbbb cccc dddd eeee ffff"))).toEqual([["b", "page1", "a"]]);
+    expect(found(resolveScene(story("aaaa bbbb cccc dddd eeee ffff")))).toEqual([["b", "page1", "a"]]);
     expect(found(story("aaaa"))).toEqual([]);
     setThreadMeasure(null);
   });

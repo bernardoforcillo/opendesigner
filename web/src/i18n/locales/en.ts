@@ -960,7 +960,7 @@ const PLAIN = [
   "Text, headings, lists, notes, images and tables were placed; fonts and colours of the file were not carried over.",
   "The text places this object: it moves with the text. Release it to move it by hand.",
   "While you type, each object is its [@…] marker: move the marker to move the object.",
-  "The story ending in \"{name}\" has more text than its frames hold: the rest is not printed.",
+  "The text \"{name}\" has more text than its frames hold: the rest is not printed.",
   "Select something first.",
   "A mask needs something to cut: put the shape over a photo or another layer.",
   "More effects",

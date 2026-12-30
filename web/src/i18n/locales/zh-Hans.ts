@@ -1072,7 +1072,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "{n} images could not be read and were left out.": { one: "{n} 张图片无法读取，已略去。", other: "{n} 张图片无法读取，已略去。" },
   "The text places this object: it moves with the text. Release it to move it by hand.": "此对象的位置由文本决定，会随文本移动。释放后即可手动移动。",
   "While you type, each object is its [@…] marker: move the marker to move the object.": "输入时，每个对象显示为其 [@…] 标记：移动标记即可移动对象。",
-  "The story ending in \"{name}\" has more text than its frames hold: the rest is not printed.": "以“{name}”结尾的文本超出其文本框：其余部分不会打印。",
+  "The text \"{name}\" has more text than its frames hold: the rest is not printed.": "文本“{name}”超出其文本框：其余部分不会打印。",
   "Select something first.": "请先选择内容。",
   "A mask needs something to cut: put the shape over a photo or another layer.": "蒙版需要有可裁剪的内容：请将形状放在照片或其他图层上。",
   "More effects": "更多效果",
