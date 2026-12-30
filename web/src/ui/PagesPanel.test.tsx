@@ -1,7 +1,7 @@
 import { useAccess } from "@/rpc/access";
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
+import { act, render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { PageThumb, PagesPanel } from "@/ui/PagesPanel";
 import { useScene } from "@/store/store";
@@ -51,6 +51,18 @@ describe("PagesPanel", () => {
     expect(screen.getByRole("button", { name: /^Open Chapter\b/ })).toHaveAttribute("aria-current", "page");
     fireEvent.click(screen.getByRole("button", { name: "Open A-Master" }));
     expect(useScene.getState().currentPageId).toBe("m1");
+  });
+
+  it("keeps the page on screen in view", () => {
+    const seen: string[] = [];
+    const was = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) { seen.push(this.textContent ?? ""); };
+    try {
+      useScene.setState({ currentPageId: "p2" });
+      render(<PagesPanel />);
+      act(() => useScene.getState().setCurrentPage("p3"));
+      expect(seen).toEqual(["2ChapterA", "3NextA"]);
+    } finally { Element.prototype.scrollIntoView = was; }
   });
 
   it("adds a page like the one on screen (same sheet and master) and opens it", () => {

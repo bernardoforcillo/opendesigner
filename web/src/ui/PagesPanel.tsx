@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/i18n";
 import { Button, cls } from "@/ui/ds";
 import { PageRenameField } from "@/shared/components/molecules/PageRenameField";
@@ -80,6 +80,9 @@ export function PagesPanel() {
     }
     return m;
   }, [resolved]);
+  // The page on screen is in view here too: in a long book the panel stayed at the cover, whatever page was open.
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => { list.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: "nearest" }); }, [currentPageId]);
   if (!scene) return null;
 
   const pages = scene.pages;
@@ -171,7 +174,7 @@ export function PagesPanel() {
 
   return (
     <div className="flex h-full min-h-0 flex-col" role="region" aria-label={t("Pages")}>
-      <div className="relative min-h-0 flex-1 overflow-y-auto p-1.5">
+      <div ref={list} className="relative min-h-0 flex-1 overflow-y-auto p-1.5">
         <ul aria-label={t("Pages")} className="flex flex-col gap-1">
           {facing
             ? spreads.map((row) => (
