@@ -27,8 +27,7 @@ import { MESH_BITMAP_SIZE, meshBitmap } from "@/renderer/mesh";
 import { hasComputedOutline, traceCommands } from "@/renderer/shapeGeometry";
 import { hasArrowheads, strokeHeads } from "@/renderer/arrowheads";
 import { sideBandRects } from "@/renderer/strokeSides";
-import { variableStrokeCommands } from "@/vector/widthProfile";
-import { brushStrokeCommands } from "@/vector/brush";
+import { strokeInk } from "@/renderer/strokeInk";
 import { GRADIENT_BITMAP_SIZE, angularStart, gradientBitmap } from "@/renderer/gradientBitmap";
 import { FX_TILE, blurBands, featherBands, gradientFeather, overlayEffects, overlayTile, progressiveBlur, tileUnit, withBandBlur, withExpandedGlass } from "@/renderer/effectsFx";
 
@@ -1019,12 +1018,7 @@ function drawStrokes(ctx: CanvasRenderingContext2D, n: NodeLite, path: Path2D | 
     strokeShape(ctx, n, path, s);
   }
   if (dashed || vs) ctx.setLineDash([]);
-  if (vs) {
-    ctx.lineCap = "butt";
-    ctx.lineJoin = "miter";
-    ctx.miterLimit = 10;
-    ctx.lineDashOffset = 0;
-  }
+  if (vs) plainPen(ctx);
 }
 
 function strokeShape(ctx: CanvasRenderingContext2D, n: NodeLite, path: Path2D, s: StrokeLite): void {
@@ -1099,6 +1093,7 @@ function drawVector(ctx: CanvasRenderingContext2D, n: NodeLite, color: string, z
       ctx.stroke(sp.path);
     }
     ctx.setLineDash([]);
+    plainPen(ctx);
     return;
   }
   const { fill, stroke } = vectorPaths(n);
@@ -1120,20 +1115,13 @@ function drawVector(ctx: CanvasRenderingContext2D, n: NodeLite, color: string, z
     ctx.lineDashOffset = vs.dashOffset;
     for (const s of n.strokes) {
       if (!(s.weight > 0)) continue;
-      if (s.brush) {
-        // BRUSH: tips stamped along the path (vector/brush.ts), filled NON-ZERO so overlapping stamps merge.
-        const stamps = new Path2D();
-        traceCommands(stamps, brushStrokeCommands(n, s));
+      // A brush or a variable width: an area, filled with the stroke's paint.
+      const ink = strokeInk(n, s);
+      if (ink) {
+        const area = new Path2D();
+        traceCommands(area, ink.cmds);
         ctx.fillStyle = paintStyle(ctx, s.color, n);
-        ctx.fill(stamps, "nonzero");
-        continue;
-      }
-      if (s.widthProfile && s.widthProfile.length > 0) {
-        // VARIABLE WIDTH: the stroke's region (vector/widthProfile.ts), filled with its paint.
-        const region = new Path2D();
-        traceCommands(region, variableStrokeCommands(n, s));
-        ctx.fillStyle = paintStyle(ctx, s.color, n);
-        ctx.fill(region, "evenodd");
+        ctx.fill(area, ink.rule);
         continue;
       }
       ctx.strokeStyle = paintStyle(ctx, s.color, n);
@@ -1142,6 +1130,7 @@ function drawVector(ctx: CanvasRenderingContext2D, n: NodeLite, color: string, z
     }
     ctx.setLineDash([]);
     if (hasArrowheads(n)) drawArrowheads(ctx, n);
+    plainPen(ctx);
   } else if (stroke && vs.hairline) {
     ctx.strokeStyle = color;
     // The ctx is in WORLD transform (drawScene applies zoom * dpr), so
@@ -1155,7 +1144,17 @@ function drawVector(ctx: CanvasRenderingContext2D, n: NodeLite, color: string, z
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
     ctx.stroke(stroke);
+    plainPen(ctx);
   }
+}
+
+// The canvas's own caps and joins, back after a node that set others: the context is shared, and a shape without a
+// style of its own does not set them. After a pen line, every rectangle was drawn with its stroke's corners rounded.
+function plainPen(ctx: CanvasRenderingContext2D): void {
+  ctx.lineCap = "butt";
+  ctx.lineJoin = "miter";
+  ctx.miterLimit = 10;
+  ctx.lineDashOffset = 0;
 }
 
 // The arrowheads of a vector's strokes (renderer/arrowheads.ts): filled shapes in the stroke's paint, and the

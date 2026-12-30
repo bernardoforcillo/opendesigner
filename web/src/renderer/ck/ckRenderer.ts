@@ -16,8 +16,7 @@ import { MESH_BITMAP_SIZE, meshBitmap } from "@/renderer/mesh";
 import { outlineCommands, type PathCmd } from "@/renderer/shapeGeometry";
 import { hasArrowheads, strokeHeads } from "@/renderer/arrowheads";
 import { sideBandRects } from "@/renderer/strokeSides";
-import { variableStrokeCommands } from "@/vector/widthProfile";
-import { brushStrokeCommands } from "@/vector/brush";
+import { strokeInk } from "@/renderer/strokeInk";
 import { GRADIENT_BITMAP_SIZE, angularStart, gradientBitmap } from "@/renderer/gradientBitmap";
 import { VECTOR_STROKE_PX, inkIsBox, nodeCenter } from "@/renderer/shapes";
 import { decorationBars, fontSizeOf, hscaleOf, paragraphDecorations, piecesOfLine, piecesOfSegment, placeTextLines, trackedOffsets, type MeasureFor } from "@/renderer/text";
@@ -1082,7 +1081,7 @@ export class CanvasKitRenderer {
       const vs = n.meta ? vectorStyleOf(n) : null;
       p.setStrokeCap(vs?.cap === "round" ? CK.StrokeCap.Round : vs?.cap === "square" ? CK.StrokeCap.Square : CK.StrokeCap.Butt);
       p.setStrokeJoin(vs?.join === "round" ? CK.StrokeJoin.Round : vs?.join === "bevel" ? CK.StrokeJoin.Bevel : CK.StrokeJoin.Miter);
-      if (vs) p.setStrokeMiter(vs.miter);
+      p.setStrokeMiter(vs?.miter ?? 10); // always: the paint is shared, and keeps the last node's
       if (vs && vs.dash.length > 0) {
         const intervals = vs.dash.length % 2 === 0 ? vs.dash : [...vs.dash, ...vs.dash];
         const fx = CK.PathEffect.MakeDash(intervals, vs.dashOffset);
@@ -1391,15 +1390,10 @@ export class CanvasKitRenderer {
       const join = vs.join === "round" ? CK.StrokeJoin.Round : vs.join === "bevel" ? CK.StrokeJoin.Bevel : CK.StrokeJoin.Miter;
       for (const s of n.strokes) {
         if (!(s.weight > 0)) continue;
-        if (s.brush) {
-          // BRUSH: tips stamped along the path (vector/brush.ts), filled NON-ZERO so overlapping stamps merge.
-          sk.drawPath(this.pathOf(brushStrokeCommands(n, s), true), this.paintFor(this.fillP, s.color, n, n.opacity));
-          continue;
-        }
-        if (s.widthProfile && s.widthProfile.length > 0) {
-          // VARIABLE WIDTH: the stroke's region (vector/widthProfile.ts), filled with its paint.
-          const region = this.pathOf(variableStrokeCommands(n, s));
-          sk.drawPath(region, this.paintFor(this.fillP, s.color, n, n.opacity));
+        // A brush or a variable width: an area, filled with the stroke's paint.
+        const ink = strokeInk(n, s);
+        if (ink) {
+          sk.drawPath(this.pathOf(ink.cmds, ink.rule === "nonzero"), this.paintFor(this.fillP, s.color, n, n.opacity));
           continue;
         }
         const p = this.paintFor(this.strokeP, s.color, n, n.opacity);

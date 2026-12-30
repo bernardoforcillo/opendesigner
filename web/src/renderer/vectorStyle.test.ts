@@ -134,6 +134,35 @@ describe("drawVector with style", () => {
     expect(calls.filter((c) => c.fn === "setLineDash").pop()!.args[0]).toEqual([]);
   });
 
+  it("a variable width is drawn where the line is, not at the page's corner", () => {
+    const pts: number[][] = [];
+    class Tracing extends FakePath2D { override moveTo(...a: number[]) { pts.push(a); } override lineTo(...a: number[]) { pts.push(a); } }
+    vi.stubGlobal("Path2D", Tracing);
+    try {
+      const s = emptyScene("d", "n");
+      const profile = [{ position: 0, left: 1, right: 1 }, { position: 1, left: 0.5, right: 0.5 }];
+      s.nodes = s.nodes.set("v", node({ x: 500, y: 300, strokes: [{ color: { r: 0, g: 0, b: 0, a: 1 }, weight: 4, align: "center", widthProfile: profile }], meta: { "vector.hairline": "0" } }));
+      drawScene(recorder().ctx, s, { x: 0, y: 0, zoom: 1 } as Camera);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(pts.length).toBeGreaterThan(6);
+    expect(pts.every(([x, y]) => x! > 490 && y! > 290)).toBe(true);
+  });
+
+  it("a line drawn with the pen does not round the corners of the shapes after it", () => {
+    vi.stubGlobal("Path2D", FakePath2D);
+    try {
+      const s = emptyScene("d", "n");
+      s.nodes = s.nodes.set("v", node()).set("w", node({ id: "w", orderKey: "a1", kind: "rect", strokes: [{ color: { r: 0, g: 0, b: 0, a: 1 }, weight: 8, align: "center" }] }));
+      const r = recorder();
+      drawScene(r.ctx, s, { x: 0, y: 0, zoom: 1 } as Camera);
+      expect(r.calls.filter((c) => c.fn === "stroke").map((c) => c.state.lineJoin)).toEqual(["round", "miter"]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("the real stroke does NOT depend on zoom (it is in world units, like a rect's weight)", () => {
     vi.stubGlobal("Path2D", FakePath2D);
     try {
