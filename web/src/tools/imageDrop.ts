@@ -102,7 +102,7 @@ export function dropBox(size: NaturalSize, point: { x: number; y: number }) {
   const scale = longest > MAX_DROP_SIZE ? MAX_DROP_SIZE / longest : 1;
   const width = size.width * scale;
   const height = size.height * scale;
-  return { x: point.x - width / 2, y: point.y - height / 2, width, height };
+  return { x: Math.round(point.x - width / 2), y: Math.round(point.y - height / 2), width, height };
 }
 
 /** The files of a drag. Empty when there are none (text, link, …). */
