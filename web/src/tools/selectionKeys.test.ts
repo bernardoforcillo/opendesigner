@@ -276,6 +276,18 @@ describe("handleSelectionKey", () => {
     expect(sel()).toEqual(["empty"]);
   });
 
+  it("Enter and Shift+Enter work on several containers at once", () => {
+    install([node("f1", { kind: "frame" }), node("f2", { kind: "frame" }), node("a", { parentId: "f1" }), node("b", { parentId: "f2" }), node("locked", { parentId: "f2", locked: true })], ["f1", "f2"]);
+    const sel = () => [...useScene.getState().selection].sort();
+    expect(handleSelectionKey(key("Enter"), true)).toBe(true);
+    expect(sel()).toEqual(["a", "b"]);
+    expect(handleSelectionKey(key("Enter", { shiftKey: true }), true)).toBe(true);
+    expect(sel()).toEqual(["f1", "f2"]);
+    // one of them is at the top of the page: there is no container for the whole selection
+    useScene.getState().setSelection(["a", "f2"]);
+    expect(handleSelectionKey(key("Enter", { shiftKey: true }), true)).toBe(false);
+  });
+
   it("a key pressed on a control that uses arrows itself is not taken", () => {
     install([node("a")], ["a"]);
     const tab = document.createElement("button");

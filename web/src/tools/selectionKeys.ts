@@ -177,13 +177,20 @@ export function handleSelectionKey(e: KeyboardEvent, idle: boolean): boolean {
     if (writable && idle) toggleSelectionVisible();
     return true;
   }
-  // Shift+Enter goes UP: the container the whole selection sits in. (Enter, below, goes down.)
+  // Shift+Enter goes UP: the containers the selection sits in. (Enter, below, goes down.)
   if (e.key === "Enter" && !mod && !e.altKey && e.shiftKey && idle && !store.gesture && store.selection.length > 0) {
-    const parents = new Set(store.selection.map((id) => scene.nodes.at(id)?.parentId));
-    const parent = parents.size === 1 ? scene.nodes.at([...parents][0] ?? "") : undefined;
-    if (!parent) return false; // already at the top of the page, or spread over several containers
+    const parents = [...new Set(store.selection.map((id) => scene.nodes.at(id)?.parentId ?? ""))];
+    if (!parents.every((id) => scene.nodes.at(id))) return false; // something is already at the top of the page
     e.preventDefault();
-    store.setSelection([parent.id]);
+    store.setSelection(parents);
+    return true;
+  }
+  // Enter on several objects: what is inside all of them, one level down.
+  if (e.key === "Enter" && !mod && !e.altKey && !e.shiftKey && idle && !store.gesture && store.selection.length > 1) {
+    const inside = store.selection.flatMap((id) => childrenOf(scene, id).filter((c) => c.visible !== false && !c.locked));
+    if (inside.length === 0) return false;
+    e.preventDefault();
+    store.setSelection(inside.map((c) => c.id));
     return true;
   }
   // Enter on a single selected text opens it for typing, as a double click does; on a container it selects
