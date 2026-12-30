@@ -11,13 +11,16 @@ import { pageTextArea, setupOf } from "@/store/docSettings";
 import { isLeftPage } from "@/store/masters";
 import { META_NEXT, chainFrom, headOf } from "@/store/threads";
 import { resolveScene } from "@/store/variables";
-import { cellTextNeed, createTableOps, lettersWidth, readTable, resizeTableOps } from "@/tools/tableOps";
+import { MAX_TABLE_SIDE, cellTextNeed, createTableOps, lettersWidth, mergeCellsOps, readTable, resizeTableOps } from "@/tools/tableOps";
 
 // PLACE WORD, RTF AND EXCEL. A Word or RTF file becomes ONE text frame whose paragraphs carry styles (headings get an outline level, so
 // the table of contents sees them) and whose bold/italic runs carry character styles. An Excel sheet becomes a table. What is NOT
 // carried over: images inside RTF files (a table's rows become lines, cells a tab apart), fonts and colours, page layout, formulas (Excel gives the cached values).
 
-export interface PlacedParagraph { text: string; level: number; runs: { start: number; end: number; bold: boolean; italic: boolean }[]; list?: PlacedListItem; /** What stands at each PICTURE of the text, in order. */ pictures?: PlacedPicture[] }
+export interface PlacedParagraph { text: string; level: number; runs: { start: number; end: number; bold: boolean; italic: boolean }[]; list?: PlacedListItem; /** What stands at each PICTURE of the text, in order. */ pictures?: PlacedPicture[]; /** A table, in place of the text. */ table?: PlacedTable }
+
+/** A table of a Word file. `lines`: its rows as lines of text, the cells a tab apart, for when it cannot be a table. */
+export interface PlacedTable { rows: PlacedParagraph[][]; merged: { r0: number; c0: number; r1: number; c1: number }[]; head: number; lines: PlacedParagraph[] }
 
 /** A picture of a Word file: its bytes, the size it is shown at (in points) and its alternative text. `node` once it is uploaded. */
 export interface PlacedPicture { bytes: Uint8Array; name: string; width: number; height: number; alt: string; node?: { id: string; assetHash: string } }
@@ -190,35 +193,76 @@ export async function parseDocx(bytes: Uint8Array, missed: () => void = () => {}
         const list = made.level === 0 && made.text.trim() !== "" ? listOf(el) : undefined;
         out.push(list ? { ...made, list } : made);
         if (out.length > MAX_PARAGRAPHS) throw new PlaceError("the document has too many paragraphs");
-      } else if (el.localName === "tr") {
-        // A ROW OF A TABLE IS ONE LINE, its cells a tab apart. Each cell used to be a paragraph of its own: a
-        // price list read "Title", "Author", "Price", "Book 1"... down the page, the rows gone.
-        const row: PlacedParagraph = { text: "", level: 0, runs: [] };
-        let first = true;
-        for (const tc of el.children) {
-          if (tc.localName !== "tc") continue;
-          if (!first) row.text += "\t";
-          first = false;
-          let inCell = false;
-          for (const p of tc.getElementsByTagName("*")) {
-            if (p.localName !== "p") continue;
-            const part = paragraphOf(p, parts);
-            if (part.text.trim() === "") continue;
-            if (inCell) row.text += " ";
-            inCell = true;
-            const at = row.text.length;
-            row.text += part.text;
-            if (part.pictures) row.pictures = [...(row.pictures ?? []), ...part.pictures];
-            for (const r of part.runs) row.runs.push({ ...r, start: r.start + at, end: r.end + at });
-          }
-        }
-        if (row.text.trim() !== "") out.push(row);
-        if (out.length > MAX_PARAGRAPHS) throw new PlaceError("the document has too many paragraphs");
-      } else if (el.localName === "tbl" || el.localName === "sdt" || el.localName === "sdtContent") walk(el);
+      } else if (el.localName === "tbl") {
+        const table = tableOf(el, parts, (p) => listOf(p) !== undefined);
+        if (table.rows.length > 0) out.push({ text: "", level: 0, runs: [], table });
+        else out.push(...table.lines);
+      } else if (el.localName === "sdt" || el.localName === "sdtContent") walk(el);
     }
   };
   walk(body);
   return out;
+}
+
+/**
+ * A table of a Word file. Its rows are also kept as lines of text, and that is all there is (`rows` empty) when it is not
+ * one the editor can draw: a single column (a box around text), a table in a table, pictures, notes or lists in a cell.
+ */
+function tableOf(tbl: Element, parts: DocxParts, isItem: (p: Element) => boolean): PlacedTable {
+  const lines: PlacedParagraph[] = [], rows: PlacedParagraph[][] = [];
+  const merged = new Map<string, { r0: number; c0: number; r1: number; c1: number }>();
+  let plain = true, head = 0;
+  const holders = new Set(["sdt", "sdtContent", "ins", "moveTo"]);
+  const inside = (el: Element, name: string): Element[] => [...el.children].flatMap((c) => (c.localName === name ? [c] : holders.has(c.localName) ? inside(c, name) : []));
+  const join = (paras: readonly PlacedParagraph[], sep: string): PlacedParagraph => {
+    const out: PlacedParagraph = { text: "", level: 0, runs: [] };
+    paras.forEach((p, i) => {
+      if (i > 0) out.text += sep;
+      const at = out.text.length;
+      out.text += p.text;
+      if (p.pictures) out.pictures = [...(out.pictures ?? []), ...p.pictures];
+      for (const r of p.runs) out.runs.push({ ...r, start: r.start + at, end: r.end + at });
+    });
+    return out;
+  };
+  inside(tbl, "tr").forEach((tr, r) => {
+    const trPr = W(tr, "trPr")[0];
+    if (head === r && trPr && W(trPr, "tblHeader").length > 0) head = r + 1;
+    const row: PlacedParagraph[] = [], line: PlacedParagraph[] = [];
+    const blank = (n: number) => { for (let i = 0; i < Math.min(n, MAX_TABLE_SIDE); i++) row.push({ text: "", level: 0, runs: [] }); };
+    if (trPr) blank(Number(val(W(trPr, "gridBefore")[0]) ?? 0) || 0);
+    for (const tc of inside(tr, "tc")) {
+      const tcPr = W(tc, "tcPr")[0], all = [...tc.getElementsByTagName("*")];
+      const paras = all.filter((e) => e.localName === "p").map((p) => {
+        if (isItem(p)) plain = false;
+        return paragraphOf(p, parts);
+      }).filter((p) => p.text.trim() !== "");
+      if (all.some((e) => e.localName === "tbl" || e.localName === "footnoteReference" || e.localName === "endnoteReference") || paras.some((p) => p.pictures)) plain = false;
+      line.push(join(paras, " "));
+      const wide = Math.max(1, Number(tcPr ? val(W(tcPr, "gridSpan")[0]) ?? 1 : 1) || 1), c = row.length;
+      row.push(join(paras, "\n"));
+      blank(wide - 1);
+      const down = tcPr ? W(tcPr, "vMerge")[0] : undefined;
+      const above = down && val(down) !== "restart" ? merged.get(`${c}`) : undefined;
+      if (above && above.r1 === r - 1) above.r1 = r;
+      // By its first column, the merge last begun there: the ones before are kept under a key of their own.
+      else {
+        const old = merged.get(`${c}`);
+        if (old) merged.set(`${c}/${old.r0}`, old);
+        merged.set(`${c}`, { r0: r, c0: c, r1: r, c1: c + wide - 1 });
+      }
+    }
+    const flat = join(line, "\t");
+    if (flat.text.trim() !== "") lines.push(flat);
+    rows.push(row);
+  });
+  const cols = Math.max(0, ...rows.map((r) => r.length));
+  const look = W(W(tbl, "tblPr")[0] ?? tbl, "tblLook")[0];
+  // Word's own tables say in their look that the first row is the header, also when it does not repeat.
+  if (head === 0 && look && (attr(look, "firstRow") === "1" || (attr(look, "firstRow") === null && (parseInt(attr(look, "val") ?? "0", 16) & 0x20) !== 0))) head = 1;
+  if (cols < 2 || cols > MAX_TABLE_SIDE || lines.length === 0) plain = false;
+  for (const row of rows) while (row.length < cols) row.push({ text: "", level: 0, runs: [] });
+  return { rows: plain ? rows : [], merged: [...merged.values()].filter((m) => m.r1 > m.r0 || m.c1 > m.c0), head: Math.min(head, rows.length - 1), lines };
 }
 
 /** What holds runs inside a paragraph: links, fields, content controls, and text added or moved here with tracked changes (what they delete stays out). */
@@ -481,9 +525,10 @@ function listStyles(paragraphs: readonly PlacedParagraph[]): { of: (p: PlacedPar
 export interface PlacedText { ops: Op[]; nodeId: string; paragraphs: number; estimatedHeight: number }
 
 /** One text frame with the paragraphs, sized to an estimated height (a long text may overflow: thread more frames). */
-export function placeTextOps(scene: SceneState, paragraphs: readonly PlacedParagraph[], parentId: string, x: number, y: number, width: number, maxPicture = width * 1.5): PlacedText | string {
-  if (paragraphs.length === 0) return "there is no text to place";
+export function placeTextOps(scene: SceneState, read: readonly PlacedParagraph[], parentId: string, x: number, y: number, width: number, maxPicture = width * 1.5): PlacedText | string {
+  if (read.length === 0) return "there is no text to place";
   if (!(width >= 20) || !Number.isFinite(x) || !Number.isFinite(y)) return "width must be at least 20 and x, y numbers";
+  const { paragraphs, tables, below } = placedTables(scene, read, parentId, x, y, width, maxPicture);
   let content = "";
   const styles: string[] = [];
   const runs: { start: number; end: number; styleId: string }[] = [];
@@ -504,7 +549,7 @@ export function placeTextOps(scene: SceneState, paragraphs: readonly PlacedParag
     });
     // A place in the paragraph as it was read, in the text with its markers.
     const moved = (pos: number) => marks.reduce((n, m) => (m.at < pos ? n + m.text.length - 1 : n), pos);
-    content += (i > 0 ? "\n" : "") + (item?.prefix ?? "") + text;
+    content += (i > 0 ? "\n" : "") + (item?.prefix ?? "") + (below.has(p) ? `[@${below.get(p)!.id.slice(0, 8)}]` : text);
     const base = (i > 0 ? at + 1 : at) + (item?.prefix.length ?? 0);
     styles.push(p.level > 0 ? PLACED_STYLES.h(p.level) : item ? item.styleId : PLACED_STYLES.body);
     for (const r of p.runs) if (moved(r.end) > moved(r.start)) runs.push({ start: base + moved(r.start), end: base + moved(r.end), styleId: r.bold && r.italic ? PLACED_STYLES.boldItalic : r.bold ? PLACED_STYLES.bold : PLACED_STYLES.italic });
@@ -513,8 +558,8 @@ export function placeTextOps(scene: SceneState, paragraphs: readonly PlacedParag
   const lines = paragraphs.reduce((n, p) => n + Math.max(1, Math.ceil(p.text.length / perLine)), 0);
   // A picture is no wider than the text, and no taller than leaves it a page (of the text's width, half as tall again).
   const boxes = pictures.map((q) => { const k = Math.min(1, width / q.width, maxPicture / q.height); return { q, width: q.width * k, height: q.height * k }; });
-  const height = Math.max(40, lines * BODY.fontSize * BODY.lineHeight + paragraphs.length * 8 + boxes.reduce((n, b) => n + b.height, 0));
-  const top = childrenOf(scene, parentId).at(-1)?.orderKey ?? null;
+  const height = Math.max(40, lines * BODY.fontSize * BODY.lineHeight + paragraphs.length * 8 + boxes.reduce((n, b) => n + b.height, 0) + [...below.values()].reduce((n, t) => n + t.height, 0));
+  const top = childrenOf(tables.reduce(applyOp, scene), parentId).at(-1)?.orderKey ?? null;
   const node: NodeLite = {
     id: uuid(), parentId, orderKey: orderKeyBetween(top, null), name: "Placed text", visible: true, opacity: 1, x, y, width, height, rotation: 0,
     fills: [{ r: 0, g: 0, b: 0, a: 1 }], strokes: [], kind: "text", cornerRadius: 0, clipsContent: false,
@@ -526,8 +571,74 @@ export function placeTextOps(scene: SceneState, paragraphs: readonly PlacedParag
     ...node, id: q.node!.id, orderKey: key(), name: q.alt || q.name, ...box, fills: [], kind: "image", text: undefined,
     image: { assetHash: q.node!.assetHash, originalName: q.name }, ...(q.alt ? { meta: { alt: q.alt } } : {}),
   })));
-  const ops: Op[] = [...images, ...[...styleDefs(), ...lists.defs].map(makeSetTextStyleDefOp), makeCreateNodeOp(toPbNode(node)), makeSetTextOp(node.id, content, BODY, { paragraphStyles: styles, runs })];
+  const ops: Op[] = [...[...styleDefs(), ...lists.defs].map(makeSetTextStyleDefOp), ...tables, ...images, makeCreateNodeOp(toPbNode(node)), makeSetTextOp(node.id, content, BODY, { paragraphStyles: styles, runs })];
   return { ops, nodeId: node.id, paragraphs: paragraphs.length, estimatedHeight: height };
+}
+
+/** The cells one file may bring as tables: past them the rows are lines of text (a gesture sends so many changes at most). */
+const MAX_PLACED_CELLS = 6000;
+
+/**
+ * The tables among `read`, made and each given a paragraph of its own to be anchored in (`below`). One taller than
+ * `tallest` is cut between rows, with its header again: an object in a line does not break over two pages.
+ */
+function placedTables(scene: SceneState, read: readonly PlacedParagraph[], parentId: string, x: number, y: number, width: number, tallest: number) {
+  const tables: Op[] = [], paragraphs: PlacedParagraph[] = [];
+  const below = new Map<PlacedParagraph, { id: string; height: number }>();
+  let cur = scene, cells = 0;
+  for (const p of read) {
+    if (!p.table) { paragraphs.push(p); continue; }
+    const { rows, merged, head, lines } = p.table;
+    const values = rows.map((row) => row.map((c) => c.text));
+    cells += rows.length * (rows[0]?.length ?? 0);
+    const look = { size: BODY.fontSize, head };
+    const make = (from: SceneState, which: readonly number[], first: number) => placeTableOps(from, which.map((r) => values[r]!), parentId, x, y, width, values, { ...look, head: first });
+    // Measured in slices (a table has 100 rows at most), each row with the columns of the whole.
+    const heights: number[] = [];
+    let ok = cells <= MAX_PLACED_CELLS;
+    for (let r = 0; ok && r < rows.length; r += MAX_TABLE_SIDE) {
+      const slice = make(scene, rows.map((_, i) => i).slice(r, r + MAX_TABLE_SIDE), r === 0 ? head : 0);
+      if (typeof slice === "string") ok = false;
+      else heights.push(...readTable(slice.ops.reduce(applyOp, scene), slice.tableId)!.rows);
+    }
+    if (!ok) { paragraphs.push(...lines); continue; }
+    const header = Array.from({ length: head }, (_, r) => r), headTall = header.reduce((n, r) => n + heights[r]!, 0);
+    // Rows a merged cell joins stay together, unless they alone are too tall.
+    const joined = (r: number) => merged.some((m) => m.r0 < r && m.r1 >= r);
+    const chunks: number[][] = [[...header]];
+    let used = headTall;
+    for (let r = head; r < rows.length; r++) {
+      let block = heights[r]!;
+      if (!joined(r)) for (let k = r + 1; k < rows.length && joined(k); k++) block += heights[k]!;
+      const full = used + (joined(r) ? heights[r]! : block) > tallest || chunks.at(-1)!.length >= MAX_TABLE_SIDE;
+      if (full && chunks.at(-1)!.length > head) { chunks.push([...header]); used = headTall; }
+      chunks.at(-1)!.push(r);
+      used += heights[r]!;
+    }
+    for (const chunk of chunks) {
+      const made = make(cur, chunk, head);
+      if (typeof made === "string") continue;
+      const styled: Op[] = [];
+      cur = made.ops.reduce(applyOp, cur);
+      const apply = (ops: Op[]) => { styled.push(...ops); cur = ops.reduce(applyOp, cur); };
+      const at = readTable(cur, made.tableId)!.cells;
+      // Bold and italic; the header is bold already.
+      chunk.forEach((r, i) => rows[r]!.forEach((c, k) => {
+        const cell = at.get(`${i},${k}`)?.text;
+        const runs = c.runs.map((q) => ({ start: q.start, end: q.end, styleId: q.bold && q.italic ? PLACED_STYLES.boldItalic : q.bold ? PLACED_STYLES.bold : PLACED_STYLES.italic }));
+        if (cell && runs.length > 0) apply([makeSetTextOp(cell.id, c.text, cell.text!.style, { paragraphStyles: [], runs })]);
+      }));
+      for (const m of merged) {
+        const here = chunk.flatMap((r, i) => (r >= m.r0 && r <= m.r1 ? [i] : []));
+        if (here.length > 0) apply(mergeCellsOps(cur, { tableId: made.tableId, r0: here[0]!, c0: m.c0, r1: here.at(-1)!, c1: m.c1 }));
+      }
+      tables.push(...made.ops, ...styled);
+      const line: PlacedParagraph = { text: "", level: 0, runs: [] };
+      below.set(line, { id: made.tableId, height: chunk.reduce((n, r) => n + heights[r]!, 0) });
+      paragraphs.push(line);
+    }
+  }
+  return { paragraphs, tables, below };
 }
 
 /** The most pages one placed file may add: past this the last frame keeps the rest and preflight says so. */
@@ -599,12 +710,13 @@ export function runOnOps(scene: SceneState, fromId: string, guess = 1): { ops: O
 /**
  * A table with the rows of a sheet (the first row is the header). `fit`: the width it may take (a page's text
  * area) -- the columns share it when the usual 110 each would not fit: a sheet of 8 columns ran off the sheet.
+ * `look`: the size of the text, and how many rows are the header.
  */
-export function placeTableOps(scene: SceneState, rows: readonly (readonly string[])[], parentId: string, x: number, y: number, fit?: number, sizeBy: readonly (readonly string[])[] = rows): { ops: Op[]; tableId: string; rows: number; columns: number } | string {
+export function placeTableOps(scene: SceneState, rows: readonly (readonly string[])[], parentId: string, x: number, y: number, fit?: number, sizeBy: readonly (readonly string[])[] = rows, look: { size?: number; head?: number } = {}): { ops: Op[]; tableId: string; rows: number; columns: number } | string {
   const cols = Math.max(...sizeBy.map((r) => r.length), ...rows.map((r) => r.length));
   if (rows.length === 0 || cols === 0) return "the sheet is empty";
   const colWidth = fit && fit > 0 ? Math.min(110, Math.max(36, Math.floor(fit / cols))) : 110;
-  const made = createTableOps(scene, parentId, x, y, rows.length, cols, colWidth, 28, 1);
+  const made = createTableOps(scene, parentId, x, y, rows.length, cols, colWidth, 28, look.head ?? 1);
   if (!made) return "the sheet is too large for a table (at most 100 rows and 100 columns)";
   let cur = scene;
   for (const op of made.ops) cur = applyOp(cur, op);
@@ -613,7 +725,7 @@ export function placeTableOps(scene: SceneState, rows: readonly (readonly string
   const ops = [...made.ops];
   rows.forEach((row, r) => row.forEach((value, c) => {
     const cell = t.cells.get(`${r},${c}`)?.text;
-    if (cell && value !== "") ops.push(makeSetTextOp(cell.id, value, cell.text!.style));
+    if (cell && (value !== "" || look.size)) ops.push(makeSetTextOp(cell.id, value, look.size ? { ...cell.text!.style, fontSize: look.size } : cell.text!.style));
   }));
   // ROWS AS TALL AS THEIR TEXT. A value longer than its cell wraps, and the row kept its 28: the second line was
   // cut off (a date in a narrow column, any sentence). Each row grows to the lines its fullest cell needs, by an
@@ -624,7 +736,7 @@ export function placeTableOps(scene: SceneState, rows: readonly (readonly string
   // widest give way first when the sheet cannot fit anyway.
   if (fit && fit > 0) {
     const first = t.cells.get("0,0")?.text;
-    const size = first?.text?.style.fontSize || 12;
+    const size = look.size ?? (first?.text?.style.fontSize || 12);
     const pad = first ? Math.max(0, colWidth - first.width) : 0;
     const ask = Array.from({ length: cols }, (_, c) => {
       let wide = 1;

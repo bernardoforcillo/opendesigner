@@ -1066,7 +1066,7 @@ export const es: Record<MessageKey, Message> = {
   "\"{name}\": {what} changed on the branch and is not merged": "«{name}»: cambio en la rama no fusionado ({what})",
   "conflict: {what}": "conflicto: {what}",
   "Otherwise the original keeps its own, and these conflicts are not offered again.": "Si no, el original conserva la suya y estos conflictos no se vuelven a proponer.",
-  "Text, headings, lists, notes and images were placed, a table as lines of text; fonts and colours of the file were not carried over.": "Se colocaron el texto, los títulos, las listas, las notas y las imágenes, y las tablas como líneas de texto; no se trasladaron las fuentes ni los colores del archivo.",
+  "Text, headings, lists, notes, images and tables were placed; fonts and colours of the file were not carried over.": "Se colocaron el texto, los títulos, las listas, las notas, las imágenes y las tablas; las fuentes y los colores del archivo no se conservaron.",
   "{n} images could not be read and were left out.": { one: "{n} imagen no se pudo leer y falta.", other: "{n} imágenes no se pudieron leer y faltan." },
   "Select something first.": "Seleccione algo primero.",
   "A mask needs something to cut: put the shape over a photo or another layer.": "Una máscara necesita algo que recortar: coloque la forma sobre una foto u otra capa.",

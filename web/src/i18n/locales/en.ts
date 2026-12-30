@@ -957,7 +957,7 @@ const PLAIN = [
   "\"{name}\": {what} changed on the branch and is not merged",
   "conflict: {what}",
   "Otherwise the original keeps its own, and these conflicts are not offered again.",
-  "Text, headings, lists, notes and images were placed, a table as lines of text; fonts and colours of the file were not carried over.",
+  "Text, headings, lists, notes, images and tables were placed; fonts and colours of the file were not carried over.",
   "Select something first.",
   "A mask needs something to cut: put the shape over a photo or another layer.",
   "More effects",

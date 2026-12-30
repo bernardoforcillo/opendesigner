@@ -10,8 +10,8 @@ import { parseDocx, parseRtf, parseXlsx, placeTableAcrossPagesOps, placeTableOps
 import { zipStore } from "@/export/zip";
 import { setThreadMeasure } from "@/store/threads";
 import { resolveScene } from "@/store/variables";
-import type { NodeLite } from "@/store/types";
-import { readTable } from "@/tools/tableOps";
+import type { NodeLite, SceneState } from "@/store/types";
+import { readTable, spanOf } from "@/tools/tableOps";
 
 const fx = (n: string) => new Uint8Array(readFileSync(join(process.cwd(), "src/tools/__fixtures__", n)));
 
@@ -204,12 +204,57 @@ describe("run on over new pages", () => {
 
 // What a failed placement says is shown to the person who chose the file: each sentence is in the catalog.
 describe("a table inside a Word file", () => {
-  it("keeps each row together, its cells a tab apart, bold where it was", async () => {
-    const ps = await parseDocx(fx("table.docx"));
+  it("is a table anchored between its paragraphs; its rows are kept as lines too, its cells a tab apart, bold where it was", async () => {
+    const read = await parseDocx(fx("table.docx"));
+    expect(read.map((p) => p.text)).toEqual(["Listino", "Prima della tabella.", "", "Dopo la tabella."]);
+    expect(read[2]!.table!.rows.map((row) => row.map((c) => c.text))).toEqual([["Titolo", "Autore", "Prezzo"], ["Libro 1", "Autrice 1", "10,50"], ["Libro 2", "Autrice 2", "11,00"]]);
+    const base = emptyScene("d", "d");
+    const made = placeTextOps(base, read, "page1", 0, 0, 400) as PlacedText;
+    const after = made.ops.reduce(applyOp, base);
+    const group = [...after.nodes.values()].find((n) => n.kind === "group")!;
+    expect(readTable(after, group.id)!.rows).toHaveLength(3);
+    expect(after.nodes.get(made.nodeId)!.text!.content).toBe(`Listino\nPrima della tabella.\n[@${group.id.slice(0, 8)}]\nDopo la tabella.`);
+    const ps = read.flatMap((p) => p.table?.lines ?? [p]);
     expect(ps.map((p) => p.text)).toEqual(["Listino", "Prima della tabella.", "Titolo\tAutore\tPrezzo", "Libro 1\tAutrice 1\t10,50", "Libro 2\tAutrice 2\t11,00", "Dopo la tabella."]);
     const head = ps[2]!;
     expect(head.runs.filter((r) => r.bold).map((r) => head.text.slice(r.start, r.end))).toEqual(["Titolo", "Autore", "Prezzo"]);
     expect(ps[3]!.runs.some((r) => r.bold)).toBe(false);
+  });
+});
+
+describe("the tables of a Word file", () => {
+  const docx = (body: string) => zipStore([{ name: "word/document.xml", data: new TextEncoder().encode(`<w:document xmlns:w="w"><w:body>${body}</w:body></w:document>`) }]);
+  const p = (t: string, b = false) => `<w:p><w:r>${b ? "<w:rPr><w:b/></w:rPr>" : ""}<w:t>${t}</w:t></w:r></w:p>`;
+  const tc = (inner: string, pr = "") => `<w:tc><w:tcPr>${pr}</w:tcPr>${inner}</w:tc>`;
+  const tables = (s: SceneState) => [...s.nodes.values()].filter((n) => n.kind === "group").map((n) => readTable(s, n.id)!);
+  it("keep merged cells, the paragraphs of a cell and its bold words; without a header none is made up", async () => {
+    const read = await parseDocx(docx(`<w:tbl><w:tr>${tc(p("Wide"), '<w:gridSpan w:val="2"/>')}${tc(p("C"))}</w:tr><w:tr>${tc(p("Tall"), '<w:vMerge w:val="restart"/>')}${tc(p("one") + p("two", true))}${tc(p("x"))}</w:tr><w:tr>${tc("<w:p/>", "<w:vMerge/>")}${tc(p("y"))}${tc(p("z"))}</w:tr></w:tbl>`));
+    const base = emptyScene("d", "d");
+    const s = (placeTextOps(base, read, "page1", 0, 0, 400) as PlacedText).ops.reduce(applyOp, base);
+    const [t] = tables(s);
+    expect(t!.head).toBe(0);
+    expect(spanOf(t!.cells.get("0,0"))).toEqual([1, 2]);
+    expect(spanOf(t!.cells.get("1,0"))).toEqual([2, 1]);
+    const cell = t!.cells.get("1,1")!.text!.text!;
+    expect(cell.content).toBe("one\ntwo");
+    expect(cell.runs!.map((q) => cell.content.slice(q.start, q.end))).toEqual(["two"]);
+    expect(t!.rows[1]).toBeGreaterThan(28);
+  });
+  it("are cut between rows, the header again, when taller than a page can hold", async () => {
+    const row = (i: number) => `<w:tr>${i === 0 ? "<w:trPr><w:tblHeader/></w:trPr>" : ""}${tc(p(`a${i}`))}${tc(p(`b${i}`))}</w:tr>`;
+    const read = await parseDocx(docx(`<w:tbl>${Array.from({ length: 21 }, (_, i) => row(i)).join("")}</w:tbl>`));
+    const base = emptyScene("d", "d");
+    const s = (placeTextOps(base, read, "page1", 0, 0, 400, 300) as PlacedText).ops.reduce(applyOp, base);
+    const parts = tables(s);
+    expect(parts.map((t) => t.rows.length - t.head).reduce((a, b) => a + b, 0)).toBe(20);
+    for (const t of parts) {
+      expect(t.rows.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(300);
+      expect(t.cells.get("0,0")!.text!.text!.content).toBe("a0");
+    }
+  });
+  it("stay lines of text when a table cannot say what is in them", async () => {
+    const read = await parseDocx(docx(`<w:tbl><w:tr>${tc(p("only"))}</w:tr></w:tbl><w:tbl><w:tr>${tc(p("a") + `<w:tbl><w:tr>${tc(p("in"))}</w:tr></w:tbl>`)}${tc(p("b"))}</w:tr></w:tbl>`));
+    expect(read.map((q) => q.text)).toEqual(["only", "a in\tb"]);
   });
 });
 

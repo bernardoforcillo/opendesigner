@@ -85,13 +85,16 @@ export function cellTextNeed(cell: NodeLite, value: string): number {
   // The same width per letter as the columns were given by: a value its column was sized for is one line.
   const line = Math.max(0.68, (cell.width + 1) / size), space = 0.6;
   // A word longer than the line breaks inside itself; otherwise words wrap whole.
-  let lines = 0, used = 0;
-  for (const word of value.split(/\s+/)) {
-    const w = lettersWidth(word);
-    if (w > line) { lines += (used > 0 ? 1 : 0) + Math.floor(w / line); used = w % line; continue; }
-    if (used > 0 && used + space + w > line) { lines++; used = w; } else used += (used > 0 ? space : 0) + w;
+  let lines = 0;
+  for (const paragraph of value.split("\n")) {
+    let used = 0;
+    for (const word of paragraph.split(/\s+/)) {
+      const w = lettersWidth(word);
+      if (w > line) { lines += (used > 0 ? 1 : 0) + Math.floor(w / line); used = w % line; continue; }
+      if (used > 0 && used + space + w > line) { lines++; used = w; } else used += (used > 0 ? space : 0) + w;
+    }
+    if (used > 0) lines++;
   }
-  if (used > 0) lines++;
   const pad = Math.max(0, 28 - cell.height);
   return Math.ceil(lines * size * (cell.text.style.lineHeight || 1.2)) + pad;
 }
