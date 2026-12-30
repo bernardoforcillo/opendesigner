@@ -209,7 +209,9 @@ function Body({ scene, componentId, selection, onClose }: {
             if (ops.length > 0) { run(ops); setPropName(""); }
           }}>{t("Add from selection")}</Button>
         </div>
-        <span className="text-fg-subtle">{tn("{n} nodes of this component selected.", targets.length)}</span>
+        <span className="text-fg-subtle">{targets.length === 1 && targets[0]!.id === comp.rootNodeId
+          ? t("To let instances change a layer, select it: the properties panel offers it under “Instances can change”.")
+          : tn("{n} nodes of this component selected.", targets.length)}</span>
       </section>
 
       {note && <p role="status" className="text-warn">{note}</p>}

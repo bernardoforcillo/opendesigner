@@ -979,6 +979,8 @@ export const ptBR: Record<MessageKey, Message> = {
   "Snippet": "Trecho",
   "Snippet made from the selection.": "Trecho criado a partir da seleção.",
   "Select something first.": "Selecione algo primeiro.",
+  "Instances can change": "As instâncias podem mudar",
+  "To let instances change a layer, select it: the properties panel offers it under “Instances can change”.": "Para que as instâncias possam mudar uma camada, selecione-a: o painel de propriedades oferece isso em “As instâncias podem mudar”.",
   "Add variant": "Adicionar variante",
   "Variants and properties…": "Variantes e propriedades…",
   "It does not fit in the frame, so it is not drawn: lower the count, the gutter or the margin.": "Não cabe no quadro de tela, por isso não é desenhada: reduza a quantidade, a calha ou a margem.",

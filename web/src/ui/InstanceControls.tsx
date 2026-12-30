@@ -1,5 +1,6 @@
 import { useT } from "@/i18n";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { useOverrideFocus } from "@/store/overrideFocus";
 import { useScene } from "@/store/store";
 import { effectiveComponentId } from "@/store/components";
 import { cls, Section } from "@/ui/ds";
@@ -27,6 +28,18 @@ export function InstanceControls() {
   const { t } = useT();
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
+  // A double click on a word of the instance brings the cursor to the field that changes it (store/overrideFocus.ts):
+  // this one, for a text the component offers as a property.
+  const fields = useRef<HTMLDivElement>(null);
+  const wanted = useOverrideFocus((s) => s.masterNodeId);
+  useEffect(() => {
+    if (!wanted) return;
+    const field = [...(fields.current?.querySelectorAll<HTMLElement>("[data-text-of]") ?? [])].find((f) => f.dataset.textOf!.split(" ").includes(wanted));
+    if (!field) return;
+    field.focus();
+    if (field instanceof HTMLInputElement) field.select();
+    useOverrideFocus.getState().clear();
+  }, [wanted]);
   if (!scene || selection.length !== 1) return null;
   const n = scene.nodes.at(selection[0]);
   if (!n || n.kind !== "instance" || !n.instance) return null;
@@ -38,7 +51,7 @@ export function InstanceControls() {
 
   return (
     <Section title="Component">
-      <div className="flex flex-col gap-1.5">
+      <div ref={fields} className="flex flex-col gap-1.5">
         {set?.axes.map((a) => (
           <label key={a.name} className="grid grid-cols-[5.5rem_1fr] items-center gap-2">
             <span className={cls.label}>{a.name}</span>
@@ -50,6 +63,7 @@ export function InstanceControls() {
         ))}
         {props.map((p) => {
           const value = propertyValue(scene, n.instance!, p);
+          const textOf = p.type === "text" ? p.targetNodeIds.join(" ") : undefined;
           const row = (control: ReactNode) => (
             <div key={p.name} className="grid grid-cols-[5.5rem_1fr] items-center gap-2">
               <span className={cls.label}>{p.name}</span>
@@ -69,13 +83,13 @@ export function InstanceControls() {
             </select>);
           }
           if (p.type === "text" && p.options?.length) {
-            return row(<select aria-label={p.name} className={cls.select} value={value}
+            return row(<select aria-label={p.name} data-text-of={textOf} className={cls.select} value={value}
               onChange={(e) => run(setPropertyValueOps(scene, n.id, p.name, e.target.value))}>
               {p.options.map((o) => <option key={o} value={o}>{o}</option>)}
             </select>);
           }
           // number: an invalid entry (outside the attribute's range) is dropped and the field goes back.
-          return row(<input key={p.name + value} aria-label={p.name} className={cls.input} defaultValue={value}
+          return row(<input key={p.name + value} aria-label={p.name} data-text-of={textOf} className={cls.input} defaultValue={value}
             maxLength={p.type === "number" ? 32 : 200} inputMode={p.type === "number" ? "decimal" : undefined}
             onBlur={(e) => {
               if (e.target.value === value) return;

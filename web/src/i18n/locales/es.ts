@@ -979,6 +979,8 @@ export const es: Record<MessageKey, Message> = {
   "Snippet": "Fragmento",
   "Snippet made from the selection.": "Fragmento creado a partir de la selección.",
   "Select something first.": "Seleccione algo primero.",
+  "Instances can change": "Las instancias pueden cambiar",
+  "To let instances change a layer, select it: the properties panel offers it under “Instances can change”.": "Para que las instancias puedan cambiar una capa, selecciónala: el panel de propiedades lo ofrece en «Las instancias pueden cambiar».",
   "Add variant": "Añadir variante",
   "Variants and properties…": "Variantes y propiedades…",
   "It does not fit in the frame, so it is not drawn: lower the count, the gutter or the margin.": "No cabe en el marco, así que no se dibuja: reduce la cantidad, el medianil o el margen.",

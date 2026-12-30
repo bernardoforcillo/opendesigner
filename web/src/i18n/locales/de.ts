@@ -979,6 +979,8 @@ export const de: Record<MessageKey, Message> = {
   "Snippet": "Snippet",
   "Snippet made from the selection.": "Snippet aus der Auswahl erstellt.",
   "Select something first.": "Wählen Sie zuerst etwas aus.",
+  "Instances can change": "Instanzen können ändern",
+  "To let instances change a layer, select it: the properties panel offers it under “Instances can change”.": "Damit Instanzen eine Ebene ändern können, wählen Sie sie aus: Das Eigenschaftenbedienfeld bietet es unter „Instanzen können ändern“ an.",
   "Add variant": "Variante hinzufügen",
   "Variants and properties…": "Varianten und Eigenschaften …",
   "It does not fit in the frame, so it is not drawn: lower the count, the gutter or the margin.": "Passt nicht in den Frame und wird deshalb nicht gezeichnet: Anzahl, Spaltenabstand oder Rand verringern.",

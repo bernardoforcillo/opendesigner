@@ -979,6 +979,8 @@ export const zhHans: Record<MessageKey, Message> = {
   "Snippet": "片段",
   "Snippet made from the selection.": "已根据选区生成片段。",
   "Select something first.": "请先选择内容。",
+  "Instances can change": "实例可以更改",
+  "To let instances change a layer, select it: the properties panel offers it under “Instances can change”.": "要让实例可以更改某个图层，请选中它：属性面板的“实例可以更改”中会提供该选项。",
   "Add variant": "添加变体",
   "Variants and properties…": "变体和属性…",
   "It does not fit in the frame, so it is not drawn: lower the count, the gutter or the margin.": "画框放不下，因此未绘制：请减小数量、栏间距或边距。",

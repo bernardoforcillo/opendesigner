@@ -28,6 +28,7 @@ import { TypographyControls } from "@/ui/TypographyControls";
 import { AnchorControls, TableControls, TextOnPathControls, WrapControls } from "@/ui/TextLayoutControls";
 import { ImageLinkControls, LayerControls, ObjectStyleControls } from "@/ui/GraphicsControls";
 import { ThreadControls } from "@/ui/ThreadControls";
+import { LayerPropertyControls } from "@features/editor/components/molecules/LayerPropertyControls";
 import { MainComponentControls } from "@features/editor/components/molecules/MainComponentControls";
 import { InstanceControls } from "@/ui/InstanceControls";
 import { InstanceActions } from "@/ui/InstanceActions";
@@ -844,8 +845,12 @@ function PropertiesPanelBody() {
   const instanceNode = nodes.length === 1 && nodes[0].kind === "instance" && nodes[0].instance ? nodes[0] : null;
   const overrideMap = instanceNode && scene ? instanceOverrideMap(scene, instanceNode) : new Map<string, InstanceOverrideLite>();
   const master = instanceNode && scene ? scene.components[effectiveComponentId(scene, instanceNode.instance!)] : undefined;
+  // A text the component offers as a property has its field in "Component": here it was the same field twice. It stays
+  // when this instance already changed it from here.
+  const asProperty = (id: string) => !instanceNode?.instance?.overrides.some((o) => o.masterNodeId === id)
+    && !!master?.properties?.some((p) => p.type === "text" && p.targetNodeIds.includes(id));
   const overrideRows: NodeLite[] =
-    master && scene ? subtreeOf(scene, master.rootNodeId).filter((n) => n.kind === "text" || n.fills.length > 0) : [];
+    master && scene ? subtreeOf(scene, master.rootNodeId).filter((n) => (n.kind === "text" && !asProperty(n.id)) || (n.kind !== "text" && n.fills.length > 0)) : [];
 
   // The header: WHO is selected. A single node = its name and its type;
   // more nodes = the count and the common type (if any).
@@ -915,6 +920,7 @@ function PropertiesPanelBody() {
       <AnchorControls />
       <TableControls />
       <MainComponentControls />
+      <LayerPropertyControls />
 
       {/* LAYOUT: position, size, rotation and (rectangles) radius, in a
           two-column grid of fields with the prefix INSIDE (X, Y, W, H, °, R). */}

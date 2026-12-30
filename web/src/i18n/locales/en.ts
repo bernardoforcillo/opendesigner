@@ -880,6 +880,8 @@ const PLAIN = [
   "Snippet",
   "Snippet made from the selection.",
   "Select something first.",
+  "Instances can change",
+  "To let instances change a layer, select it: the properties panel offers it under “Instances can change”.",
   "Add variant",
   "Variants and properties…",
   "It does not fit in the frame, so it is not drawn: lower the count, the gutter or the margin.",

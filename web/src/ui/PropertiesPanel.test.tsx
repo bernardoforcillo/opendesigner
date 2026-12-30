@@ -1627,6 +1627,19 @@ describe("instance overrides", () => {
     expect(screen.getByRole("textbox", { name: "Label" })).toHaveValue("Hello");
   });
 
+  // A text offered as a property had the same field twice, one with a reset lit though nothing had changed.
+  it("shows a text the component offers as a property once, and a double click reaches it", () => {
+    installInstance();
+    const st = useScene.getState();
+    const property = { name: "Words", type: "text" as const, defaultValue: "Hello", targetNodeIds: ["mt"] };
+    st.setScene({ ...st.scene!, components: { cmp1: { ...st.scene!.components.cmp1!, properties: [property] } } });
+    useScene.getState().setSelection(["inst"]);
+    render(<PropertiesPanel />);
+    expect(screen.queryByRole("textbox", { name: "Label" })).toBeNull();
+    act(() => useOverrideFocus.getState().request("mt"));
+    expect(screen.getByRole("textbox", { name: "Words" })).toHaveFocus();
+  });
+
   // They were live fields that changed nothing on the canvas: an instance has no ink of its own.
   it("offers only what an instance can really change", () => {
     installInstance();

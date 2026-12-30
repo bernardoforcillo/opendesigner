@@ -980,6 +980,8 @@ export const fr: Record<MessageKey, Message> = {
   "Snippet": "Extrait",
   "Snippet made from the selection.": "Extrait créé à partir de la sélection.",
   "Select something first.": "Sélectionnez d’abord quelque chose.",
+  "Instances can change": "Les instances peuvent modifier",
+  "To let instances change a layer, select it: the properties panel offers it under “Instances can change”.": "Pour que les instances puissent modifier un calque, sélectionnez-le : le panneau des propriétés le propose sous « Les instances peuvent modifier ».",
   "Add variant": "Ajouter une variante",
   "Variants and properties…": "Variantes et propriétés…",
   "It does not fit in the frame, so it is not drawn: lower the count, the gutter or the margin.": "Elle ne tient pas dans le cadre, elle n’est donc pas dessinée : réduisez le nombre, la gouttière ou la marge.",
