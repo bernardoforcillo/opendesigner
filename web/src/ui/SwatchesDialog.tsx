@@ -38,7 +38,7 @@ function describe(t: Translator["t"], v: VariableLite, base?: VariableLite): str
   if (v.tintOf) return t("{tint}% of {name}", { tint: v.tint ?? 100, name: base?.name ?? "?" });
   if (v.spotName) return t("Spot · {name}", { name: v.spotName });
   const k = swatchCmyk(v);
-  return k ? `CMYK ${Math.round(k.c)} ${Math.round(k.m)} ${Math.round(k.y)} ${Math.round(k.k)}` : "RGB";
+  return k ? `${t("CMYK")} ${Math.round(k.c)} ${Math.round(k.m)} ${Math.round(k.y)} ${Math.round(k.k)}` : t("RGB");
 }
 
 export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
@@ -133,7 +133,7 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
                         onClick={() => setSelected(v.id)}>
                         <span aria-hidden="true" className="h-4 w-4 shrink-0 rounded-sm border border-line-strong" style={{ background: c ? hex(c) : "transparent" }} />
                         <span className="min-w-0 flex-1 truncate">{v.name}</span>
-                        <span className="shrink-0 text-[10px] text-fg-subtle">{v.spotName ? t("spot") : v.tintOf ? `${v.tint}%` : swatchCmyk(v) ? "CMYK" : "RGB"}</span>
+                        <span className="shrink-0 text-[10px] text-fg-subtle">{v.spotName ? t("spot") : v.tintOf ? `${v.tint}%` : swatchCmyk(v) ? t("CMYK") : t("RGB")}</span>
                       </button>
                     </li>
                   );
@@ -174,7 +174,7 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
                           ))}
                         </div>
                       )}
-                      <input aria-label={t("Spot ink name")} className={cls.input} placeholder={t("Spot ink (e.g. PANTONE 485 C) — empty for a process color")} defaultValue={cur.spotName ?? ""} key={cur.id + ":spot"} maxLength={64}
+                      <input aria-label={t("Spot ink name")} className={cls.input} placeholder={t("Spot ink (e.g. PANTONE 485 C), or empty")} defaultValue={cur.spotName ?? ""} key={cur.id + ":spot"} maxLength={64}
                         onBlur={(e) => { const v = e.target.value.trim(); if (v !== (cur.spotName ?? "")) run(updateSwatchOps(scene, cur.id, { spotName: v })); }} />
                     </>
                   )}
