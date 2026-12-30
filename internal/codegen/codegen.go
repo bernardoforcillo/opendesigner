@@ -275,7 +275,7 @@ func nameOrID(d *opendesignerv1.Document, id string) string {
 }
 
 var reservedNames = map[string]bool{
-	"App": true, "Route": true, "Routes": true, "Navigate": true, "BrowserRouter": true,
+	"App": true, "Route": true, "Routes": true, "Navigate": true, "BrowserRouter": true, "MotionConfig": true,
 	"StrictMode": true, "React": true, "ReactDOM": true, "Link": true,
 }
 

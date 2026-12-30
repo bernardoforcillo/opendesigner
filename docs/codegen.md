@@ -307,6 +307,13 @@ at the same time are spaced 0.0001% apart so they do not merge) and an
 - `manual`: `.target.<variant> .element`: it starts by adding the class
   `<variant>` to the target (`el.classList.add("highlight")`).
 
+### Reduced motion
+
+Both targets follow the system's "reduce motion" setting. `react`: the routes sit in
+`<MotionConfig reducedMotion="user">` (movement, scale and rotation jump to their end,
+fades stay). `html`: a `@media (prefers-reduced-motion: reduce)` block takes every
+animation that ends straight to its end and does not start the endless ones.
+
 ### Limits of the animated export
 
 - Browsers: `translate`/`rotate`/`scale` as properties and `@property` (Chrome 104+,

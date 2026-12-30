@@ -256,6 +256,26 @@ func TestAnimationScopedToScreen(t *testing.T) {
 	}
 }
 
+// Whoever asked their system for less movement got every animation all the same.
+func TestReducedMotion(t *testing.T) {
+	doc := animScreen(func(b *B) {
+		b.Clip(clip("in", "enter", "scr", 300, Tr("a", "y", KF(0, 40, ""), KF(300, 20, ""))))
+		b.Clip(clip("spin", "loop", "scr", 300, Tr("b", "opacity", KF(0, 1, ""), KF(300, 0, ""))))
+	})
+	src := string(file(t, gen(t, doc, codegen.TargetHTML, nil), "screen.html"))
+	at := strings.Index(src, "@media (prefers-reduced-motion: reduce) {")
+	if at < 0 {
+		t.Fatalf("no reduced motion rule in:\n%s", src)
+	}
+	if rule := src[at:]; !strings.Contains(rule, "animation-duration: 1ms; animation-delay: 0ms;") {
+		t.Errorf("the entrance does not go to its end:\n%s", rule)
+	}
+	app := string(file(t, gen(t, doc, codegen.TargetReact, nil), "src/App.tsx"))
+	if !strings.Contains(app, `<MotionConfig reducedMotion="user">`) || !strings.Contains(app, `import { MotionConfig } from "motion/react";`) {
+		t.Errorf("App does not follow the setting:\n%s", app)
+	}
+}
+
 func TestManualClipHTML(t *testing.T) {
 	doc := animScreen(func(b *B) {
 		b.Clip(clip("m", "manual", "scr", 300, Tr("b", "opacity", KF(0, 1, ""), KF(300, 0, ""))))

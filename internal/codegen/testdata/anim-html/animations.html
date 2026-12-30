@@ -182,6 +182,17 @@ img,svg{display:block}
   0% { --od-x:0px;animation-timing-function:linear }
   100% { --od-x:30px }
 }
+@media (prefers-reduced-motion: reduce) {
+  .card-2 { animation: card-2-animate-opacity 800ms linear 100ms 1 normal both, card-2-animate-y 800ms linear 100ms 1 normal both; animation-duration: 1ms; animation-delay: 0ms; }
+  .loading-9 { animation: none; }
+  .signature-stroke-6 { animation: signature-stroke-6-animate-draw 1200ms linear 300ms 1 normal both; animation-duration: 1ms; animation-delay: 0ms; }
+  .title-3 { animation: title-3-animate-scale 800ms linear 100ms 1 normal both; animation-duration: 1ms; animation-delay: 0ms; }
+  .card-2.highlight { animation: card-2-animate-opacity 800ms linear 100ms 1 normal both, card-2-animate-y 800ms linear 100ms 1 normal both, card-2-highlight-opacity 300ms linear 0ms 1 normal both; animation-duration: 1ms; animation-delay: 0ms; }
+  .button-7:hover { animation: button-7-hover-scale 200ms linear 0ms 1 normal both; animation-duration: 1ms; animation-delay: 0ms; }
+  .button-7:active { animation: button-7-hover-scale 200ms linear 0ms 1 normal both, button-7-tap-scale 100ms linear 0ms 1 normal both; animation-duration: 1ms; animation-delay: 0ms; }
+  .button-7:hover .label-8 { animation: label-8-hover-opacity 200ms linear 0ms 1 normal both; animation-duration: 1ms; animation-delay: 0ms; }
+  .tilted-10:hover { animation: tilted-10-hover-rotation 300ms linear 0ms 1 normal both, tilted-10-hover-x 300ms linear 0ms 1 normal both; animation-duration: 1ms; animation-delay: 0ms; }
+}
 </style>
 </head>
 <body>

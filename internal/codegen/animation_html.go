@@ -102,6 +102,16 @@ func (w *htmlWriter) animate(e *Element, class string, style []Prop, attrs []Att
 // the registration of the x/y variables.
 func (w *htmlWriter) finishAnim() {
 	a := &w.anim
+	// Who asked their system for less movement gets the end state at once.
+	var still strings.Builder
+	classes := make([]string, 0, len(a.base))
+	for c := range a.base {
+		classes = append(classes, c)
+	}
+	sort.Strings(classes)
+	for _, c := range classes {
+		still.WriteString(stillRule("."+c, a.base[c]))
+	}
 	for _, p := range a.pending {
 		host, ok := a.hostClass[p.hostID]
 		if !ok {
@@ -123,6 +133,7 @@ func (w *htmlWriter) finishAnim() {
 		list = append(list, p.hover...)
 		list = append(list, p.own...)
 		fmt.Fprintf(&w.css, "%s {\n  animation: %s;\n}\n", sel, strings.Join(list, ", "))
+		still.WriteString(stillRule(sel, list))
 	}
 	if a.needXY {
 		for _, v := range []string{"--od-x", "--od-y"} {
@@ -130,6 +141,25 @@ func (w *htmlWriter) finishAnim() {
 		}
 	}
 	w.css.WriteString(a.kf.String())
+	if still.Len() > 0 {
+		w.css.WriteString("@media (prefers-reduced-motion: reduce) {\n" + still.String() + "}\n")
+	}
+}
+
+// stillRule is `sel` for prefers-reduced-motion: an animation that ends is
+// taken to its end (what appears still appears), an endless one does not start
+// (the element stays as it was drawn).
+func stillRule(sel string, list []string) string {
+	var ends []string
+	for _, a := range list {
+		if !strings.Contains(a, " infinite ") {
+			ends = append(ends, a)
+		}
+	}
+	if len(ends) == 0 {
+		return fmt.Sprintf("  %s { animation: none; }\n", sel)
+	}
+	return fmt.Sprintf("  %s { animation: %s; animation-duration: 1ms; animation-delay: 0ms; }\n", sel, strings.Join(ends, ", "))
 }
 
 // ---------------------------------------------------------------------------
@@ -165,6 +195,7 @@ func animationReadme(d *opendesignerv1.Document, screens []*Screen) string {
 	b.WriteString("The design's **clips** become animations with [Motion](https://motion.dev) (`import { motion } from \"motion/react\"`): every element with tracks is a `motion.div` (or `motion.svg`/`motion.path`) with a `<name>Variants` constant, and its **target** carries the labels that fire them on descendants.\n\n")
 	b.WriteString("- `enter` -> `initial=\"initial\" animate=\"animate\"` (starts on mount); `loop` -> like enter but with `repeat: Infinity` (`repeatType: \"reverse\"` if yoyo); `hover` -> `whileHover=\"hover\"`; `tap` -> `whileTap=\"tap\"`.\n")
 	b.WriteString("- `x`/`y` are **deltas** from the design position, `rotate` is a delta in degrees (composes with the base rotation), `scale` is a multiplier, `opacity` is absolute, `draw` -> `pathLength` (0..1) of a vector's stroke.\n")
+	b.WriteString("- `<MotionConfig reducedMotion=\"user\">` in `src/App.tsx` follows the system's \"reduce motion\" setting: movement, scale and rotation jump to their end, fades stay.\n")
 	b.WriteString("- Each property has its own keyframes (`[..]`), `times` (0..1 of the clip) and one `ease` per segment; `spring` is approximated by a Bézier curve.\n")
 	b.WriteString("- A **manual** clip does not start on its own: it has a variant with the name given in the table; to start it set `animate=\"<variant>\"` on the target element (usually from React state) or drive it with `useAnimate`.\n\n")
 	b.WriteString("| Clip | Trigger | Target | Duration | Variant |\n|---|---|---|---|---|\n")

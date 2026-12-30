@@ -29,6 +29,7 @@ The design's **clips** become animations with [Motion](https://motion.dev) (`imp
 
 - `enter` -> `initial="initial" animate="animate"` (starts on mount); `loop` -> like enter but with `repeat: Infinity` (`repeatType: "reverse"` if yoyo); `hover` -> `whileHover="hover"`; `tap` -> `whileTap="tap"`.
 - `x`/`y` are **deltas** from the design position, `rotate` is a delta in degrees (composes with the base rotation), `scale` is a multiplier, `opacity` is absolute, `draw` -> `pathLength` (0..1) of a vector's stroke.
+- `<MotionConfig reducedMotion="user">` in `src/App.tsx` follows the system's "reduce motion" setting: movement, scale and rotation jump to their end, fades stay.
 - Each property has its own keyframes (`[..]`), `times` (0..1 of the clip) and one `ease` per segment; `spring` is approximated by a Bézier curve.
 - A **manual** clip does not start on its own: it has a variant with the name given in the table; to start it set `animate="<variant>"` on the target element (usually from React state) or drive it with `useAnimate`.
 

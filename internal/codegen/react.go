@@ -191,18 +191,28 @@ createRoot(document.getElementById("root")!).render(
 	}
 	var app strings.Builder
 	app.WriteString(tsHeader(d, "app routes"))
+	if hasAnim {
+		app.WriteString("import { MotionConfig } from \"motion/react\";\n")
+	}
 	app.WriteString("import { BrowserRouter, Route, Routes } from \"react-router-dom\";\n")
 	for _, s := range screens {
 		fmt.Fprintf(&app, "import { %s } from \"./screens/%s\";\n", s.Name, s.Name)
 	}
-	app.WriteString("\nexport default function App() {\n  return (\n    <BrowserRouter>\n      <Routes>\n")
+	app.WriteString("\nexport default function App() {\n  return (\n")
+	open, end := "    <BrowserRouter>\n      <Routes>\n", "      </Routes>\n    </BrowserRouter>\n"
+	if hasAnim {
+		// The system's "reduce motion" setting: movement jumps to its end, fades stay.
+		open = "    <MotionConfig reducedMotion=\"user\">\n" + open
+		end += "    </MotionConfig>\n"
+	}
+	app.WriteString(open)
 	if home.Route != "/" {
 		fmt.Fprintf(&app, "        {/* start screen: also mounted on \"/\" */}\n        <Route path=\"/\" element={<%s />} />\n", home.Name)
 	}
 	for _, s := range screens {
 		fmt.Fprintf(&app, "        <Route path=%s element={<%s />} />\n", tsString(s.Route), s.Name)
 	}
-	app.WriteString("      </Routes>\n    </BrowserRouter>\n  );\n}\n")
+	app.WriteString(end + "  );\n}\n")
 	put("src/App.tsx", app.String())
 
 	// Component sets and components with properties that the screens use become
