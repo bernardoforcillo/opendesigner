@@ -2,7 +2,7 @@ import { BUILTIN_FAMILY } from "@/export/printPdf";
 import type { NodeLite, SceneState } from "@/store/types";
 import { CATALOGS } from "@/i18n";
 import { interpolate } from "@/i18n/core";
-import { fontFamilyOf, placeTextLines, type MeasureText } from "@/renderer/text";
+import { drawnStyles, mainFamily, placeTextLines, type MeasureText } from "@/renderer/text";
 import { headOf } from "@/store/threads";
 import { layerDisplayName } from "@/store/layerName";
 import { resolveScene } from "@/store/variables";
@@ -57,15 +57,27 @@ export interface PreflightOptions { pdfx?: PdfXMode; bleed?: boolean; marks?: bo
 
 const GENERIC = /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-[a-z-]+)$/i;
 
-function familyList(n: NodeLite): string[] {
-  const style = n.text?.style;
-  return style ? [fontFamilyOf(style).split(",")[0]!.trim().replace(/^["']|["']$/g, "")] : [];
+/** The families the texts are drawn in, their styles included, that the document does not hold, each with the first text that uses it. */
+export function missingFamilies(scene: SceneState): Map<string, NodeLite> {
+  const uploaded = new Set(Object.values(scene.fonts).map((f) => f.family.toLowerCase()));
+  const out = new Map<string, NodeLite>();
+  for (const n of resolveScene(scene).nodes.values()) {
+    // Notes and master items repeated on a page are drawn like the text they come from.
+    const own = n.fromMaster ? undefined : scene.nodes.get(n.id);
+    if (!own || !n.text) continue;
+    for (const style of drawnStyles(n.text)) {
+      const fam = mainFamily(style);
+      // The app's own font is embedded from the copy that ships with it (export/printPdf.ts).
+      if (GENERIC.test(fam) || fam.toLowerCase() === BUILTIN_FAMILY.toLowerCase() || uploaded.has(fam.toLowerCase()) || out.has(fam)) continue;
+      out.set(fam, own);
+    }
+  }
+  return out;
 }
 
 export function preflightScene(scene: SceneState, opts: PreflightOptions = {}, measure?: MeasureText): PreflightIssue[] {
   const out: PreflightIssue[] = [];
   const x = (opts.pdfx ?? "none") !== "none";
-  const uploaded = new Set(Object.values(scene.fonts).map((f) => f.family.toLowerCase()));
   const pageOf = new Map<string, string>();
   for (const p of scene.pages) if (!p.isMaster) pageOf.set(p.id, p.id);
   const pageIdOf = (n: NodeLite): string | undefined => {
@@ -74,19 +86,13 @@ export function preflightScene(scene: SceneState, opts: PreflightOptions = {}, m
   };
 
   // Fonts that are not uploaded cannot be embedded: the PDF falls back to a standard face.
-  const seen = new Set<string>();
-  for (const n of scene.nodes.values()) {
-    for (const fam of familyList(n)) {
-      // The app's own font is embedded from the copy that ships with it (export/printPdf.ts).
-      if (GENERIC.test(fam) || fam.toLowerCase() === BUILTIN_FAMILY.toLowerCase() || uploaded.has(fam.toLowerCase()) || seen.has(fam)) continue;
-      seen.add(fam);
-      out.push({
-        severity: x ? "error" : "warning", code: "font-not-embedded", nodeId: n.id, pageId: pageIdOf(n),
-        ...(x
-          ? msg('Font "{font}" is not uploaded to the document, so it cannot be embedded: the PDF uses a standard face instead. PDF/X requires every font embedded.', { font: fam })
-          : msg('Font "{font}" is not uploaded to the document, so it cannot be embedded: the PDF uses a standard face instead.', { font: fam })),
-      });
-    }
+  for (const [fam, n] of missingFamilies(scene)) {
+    out.push({
+      severity: x ? "error" : "warning", code: "font-not-embedded", nodeId: n.id, pageId: pageIdOf(n),
+      ...(x
+        ? msg('Font "{font}" is not uploaded to the document, so it cannot be embedded: the PDF uses a standard face instead. PDF/X requires every font embedded.', { font: fam })
+        : msg('Font "{font}" is not uploaded to the document, so it cannot be embedded: the PDF uses a standard face instead.', { font: fam })),
+    });
   }
 
   // A book still called "Untitled...": the name becomes the title readers see in their library. Only for a

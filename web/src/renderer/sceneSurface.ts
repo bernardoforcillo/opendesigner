@@ -6,7 +6,7 @@ import { CanvasKitRenderer } from "@/renderer/ck/ckRenderer";
 import { FontBook, loadCanvasKit } from "@/renderer/ck/canvaskit";
 import { SceneLayerCache, type SpreadAt } from "@/renderer/layerCache";
 import { syncDocumentFonts } from "@/renderer/fontRegistry";
-import { fontFamiliesOnPage } from "@/renderer/pageFonts";
+import { fontFamiliesShown } from "@/renderer/pageFonts";
 
 // THE GPU RENDERER, PACKAGED: CanvasKit + the fonts + the renderer, with the
 // same call surface as the CPU drawing.
@@ -37,7 +37,7 @@ export class GpuSceneRenderer {
   /** Draws; `false` when it is the last heavy frame moved to the new camera (see CanvasKitRenderer.draw). */
   draw(scene: SceneState, cam: Camera, pageId: string | null, spread: SpreadAt | null = null, force = false): boolean {
     // The uploaded fonts: loaded into CanvasKit's own font book (it cannot see document.fonts).
-    this.fonts.setDocumentFonts(scene.id, scene.fonts, fontFamiliesOnPage(scene, pageId));
+    this.fonts.setDocumentFonts(scene.id, scene.fonts, fontFamiliesShown(scene, pageId, spread?.pageId ?? null));
     return this.renderer.draw(scene, cam, pageId, spread, force) !== false;
   }
 
@@ -77,7 +77,7 @@ export class SceneSurface {
    */
   draw(scene: SceneState, cam: Camera, pageId: string | null, force: boolean, spread: SpreadAt | null = null): boolean {
     // The uploaded fonts of the document, as CSS fonts for the 2D canvas.
-    syncDocumentFonts(scene.id, scene.fonts, fontFamiliesOnPage(scene, pageId));
+    syncDocumentFonts(scene.id, scene.fonts, fontFamiliesShown(scene, pageId, spread?.pageId ?? null));
     const choice: RendererChoice = useRenderer.getState().choice;
     // The stroke being drawn (`draw`) is canvas 2D dashing: the GPU renderer
     // cannot do it. As long as a playback-derived scene contains it, drawing happens

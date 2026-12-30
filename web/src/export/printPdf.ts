@@ -1,4 +1,4 @@
-import { fontFamilyOf } from "@/renderer/text";
+import { drawnStyles, mainFamily } from "@/renderer/text";
 import { flattenStyle } from "@/store/richText";
 import type { FontLite, NodeLite, PageLite, SceneState } from "@/store/types";
 import type { Bounds } from "@/canvas/geometry";
@@ -108,7 +108,7 @@ async function loadOutputProfile(scene: SceneState, deps: PrintPdfDeps): Promise
 
 /** Does any of these texts ask for the app's own font? */
 function usesBuiltinFont(nodes: readonly NodeLite[]): boolean {
-  return nodes.some((n) => n.text !== undefined && fontFamilyOf(n.text.style).split(",")[0]!.trim().replace(/^["']|["']$/g, "").toLowerCase() === BUILTIN_FAMILY.toLowerCase());
+  return nodes.some((n) => n.text !== undefined && [...drawnStyles(n.text)].some((s) => mainFamily(s).toLowerCase() === BUILTIN_FAMILY.toLowerCase()));
 }
 
 async function loadFaces(fonts: Record<string, FontLite>, docId: string, deps: PrintPdfDeps, usesBuiltin = false) {

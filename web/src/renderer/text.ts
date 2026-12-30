@@ -178,6 +178,15 @@ export function fontFamilyOf(style: TextStyleLite | undefined): string {
   return style && style.fontFamily !== "" ? style.fontFamily : DEFAULT_FONT_FAMILY;
 }
 
+/** The styles a text is drawn with: its paragraphs' and its runs', once laid out (`rich`), or its own when it has no others. */
+export function drawnStyles(text: TextLite): Set<TextStyleLite> {
+  if (!text.rich) return new Set([text.style]);
+  return new Set([...text.rich.paragraphs.map((p) => p.style), ...text.rich.runs.map((r) => r.style)]);
+}
+
+/** The first family of a style's font list, as it is written, without quotes. */
+export const mainFamily = (style: TextStyleLite | undefined): string => fontFamilyOf(style).split(",")[0]!.trim().replace(/^["']|["']$/g, "");
+
 export function fontWeightOf(style: TextStyleLite | undefined): string {
   return style && style.fontWeight !== "" ? style.fontWeight : DEFAULT_FONT_WEIGHT;
 }

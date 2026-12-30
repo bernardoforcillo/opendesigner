@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { fontFamiliesOnPage } from "@/renderer/pageFonts";
+import { resolveScene } from "@/store/variables";
+import { fontFamiliesOnPage, fontFamiliesShown } from "@/renderer/pageFonts";
+import { missingFamilies } from "@/export/preflight";
 import { nodesOf } from "@/store/nodeMap";
 import { emptyScene } from "@/store/types";
 import type { NodeLite } from "@/store/types";
@@ -14,6 +16,18 @@ describe("fontFamiliesOnPage", () => {
     const s = mk({ f: frame, t1: text("t1", "f", "Alpha, sans-serif"), t2: text("t2", "p2", "Beta") });
     expect([...fontFamiliesOnPage(s, "p1")!]).toEqual(["alpha"]);
     expect([...fontFamiliesOnPage(s, "p2")!]).toEqual(["beta"]);
+  });
+
+  it("lists the fonts of the styles a text uses, and of the page shown beside", () => {
+    const style = (fontFamily: string) => ({ fontFamily, fontSize: 0, fontWeight: "", lineHeight: 0, align: "left" as const });
+    const t = text("t", "p1", "Alpha");
+    const s = {
+      ...mk({ t: { ...t, text: { ...t.text!, content: "Title\nBody", paragraphStyles: ["h", ""], runs: [{ start: 6, end: 8, styleId: "c" }] } }, u: text("u", "p2", "Beta") }),
+      textStyles: { h: { id: "h", name: "Heading", style: style("Display") }, c: { id: "c", name: "Code", kind: "character" as const, style: style("Mono One, monospace") } },
+    };
+    expect([...fontFamiliesOnPage(resolveScene(s), "p1")!].sort()).toEqual(["alpha", "display", "mono one"]);
+    expect([...fontFamiliesShown(resolveScene(s), "p1", "p2")!].sort()).toEqual(["alpha", "beta", "display", "mono one"]);
+    expect([...missingFamilies(s).keys()].sort()).toEqual(["Alpha", "Beta", "Display", "Mono One"]);
   });
 
   it("gives up (null = load all) on a page with an instance", () => {
