@@ -7,6 +7,7 @@ import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { localToWorld, worldToLocal } from "@/canvas/transform";
 import { contentWorldBounds, isGroup } from "@/store/groups";
 import { unionBounds } from "@/canvas/geometry";
+import { arrangementOf } from "@/tools/arrangement";
 import { orderKeyBetween } from "@/store/orderKey";
 import { childrenOf, documentOrder, topmostOf } from "@/store/tree";
 import type { AutoLayoutLite, NodeLite, SceneState } from "@/store/types";
@@ -194,16 +195,6 @@ export function ungroupOps(scene: SceneState, selection: readonly string[]): Ges
 
 export const FRAME_NAME = "Frame";
 
-// The space between consecutive children that the auto layout must keep so as not to
-// change the appearance: the average of the gaps between their boxes along the axis,
-// rounded to the pixel and never negative (overlapping children = 0).
-function averageGap(sorted: readonly { start: number; end: number }[]): number {
-  if (sorted.length < 2) return 0;
-  let total = 0;
-  for (let i = 1; i < sorted.length; i++) total += sorted[i].start - sorted[i - 1].end;
-  return Math.max(0, Math.round(total / (sorted.length - 1)));
-}
-
 /**
  * Wraps the selection in a FRAME (Ctrl+Alt+G) and, with `autoLayout`, makes it an
  * auto layout frame (Shift+A). Same shape as groupOps: createNode + N
@@ -244,27 +235,12 @@ export function wrapInFrameOps(
   let order = byZ;
   let layout: AutoLayoutLite | null = null;
   if (withAutoLayout) {
-    const centers = ids.map((id) => {
-      const b = worldBox.get(id);
-      return b ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : { x: 0, y: 0 };
-    });
-    const spread = (v: number[]) => Math.max(...v) - Math.min(...v);
-    const horizontal = spread(centers.map((c) => c.x)) >= spread(centers.map((c) => c.y));
-    const start = (id: string) => {
-      const b = worldBox.get(id);
-      return b ? (horizontal ? b.x : b.y) : 0;
-    };
-    order = [...ids].sort((a, b) => start(a) - start(b) || (index.get(a) as number) - (index.get(b) as number));
-    const spans = order.map((id) => {
-      const b = worldBox.get(id);
-      const s = start(id);
-      return { start: s, end: b ? s + (horizontal ? b.width : b.height) : s };
-    });
+    const { order: along, ...how } = arrangementOf(byZ, worldBox);
+    order = along;
     layout = {
-      direction: horizontal ? "horizontal" : "vertical",
-      spacing: averageGap(spans),
+      ...how,
       paddingLeft: 0, paddingTop: 0, paddingRight: 0, paddingBottom: 0,
-      mainAlign: "start", crossAlign: "start",
+      mainAlign: "start",
       hugWidth: true, hugHeight: true,
     };
   }

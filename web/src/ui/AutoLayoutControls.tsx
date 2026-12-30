@@ -2,6 +2,7 @@ import { useScene } from "@/store/store";
 import { useT } from "@/i18n";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { LayoutAlignLite } from "@/store/types";
+import { enableAutoLayoutOps } from "@/tools/enableAutoLayout";
 import { wrapSelectionInFrame } from "@/tools/wrapFrame";
 import { cellOf } from "@/tools/tableOps";
 import { cls, IconButton, Section } from "@/ui/ds";
@@ -108,8 +109,8 @@ export function AutoLayoutControls({ run }: { run: (build: (ids: readonly string
       actions={
         al === undefined ? (
           <IconButton
-            icon="plus" label="Add auto layout" size={24}
-            onPress={() => run((ids) => autoLayoutOps(ids, lookup, { enabled: true }))}
+            icon="plus" label="Add auto layout" shortcut="⇧A" size={24}
+            onPress={() => run((ids) => enableAutoLayoutOps(useScene.getState().scene!, ids))}
           />
         ) : (
           <IconButton

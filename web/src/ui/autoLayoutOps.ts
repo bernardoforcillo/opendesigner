@@ -23,7 +23,7 @@ export type AutoLayoutPatch = (Partial<Omit<AutoLayoutLite, "wrap" | "mode">> & 
 const DEFAULT_COLUMNS: GridTrackLite[] = [{ kind: "fr", size: 1 }, { kind: "fr", size: 1 }];
 const DEFAULT_ROWS: GridTrackLite[] = [{ kind: "hug", size: 0 }];
 
-function write(n: NodeLite, layout: AutoLayoutLite | null): Op {
+export function writeAutoLayout(n: NodeLite, layout: AutoLayoutLite | null): Op {
   const frame = { clipsContent: n.clipsContent, ...(layout ? { autoLayout: toPbAutoLayout(layout) } : {}) };
   return makeSetPropsOp(n.id, { shape: { case: "frame", value: frame } }, ["auto_layout"]);
 }
@@ -46,8 +46,8 @@ export function autoLayoutOps(ids: readonly string[], lookup: NodeLookup, patch:
     const n = lookup(id);
     if (!n || n.kind !== "frame") return [];
     if ("enabled" in patch) {
-      if (!patch.enabled) return n.autoLayout ? [write(n, null)] : [];
-      return n.autoLayout ? [] : [write(n, DEFAULT_AUTO_LAYOUT)];
+      if (!patch.enabled) return n.autoLayout ? [writeAutoLayout(n, null)] : [];
+      return n.autoLayout ? [] : [writeAutoLayout(n, DEFAULT_AUTO_LAYOUT)];
     }
     const base = n.autoLayout ?? DEFAULT_AUTO_LAYOUT;
     const merged = { ...base, ...clampNonNegative(patch) } as Omit<AutoLayoutLite, "mode"> & { wrap?: boolean; mode?: "flex" | "grid" };
@@ -68,6 +68,6 @@ export function autoLayoutOps(ids: readonly string[], lookup: NodeLookup, patch:
       ...(columnGap ? { columnGap } : {}), ...(rowGap ? { rowGap } : {}),
     };
     if (n.autoLayout && JSON.stringify(next) === JSON.stringify(n.autoLayout)) return [];
-    return [write(n, next)];
+    return [writeAutoLayout(n, next)];
   });
 }
