@@ -83,13 +83,32 @@ describe("PDF effects", () => {
     expect(report.transparency).toBe(true);
     expect(text(bytes)).toContain("/SMask");
   });
-  it("a vector's blurred shadow and a background blur are still reported", async () => {
+  it("a dashed border's blurred shadow and a background blur are still reported", async () => {
     const tri = { subpaths: [{ closed: true, anchors: [{ x: 0, y: 0, inX: 0, inY: 0, outX: 0, outY: 0 }, { x: 30, y: 0, inX: 0, inY: 0, outX: 0, outY: 0 }, { x: 15, y: 30, inX: 0, inY: 0, outX: 0, outY: 0 }] }] };
     const { report } = await build([
-      node({ id: "v", kind: "vector", vector: tri, effects: [{ kind: "dropShadow", color: { r: 0, g: 0, b: 0, a: 1 }, offsetX: 2, offsetY: 2, blur: 6 }] }),
+      node({ id: "v", kind: "vector", vector: tri, meta: { "stroke.dash": "4,2" }, strokes: [{ color: { r: 0, g: 0, b: 0, a: 1 }, weight: 2, align: "center" }], effects: [{ kind: "dropShadow", color: { r: 0, g: 0, b: 0, a: 1 }, offsetX: 2, offsetY: 2, blur: 6 }] }),
       node({ id: "bg", x: 100, effects: [{ kind: "backgroundBlur", radius: 8 }] }),
     ]);
     expect([...report.flattened].sort()).toEqual(["bg", "v"]);
+  });
+});
+
+describe("PDF effects of any outline", () => {
+  const black = { r: 0, g: 0, b: 0, a: 1 };
+  it("a star's shadow and the blur of a bordered box are bitmaps, and not reported as lost", async () => {
+    const { bytes, report } = await build([
+      node({ id: "s", kind: "star", sides: 5, effects: [{ kind: "dropShadow", color: black, offsetX: 3, offsetY: 3, blur: 8 }, { kind: "innerShadow", color: black, offsetX: 0, offsetY: 2, blur: 4 }] }),
+      node({ id: "b", x: 100, strokes: [{ color: black, weight: 4, align: "center" }], effects: [{ kind: "layerBlur", radius: 3 }] }),
+    ]);
+    expect(report.flattened).toEqual([]);
+    expect(text(bytes).match(/\/Subtype\/Image[^>]*\/SMask/g)).toHaveLength(3);
+  });
+  it("a file without transparency keeps the hard copy, and says so", async () => {
+    const { report } = await buildPdf({
+      pages: [page([node({ id: "s", kind: "star", sides: 5, effects: [{ kind: "dropShadow", color: black, offsetX: 3, offsetY: 3, blur: 8 }] })])], images: new Map(), faces: [], scene: { variables: {}, collections: {} },
+      measure: (s: string) => s.length * 8, title: "T", created: new Date(Date.UTC(2026, 0, 1)), pdfx: "x1a", condition: "FOGRA39",
+    });
+    expect(report.flattened).toEqual(["s"]);
   });
 });
 

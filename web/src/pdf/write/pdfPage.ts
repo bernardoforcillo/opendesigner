@@ -1,6 +1,6 @@
 import { forPdf } from "@/renderer/bidi";
 import { rotatedCorners } from "@/canvas/transform";
-import type { BlendModeLite, ClipBox, FillLite, GradientLite, NodeLite } from "@/store/types";
+import type { BlendModeLite, ClipBox, EffectLite, FillLite, GradientLite, NodeLite } from "@/store/types";
 import { type Bounds, boundsOfNode, inflateBounds } from "@/canvas/geometry";
 import { borderReach, reachOf } from "@/renderer/opacityGroup";
 import { decorationBars, fontSizeOf, paragraphDecorations, piecesOfLine, piecesOfSegment, placeTextLines, stretchOf, type MeasureText } from "@/renderer/text";
@@ -13,6 +13,7 @@ import { GRADIENT_BITMAP_SIZE, gradientBitmap, gradientDrawable } from "@/render
 import { meshBitmap } from "@/renderer/mesh";
 import { writeImage, type PreparedImage } from "@/pdf/write/pdfImages";
 import { effectBitmap, type FxBitmap, type FxShape, type FxSpec } from "@/pdf/write/pdfEffects";
+import { nodeBitmap } from "@/pdf/write/pdfPicture";
 import { num, pdfName, type PdfFile } from "@/pdf/write/pdfFile";
 import type { PdfColors } from "@/pdf/write/pdfColor";
 import type { PdfFonts } from "@/pdf/write/pdfFonts";
@@ -28,9 +29,9 @@ import type { PdfFonts } from "@/pdf/write/pdfFonts";
 // PDF/X-1a and X-3 (`flatten`): opacity, paint alpha, gradient stop alpha and alpha channels are baked into opaque
 // colours over white paper; blurs fall back to the hard stand-in and blend modes are dropped, both listed by the preflight.
 // Also carried over: gradient stop transparency (a luminosity soft mask built from the stops' alpha), and
-// blurred drop shadows, inner shadows and layer blur of rectangles and ellipses (a small bitmap, pdfEffects.ts).
-// What does not: those effects on vectors (a hard offset copy stands in for a drop shadow), background and
-// progressive blur, per-glyph OpenType features. The preflight lists these.
+// blurred drop shadows, inner shadows and layer blur (a small bitmap: pdfEffects.ts, pdfPicture.ts).
+// What does not: those effects on texts, pictures and dashed borders (a hard offset copy stands in for a drop shadow), the
+// layer blur of a gradient or an image, background and progressive blur, per-glyph OpenType features. The preflight lists these.
 
 export const PT = 0.75;
 
@@ -390,7 +391,17 @@ function fxImage(pg: Page, n: NodeLite, shape: FxShape, spec: FxSpec, clip: stri
   if (pg.d.flatten) return false; // a blurred bitmap needs an alpha channel: the hard-edged stand-in is used and listed
   const bmp: FxBitmap | null = effectBitmap(shape, spec);
   if (!bmp) return false;
-  const key = `fx:${n.id}:${spec.mode}:${shape.w}x${shape.h}:${shape.r}:${spec.sigma}:${spec.dx ?? 0},${spec.dy ?? 0}:${spec.color.r},${spec.color.g},${spec.color.b},${spec.color.a}`;
+  return placeFx(pg, n, bmp, `fx:${n.id}:${spec.mode}:${shape.w}x${shape.h}:${shape.r}:${spec.sigma}:${spec.dx ?? 0},${spec.dy ?? 0}:${spec.color.r},${spec.color.g},${spec.color.b},${spec.color.a}`, clip);
+}
+
+/** The same for a node no closed form describes: any outline, and the border with it (pdfPicture.ts). */
+function fxPicture(pg: Page, n: NodeLite, spec: FxSpec, clip = ""): boolean {
+  if (pg.d.flatten) return false;
+  const bmp = nodeBitmap(n, spec);
+  return !!bmp && placeFx(pg, n, bmp, `fx:${n.id}:whole:${pg.d.images.size}`, clip);
+}
+
+function placeFx(pg: Page, n: NodeLite, bmp: FxBitmap, key: string, clip: string): boolean {
   pg.d.images.set(key, { kind: "rgba", width: bmp.width, height: bmp.height, rgba: bmp.rgba });
   const name = pg.image(key);
   if (!name) return false;
@@ -403,27 +414,51 @@ function fxImage(pg: Page, n: NodeLite, shape: FxShape, spec: FxSpec, clip: stri
 // The drop shadows, under everything: the first of the list is the one on top. The border casts with the shape, so the
 // silhouette is that much larger all around.
 function drawShadows(pg: Page, n: NodeLite, path: string, evenOdd: boolean): void {
-  if (path === "") return;
-  const shape = fxShape(n);
+  const f = resolvedFill(n), unfilled = n.kind === "frame" && n.fills.length === 0;
+  const softened = blurOf(n)?.radius ?? 0;
   const o = borderReach(n);
+  // The closed form is for an opaque shape: through any other the shadow is lighter, or has a hole.
+  const shape = unfilled || softened > 0 || (!f.gradient && f.a < 1) || n.strokes.some((s) => s.sides) ? null : fxShape(n);
   const whole = shape && { ...shape, w: shape.w + 2 * o, h: shape.h + 2 * o, r: shape.r > 0 ? shape.r + o : 0 };
   for (const shadow of [...(n.effects ?? [])].reverse()) {
     if (shadow.kind !== "dropShadow") continue;
-    if (shadow.blur > 0 && whole && fxImage(pg, n, whole, { mode: "drop", color: shadow.color, dx: shadow.offsetX - o, dy: shadow.offsetY - o, sigma: shadow.blur / 2 }, "")) continue;
-    // Not a plain rectangle or ellipse: a hard-edged offset copy at the shadow's colour and alpha stands in for the blur.
+    // The blur of the node softens its shadow too.
+    const sigma = Math.hypot(shadow.blur / 2, softened);
+    if (sigma > 0 && whole && fxImage(pg, n, whole, { mode: "drop", color: shadow.color, dx: shadow.offsetX - o, dy: shadow.offsetY - o, sigma }, "")) continue;
+    if ((sigma > 0 || unfilled || path === "") && fxPicture(pg, n, { mode: "drop", color: shadow.color, dx: shadow.offsetX, dy: shadow.offsetY, sigma })) continue;
+    if (sigma > 0) pg.flattened.push(n.id);
+    if (path === "" || unfilled) continue;
+    // Nothing soft can be drawn (dashes, a file without transparency): a hard-edged copy at the shadow's colour and alpha.
     pg.out.push(`q\n${pg.gs(shadow.color.a, shadow.color.a)}1 0 0 1 ${num(shadow.offsetX)} ${num(shadow.offsetY)} cm\n`);
     // One operator for the two, or they would show where they overlap.
     const border = o > 0 ? `${pg.d.colors.rgbOps(shadow.color, true)}${num(2 * o)} w\n` : "";
     pg.out.push(border, pg.d.colors.rgbOps(shadow.color, false), path, `${border ? "B" : "f"}${evenOdd ? "*" : ""}\n`);
     pg.out.push("Q\n");
-    if (shadow.blur > 0) pg.flattened.push(n.id);
   }
+}
+
+function blurOf(n: NodeLite) {
+  return n.effects?.find((e): e is Extract<EffectLite, { kind: "layerBlur" }> => e.kind === "layerBlur" && e.radius > 0);
+}
+
+/** The node blurred, in the place of the node. False when it has none, or one that cannot be drawn. */
+function drawBlurred(pg: Page, n: NodeLite): boolean {
+  const blur = blurOf(n);
+  if (!blur) return false;
+  const f = resolvedFill(n), shape = fxShape(n);
+  const plain = shape && !strokeOf(n) && !(n.kind === "frame" && n.fills.length === 0) && !f.gradient && !f.image && !f.mesh;
+  const done = plain
+    ? fxImage(pg, n, shape, { mode: "blur", color: { r: f.r, g: f.g, b: f.b, a: f.a }, sigma: blur.radius }, "")
+    : fxPicture(pg, n, { mode: "blur", color: { r: 0, g: 0, b: 0, a: 1 }, sigma: blur.radius });
+  if (!done) pg.flattened.push(n.id);
+  return done;
 }
 
 // A node drawn with several shapes (NodeLite.parts): its shadows, and then each of them. The caller has turned the space.
 function drawParts(pg: Page, n: NodeLite, parts: readonly NodeLite[]): void {
   drawShadows(pg, n, outline(n, true), n.kind === "vector" ? (vectorStyleOf(n).fillRule ?? "evenodd") === "evenodd" : n.kind === "ellipse");
-  if (n.effects?.some((e) => e.kind === "layerBlur" || e.kind === "backgroundBlur")) pg.flattened.push(n.id);
+  if (n.effects?.some((e) => e.kind === "backgroundBlur")) pg.flattened.push(n.id);
+  if (drawBlurred(pg, n)) return;
   let cut = "";
   for (const part of parts) {
     if (part.isMask) {
@@ -445,12 +480,8 @@ function drawShape(pg: Page, n: NodeLite): void {
   const shape = fxShape(n);
   drawShadows(pg, n, path, evenOdd);
   const alpha = fillable && !f.gradient && !f.image && !f.mesh ? f.a : 1;
-  const blur = n.effects?.find((e) => e.kind === "layerBlur" && e.radius > 0);
-  // Layer blur of a plain flat fill with no stroke is a blurred bitmap of the shape instead of the fill.
-  const blurredFill = blur?.kind === "layerBlur" && fillable && shape && !s && !f.gradient && !f.image && !f.mesh && path !== ""
-    && fxImage(pg, n, shape, { mode: "blur", color: { r: f.r, g: f.g, b: f.b, a: alpha }, sigma: blur.radius }, "");
-  if (blur && !blurredFill) pg.flattened.push(n.id);
-  if (fillable && path !== "" && !blurredFill) {
+  const blurred = drawBlurred(pg, n);
+  if (fillable && path !== "" && !blurred) {
     pg.out.push(`q\n${pg.gs(alpha, 1)}`);
     paintFill(pg, n, f, "fills.0", evenOdd, path);
     pg.out.push("Q\n");
@@ -458,11 +489,12 @@ function drawShape(pg: Page, n: NodeLite): void {
   for (const e of n.effects ?? []) {
     if (e.kind === "backgroundBlur") pg.flattened.push(n.id);
     else if (e.kind === "innerShadow" && path !== "") {
-      const ok = shape && fxImage(pg, n, shape, { mode: "inner", color: e.color, dx: e.offsetX, dy: e.offsetY, sigma: e.blur / 2 }, outline(n, true));
+      const ok = !!shape && fxImage(pg, n, shape, { mode: "inner", color: e.color, dx: e.offsetX, dy: e.offsetY, sigma: e.blur / 2 }, outline(n, true))
+        || !shape && n.kind !== "vector" && fxPicture(pg, n, { mode: "inner", color: e.color, dx: e.offsetX, dy: e.offsetY, sigma: e.blur / 2 }, outline(n, true));
       if (!ok) pg.flattened.push(n.id);
     }
   }
-  if (s) {
+  if (s && !blurred) {
     const ink = strokeInk(n, s);
     const heads = !ink && n.kind === "vector" ? strokeHeads(n, s.startCap, s.endCap, s.weight) : [];
     const fill = pg.d.colors.ops(pg.d.colors.paintOf(n, `strokes.${n.strokes.indexOf(s)}`, s.color), false);
