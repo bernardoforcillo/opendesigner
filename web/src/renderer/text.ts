@@ -1062,7 +1062,7 @@ export function layoutRich(
 }
 
 // `over` is a character style (only its set fields count) on top of the paragraph's resolved style.
-function overlayStyle(base: TextStyleLite, over: TextStyleLite): TextStyleLite {
+export function overlayStyle(base: TextStyleLite, over: TextStyleLite): TextStyleLite {
   const out: TextStyleLite = {
     ...base,
     fontFamily: over.fontFamily !== "" ? over.fontFamily : base.fontFamily,
@@ -1095,7 +1095,7 @@ function markerStyle(style: TextStyleLite): TextStyleLite {
 }
 
 /** `text` as drawn in `style`, given the character just before it in the paragraph (title case needs it). */
-function caseAfter(prev: string, text: string, style: TextStyleLite): string {
+export function caseAfter(prev: string, text: string, style: TextStyleLite): string {
   if (!style.textCase || style.textCase === "smallCaps" || text === "") return text;
   const shown = caseText(prev + text, style).slice(prev.length);
   return shown.length === text.length ? shown : text;

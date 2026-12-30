@@ -73,6 +73,30 @@ describe("buildPptx", () => {
     expect(of("Cutter")).toBe("");
     expect(r.skipped).toEqual(["masks"]);
   });
+  it("keeps the look of single words, lists, and a photo used as a fill", async () => {
+    const style = { fontFamily: "Inter", fontSize: 20, fontWeight: "400", lineHeight: 1.2, align: "left" as const };
+    const para = { style, spaceBefore: 0, spaceAfter: 8, indentFirst: 0, indentLeft: 0 };
+    const red = { r: 1, g: 0, b: 0, a: 1 };
+    const s = applyOp(emptyScene("d", "Deck"), makeUpdatePageOp({ id: "page1", name: "Page 1", width: 800, height: 450 }));
+    s.nodes = s.nodes.set("t", base({ id: "t", kind: "text", name: "Words", width: 400, height: 200, fills: [{ r: 0, g: 0, b: 0, a: 1 }], text: {
+      content: "Plain bold red\nFirst\nSecond", style: { ...style, verticalAlign: "middle", inset: 10 },
+      rich: { paragraphs: [para, { ...para, marker: "•" }, { ...para, marker: "2." }], runs: [
+        { start: 6, end: 10, style: { ...style, fontWeight: "700" } }, { start: 11, end: 14, style: { ...style, color: red, underline: true } },
+      ] },
+    } })).set("p", base({ id: "p", orderKey: "z", name: "Photo", x: 450, width: 200, height: 100, fills: [{ ...red, image: { assetHash: "a".repeat(64), mode: "fill" } }] }));
+    const r = buildPptx(s, new Map([["a".repeat(64), { bytes: PNG, mime: "image/png" }]]), "Deck")!;
+    if (process.env.PPTX_OUT) writeFileSync(`${process.env.PPTX_OUT}.3.pptx`, r.bytes);
+    const slide = (await readZipText(openZip(r.bytes), "ppt/slides/slide1.xml"))!;
+    expect([...slide.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((m) => m[1])).toEqual(["Plain ", "bold", " ", "red", "First", "Second"]);
+    expect(slide).toMatch(/b="1" dirty="0">[^t]*?<a:latin[^>]*><\/a:rPr><a:t>bold</);
+    expect(slide).toMatch(/u="sng" dirty="0"><a:solidFill><a:srgbClr val="FF0000">/);
+    expect(slide).toContain('<a:buChar char="•"/>');
+    expect(slide).toContain('<a:buAutoNum type="arabicPeriod" startAt="2"/>');
+    expect(slide).toContain('anchor="ctr"');
+    // A square picture on a shape twice as wide: a quarter goes at the top and at the bottom.
+    expect(slide).toContain('<a:srcRect l="0" t="25000" r="0" b="25000"/>');
+    expect(r.skipped).toEqual([]);
+  });
   it("reports images it cannot carry", () => {
     const r = buildPptx(scene(), new Map(), "Deck")!;
     expect(r.skipped).toEqual(["missing image"]);

@@ -277,7 +277,6 @@ export function simpleNodes(scene: SceneState, pageId: string, lost: Set<string>
       continue;
     }
     const drawn = withHairline({ ...n, fills: [resolvedFill(n)] });
-    if (drawn.fills[0]!.image) lost.add("photos used as a fill");
     const cmds = outlineCommands(n);
     if (cmds) out.push({ ...drawn, kind: "vector", vector: { subpaths: subpathsOf(localTo(n, cmds)) } });
     // Only closed paths have an inside.

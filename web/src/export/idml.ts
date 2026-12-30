@@ -5,6 +5,7 @@ import { toPbNode, type AnchorLite, FillLite, NodeLite, SceneState, SubPathLite,
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { makeCreateNodeOp, makeCreatePageWithMasterOp, uuid } from "@/tools/ops";
 import { openZip, readZipText } from "@/export/zipRead";
+import { isBold, isSmallCapsStyle, listGap, scriptOf, textParagraphs } from "@/export/textRuns";
 import { xmlEscape } from "@/export/epub";
 import { zipStore, type ZipEntry } from "@/export/zip";
 
@@ -67,6 +68,7 @@ export function buildIdml(scene: SceneState, title: string, fallback = { width: 
       const rectPath = `<PathGeometry><GeometryPathType PathOpen="false"><PathPointArray>${[[0, 0], [0, h1], [w1, h1], [w1, 0]].map(([x, y]) => `<PathPointType Anchor="${x} ${y}" LeftDirection="${x} ${y}" RightDirection="${x} ${y}"/>`).join("")}</PathPointArray></GeometryPathType></PathGeometry>`;
       const fill = n.fills.find((x) => !x.image && !x.gradient) ?? n.fills[0];
       if (n.fills.some((x) => x.gradient)) skipped.add("gradients (first colour used)");
+      if (fill?.image) skipped.add("photos used as a fill");
       if (n.effects?.length) skipped.add("effects");
       const line = n.strokes.find((x) => x.weight > 0);
       const paint = `FillColor="${fill && !fill.image && fill.a > 0 ? colorRef(fill) : "Swatch/None"}" ${line ? `StrokeColor="${colorRef(line.color)}" StrokeWeight="${f(line.weight * PT)}" StrokeAlignment="${{ center: "Center", inside: "Inside", outside: "Outside" }[line.align]}Alignment"` : 'StrokeColor="Swatch/None" StrokeWeight="0"'}`;
@@ -86,16 +88,34 @@ export function buildIdml(scene: SceneState, title: string, fallback = { width: 
         if (paths) items += `<Polygon ${common}"Unassigned" ${paint}><PathGeometry>${paths}</PathGeometry></Polygon>`;
       } else if (n.kind === "text" && n.text) {
         const sid = nextId();
-        const st = n.text.style;
         const color = n.fills[0] ?? { r: 0, g: 0, b: 0, a: 1 };
-        const paras = n.text.content.replace(/\r\n?/g, "\n").split("\n");
+        const paras = textParagraphs(n);
         const ps = paras.map((para, i) => {
           const styleId = n.text!.paragraphStyles?.[i];
           const def = styleId ? scene.textStyles[styleId] : undefined;
           if (styleId && def) pstyles.set(styleId, def.name);
           const applied = def ? `ParagraphStyle/${xmlEscape(def.name)}` : "ParagraphStyle/$ID/NormalParagraphStyle";
-          const fs = [Number(st.fontWeight) >= 600 || st.fontWeight === "bold" ? "Bold" : "", st.italic ? "Italic" : ""].filter(Boolean).join(" ") || "Regular";
-          return `<ParagraphStyleRange AppliedParagraphStyle="${applied}" Justification="${st.align === "center" ? "CenterAlign" : st.align === "right" ? "RightAlign" : st.align === "justify" ? "LeftJustified" : "LeftAlign"}"><CharacterStyleRange AppliedCharacterStyle="CharacterStyle/$ID/[No character style]" FillColor="${colorRef(color)}" PointSize="${f(st.fontSize * PT)}" FontStyle="${fs}"${st.lineHeight ? ` Leading="${f(st.fontSize * st.lineHeight * PT)}"` : ""}>${st.fontFamily ? `<Properties><AppliedFont type="string">${xmlEscape(st.fontFamily)}</AppliedFont></Properties>` : ""}<Content>${xmlEscape(para)}</Content>${i < paras.length - 1 ? "<Br/>" : ""}</CharacterStyleRange></ParagraphStyleRange>`;
+          const own = para.style;
+          const left = para.indentLeft + (para.list ? listGap(own) : 0), first = para.list ? -listGap(own) : para.indentFirst;
+          const layout = [
+            `Justification="${own.align === "center" ? "CenterAlign" : own.align === "right" ? "RightAlign" : own.align === "justify" ? "LeftJustified" : "LeftAlign"}"`,
+            left ? `LeftIndent="${f(left * PT)}"` : "", first ? `FirstLineIndent="${f(first * PT)}"` : "",
+            para.spaceBefore ? `SpaceBefore="${f(para.spaceBefore * PT)}"` : "", para.spaceAfter ? `SpaceAfter="${f(para.spaceAfter * PT)}"` : "",
+            para.list ? `BulletsAndNumberingListType="${para.list.kind === "bullet" ? "BulletList" : "NumberedList"}"` : "",
+          ].filter(Boolean).join(" ");
+          const br = i < paras.length - 1 ? "<Br/>" : "";
+          const pieces = para.pieces.length > 0 ? para.pieces : [{ text: "", style: own }];
+          const runs = pieces.map(({ text, style: s }, k) => {
+            const script = scriptOf(s);
+            const look = [
+              `FillColor="${colorRef(s.color ?? color)}" PointSize="${f(s.fontSize * PT)}" FontStyle="${[isBold(s) ? "Bold" : "", s.italic ? "Italic" : ""].filter(Boolean).join(" ") || "Regular"}"`,
+              s.lineHeight ? `Leading="${f(s.fontSize * s.lineHeight * PT)}"` : "", s.underline ? 'Underline="true"' : "", s.strikethrough ? 'StrikeThru="true"' : "",
+              isSmallCapsStyle(s) ? 'Capitalization="SmallCaps"' : "", script ? `Position="${script === "super" ? "Superscript" : "Subscript"}"` : "",
+              s.letterSpacing ? `Tracking="${Math.round((s.letterSpacing / s.fontSize) * 1000)}"` : "",
+            ].filter(Boolean).join(" ");
+            return `<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/$ID/[No character style]" ${look}>${s.fontFamily ? `<Properties><AppliedFont type="string">${xmlEscape(s.fontFamily)}</AppliedFont></Properties>` : ""}<Content>${xmlEscape(text)}</Content>${k === pieces.length - 1 ? br : ""}</CharacterStyleRange>`;
+          }).join("");
+          return `<ParagraphStyleRange AppliedParagraphStyle="${applied}" ${layout}>${runs}</ParagraphStyleRange>`;
         }).join("");
         stories.push({ name: `Stories/Story_${sid}.xml`, data: enc.encode(`${XML}<idPkg:Story ${IDPKG} DOMVersion="8.0"><Story Self="${sid}" AppliedTOCStyle="n" TrackChanges="false" StoryTitle="${xmlEscape(n.name)}" AppliedNamedGrid="n"><StoryPreference OpticalMarginAlignment="false" OpticalMarginSize="12" FrameType="TextFrameType" StoryOrientation="Horizontal" StoryDirection="LeftToRightDirection"/>${ps}</Story></idPkg:Story>`) });
         items += `<TextFrame ${common}"TextType" ParentStory="${sid}" PreviousTextFrame="n" NextTextFrame="n" ${`FillColor="Swatch/None" StrokeColor="Swatch/None" StrokeWeight="0"`}><Properties/>${rectPath}<TextFramePreference TextColumnCount="1" TextColumnGutter="12"/></TextFrame>`;

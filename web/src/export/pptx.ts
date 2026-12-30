@@ -1,14 +1,15 @@
 import { simpleNodes } from "@/export/region";
 import { anchorPoint, inHandlePoint, outHandlePoint } from "@/store/vectorGeometry";
-import type { ArrowHeadLite, FillLite, NodeLite, SceneState } from "@/store/types";
+import type { ArrowHeadLite, FillLite, NodeLite, SceneState, TextStyleLite } from "@/store/types";
+import { isBold, isSmallCapsStyle, listGap, scriptOf, textParagraphs } from "@/export/textRuns";
 import { xmlEscape } from "@/export/epub";
+import { imageSizeOf } from "@/svg/importSvg";
 import { zipStore, type ZipEntry } from "@/export/zip";
 
 // PPTX (PowerPoint, OOXML): one slide per page, in the page's own size. What is written: rectangles (with rounded corners) and
-// the backgrounds of frames, ellipses, vectors, stars, polygons and arcs (as custom geometry), arrowheads, text boxes (one paragraph per line of the story, font, size, weight, italic, colour,
-// alignment), and PNG/JPEG images; solid and two-stop linear gradient fills, strokes, opacity and rotation. What is NOT: other
-// image types, effects (shadows, blurs), masks, auto layout, master pages (their content is drawn on each slide), rich-text
-// styles beyond the node's own, and fonts are named, not embedded. Checked by reading the file back with python-pptx and by
+// the backgrounds of frames, ellipses, vectors, stars, polygons and arcs (as custom geometry), arrowheads, text boxes (a paragraph per line of the story with its lists and spacing, and
+// each run's font, size, weight, italic, colour and decorations), and PNG/JPEG images, also as the fill of a shape; solid and two-stop linear gradient fills, strokes, opacity and rotation. What is NOT: other
+// image types, effects (shadows, blurs), masks, auto layout, master pages (their content is drawn on each slide), and fonts are named, not embedded. Checked by reading the file back with python-pptx and by
 // rendering it with LibreOffice; not opened in PowerPoint itself.
 
 export interface PptxImage { bytes: Uint8Array; mime: string }
@@ -73,6 +74,35 @@ function geom(n: NodeLite): { xfrm: string; geometry: string } | null {
   return { xfrm, geometry: '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>' };
 }
 
+/** Puts a picture in the package, once, and gives the slide's reference to it. */
+function embed(hash: string, img: PptxImage, c: Ctx): string {
+  let m = c.media.get(hash);
+  if (!m) { m = { name: `image${c.media.size + 1}.${img.mime === "image/png" ? "png" : "jpg"}`, img }; c.media.set(hash, m); }
+  const rid = `rId${c.rels.length + 2}`;
+  c.rels.push({ id: rid, target: `../media/${m.name}`, type: "image" });
+  return rid;
+}
+
+// A PHOTO THAT FILLS A SHAPE, cropped to it or fitted in it as on the canvas; null when it cannot be carried.
+function photoFill(n: NodeLite, c: Ctx): string | null {
+  const f = n.fills[0]?.image;
+  const img = f && c.images.get(f.assetHash);
+  if (!f || !img || (img.mime !== "image/png" && img.mime !== "image/jpeg")) return null;
+  const size = imageSizeOf(img.bytes);
+  if (!size || !(size.width > 0) || !(size.height > 0)) return null;
+  const blip = `<a:blip r:embed="${embed(f.assetHash, img, c)}">${n.opacity < 1 ? `<a:alphaModFix amt="${Math.round(n.opacity * 100000)}"/>` : ""}</a:blip>`;
+  if (f.mode === "tile") return `<a:blipFill rotWithShape="1">${blip}<a:srcRect/><a:tile tx="0" ty="0" sx="100000" sy="100000" flip="none" algn="tl"/></a:blipFill>`;
+  // How much wider (or taller) than the shape the picture is, at the scale that covers it or fits it.
+  const sx = n.width / size.width, sy = n.height / size.height;
+  const k = f.mode === "fit" ? Math.min(sx, sy) : Math.max(sx, sy);
+  const over = (shown: number, box: number, whole: number) => Math.round(((shown - box) / 2 / whole) * 100000);
+  const w = size.width * k, h = size.height * k;
+  const side = (x: number, y: number) => (x || y ? ` l="${x}" t="${y}" r="${x}" b="${y}"` : "");
+  return f.mode === "fit"
+    ? `<a:blipFill rotWithShape="1">${blip}<a:srcRect/><a:stretch><a:fillRect${side(-over(w, n.width, n.width), -over(h, n.height, n.height))}/></a:stretch></a:blipFill>`
+    : `<a:blipFill rotWithShape="1">${blip}<a:srcRect${side(over(w, n.width, w), over(h, n.height, h))}/><a:stretch><a:fillRect/></a:stretch></a:blipFill>`;
+}
+
 function shapeXml(n: NodeLite, c: Ctx): string {
   const id = c.nextId++;
   const name = xmlEscape(n.name || `Shape ${id}`);
@@ -80,10 +110,7 @@ function shapeXml(n: NodeLite, c: Ctx): string {
     const hash = n.image?.assetHash ?? "";
     const img = c.images.get(hash);
     if (!img || (img.mime !== "image/png" && img.mime !== "image/jpeg")) { c.skipped.add(img ? `${img.mime} image` : "missing image"); return ""; }
-    let m = c.media.get(hash);
-    if (!m) { m = { name: `image${c.media.size + 1}.${img.mime === "image/png" ? "png" : "jpg"}`, img }; c.media.set(hash, m); }
-    const rid = `rId${c.rels.length + 2}`;
-    c.rels.push({ id: rid, target: `../media/${m.name}`, type: "image" });
+    const rid = embed(hash, img, c);
     const g = geom({ ...n, kind: "rect", cornerRadius: 0 })!;
     return `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="${name}"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${g.xfrm}${g.geometry}</p:spPr></p:pic>`;
   }
@@ -92,17 +119,32 @@ function shapeXml(n: NodeLite, c: Ctx): string {
   if (n.kind === "text" && n.text) {
     const st = n.text.style;
     const color = n.fills[0] ?? { r: 0, g: 0, b: 0, a: 1 };
-    const align = st.align === "center" ? "ctr" : st.align === "right" ? "r" : st.align === "justify" ? "just" : "l";
-    const sz = Math.max(100, Math.round(st.fontSize * 0.75 * 100));
-    const bold = Number(st.fontWeight) >= 600 || st.fontWeight === "bold";
-    const paras = n.text.content.replace(/\r\n?/g, "\n").split("\n").map((line) => {
-      const rPr = `<a:rPr lang="en-US" sz="${sz}"${bold ? ' b="1"' : ""}${st.italic ? ' i="1"' : ""}${st.underline ? ' u="sng"' : ""} dirty="0"><a:solidFill>${clr(color, n.opacity)}</a:solidFill>${st.fontFamily ? `<a:latin typeface="${xmlEscape(st.fontFamily)}"/>` : ""}</a:rPr>`;
-      return `<a:p><a:pPr algn="${align}">${st.lineHeight ? `<a:lnSpc><a:spcPct val="${Math.round(st.lineHeight * 100000)}"/></a:lnSpc>` : ""}</a:pPr>${line === "" ? `<a:endParaRPr lang="en-US" sz="${sz}"/>` : `<a:r>${rPr}<a:t>${xmlEscape(line)}</a:t></a:r>`}</a:p>`;
+    const align = (s: TextStyleLite) => (s.align === "center" ? "ctr" : s.align === "right" ? "r" : s.align === "justify" ? "just" : "l");
+    const size = (s: TextStyleLite) => Math.max(100, Math.round(s.fontSize * 0.75 * 100));
+    const rPr = (s: TextStyleLite) => {
+      const script = scriptOf(s);
+      const at = [
+        `sz="${size(s)}"`, isBold(s) ? 'b="1"' : "", s.italic ? 'i="1"' : "", s.underline ? 'u="sng"' : "", s.strikethrough ? 'strike="sngStrike"' : "",
+        isSmallCapsStyle(s) ? 'cap="small"' : "", script ? `baseline="${script === "super" ? 30000 : -25000}"` : "", s.letterSpacing ? `spc="${Math.round(s.letterSpacing * 75)}"` : "",
+      ].filter(Boolean).join(" ");
+      return `<a:rPr lang="en-US" ${at} dirty="0"><a:solidFill>${clr(s.color ?? color, n.opacity)}</a:solidFill>${s.fontFamily ? `<a:latin typeface="${xmlEscape(s.fontFamily)}"/>` : ""}</a:rPr>`;
+    };
+    const paras = textParagraphs(n).map((p) => {
+      const left = p.indentLeft + (p.list ? listGap(p.style) : 0), first = p.list ? -listGap(p.style) : p.indentFirst;
+      const at = `algn="${align(p.style)}"${left ? ` marL="${emu(left)}"` : ""}${first ? ` indent="${emu(first)}"` : ""}`;
+      const space = (tag: string, v: number) => (v > 0 ? `<a:${tag}><a:spcPts val="${Math.round(v * 75)}"/></a:${tag}>` : "");
+      const mark = p.list?.kind === "bullet" ? `<a:buChar char="${xmlEscape(p.list.sign)}"/>` : p.list ? `<a:buAutoNum type="arabicPeriod" startAt="${p.list.value}"/>` : "";
+      const pPr = `<a:pPr ${at}>${p.style.lineHeight ? `<a:lnSpc><a:spcPct val="${Math.round(p.style.lineHeight * 100000)}"/></a:lnSpc>` : ""}${space("spcBef", p.spaceBefore)}${space("spcAft", p.spaceAfter)}${mark}</a:pPr>`;
+      return `<a:p>${pPr}${p.pieces.length === 0 ? `<a:endParaRPr lang="en-US" sz="${size(p.style)}"/>` : p.pieces.map((r) => `<a:r>${rPr(r.style)}<a:t>${xmlEscape(r.text)}</a:t></a:r>`).join("")}</a:p>`;
     });
-    return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>${g.xfrm}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0"><a:noAutofit/></a:bodyPr><a:lstStyle/>${paras.join("")}</p:txBody></p:sp>`;
+    const pad = emu(Math.max(0, st.inset ?? 0));
+    const anchor = st.verticalAlign === "middle" ? ' anchor="ctr"' : st.verticalAlign === "bottom" ? ' anchor="b"' : "";
+    return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>${g.xfrm}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="${pad}" tIns="${pad}" rIns="${pad}" bIns="${pad}"${anchor}><a:noAutofit/></a:bodyPr><a:lstStyle/>${paras.join("")}</p:txBody></p:sp>`;
   }
   if (n.kind !== "rect" && n.kind !== "ellipse" && n.kind !== "vector") return "";
-  return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${g.xfrm}${g.geometry}${n.vector && !n.fills.length ? "<a:noFill/>" : fillXml(n.fills.find((f) => !f.image) ?? n.fills[0], n.opacity)}${lineXml(n)}</p:spPr></p:sp>`;
+  const photo = photoFill(n, c);
+  if (!photo && n.fills[0]?.image) c.skipped.add("photos used as a fill");
+  return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${g.xfrm}${g.geometry}${photo ? photo : n.vector && !n.fills.length ? "<a:noFill/>" : fillXml(n.fills.find((f) => !f.image) ?? n.fills[0], n.opacity)}${lineXml(n)}</p:spPr></p:sp>`;
 }
 
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";

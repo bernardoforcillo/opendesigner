@@ -21,7 +21,7 @@ import { nodesToSvg, type MeasureText, type ResolveImageHref } from "@/export/sv
 import { canvasToPngBlob, renderRegionToCanvas, type ExportScale } from "@/export/png";
 import { hasErrors, preflightReport, preflightScene, type PreflightIssue } from "@/export/preflight";
 import { buildPackage } from "@/export/packageForPrint";
-import { buildDocumentPdf, buildRegionPdf, canvasRasterize, type PrintPdfOptions } from "@/export/printPdf";
+import { buildDocumentPdf, buildRegionPdf, canvasRasterize, imageHashes, type PrintPdfOptions } from "@/export/printPdf";
 import type { Rasterize } from "@/pdf/write/pdfImages";
 import { currentT, refText } from "@/i18n";
 
@@ -446,7 +446,7 @@ async function loadDeckImages(raw: SceneState, deps: DocumentExportDeps): Promis
   const load = deps.loadAssetDataUrl ?? fetchAssetDataUrl;
   const rasterize = deps.rasterize ?? canvasRasterize;
   const images = new Map<string, PptxImage>();
-  const hashes = [...new Set([...raw.nodes.values()].filter((n) => n.kind === "image" && n.image?.assetHash).map((n) => n.image!.assetHash))];
+  const hashes = imageHashes([...raw.nodes.values()]);
   await Promise.all(hashes.map(async (hash) => {
     try {
       const uri = await load(raw.id, hash);
@@ -517,7 +517,7 @@ export async function runDocumentExport(
         return false;
       }
       (deps.download ?? downloadBlob)(new Blob([deck.bytes as BlobPart], { type: PPTX_MIME }), documentFileName(scene.name, "pptx"));
-      const written = currentT().tn("PowerPoint file written ({n} slides). Effects, masks, auto layout and rich-text styles are not carried over; fonts are named, not embedded.", deck.slides);
+      const written = currentT().tn("PowerPoint file written ({n} slides). Effects, masks and auto layout are not carried over; fonts are named, not embedded.", deck.slides);
       useScene.setState({ notice: deck.skipped.length > 0 ? currentT().t("{text} Not carried over: {items}.", { text: written, items: deck.skipped.join(", ") }) : written });
       return true;
     }
@@ -529,7 +529,7 @@ export async function runDocumentExport(
         return false;
       }
       (deps.download ?? downloadBlob)(new Blob([pkg.bytes as BlobPart], { type: IDML_MIME }), documentFileName(scene.name, "idml"));
-      const written = currentT().tn("IDML written ({n} pages). Images are embedded as PNG/JPEG. Not carried over: effects, master pages' items, character styles, tables.", pkg.pages);
+      const written = currentT().tn("IDML written ({n} pages). Images are embedded as PNG/JPEG. Not carried over: effects, master pages' items, tables.", pkg.pages);
       useScene.setState({ notice: pkg.skipped.length ? currentT().t("{text} Also left out here: {items}.", { text: written, items: pkg.skipped.join(", ") }) : written });
       return true;
     }
@@ -538,7 +538,7 @@ export async function runDocumentExport(
       // Stories flow as text: the RAW scene is read (footnote markers are still in the content), images by hash.
       const load = deps.loadAssetDataUrl ?? fetchAssetDataUrl;
       const images = new Map<string, ReflowImage>();
-      await Promise.all([...new Set([...raw.nodes.values()].filter((n) => n.kind === "image" && n.image?.assetHash).map((n) => n.image!.assetHash))].map(async (hash) => {
+      await Promise.all(imageHashes([...raw.nodes.values()]).map(async (hash) => {
         try {
           const uri = await load(raw.id, hash);
           const d = uri === null ? null : dataUrlBytes(uri);

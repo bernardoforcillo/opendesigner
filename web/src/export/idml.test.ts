@@ -92,6 +92,16 @@ describe("IDML", () => {
     expect(empty!.fill).toBeUndefined();
   });
 
+  it("keeps a word in bold and in colour", async () => {
+    const style = { fontFamily: "Inter", fontSize: 20, fontWeight: "400", lineHeight: 1.2, align: "left" as const };
+    const s = emptyScene("d", "t");
+    s.nodes = s.nodes.set("t", base({ id: "t", kind: "text", text: { content: "a bold word", style, rich: { paragraphs: [], runs: [{ start: 2, end: 6, style: { ...style, fontWeight: "700", color: { r: 1, g: 0, b: 0, a: 1 } } }] } } }));
+    const zip = openZip(buildIdml(s, "t")!.bytes);
+    const story = (await readZipText(zip, zip.names.find((n) => n.startsWith("Stories/"))!))!;
+    expect(story).toMatch(/FillColor="Color\/rgb_255_0_0" PointSize="15" FontStyle="Bold"[^>]*>(?:<Properties>.*?<\/Properties>)?<Content>bold</);
+    expect((await parseIdml(buildIdml(s, "t")!.bytes)).pages[0]!.items[0]!.text!.content).toBe("a bold word");
+  });
+
   it("reports what it leaves out", () => {
     const s = applyOp(scene(), makeCreateNodeOp(toPbNode(base({ id: "g", orderKey: "zzzz", kind: "image", image: { assetHash: "a".repeat(64), originalName: "", pixelWidth: 1, pixelHeight: 1 } }))));
     expect(buildIdml(s, "d")!.skipped).toContain("missing images");
