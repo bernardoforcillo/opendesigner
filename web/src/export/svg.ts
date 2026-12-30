@@ -3,6 +3,7 @@ import type { EffectLite, FillLite, GradientLite, NodeLite } from "@/store/types
 import { gradientBitmap } from "@/renderer/gradientBitmap";
 import { commandsToD, outlineCommands } from "@/renderer/shapeGeometry";
 import { strokeHeads } from "@/renderer/arrowheads";
+import { solidOf } from "@/renderer/opacityGroup";
 import { strokeInk } from "@/renderer/strokeInk";
 import type { Bounds } from "@/canvas/geometry";
 import { firstBlur, firstShadow, resolvedFill } from "@/renderer/canvasRenderer";
@@ -574,6 +575,15 @@ function element(node: NodeLite, measure: MeasureText, href: ResolveImageHref, d
   // Glass is exported as the effects it is made of; noise and texture are drawn on top of
   // boxes, ellipses, frames and images (not text or vectors, which have no outline).
   const n = withExpandedGlass(node);
+  const from = defs.length;
+  const out = elementOf(n, measure, href, defs);
+  // The opacity is of the node: where it takes more than one element, it goes around them and not on each.
+  if (n.opacity === 1 || out.split(' opacity="').length <= 2) return out;
+  defs.length = from;
+  return `<g${attrs([attr("opacity", n.opacity), n.blendMode ? attr("style", `mix-blend-mode:${n.blendMode}`) : null])}>${elementOf(solidOf(n), measure, href, defs)}</g>`;
+}
+
+function elementOf(n: NodeLite, measure: MeasureText, href: ResolveImageHref, defs: string[]): string {
   const base = elementBody(n, measure, href, defs);
   const overlay = base !== "" && n.kind !== "text" && n.kind !== "vector" ? overlayElements(n, defs) : "";
   return overlay === "" ? base : base + overlay;
@@ -670,8 +680,10 @@ export function nodesToSvg(
           return "";
         }
       }
-      let out = turned(n, element(n, measure, href, defs));
       const around = n.maskedBy ? n.maskedBy.map((id) => maskClip.get(id)) : [clipOf.get(n.parentId)];
+      // A <g clip-path> is a picture of its own: what is in it blends with nothing outside. The blend goes around it.
+      const blend = n.blendMode !== undefined && ((n.exportClips?.length ?? 0) > 0 || around.some(Boolean)) ? n.blendMode : null;
+      let out = turned(n, element(blend ? { ...n, blendMode: undefined } : n, measure, href, defs));
       for (const clip of around.reverse()) if (out !== "" && clip) out = `<g clip-path="url(#${clip})">${out}</g>`;
       // Frames that clip their content: one nested <g> per frame around the node, innermost last (the clips intersect).
       for (const c of [...(n.exportClips ?? [])].reverse()) {
@@ -686,6 +698,7 @@ export function nodesToSvg(
         }
         out = `<g clip-path="url(#${id})">${out}</g>`;
       }
+      if (blend && out !== "") out = `<g${attrs([attr("style", `mix-blend-mode:${blend}`)])}>${out}</g>`;
       return out === "" ? out : told(n, out, byId);
     })
     .filter((s) => s !== "")
