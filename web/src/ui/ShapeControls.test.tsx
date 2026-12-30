@@ -188,6 +188,22 @@ describe("style controls", () => {
     expect(style().paints[0].r).toBe(1);
   });
 
+  // It showed a flat grey bar and could not be touched: a gradient in a style was changed only by detaching it.
+  it("a gradient style is changed in place, colours and angle, for whoever uses it", () => {
+    const gradient = { kind: "linear" as const, x1: 0.5, y1: 0, x2: 0.5, y2: 1, stops: [{ color: { r: 1, g: 0, b: 0, a: 1 }, position: 0 }, { color: { r: 0, g: 1, b: 0, a: 1 }, position: 1 }] };
+    install(node("a", { fills: [{ r: 1, g: 0, b: 0, a: 1, gradient }] }));
+    render(<PaintStyleControls target="fill" />);
+    fireEvent.click(screen.getByRole("button", { name: "New style" }));
+    const paint = () => Object.values(useScene.getState().scene!.paintStyles)[0].paints[0];
+    expect(screen.queryByRole("radiogroup", { name: "Fill type" })).toBeNull();
+    commit("To", "#0000FF");
+    expect(paint().gradient!.stops[1].color).toEqual({ r: 0, g: 0, b: 1, a: 1 });
+    commit("Angle", "0");
+    expect(paint().gradient!.y1).toBeCloseTo(paint().gradient!.y2);
+    // The layer's own fill, covered by the style, is not what was written.
+    expect(current()!.fills[0].gradient!.stops[1].color.g).toBe(1);
+  });
+
   // They wrote on the node's own effects, which the style covers: nothing moved on the canvas.
   it("the effect controls change the style a layer is drawn with", () => {
     install(node("a", { effects: [{ kind: "layerBlur", radius: 3 }] }));

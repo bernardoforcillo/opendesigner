@@ -1073,6 +1073,7 @@ function PropertiesPanelBody() {
       {/* THE FILL: the type (solid / linear / radial) and below the color,
           or the gradient preview with its ends. */}
       {hasInk && <Section title="Fill">
+        <div className="flex flex-col gap-2">
         <PaintStyleControls target="fill" />
         {fillStyled ? null : summary.fills !== MIXED ? (
           <GradientControls
@@ -1107,6 +1108,7 @@ function PropertiesPanelBody() {
             onCommit={(rgb) => runGesture((ids) => fillOps(ids, rgb))}
           />
         )}
+        </div>
       </Section>}
 
       {/* THE STROKE. Its own section and not inside "Appearance": they are three controls

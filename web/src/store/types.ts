@@ -1178,7 +1178,7 @@ export function toPbInstanceOverride(o: InstanceOverrideLite) {
 // for fills and strokes: they are the same message in the proto, and two independent
 // flattenings would diverge at the first non-solid paint (today
 // the only case is an ABSENT paint, but the `kind` oneof exists to grow).
-function toFillLite(p: PbPaint | undefined): FillLite {
+export function toFillLite(p: PbPaint | undefined): FillLite {
   const k = p?.kind;
   if (k?.case === "linear" || k?.case === "radial" || k?.case === "angular" || k?.case === "diamond") {
     const g = k.value;

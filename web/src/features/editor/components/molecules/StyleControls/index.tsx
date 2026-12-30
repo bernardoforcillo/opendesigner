@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import { useScene } from "@/store/store";
 import { useT } from "@/i18n";
-import type { FillLite, NodeLite } from "@/store/types";
+import type { NodeLite } from "@/store/types";
 import { Button, cls, Section } from "@/ui/ds";
 import { ColorField } from "@/ui/fields/ColorField";
-import { CHECKER } from "@/ui/ds/props-controls";
+import { GradientControls } from "@/ui/GradientControls";
 import {
   applyEffectStyleOps, applyPaintStyleOps, createEffectStyleOps, createPaintStyleOps, deleteEffectStyleOps, deletePaintStyleOps,
-  paintStyleIdOf, recolorPaintStyleOps, renameEffectStyleOps, renamePaintStyleOps, type PaintTarget,
+  editPaintStyleOps, paintStyleIdOf, paintStyleLookup, recolorPaintStyleOps, renameEffectStyleOps, renamePaintStyleOps, type PaintTarget,
 } from "@/ui/styleOps";
 
 // SHARED PAINT AND EFFECT STYLES in the properties panel (docs/shapes.md): pick a style from the document's list,
@@ -28,8 +28,6 @@ const MIXED = "__mixed";
 function same<T>(values: readonly T[]): T | typeof MIXED {
   return values.every((v) => Object.is(v, values[0])) ? values[0] : MIXED;
 }
-
-const css = (c: FillLite) => `rgb(${Math.round(c.r * 255)} ${Math.round(c.g * 255)} ${Math.round(c.b * 255)} / ${c.a})`;
 
 /** The selected nodes, or null when the selection is empty or has a node that is gone. */
 function useSelected(): { nodes: NodeLite[]; ids: string[] } | null {
@@ -99,10 +97,12 @@ export function PaintStyleControls({ target }: { target: PaintTarget }) {
       {attached && (
         <SharedStyle key={attached.id} name={attached.name} onRename={(v) => run(renamePaintStyleOps(scene, attached.id, v))}>
           {attached.paints.map((p, i) => (p.gradient || p.image || p.mesh ? (
-            <span key={i} role="img" aria-label={t("Paint {n}", { n: i + 1 })} className="relative h-5 overflow-hidden rounded shadow-[inset_0_0_0_1px_var(--line-strong)]">
-              <span className="absolute inset-0" style={{ background: CHECKER }} />
-              <span className="absolute inset-0" style={{ background: css(p) }} />
-            </span>
+            <div key={i} role="group" aria-label={t("Paint {n}", { n: i + 1 })}>
+              <GradientControls
+                fill={p} inStyle lookup={paintStyleLookup(sel.nodes[0], attached.id, i)}
+                run={(build) => run(editPaintStyleOps(useScene.getState().scene!, attached.id, i, build))}
+              />
+            </div>
           ) : (
             <ColorField key={i} literal label={attached.paints.length > 1 ? t("Paint {n}", { n: i + 1 }) : t("Color")} value={p}
               onCommit={(rgb) => run(recolorPaintStyleOps(useScene.getState().scene!, attached.id, i, rgb))} />

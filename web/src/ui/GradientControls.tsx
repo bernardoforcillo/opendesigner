@@ -11,7 +11,7 @@ import { ColorField } from "@/ui/fields/ColorField";
 import { NumberField } from "@/ui/fields/NumberField";
 import {
   addGradientStopOps, imagePaintOps, fillKindOf, type PaintTarget, fillKindOps, gradientAngleOf, gradientAngleOps, gradientStopOps,
-  gradientStopPositionOps, removeGradientStopOps, type FillKind, meshPointOps, meshSizeOps,
+  gradientStopPositionOps, removeGradientStopOps, type FillKind, type NodeLookup, meshPointOps, meshSizeOps,
 } from "@/ui/gradientOps";
 
 // The labels are catalog keys (the English text); SegButtons translates them at render.
@@ -25,7 +25,7 @@ export const KINDS: { value: FillKind; label: MessageKey }[] = [
   { value: "mesh", label: "Mesh" },
 ];
 
-const lookup = (id: string) => useScene.getState().scene?.nodes.at(id);
+const inScene: NodeLookup = (id) => useScene.getState().scene?.nodes.at(id);
 
 // The first selected node's box, for the angle of an angular gradient (measured in world units).
 function selectedBox(): { width: number; height: number } | undefined {
@@ -55,7 +55,7 @@ function css(c: { r: number; g: number; b: number; a: number }): string {
  * accessible name.
  */
 export function GradientControls({
-  fill, run, solid, target = "fill",
+  fill, run, solid, target = "fill", lookup = inScene, inStyle = false,
 }: {
   fill: FillLite | null;
   /** Which paint it edits: the first fill (default) or the first stroke's. */
@@ -63,6 +63,10 @@ export function GradientControls({
   run: (build: (ids: readonly string[]) => Op[]) => void;
   /** The SOLID fill's color field: it sits under the segments, and exists only without a gradient. */
   solid?: ReactNode;
+  /** Where the ops read the paint they change: the document's nodes, or the paint of a shared style. */
+  lookup?: NodeLookup;
+  /** Editing a shared style's paint: its colours and its geometry, not what kind of paint it is. */
+  inStyle?: boolean;
 }) {
   const { t } = useT();
   const kind = fillKindOf(fill);
@@ -85,13 +89,13 @@ export function GradientControls({
   const ordered = g ? [...g.stops].sort((a, b) => a.position - b.position) : [];
   return (
     <div className="flex flex-col gap-2">
-      <SegButtons
+      {!inStyle && <SegButtons
         label={target === "fill" ? "Fill type" : "Stroke type"}
         value={kind}
         options={KINDS}
         wrap
         onPick={(k) => (k === "image" ? (fill?.image ? undefined : fileInput.current?.click()) : run((ids) => fillKindOps(ids, lookup, k, target)))}
-      />
+      />}
       <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" aria-label={t("Image file")} className="hidden"
         onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} />
       {fill?.image && (
@@ -108,7 +112,7 @@ export function GradientControls({
           <button type="button" className="h-7 rounded-md px-2 text-[12px] text-fg-muted hover:bg-surface-3" onClick={() => fileInput.current?.click()}>{t("Replace…")}</button>
         </div>
       )}
-      {fill?.mesh && <MeshEditor fill={fill} run={run} target={target} />}
+      {fill?.mesh && <MeshEditor fill={fill} run={run} target={target} lookup={lookup} />}
       {uploadError && <p role="alert" className="text-[12px] text-danger">{uploadError}</p>}
       {!g && !fill?.image && !fill?.mesh && solid}
       {g && (
@@ -182,8 +186,9 @@ function StopRow({
 }) {
   return (
     <div className="flex items-center gap-2">
-      <div className="w-14 shrink-0">
-        <NumberField label={positionLabel} suffix="%" minValue={0} value={Math.round(position * 100)} onCommit={onPosition} />
+      {/* The label is only the field's name: written out, it took the whole field and hid the number. */}
+      <div className="w-16 shrink-0">
+        <NumberField label={positionLabel} glyph="" labelWidth="w-3" suffix="%" minValue={0} value={Math.round(position * 100)} onCommit={onPosition} />
       </div>
       <div className="min-w-0 flex-1">{children}</div>
       {onRemove && (
@@ -200,7 +205,7 @@ const hex = (c: { r: number; g: number; b: number }) =>
 const fromHex = (h: string) => ({ r: parseInt(h.slice(1, 3), 16) / 255, g: parseInt(h.slice(3, 5), 16) / 255, b: parseInt(h.slice(5, 7), 16) / 255 });
 
 /** A mesh's grid: its size and one color picker per point, laid out as the grid is on the shape. */
-function MeshEditor({ fill, run, target }: { fill: FillLite; run: (build: (ids: readonly string[]) => Op[]) => void; target: PaintTarget }) {
+function MeshEditor({ fill, run, target, lookup }: { lookup: NodeLookup; fill: FillLite; run: (build: (ids: readonly string[]) => Op[]) => void; target: PaintTarget }) {
   const m = fill.mesh!;
   const { t } = useT();
   const sizes = [2, 3, 4, 5, 6];

@@ -1,7 +1,8 @@
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { makeDeleteEffectStyleDefOp, makeDeletePaintStyleDefOp, makeSetEffectStyleDefOp, makeSetPaintStyleDefOp, makeSetPropsOp, uuid } from "@/tools/ops";
-import { toEffectLite, toPbEffects, toPbFills, toPbStrokes } from "@/store/types";
+import { toEffectLite, toFillLite, toPbEffects, toPbFills, toPbStrokes } from "@/store/types";
 import type { NodeLite, SceneState } from "@/store/types";
+import { useScene } from "@/store/store";
 import type { NodeLookup } from "@/ui/gradientOps";
 
 // The panel's ops for SHARED PAINT AND EFFECT STYLES (docs/shapes.md; the text-style flow's twin). A style is
@@ -67,6 +68,26 @@ export function recolorPaintStyleOps(scene: SceneState, styleId: string, index: 
   const def = scene.paintStyles[styleId];
   if (!def?.paints[index]) return [];
   return [makeSetPaintStyleDefOp({ ...def, paints: def.paints.map((p, i) => (i === index ? { ...p, ...rgb } : p)) })];
+}
+
+/** What the fill controls read when they edit paint `index` of a style: `like` (a node drawn with it) with that paint. */
+export const paintStyleLookup = (like: NodeLite, styleId: string, index: number): NodeLookup => () => {
+  const paint = useScene.getState().scene?.paintStyles[styleId]?.paints[index];
+  return paint && { ...like, fills: [paint] };
+};
+
+/**
+ * The panel's ops for the first fill of a node, turned on paint `index` of a paint style: a gradient, an image or a
+ * mesh in a style is changed with the controls it has on a layer. `build` must read
+ * the paint through `paintStyleLookup`.
+ */
+export function editPaintStyleOps(scene: SceneState, styleId: string, index: number, build: (ids: readonly string[]) => Op[]): Op[] {
+  const def = scene.paintStyles[styleId];
+  if (!def?.paints[index]) return [];
+  return build([styleId]).flatMap((op) => {
+    const next = op.kind.case === "setProps" ? op.kind.value.patch?.fills[0] : undefined;
+    return next ? [makeSetPaintStyleDefOp({ ...def, paints: def.paints.map((p, i) => (i === index ? toFillLite(next) : p)) })] : [];
+  });
 }
 
 // ---------- effect styles ----------
