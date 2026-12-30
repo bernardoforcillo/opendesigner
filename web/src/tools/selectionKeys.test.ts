@@ -4,7 +4,7 @@ import { useAccess } from "@/rpc/access";
 import { emptyScene, type NodeLite } from "@/store/types";
 import { applyOp } from "@/store/applyOp";
 import { createTableOps, readTable } from "@/tools/tableOps";
-import { BIG_NUDGE, handleSelectionKey, nudgeOps, selectAllIds } from "@/tools/selectionKeys";
+import { BIG_NUDGE, finishNudge, handleSelectionKey, nudgeOps, selectAllIds } from "@/tools/selectionKeys";
 
 const node = (id: string, over: Partial<NodeLite> = {}): NodeLite => ({
   id, parentId: "page1", orderKey: id, name: id, kind: "rect", visible: true, opacity: 1,
@@ -21,7 +21,7 @@ function install(nodes: NodeLite[], selection: string[] = []) {
 const key = (k: string, over: KeyboardEventInit = {}) => new KeyboardEvent("keydown", { key: k, cancelable: true, ...over });
 const at = (id: string) => { const n = useScene.getState().scene!.nodes.at(id)!; return [n.x, n.y]; };
 
-beforeEach(() => install([]));
+beforeEach(() => { finishNudge(); install([]); });
 
 describe("nudgeOps", () => {
   it("moves each selected node once: a child of a selected parent goes with the parent, a locked one stays", () => {
@@ -69,7 +69,45 @@ describe("handleSelectionKey", () => {
     expect(at("a")).toEqual([11, 20]);
     handleSelectionKey(key("ArrowUp", { shiftKey: true }), true);
     expect(at("a")).toEqual([11, 20 - BIG_NUDGE]);
+    finishNudge();
     expect(useScene.getState().undoStack).toHaveLength(2);
+  });
+
+  it("an arrow held down is one change, written when the key comes up: one undo takes it all back", () => {
+    install([node("a"), node("b")], ["a", "b"]);
+    const sent: string[] = [];
+    useScene.setState({ sync: { submit: (op: { opId: string }) => { sent.push(op.opId); useScene.getState().apply(op as never, true); } } as never });
+    for (let i = 0; i < 30; i++) handleSelectionKey(key("ArrowRight", { repeat: i > 0 }), true);
+    expect(at("a")).toEqual([40, 20]); // on screen at once
+    expect(sent).toHaveLength(0);
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "ArrowRight" }));
+    expect(at("b")).toEqual([40, 20]);
+    expect(sent).toHaveLength(2); // one per layer, not one per repeat
+    expect(useScene.getState().gesture).toBeNull();
+    useScene.getState().undo();
+    expect(at("a")).toEqual([10, 20]);
+  });
+
+  it("what begins while the arrow is held finds the nudge written: a key, a click, leaving the window", () => {
+    for (const begin of [new KeyboardEvent("keydown", { key: "Control" }), new Event("pointerdown"), new Event("blur")]) {
+      install([node("a")], ["a"]);
+      handleSelectionKey(key("ArrowDown"), true);
+      expect(useScene.getState().gesture).not.toBeNull();
+      window.dispatchEvent(begin);
+      expect(useScene.getState().gesture).toBeNull();
+      expect(at("a")).toEqual([10, 21]);
+      expect(useScene.getState().undoStack).toHaveLength(1);
+    }
+  });
+
+  it("a layer deleted by someone else during the hold is not written back", () => {
+    install([node("a"), node("b")], ["a", "b"]);
+    handleSelectionKey(key("ArrowRight"), true);
+    const st = useScene.getState();
+    st.apply({ opId: "x", kind: { case: "deleteNode", value: { id: "b" } } } as never);
+    finishNudge();
+    expect(useScene.getState().scene!.nodes.has("b")).toBe(false);
+    expect(at("a")).toEqual([11, 20]);
   });
 
   it("through a link that cannot edit, the keys that change the document do nothing and those that select still work", () => {

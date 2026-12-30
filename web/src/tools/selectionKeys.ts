@@ -47,6 +47,46 @@ export function nudgeOps(scene: SceneState, selection: readonly string[], dx: nu
   return ops;
 }
 
+/** The arrow being held: where the selection was, and how far it has come. */
+let held: { key: string; scene: SceneState; selection: readonly string[]; dx: number; dy: number; stop: () => void } | null = null;
+
+/**
+ * ONE PRESS, HOWEVER LONG, IS ONE CHANGE. A held arrow repeats some thirty times a second: written one by one,
+ * those were thirty undo steps (Ctrl+Z after a long nudge went back one pixel) and thirty changes to the server
+ * for each selected layer. Like a drag, it is previewed while it lasts and written once, when the key comes up
+ * or something else begins: another key, a click, the window losing focus. In the capture phase, so what
+ * begins (an undo, say) finds the nudge already written.
+ */
+function holdArrow(key: string, scene: SceneState, selection: readonly string[]): NonNullable<typeof held> {
+  const onKeyDown = (e: KeyboardEvent) => { if (e.key !== key) finishNudge(); };
+  const onKeyUp = (e: KeyboardEvent) => { if (e.key === key) finishNudge(); };
+  window.addEventListener("keydown", onKeyDown, true);
+  window.addEventListener("keyup", onKeyUp, true);
+  window.addEventListener("pointerdown", finishNudge, true);
+  window.addEventListener("blur", finishNudge);
+  return {
+    key, scene, selection, dx: 0, dy: 0,
+    stop: () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("keyup", onKeyUp, true);
+      window.removeEventListener("pointerdown", finishNudge, true);
+      window.removeEventListener("blur", finishNudge);
+    },
+  };
+}
+
+/** Writes the nudge in progress, if there is one. */
+export function finishNudge(): void {
+  const was = held;
+  if (!was) return;
+  held = null;
+  was.stop();
+  const store = useScene.getState();
+  if (!store.gesture) return; // the document was replaced meanwhile: there is nothing left to move
+  // A layer someone else deleted while the key was down is not written back.
+  store.endGesture(nudgeOps(was.scene, was.selection.filter((id) => store.scene?.nodes.has(id)), was.dx, was.dy));
+}
+
 /**
  * What "select all" selects: the objects placed directly on the page, those that can be picked. With a
  * selection that sits inside one container (a screen, a group), it is that container's objects instead:
@@ -84,6 +124,8 @@ function onCanvas(e: KeyboardEvent): boolean {
  * in progress: a nudge in the middle of a drag would be written into the drag's own gesture.
  */
 export function handleSelectionKey(e: KeyboardEvent, idle: boolean): boolean {
+  // Another key, or a gesture that is gone (the document was replaced): the hold is over. Before reading the store.
+  if (held && (held.key !== e.key || !useScene.getState().gesture)) finishNudge();
   const store = useScene.getState();
   const scene = store.scene;
   if (!scene || !onCanvas(e)) return false;
@@ -94,13 +136,20 @@ export function handleSelectionKey(e: KeyboardEvent, idle: boolean): boolean {
 
   const dir = ARROWS[e.key];
   if (dir && !mod && !e.altKey) {
-    if (!writable || store.selection.length === 0 || !idle || store.gesture) return false;
+    if (!writable || store.selection.length === 0 || !idle || (store.gesture && !held)) return false;
     const step = e.shiftKey ? BIG_NUDGE : NUDGE;
-    const ops = nudgeOps(scene, store.selection, dir.x * step, dir.y * step);
+    const from = held ?? { scene, selection: store.selection, dx: 0, dy: 0 };
+    const dx = from.dx + dir.x * step, dy = from.dy + dir.y * step;
+    const ops = nudgeOps(from.scene, from.selection, dx, dy);
     if (ops.length === 0) return false;
     e.preventDefault(); // no page scroll
-    store.beginGesture();
-    store.endGesture(ops);
+    if (!held) {
+      store.beginGesture();
+      held = holdArrow(e.key, scene, store.selection);
+    }
+    held.dx = dx;
+    held.dy = dy;
+    for (const op of ops) store.applyLocal(op);
     return true;
   }
   if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "a") {
