@@ -8,7 +8,7 @@ import {
 } from "react-aria-components";
 import { useScene } from "@/store/store";
 import { canComment, canWrite, useAccess } from "@/rpc/access";
-import { ALIGN_COMMANDS, alignSelection, minSelection } from "@/selection/align";
+import { ALIGN_COMMANDS, alignSelection, canAlign } from "@/selection/align";
 import type { AlignCommand } from "@/selection/align";
 import { selectionSummary, MIXED } from "@/store/selectors";
 import type { Mixed, OrMixed } from "@/store/selectors";
@@ -872,14 +872,12 @@ function PropertiesPanelBody() {
       {/* ALIGNMENT. It sits with the geometry (it is geometry: it moves x/y and
           nothing else) and before the appearance. Every button is ONE gesture, so ONE
           undo entry, even when it moves ten nodes -- see
-          selection/align.ts::alignSelection. The reference is ALWAYS the selection's
-          common bounding box: there is no page to align against
-          (see the comment on alignTarget). A single bar, with a thread between the
-          four horizontal and the four vertical ones. */}
-      {/* With a SINGLE node every command is disabled (the reference is the
-          selection's common bounding box): the bar appears from two nodes up and
-          at rest does not steal 40px from the inspector. */}
-      {selection.length >= 2 && (
+          selection/align.ts::alignSelection. The reference is the selection's
+          common bounding box or, for a single node, the frame it sits in (see alignTarget). A single
+          bar, with a thread between the four horizontal and the four vertical ones. */}
+      {/* A single node on the bare page has nothing to align to: the bar does not steal 40px
+          from the inspector. */}
+      {scene && (selection.length >= 2 || canAlign(scene, selection, "left")) && (
       <div role="group" aria-label={t("Align")} className="flex shrink-0 items-center gap-0.5 border-b border-line px-2 py-1.5">
         {ALIGN_COMMANDS.map((c, i) => (
           <Fragment key={c.id}>
@@ -891,15 +889,13 @@ function PropertiesPanelBody() {
                 name -- otherwise they are two interfaces.
 
                 DISABLED below the minimum number of nodes the command requires
-                (two to align, three to distribute): below that threshold the
-                common bounding box coincides with the selection and there is nothing to
-                do. A live button that does nothing is indistinguishable from a
+                (two to align, or one in a frame; three to distribute). A live button that does nothing is indistinguishable from a
                 broken one. */}
             <button
               type="button"
               aria-label={tx(c.label)}
               title={tx(c.label)}
-              disabled={selection.length < minSelection(c.id)}
+              disabled={!canAlign(scene, selection, c.id)}
               className={ALIGN_BUTTON_CLASS}
               onClick={() => alignSelection(c.id)}
             >

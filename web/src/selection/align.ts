@@ -1,7 +1,11 @@
 import { type Bounds, unionBounds, worldAabbOfNode } from "@/canvas/geometry";
 import { useScene } from "@/store/store";
 import { makeSetPropsOp } from "@/tools/ops";
-import type { SceneState } from "@/store/types";
+import { invertTransform, mapBounds, mapVector, worldTransformOf } from "@/canvas/transform";
+import { contentWorldBounds } from "@/store/groups";
+import { participates } from "@/store/layout";
+import { childrenOf } from "@/store/tree";
+import type { NodeLite, SceneState } from "@/store/types";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 
 // ALIGNMENT AND DISTRIBUTION.
@@ -40,6 +44,11 @@ export const ALIGN_COMMANDS: readonly { id: AlignCommand; label: string }[] = [
 ];
 
 export interface Delta { dx: number; dy: number }
+
+/** Closer than this, two edges are the same line to whoever looks. */
+const SAME_LINE = 0.5;
+/** A move smaller than this is the rounding of a change of space, not a move. */
+const STILL = 1e-6;
 
 const ZERO: Delta = { dx: 0, dy: 0 };
 
@@ -84,6 +93,13 @@ export function distributeDeltas(boxes: readonly Bounds[], axis: "x" | "y"): Del
   const n = boxes.length;
   if (n < 3) return out;
   const horiz = axis === "x";
+  // ALREADY LINED UP across this axis: it is a row, with nothing to share out along it. Without this the two
+  // "extremes" were whichever boxes came first, and one of the others jumped out of the line.
+  const lined = (at: number) => {
+    const v = boxes.map((b) => (horiz ? b.x + b.width * at : b.y + b.height * at));
+    return Math.max(...v) - Math.min(...v) < SAME_LINE;
+  };
+  if (lined(0) || lined(0.5) || lined(1)) return out;
   const min = (b: Bounds) => (horiz ? b.x : b.y);
   const size = (b: Bounds) => (horiz ? b.width : b.height);
   // Sorted by position, with the INDEX as tie-break: two boxes that start
@@ -124,35 +140,32 @@ export function distributeDeltas(boxes: readonly Bounds[], axis: "x" | "y"): Del
   return out;
 }
 
-// The rectangle to align against: ALWAYS the common box of the
-// selection (the union of the AABBs), i.e. the same box the overlay
-// draws. null only for an empty selection.
-//
-// A SINGLE NODE does not move, and that is intended: its common box is itself,
-// so all six alignments are the identity and alignOps produces
-// no op. It is the usual behavior for a single object on the canvas.
-//
-// There is NO page to align it against. `opendesigner.v1.Page` today carries only
-// `id` and `name`: the model has no page geometry (and it is the job
-// of track 1, which owns pages and frames). Inventing one -- a
-// 1920x1080 sheet at the origin -- would not be a harmless convention but a
-// TELEPORTATION: the canvas is infinite and a document can legitimately
-// live at x = 10000, where "align left" on a single rectangle would
-// send it to x = 0, off screen, with no sign that it moved
-// instead of vanishing (and the camera starts at {0, 0, zoom: 1}, so not even
-// "the area framed on opening" would be that sheet). When
-// track 1 gives real bounds to pages and frames, the reference of a single node
-// will become its CONTAINER -- a READ from the document, not a number
-// written here.
+// The rectangle to align against. For several nodes it is their common box (the union of the AABBs), the same box
+// the overlay draws. A SINGLE NODE aligns to the FRAME it sits in; on the bare page it has no reference, because the
+// canvas is infinite: a sheet invented at the origin would send a rectangle drawn at x = 10000 off screen.
+// null when there is nothing to align against. In the space of `boxesOf`.
 export function alignTarget(scene: SceneState, ids: readonly string[]): Bounds | null {
   const boxes = boxesOf(scene, ids);
-  if (boxes.length === 0) return null;
+  if (boxes.length === 1) {
+    const parent = scene.nodes.get(scene.nodes.at(boxes[0].id).parentId);
+    if (parent?.kind === "frame") return { x: 0, y: 0, width: parent.width, height: parent.height };
+  }
   return unionBounds(boxes.map((b) => b.box));
 }
 
+/** Whether the command has something to do with this selection's shape: the panel disables the button otherwise. */
+export function canAlign(scene: SceneState, ids: readonly string[], cmd: AlignCommand): boolean {
+  if (ids.length >= minSelection(cmd)) return true;
+  const only = ids.length === 1 && !isDistribute(cmd) ? scene.nodes.get(ids[0]) : undefined;
+  return !!only && scene.nodes.get(only.parentId)?.kind === "frame" && !placedByLayout(scene, only);
+}
+
+/** An auto layout frame decides where its children go: an x/y written there would be thrown away. */
+const placedByLayout = (scene: SceneState, n: NodeLite) => !!scene.nodes.get(n.parentId)?.autoLayout && participates(n);
+
 // How many nodes the command needs to be able to do something: TWO to align
-// (the reference is the common box, and with a single node that box is the
-// node itself), THREE to distribute (the two extremes do not move, so below
+// (the reference is the common box; a single node in a frame has the frame, see
+// canAlign), THREE to distribute (the two extremes do not move, so below
 // three there is nothing in the middle to share out).
 //
 // The panel disables the buttons with it: a command that will do nothing must
@@ -161,13 +174,26 @@ export function minSelection(cmd: AlignCommand): number {
   return isDistribute(cmd) ? 3 : 2;
 }
 
+// Each node's box, all in ONE space: the parent's when they share it (their x/y are written there, and nothing is
+// rounded on the way), the world otherwise -- two shapes in two frames are compared where they are seen.
 function boxesOf(scene: SceneState, ids: readonly string[]): { id: string; box: Bounds }[] {
-  const out: { id: string; box: Bounds }[] = [];
-  for (const id of ids) {
-    const n = scene.nodes.at(id);
-    if (n) out.push({ id, box: worldAabbOfNode(n) });
-  }
-  return out;
+  const nodes = ids.flatMap((id) => scene.nodes.get(id) ?? []);
+  const shared = nodes.every((n) => n.parentId === nodes[0].parentId);
+  return nodes.flatMap((n) => {
+    if (shared && !drawnByContent(n)) return [{ id: n.id, box: worldAabbOfNode(n) }];
+    const world = worldBox(scene, n);
+    if (!world) return [];
+    return [{ id: n.id, box: shared ? mapBounds(invertTransform(worldTransformOf(scene, n.parentId)), world) : world }];
+  });
+}
+
+/** A group and an instance are as large as what they show: their own width and height may be zero. */
+const drawnByContent = (n: NodeLite) => n.kind === "group" || n.kind === "instance";
+
+function worldBox(scene: SceneState, n: NodeLite): Bounds | null {
+  if (n.kind === "group") return unionBounds(childrenOf(scene, n.id).filter((c) => c.visible).flatMap((c) => worldBox(scene, c) ?? []));
+  if (n.kind === "instance") return contentWorldBounds(scene, n);
+  return mapBounds(worldTransformOf(scene, n.parentId), worldAabbOfNode(n));
 }
 
 function isDistribute(cmd: AlignCommand): cmd is DistributeKind {
@@ -191,10 +217,12 @@ export function alignOps(scene: SceneState, ids: readonly string[], cmd: AlignCo
         return target ? boxes.map((b) => alignDelta(b.box, target, cmd)) : boxes.map(() => ZERO);
       })();
   const ops: Op[] = [];
+  const shared = boxes.every((b) => scene.nodes.at(b.id).parentId === scene.nodes.at(boxes[0].id).parentId);
   boxes.forEach(({ id }, i) => {
-    const { dx, dy } = deltas[i];
-    if (dx === 0 && dy === 0) return;
     const n = scene.nodes.at(id);
+    const { x: dx, y: dy } = shared ? { x: deltas[i].dx, y: deltas[i].dy }
+      : mapVector(invertTransform(worldTransformOf(scene, n.parentId)), deltas[i].dx, deltas[i].dy);
+    if ((Math.abs(dx) < STILL && Math.abs(dy) < STILL) || placedByLayout(scene, n)) return;
     // x and y travel ALWAYS together, even when one of the two deltas is zero: the
     // mask is the same for all commands, so the previews of different
     // gestures coalesce on the same key (see store.ts::previewKey)

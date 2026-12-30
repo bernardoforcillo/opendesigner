@@ -5,11 +5,13 @@ import {
   alignOps,
   alignSelection,
   alignTarget,
+  canAlign,
   distributeDeltas,
   minSelection,
 } from "@/selection/align";
-import type { AlignKind } from "@/selection/align";
+import type { AlignCommand, AlignKind } from "@/selection/align";
 import { useScene } from "@/store/store";
+import { DEFAULT_AUTO_LAYOUT } from "@/ui/autoLayoutOps";
 import { emptyScene } from "@/store/types";
 import type { NodeLite, SceneState } from "@/store/types";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -21,6 +23,14 @@ function node(over: Partial<NodeLite> & { id: string }): NodeLite {
     fills: [], strokes: [], kind: "rect", cornerRadius: 0, clipsContent: false,
     ...over,
   };
+}
+
+/** Where the command puts the nodes it moves. */
+function placed(scene: SceneState, ids: string[], cmd: AlignCommand): Record<string, number[]> {
+  return Object.fromEntries(alignOps(scene, ids, cmd).map((op) => {
+    const v = op.kind.value as unknown as { id: string; patch: { x: number; y: number } };
+    return [v.id, [v.patch.x, v.patch.y]];
+  }));
 }
 
 function sceneWith(nodes: NodeLite[]): SceneState {
@@ -329,6 +339,49 @@ describe("alignOps", () => {
       const scene = sceneWith([node({ id: "a", x: 500 })]);
       expect(alignOps(scene, ["a"], "distribute-h")).toEqual([]);
     });
+  });
+
+  // In a frame it has a reference, and centring something in its frame is the most common alignment there is.
+  describe("a single node in a frame", () => {
+    const f = node({ id: "f", kind: "frame", x: 300, y: 300, width: 200, height: 100 });
+
+    it("aligns to the frame", () => {
+      const scene = sceneWith([f, node({ id: "a", parentId: "f", x: 5, y: 7 })]);
+      expect(placed(scene, ["a"], "hcenter")).toEqual({ a: [95, 7] });
+      expect(placed(scene, ["a"], "bottom")).toEqual({ a: [5, 90] });
+      expect(canAlign(scene, ["a"], "left")).toBe(true);
+      expect(canAlign(scene, ["a"], "distribute-h")).toBe(false);
+      expect(canAlign(scene, ["f"], "left")).toBe(false);
+    });
+
+    it("centres a group by what it shows, not by its own empty size", () => {
+      const scene = sceneWith([f, node({ id: "g", kind: "group", parentId: "f", x: 10, y: 10, width: 0, height: 0 }), node({ id: "a", parentId: "g", x: 0, y: 0, width: 40, height: 20 })]);
+      expect(placed(scene, ["g"], "hcenter")).toEqual({ g: [80, 10] });
+    });
+
+    it("does not move what an auto layout places", () => {
+      const auto = { ...f, autoLayout: DEFAULT_AUTO_LAYOUT };
+      const scene = sceneWith([auto, node({ id: "a", parentId: "f" })]);
+      expect(alignOps(scene, ["a"], "right")).toEqual([]);
+      expect(canAlign(scene, ["a"], "right")).toBe(false);
+    });
+  });
+
+  it("compares shapes of two frames where they are seen", () => {
+    const scene = sceneWith([
+      node({ id: "f", kind: "frame", x: 100, width: 50, height: 50 }), node({ id: "g", kind: "frame", x: 300, width: 50, height: 50 }),
+      node({ id: "a", parentId: "f", x: 5 }), node({ id: "b", parentId: "g", x: 20 }),
+    ]);
+    expect(placed(scene, ["a", "b"], "left")).toEqual({ b: [-195, 0] });
+  });
+
+  // Three shapes on the same top: which one "started first" was chance, and another jumped out of the row.
+  it("has nothing to distribute vertically in a row lined up on any side", () => {
+    const sizes = [100, 80, 60];
+    for (const at of [0, 0.5, 1]) {
+      const row = sizes.map((height, i) => node({ id: "n" + i, x: i * 120, y: 200 - height * at, height }));
+      expect(alignOps(sceneWith(row), row.map((n) => n.id), "distribute-v")).toEqual([]);
+    }
   });
 
   it("covers every command in ALIGN_COMMANDS", () => {
