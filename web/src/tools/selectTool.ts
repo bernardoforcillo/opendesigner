@@ -358,6 +358,8 @@ export function createSelectTool(): Tool {
   let lastDown: { time: number; x: number; y: number } | null = null;
   /** Pressed on one of several selected nodes: a release without a drag selects just this one. */
   let narrowTo: string | null = null;
+  /** Shift-pressed on a node already selected: a release without a drag takes it out of the selection. */
+  let toggleOff: string | null = null;
   let openTextOnUp: string | null = null;
 
   // The guides live as long as the GESTURE that produced them: they turn off wherever a
@@ -369,6 +371,7 @@ export function createSelectTool(): Tool {
 
   function resetDrag() {
     narrowTo = null;
+    toggleOff = null;
     dragAnchor = null;
     dragStart = null;
     dragStarted = false;
@@ -428,17 +431,29 @@ export function createSelectTool(): Tool {
   // six lines (edges and centers, on both axes) that compete.
   function dragDelta(e: PointerEvent, ctx: ToolContext, mods: Mods): { dx: number; dy: number; guides: SnapGuide[] } {
     const world = ctx.toWorld(e);
-    const dx = world.x - dragAnchor!.x;
-    const dy = world.y - dragAnchor!.y;
+    let dx = world.x - dragAnchor!.x;
+    let dy = world.y - dragAnchor!.y;
+    // SHIFT keeps the move on one line, the one the pointer has gone furthest along. The other axis stays put:
+    // nothing pulls it, neither a node's line, nor an equal gap, nor the grid.
+    const still = mods.shift ? (Math.abs(dx) >= Math.abs(dy) ? "y" : "x") : null;
+    if (still === "x") dx = 0;
+    if (still === "y") dy = 0;
+    const onLine = (d: { dx: number; dy: number; guides: SnapGuide[] }) =>
+      still === null ? d : { dx: still === "x" ? 0 : d.dx, dy: still === "y" ? 0 : d.dy, guides: d.guides };
     if (!dragBox) return { dx, dy, guides: [] };
-    if (mods.alt || !dragTargets || dragTargets.targets.length === 0) return onGrid({ dx, dy, guides: [] }, dragBox, mods);
+    if (mods.alt || !dragTargets || dragTargets.targets.length === 0) return onLine(onGrid({ dx, dy, guides: [] }, dragBox, mods));
     const moved = { ...dragBox, x: dragBox.x + dx, y: dragBox.y + dy };
     const th = worldThreshold(ctx.getCamera());
-    const s = snapBounds(moved, dragTargets, th);
+    const pull = snapBounds(moved, dragTargets, th);
+    const s = {
+      dx: still === "x" ? 0 : pull.dx,
+      dy: still === "y" ? 0 : pull.dy,
+      guides: pull.guides.filter((g) => g.axis !== still),
+    };
     let out = { dx: dx + s.dx, dy: dy + s.dy, guides: s.guides };
     // Equal gaps: only on the axes where no node's line already took the box. A gap is drawn
     // as a guide line across it (a horizontal gap is a line at `at` between `from` and `to`).
-    const free = { x: !s.guides.some((g) => g.axis === "x"), y: !s.guides.some((g) => g.axis === "y") };
+    const free = { x: still !== "x" && !s.guides.some((g) => g.axis === "x"), y: still !== "y" && !s.guides.some((g) => g.axis === "y") };
     if (free.x || free.y) {
       const sp = spacingSnap({ ...moved, x: moved.x + s.dx, y: moved.y + s.dy }, dragTargets.targets.filter((t) => t.width > 0 && t.height > 0), th);
       out = {
@@ -452,7 +467,7 @@ export function createSelectTool(): Tool {
         ],
       };
     }
-    return onGrid(out, dragBox, mods);
+    return onLine(onGrid(out, dragBox, mods));
   }
 
   // The pixel grid: where no node's line took the box (no guide on that axis), its corner goes to the
@@ -865,7 +880,10 @@ export function createSelectTool(): Tool {
         return;
       }
 
-      if (target.mode === "toggle") store.toggleSelection(target.id);
+      // Shift on a node already selected takes it out on RELEASE: pressed and dragged, it moves in a straight line
+      // (see dragDelta), and taking it out at once left nothing to drag.
+      toggleOff = target.mode === "toggle" && store.selection.includes(target.id) ? target.id : null;
+      if (target.mode === "toggle") { if (!toggleOff) store.toggleSelection(target.id); }
       else if (target.id) store.setSelection([target.id]);
       // target.mode === "single" without an id: node already selected, no
       // change -- the drag below will use the existing (multiple) selection. If no drag comes, it was a click
@@ -1095,6 +1113,8 @@ export function createSelectTool(): Tool {
         const moved: Record<string, { x: number; y: number }> = {};
         for (const op of ops) if (op.kind.case === "setProps" && op.kind.value.patch) moved[op.kind.value.id] = { x: op.kind.value.patch.x, y: op.kind.value.patch.y };
         useScene.getState().endGesture(scene ? [...ops, ...screenDropOps(scene, moved)] : ops);
+      } else if (toggleOff) {
+        useScene.getState().toggleSelection(toggleOff);
       } else if (narrowTo) {
         useScene.getState().setSelection([narrowTo]);
       }

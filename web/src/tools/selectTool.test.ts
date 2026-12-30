@@ -141,7 +141,9 @@ describe("selectTool", () => {
     tool.onPointerDown!(at(120, 10, true), ctx);
     expect(useScene.getState().selection).toEqual(["a", "b"]);
 
+    tool.onPointerUp!(at(120, 10, true), ctx);
     tool.onPointerDown!(at(120, 10, true), ctx);
+    tool.onPointerUp!(at(120, 10, true), ctx);
     expect(useScene.getState().selection).toEqual(["a"]);
 
     tool.onPointerDown!(at(120, 10), ctx);
@@ -397,6 +399,27 @@ describe("selectTool", () => {
   // --- moving the selection ------------------------------------------------
 
   describe("moving the selection", () => {
+    it("with Shift the move stays on the line gone furthest along, and what is selected stays selected", () => {
+      const tool = createSelectTool();
+      const ctx = fakeCtx();
+      useScene.getState().setSelection(["a"]);
+      const from = useScene.getState().scene!.nodes.at("a")!;
+      tool.onPointerDown!(at(10, 10, true), ctx);
+      tool.onPointerMove!(at(23, 87, true), ctx);
+      tool.onPointerUp!(at(23, 87, true), ctx);
+      const to = useScene.getState().scene!.nodes.at("a")!;
+      expect([to.x, to.y !== from.y]).toEqual([from.x, true]);
+      expect(useScene.getState().selection).toEqual(["a"]);
+    });
+
+    it("undoing a deletion gives the layer back selected", () => {
+      useScene.getState().setSelection(["a"]);
+      createSelectTool().onKeyDown!({ key: "Delete", preventDefault: () => {} } as KeyboardEvent, fakeCtx());
+      expect(useScene.getState().selection).toEqual([]);
+      useScene.getState().undo();
+      expect(useScene.getState().selection).toEqual(["a"]);
+    });
+
     it("a click on one of several selected nodes selects just that one; with Shift, or after a drag, it does not", () => {
       const tool = createSelectTool();
       const ctx = fakeCtx();

@@ -36,6 +36,18 @@ export interface OpSink {
   submitAll?(ops: readonly Op[]): void;
 }
 
+/**
+ * After an undo or a redo, the layers it brought back are the selection (those of them on the page shown, without
+ * the ones inside another): undoing a deletion left them unselected, to be found and picked again.
+ */
+function selectBroughtBack(entry: readonly Op[]): void {
+  const { scene, currentPageId, setSelection } = useScene.getState();
+  if (!scene || !currentPageId) return;
+  const made = new Set(entry.flatMap((op) => (op.kind.case === "createNode" && op.kind.value.node ? [op.kind.value.node.id] : [])));
+  const top = [...made].filter((id) => scene.nodes.has(id) && !made.has(scene.nodes.at(id).parentId) && isReachableFrom(scene, id, currentPageId));
+  if (top.length > 0) setSelection(top);
+}
+
 /** Sends the ops of one gesture, together where the transport can. */
 function sendAll(sync: OpSink, ops: readonly Op[]): void {
   if (sync.submitAll) sync.submitAll(ops);
@@ -1834,6 +1846,7 @@ export const useScene = createStore<SceneStore>((set, get) => ({
     else for (const op of entry) {
       get().apply(op, true); // no wire: the op is directly the confirmed state (see endGesture)
     }
+    selectBroughtBack(entry);
   },
 
   // Symmetric to undo: sends forward the ops the undo had undone, and
@@ -1879,5 +1892,6 @@ export const useScene = createStore<SceneStore>((set, get) => ({
     else for (const op of entry) {
       get().apply(op, true); // no wire: the op is directly the confirmed state (see endGesture)
     }
+    selectBroughtBack(entry);
   },
 }));
