@@ -91,7 +91,7 @@ export function createWidthTool(): Tool {
       }
       const w = ctx.toWorld(e);
       // Each step is computed from the START node, so the drag never compounds.
-      for (const op of setWidthProfileOps(drag.node, dragged(drag, w.x - drag.node.x, w.y - drag.node.y, e.altKey))) st.applyLocal(op);
+      st.applyLocalAll(setWidthProfileOps(drag.node, dragged(drag, w.x - drag.node.x, w.y - drag.node.y, e.altKey)));
     },
 
     onPointerUp(e, ctx) {

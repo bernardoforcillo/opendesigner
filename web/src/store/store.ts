@@ -1090,6 +1090,8 @@ interface SceneStore {
   clearNotice: () => void;
   setConnection: (status: ConnectionStatus, message?: string | null) => void;
   applyLocal: (op: Op) => void;
+  /** applyLocal for several ops at once: one update of the interface, not one per op. */
+  applyLocalAll: (ops: readonly Op[]) => void;
   beginGesture: () => void;
   endGesture: (finalOps: Op[]) => void;
   cancelGesture: () => void;
@@ -1435,14 +1437,18 @@ export const useScene = createStore<SceneStore>((set, get) => ({
   // Inside a gesture it is also RECORDED among the previews, so a recomputation
   // of the view (wire record, rejection) can put it back on top instead of
   // switching off the preview mid-drag.
-  applyLocal: (op) => {
+  applyLocal: (op) => get().applyLocalAll([op]),
+  // One pointermove on many layers is ONE set(): with one per op, every subscriber (and the preview map's
+  // copy) ran once per layer, and moving a thousand of them took a sixth of a second per step.
+  applyLocalAll: (all) => {
     // Animation recording (animation/recordHook.ts): with "Record" on
     // the preview of x/y/rotation/opacity goes into the keyframe draft and the scene
     // is not touched. Off: the hook is null and this line does nothing.
-    if (recordPreview(op)) return;
+    const ops = all.filter((op) => !recordPreview(op));
+    if (ops.length === 0) return;
     set((st) => {
       if (!st.scene) return st;
-      const scene = applyOp(st.scene, op);
+      const scene = ops.reduce(applyOp, st.scene);
       const next = { scene, selection: pruneSelection(st.selection, scene) };
       if (!st.gesture) return next;
       // COALESCED preview: the entry with the same key is replaced and
@@ -1451,9 +1457,11 @@ export const useScene = createStore<SceneStore>((set, get) => ({
       // when two masks partially overlap. See previewKey for
       // why replacing does not change the result.
       const preview = new Map(st.gesture.preview);
-      const key = previewKey(op);
-      preview.delete(key);
-      preview.set(key, op);
+      for (const op of ops) {
+        const key = previewKey(op);
+        preview.delete(key);
+        preview.set(key, op);
+      }
       return { ...next, gesture: { ...st.gesture, preview } };
     });
   },

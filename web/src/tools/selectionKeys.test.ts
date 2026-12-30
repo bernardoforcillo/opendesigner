@@ -100,6 +100,18 @@ describe("handleSelectionKey", () => {
     }
   });
 
+  it("a step on many layers updates the interface once, not once per layer", () => {
+    const ids = Array.from({ length: 50 }, (_, i) => `n${i}`);
+    install(ids.map((id) => node(id)), ids);
+    handleSelectionKey(key("ArrowRight"), true);
+    let updates = 0;
+    const off = useScene.subscribe(() => { updates++; });
+    handleSelectionKey(key("ArrowRight", { repeat: true }), true);
+    off();
+    expect(updates).toBe(1);
+    expect(at("n49")).toEqual([12, 20]);
+  });
+
   it("a layer deleted by someone else during the hold is not written back", () => {
     install([node("a"), node("b")], ["a", "b"]);
     handleSelectionKey(key("ArrowRight"), true);

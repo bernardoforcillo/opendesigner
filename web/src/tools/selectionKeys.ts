@@ -149,7 +149,7 @@ export function handleSelectionKey(e: KeyboardEvent, idle: boolean): boolean {
     }
     held.dx = dx;
     held.dy = dy;
-    for (const op of ops) store.applyLocal(op);
+    store.applyLocalAll(ops);
     return true;
   }
   if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "a") {

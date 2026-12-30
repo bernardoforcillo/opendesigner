@@ -116,7 +116,7 @@ export function createNodeTool(): Tool {
         const index = target.seg + 1;
         const next = replace(n.vector!.subpaths, target.sub, inserted);
         st.beginGesture();
-        for (const op of setPathOps(n, next)) st.applyLocal(op);
+        st.applyLocalAll(setPathOps(n, next));
         const after = useScene.getState().scene?.nodes.at(n.id) ?? n;
         setSel({ sub: target.sub, index });
         drag = { kind: "anchor", sub: target.sub, index, node: after, started: true, sx: e.clientX, sy: e.clientY };
@@ -141,7 +141,7 @@ export function createNodeTool(): Tool {
       // The node's origin moves with its box as the path is refit, so each step is computed from the START node.
       const w = ctx.toWorld(e);
       const p = local(drag.node, w);
-      for (const op of setPathOps(drag.node, dragged(drag, p.x, p.y, e.altKey))) st.applyLocal(op);
+      st.applyLocalAll(setPathOps(drag.node, dragged(drag, p.x, p.y, e.altKey)));
     },
 
     onPointerUp(e, ctx) {

@@ -916,7 +916,7 @@ export function createSelectTool(): Tool {
           rotateStarted = true;
           useScene.getState().beginGesture();
         }
-        for (const op of rotateOps(e, ctx, lastMods)) useScene.getState().applyLocal(op);
+        useScene.getState().applyLocalAll(rotateOps(e, ctx, lastMods));
         return;
       }
       if (resizeHandle) {
@@ -929,7 +929,7 @@ export function createSelectTool(): Tool {
         }
         const step = resizeOps(e, ctx, lastMods, true);
         useScene.getState().setSnapGuides(step.guides);
-        for (const op of step.ops) useScene.getState().applyLocal(op);
+        useScene.getState().applyLocalAll(step.ops);
         return;
       }
       if (marqueeAnchor) {
@@ -977,7 +977,7 @@ export function createSelectTool(): Tool {
       }
       const step = dragOps(e, ctx, lastMods);
       useScene.getState().setSnapGuides(step.guides);
-      for (const op of step.ops) useScene.getState().applyLocal(op);
+      useScene.getState().applyLocalAll(step.ops);
     },
 
     // POSITION from the release event, MODIFIERS from the last preview
