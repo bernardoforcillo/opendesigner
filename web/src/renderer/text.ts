@@ -1046,7 +1046,8 @@ export function layoutRich(
     const wrap = () => wrapPieces(measureFor, expandPieces(pieces, inlineMap), pr, limitAt, leftOf, blocked);
     // Where the lines break depends on the words, their styles and the room: not on what is around the paragraph,
     // unless an object, a drop cap, an anchored object or a tab takes part in it.
-    const alone = wraps && exclusions.length === 0 && !drop && pieces.length > 0 && !/[\t\uFFFC]/.test(para);
+    // A very long one costs more to remember than it is worth.
+    const alone = wraps && para.length < 5000 && exclusions.length === 0 && !drop && pieces.length > 0 && !/[\t\uFFFC]/.test(para);
     const built = alone
       ? wraps.get(`${limitAt(0)} ${limitAt(1)} ${pr.hyphenate ? 1 : 0}`, pieces, paraStart, wrap)
       : wrap();

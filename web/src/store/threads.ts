@@ -235,6 +235,19 @@ function paragraphsEnd(content: string, count: number): number {
   return at;
 }
 
+/** How many characters a frame is first laid out from, besides twice what the one before it held. */
+const FLOW_CHARS = 8000;
+/** The lines past the frame that are enough to break it when its last paragraph is cut: the keep rules count 6 at most. */
+const FLOW_MARGIN = 20;
+
+/** Where a frame's first piece ends: after `take` paragraphs, or at a space within `chars` when they are longer than that. */
+function pieceEnd(content: string, take: number, chars: number): { cut: number; whole: boolean } {
+  const end = paragraphsEnd(content, take);
+  if (end <= chars) return { cut: end, whole: true };
+  const space = Math.max(content.lastIndexOf(" ", chars), content.lastIndexOf("\n", chars));
+  return { cut: space > chars / 2 ? space : chars, whole: false };
+}
+
 type RichFlow = { texts: TextLite[]; overset: boolean; notes?: StoryNotes };
 
 // WHAT A FLOW WAS COMPUTED FROM. A scene is a new object after every op, also after one that only confirms
@@ -251,7 +264,7 @@ interface FlowInputs {
  * of it: the frames before hold what they held, and those after start from the same words as long as the break
  * before them did not move. A frame whose piece and box are what they were keeps its text without a layout.
  */
-interface FrameFlow { geom: string; notes: string; take: number; all: boolean; piece: string; paras: readonly string[]; runs: readonly TextRunLite[]; end: number; text: TextLite }
+interface FrameFlow { geom: string; notes: string; take: number; chars: number; all: boolean; piece: string; paras: readonly string[]; runs: readonly TextRunLite[]; end: number; text: TextLite }
 const flows = new Map<string, { inputs: FlowInputs; result: RichFlow | null; frames: (FrameFlow | undefined)[] }>();
 /** Forgets the remembered flows (a font that finished loading measures differently with the same inputs). */
 export function forgetFlows(): void { flows.clear(); wraps.clear(); for (const m of measured.values()) m.clear(); canvasFont = ""; }
@@ -336,6 +349,8 @@ function flowRichNow(scene: SceneState, chain: NodeLite[], notes: StoryNotes | n
   const texts: TextLite[] = [];
   // How many paragraphs the previous frame took: the next one is first laid out from a few more than that.
   let used = FLOW_PARAGRAPHS;
+  // And how many characters.
+  let held = 0;
   // How much of the story the frames before took: the notes are at places in all of it.
   let gone = 0;
   for (const [fi, frame] of chain.entries()) {
@@ -348,19 +363,21 @@ function flowRichNow(scene: SceneState, chain: NodeLite[], notes: StoryNotes | n
     let same: FrameFlow | undefined;
     if (was && was.geom === geom && frame.width > 0) {
       // Cut and compared: `startsWith` reads one character at a time, for every frame of the book at every key.
-      const cut = paragraphsEnd(content, was.take);
+      const { cut } = pieceEnd(content, was.take, was.chars);
       const all = cut >= content.length;
       if (all === was.all && (all ? content === was.piece : cut === was.piece.length && content.slice(0, cut) === was.piece)
         && sameIds(all ? paras : paras.slice(0, was.take), was.paras) && sameRuns(all ? runs : clip(cut), was.runs)
         && (notes?.key(fi, gone, gone + cut) ?? "") === was.notes) same = was;
     }
-    let from: Pick<FrameFlow, "notes" | "take" | "all" | "piece" | "paras" | "runs"> | undefined;
+    let from: Pick<FrameFlow, "notes" | "take" | "chars" | "all" | "piece" | "paras" | "runs"> | undefined;
     // A frame is laid out from the FIRST PARAGRAPHS of what is left, not from all of it: laying out the whole rest
     // for every frame made a long story cost frames x text (a novel over 230 pages took a minute, on every change).
     // The piece grows until it runs past the frame by a few whole paragraphs, which is all the keep rules look at.
+    // A paragraph can be the whole book (its breaks lost in a paste): the piece is cut inside it too, or every frame
+    // laid out all that was left and the editor froze.
     if (same) end = same.end;
-    else for (let take = Math.max(8, used + 6); frame.width > 0; take *= 4) {
-      const cut = paragraphsEnd(content, take);
+    else for (let take = Math.max(8, used + 6), chars = FLOW_CHARS + 2 * held; frame.width > 0; take *= 4, chars *= 4) {
+      const { cut, whole } = pieceEnd(content, take, chars);
       const all = cut >= content.length;
       const piece: TextLite = all
         ? { content, style: base, paragraphStyles: paras, runs, ...(inl.length > 0 ? { inlineObjects: inl } : {}) }
@@ -375,16 +392,16 @@ function flowRichNow(scene: SceneState, chain: NodeLite[], notes: StoryNotes | n
       const lay = layoutRich(mf, piece.content, base, rich, Math.max(0, frame.width - 2 * inset), wrapsFor(injected ?? defaultMeasureFor));
       const box = lay.lines.filter((l) => l.top + l.height <= frame.height - 2 * inset + 1e-6).length;
       const fit = notes ? notes.fit(fi, box, gone, (i) => gone + lay.lines[i].end, (i) => lay.lines[i].top + lay.lines[i].height + 2 * inset) : box;
-      if (!all && (fit === lay.lines.length || lay.lines[lay.lines.length - 1].para < lay.lines[fit].para + 3)) continue;
+      if (!all && (fit === lay.lines.length || (lay.lines[lay.lines.length - 1].para < lay.lines[fit].para + 3 && (whole || lay.lines.length - fit < FLOW_MARGIN)))) continue;
       // Keep rules (widows, orphans, keep with next) may move the break up.
       const k = fit === lay.lines.length ? fit : keepBreak(lay.lines, fit, rich.paragraphs);
       end = k === lay.lines.length ? content.length : k > 0 ? lay.lines[k - 1].end : 0;
-      from = { notes: notes?.key(fi, gone, gone + cut) ?? "", take, all, piece: piece.content, paras: piece.paragraphStyles ?? [], runs: piece.runs ?? [] };
+      from = { notes: notes?.key(fi, gone, gone + cut) ?? "", take, chars, all, piece: piece.content, paras: piece.paragraphStyles ?? [], runs: piece.runs ?? [] };
       break;
     }
     const slice = content.slice(0, end);
     notes?.take(fi, gone, gone + end);
-    if (end > 0) used = paragraphCount(slice);
+    if (end > 0) { used = paragraphCount(slice); held = slice.length; }
     if (same) { texts.push(same.text); made[fi] = same; }
     else {
       const sliceParas = paras.slice(0, paragraphCount(slice));

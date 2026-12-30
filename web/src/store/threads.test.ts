@@ -233,6 +233,24 @@ describe("formatted stories", () => {
     expect(calls).toBeLessThan(whole / 5);
   });
 
+  it("a story that is one long paragraph is not laid out whole for every frame", () => {
+    const words = Array.from({ length: 12000 }, (_, i) => `w${i % 997}`);
+    const build = (n: number, keepLastLines: number) => {
+      const s = withStyles(scene(...Array.from({ length: n }, (_, i) =>
+        frame(`F${i}`, { x: i * 200, width: 300, height: 210, ...(i < n - 1 ? { meta: { [META_NEXT]: `F${i + 1}` } } : {}), text: i === 0 ? { content: words.join(" "), style: base10, paragraphStyles: ["body"] } as never : { content: "", style: base10 } }))));
+      return { ...s, textStyles: { ...s.textStyles, body: { ...s.textStyles.body!, keepLastLines } } };
+    };
+    let chars = 0;
+    setThreadMeasure(() => (t) => { chars += t.length; return t.length * 10; });
+    const s = resolveScene(build(200, 2));
+    const held = Array.from({ length: 200 }, (_, i) => text(s, `F${i}`));
+    expect(held.filter((t) => t !== "").join(" ")).toBe(words.join(" "));
+    // Every full frame holds the 21 lines it has room for, but the one before last when it leaves a line behind.
+    const last = held.findIndex((t) => t === "") - 1;
+    expect(new Set(held.slice(0, last - 1).map((t) => t.split(" ").length)).size).toBeLessThan(12);
+    expect(chars).toBeLessThan(words.join(" ").length * 40);
+  });
+
   it("a line added at the start moves every page on without breaking the paragraphs again", () => {
     let calls = 0;
     const measure = () => (t: string) => { calls++; return t.length * 10; };
