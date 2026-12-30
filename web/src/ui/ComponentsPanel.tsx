@@ -4,11 +4,9 @@ import { Button, EmptyState, Icon, IconButton, cls } from "@/ui/ds";
 import { useScene } from "@/store/store";
 import { canWrite, useAccess } from "@/rpc/access";
 import { useT } from "@/i18n";
-import { contentWorldBounds } from "@/store/groups";
-import { nextOrderKey } from "@/store/orderKey";
 import { ComponentDialog } from "@/ui/ComponentDialog";
 import { createComponentFromSelection } from "@/tools/createComponent";
-import { makeCreateNodeOp, makeInstanceNode, uuid } from "@/tools/ops";
+import { placeInstance } from "@/tools/placeInstance";
 
 // COMPONENTS PANEL (M4) — lists the document's components (SceneState.
 // components) and, with a click, PLACES an instance of the chosen one on the current
@@ -18,14 +16,6 @@ import { makeCreateNodeOp, makeInstanceNode, uuid } from "@/tools/ops";
 // Like every other panel it obeys the gesture rule: placing an instance
 // is ONE gesture = one op (CreateNode of a node of kind "instance") = one undo entry,
 // and goes through beginGesture/endGesture like the tools and the other panels.
-
-// By how much (in WORLD units) the content of the just-placed instance is
-// shifted relative to the master's: the instance renders the master at its own
-// origin (store/instances.ts::instanceDescentLocal), so x/y = the master's origin
-// + offset shifts the whole rendered subtree by that offset. It only serves to
-// keep the instance from landing EXACTLY on top of the master -- otherwise it would look
-// as if the click had done nothing.
-const PLACE_OFFSET = 20;
 
 export function ComponentsPanel() {
   const { t } = useT();
@@ -41,50 +31,6 @@ export function ComponentsPanel() {
   // nothing to do and the button is not drawn at all.
   const selection = useScene((s) => s.selection);
   const canCreate = selection.length === 1;
-
-  // Places an instance of component `componentId`. The scene is re-read FRESH
-  // from the store (not from the render closure, which an op in the meantime might
-  // have aged), as LayersPanel's performDrop does.
-  function placeInstance(componentId: string) {
-    const store = useScene.getState();
-    const cur = store.scene;
-    if (!cur) return;
-    const comp = cur.components[componentId];
-    if (!comp) return;
-    const master = cur.nodes.at(comp.rootNodeId);
-    // The core would reject an instance pointing to a missing component/master: we do not
-    // send a known-invalid op.
-    if (!master) return;
-    // The master subtree's WORLD SIZE: for a frame its box,
-    // for a group the union of the children (contentWorldBounds). null for a master
-    // that draws nothing -> falls back to the root node's own box, so
-    // the properties panel still has a sensible W/H to show (the instance's real
-    // bounds stay derived from the master).
-    const bounds = contentWorldBounds(cur, master);
-    const node = makeInstanceNode({
-      id: uuid(),
-      // The CURRENT page, like the drawing tools; the "page1" fallback covers only
-      // the case -- unreachable with an installed scene -- in which
-      // currentPageId is not yet resolved.
-      parentId: store.currentPageId ?? "page1",
-      // After the top of the siblings, like shapes (nextOrderKey).
-      orderKey: nextOrderKey(cur),
-      name: comp.name,
-      // Master's origin + offset: shifts the rendered content by PLACE_OFFSET
-      // relative to the master (see the constant).
-      x: master.x + PLACE_OFFSET,
-      y: master.y + PLACE_OFFSET,
-      width: bounds?.width ?? master.width,
-      height: bounds?.height ?? master.height,
-      componentId,
-    });
-    store.beginGesture();
-    // Selected RIGHT AWAY: endGesture reconciles the selection against the
-    // FINAL scene, so it can already name the instance the op is about to create (same
-    // pattern as grouping in selectTool).
-    store.setSelection([node.id]);
-    store.endGesture([makeCreateNodeOp(node)]);
-  }
 
   return (
     <div className="flex flex-col text-[13px] text-fg">
@@ -123,7 +69,7 @@ export function ComponentsPanel() {
                   aria-label={label}
                   onPress={() => placeInstance(id)}
                   className={
-                    "group flex h-11 w-full items-center gap-2.5 rounded-lg border border-line bg-surface px-2 text-left outline-none " +
+                    "group flex h-11 w-full items-center gap-2.5 rounded-lg border border-line bg-surface pl-2 pr-8 text-left outline-none " +
                     "transition-colors hover:border-line-strong hover:bg-surface-2 data-[pressed]:bg-surface-3 " +
                     "data-[focus-visible]:shadow-[var(--ring)]"
                   }
@@ -134,7 +80,7 @@ export function ComponentsPanel() {
                   <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
                   <span
                     aria-hidden
-                    className="flex shrink-0 items-center gap-1 text-[11px] font-medium text-fg-subtle opacity-0 [@media(hover:none)]:opacity-100 transition-opacity group-hover:opacity-100 group-data-[focus-visible]:opacity-100"
+                    className="hidden shrink-0 items-center gap-1 text-[11px] font-medium text-fg-subtle [@media(hover:none)]:flex group-hover:flex group-data-[focus-visible]:flex"
                   >
                     <Icon name="plus" size={12} />
                     {t("Instantiate")}
