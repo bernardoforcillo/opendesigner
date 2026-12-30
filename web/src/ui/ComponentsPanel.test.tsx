@@ -101,12 +101,11 @@ describe("placing an instance", () => {
       expect(node.shape.value.componentId).toBe("cmp1");
       expect(node.shape.value.overrides).toEqual([]);
     }
-    // Size from the master (200x120 frame) and position shifted by 20 from its
-    // corner, so it does not land on top of it.
+    // Size from the master (200x120 frame at 100,100), and beside it with a gap of 20.
     expect(node.width).toBe(200);
     expect(node.height).toBe(120);
-    expect(node.x).toBe(120);
-    expect(node.y).toBe(120);
+    expect(node.x).toBe(320);
+    expect(node.y).toBe(100);
 
     // Selected after creation, and it really is an instance in the scene.
     const scene = useScene.getState().scene!;

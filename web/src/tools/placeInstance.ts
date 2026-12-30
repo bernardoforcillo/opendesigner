@@ -8,7 +8,7 @@ import { useScene } from "@/store/store";
 import type { SceneState } from "@/store/types";
 import { makeCreateNodeOp, makeInstanceNode, uuid } from "@/tools/ops";
 
-/** How far (in WORLD units) from its component, and from another instance already standing there, a new one lands. */
+/** How far (in WORLD units) from its component, and from anything else standing there, a new instance lands. */
 export const PLACE_OFFSET = 20;
 
 /** The part of the page on screen, or null where there is no canvas to measure. */
@@ -20,10 +20,27 @@ function viewOnScreen(): Bounds | null {
   return { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y };
 }
 
+const within = (b: Bounds, v: Bounds) => b.x >= v.x && b.y >= v.y && b.x + b.width <= v.x + v.width && b.y + b.height <= v.y + v.height;
+const overlap = (a: Bounds, b: Bounds) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+/** The first free place for a box like `box` going right from it, else going down; null when neither is in view. */
+function freeBeside(box: Bounds, there: readonly Bounds[], view: Bounds | null): Bounds | null {
+  for (const right of [true, false]) {
+    const at = right ? { ...box, x: box.x + box.width + PLACE_OFFSET } : { ...box, y: box.y + box.height + PLACE_OFFSET };
+    // Every step clears one thing for good, so there are at most as many steps as things.
+    for (let hit = there.find((b) => overlap(at, b)); hit; hit = there.find((b) => overlap(at, b))) {
+      if (right) at.x = hit.x + hit.width + PLACE_OFFSET;
+      else at.y = hit.y + hit.height + PLACE_OFFSET;
+    }
+    if (!view || within(at, view)) return at;
+  }
+  return null;
+}
+
 /**
- * Where the instance's origin goes. Beside its component when that is on this page and in view; else in the middle of
- * the view: it used to take the component's coordinates also from another page, or from far away, and landed where
- * nobody was looking. One step aside for each thing already standing there.
+ * Where the instance's origin goes. When its component is on this page and in view, in the first free place beside it,
+ * then below it: it used to land on top of the component and cover it. With no room in view, one step aside for each
+ * thing already standing there. For a component on another page or far away, the middle of the view.
  */
 export function instanceSpot(scene: SceneState, componentId: string, pageId: string, view: Bounds | null): { x: number; y: number } | null {
   const master = scene.nodes.get(scene.components[componentId]?.rootNodeId ?? "");
@@ -36,6 +53,8 @@ export function instanceSpot(scene: SceneState, componentId: string, pageId: str
   let x = beside || !view ? origin.x + PLACE_OFFSET : Math.round(origin.x + view.x + view.width / 2 - cx);
   let y = beside || !view ? origin.y + PLACE_OFFSET : Math.round(origin.y + view.y + view.height / 2 - cy);
   const there = [...scene.nodes.values()].filter((n) => n.parentId === pageId);
+  const free = beside ? freeBeside(box, there.filter((n) => n.visible).map((n) => contentWorldBounds(scene, n)).filter((b): b is Bounds => b !== null), view) : null;
+  if (free) return { x: origin.x + free.x - box.x, y: origin.y + free.y - box.y };
   while (there.some((n) => Math.abs(n.x - x) < 0.5 && Math.abs(n.y - y) < 0.5)) { x += PLACE_OFFSET; y += PLACE_OFFSET; }
   return { x, y };
 }
