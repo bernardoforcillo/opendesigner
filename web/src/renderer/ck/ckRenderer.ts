@@ -19,7 +19,7 @@ import { sideBandRects } from "@/renderer/strokeSides";
 import { strokeInk } from "@/renderer/strokeInk";
 import { GRADIENT_BITMAP_SIZE, angularStart, gradientBitmap } from "@/renderer/gradientBitmap";
 import { VECTOR_STROKE_PX, inkIsBox, nodeCenter } from "@/renderer/shapes";
-import { decorationBars, fontSizeOf, hscaleOf, paragraphDecorations, piecesOfLine, piecesOfSegment, placeTextLines, trackedOffsets, type MeasureFor } from "@/renderer/text";
+import { decorationBars, fontSizeOf, paragraphDecorations, piecesOfLine, piecesOfSegment, placeTextLines, stretchOf, trackedOffsets, type MeasureFor } from "@/renderer/text";
 import { FX_TILE, blurBands, featherBands, gradientFeather, overlayEffects, overlayTile, progressiveBlur, tileUnit, withBandBlur, withExpandedGlass } from "@/renderer/effectsFx";
 import { buildFx, type BuiltFx } from "@/animation/fx/apply";
 import { DISPLACE_SKSL } from "@/animation/fx/timeFx";
@@ -1215,7 +1215,7 @@ export class CanvasKitRenderer {
     // A piece with letter spacing goes character by character, as on the 2D canvas.
     const put = (text: string, x: number, y0: number, f: Font, style: TextStyleLite, angle = 0) => {
       if (text === "") return;
-      const spacing = style.letterSpacing ?? 0, sx = (style.horizontalScale ?? 1) * hscaleOf(style);
+      const spacing = style.letterSpacing ?? 0, sx = stretchOf(style);
       const y = y0 - (style.baselineShift ?? 0);
       // A piece with its own colour is painted with a copy of the node's paint.
       const own = style.color ? paint.copy() : null;

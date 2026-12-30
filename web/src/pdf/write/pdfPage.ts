@@ -2,7 +2,7 @@ import { forPdf } from "@/renderer/bidi";
 import { rotatedCorners } from "@/canvas/transform";
 import type { BlendModeLite, ClipBox, FillLite, GradientLite, NodeLite } from "@/store/types";
 import type { Bounds } from "@/canvas/geometry";
-import { decorationBars, fontSizeOf, paragraphDecorations, placeTextLines, type MeasureText } from "@/renderer/text";
+import { decorationBars, fontSizeOf, paragraphDecorations, piecesOfLine, piecesOfSegment, placeTextLines, stretchOf, type MeasureText } from "@/renderer/text";
 import { strokeHeads } from "@/renderer/arrowheads";
 import { isMaskShape, resolvedFill } from "@/renderer/canvasRenderer";
 import { outlineCommands, type PathCmd } from "@/renderer/shapeGeometry";
@@ -478,20 +478,25 @@ function drawText(pg: Page, n: NodeLite, marks?: TextMarks): void {
       }
       const st = seg.style;
       const font = pg.d.fonts.fontFor(st);
-      const y = (seg.y ?? l.y) - (st.baselineShift ?? 0);
       const color = st.color ?? base;
       const paint = st.color ? pg.d.colors.paintOf({ ...n, bindings: undefined }, "", st.color) : pg.d.colors.paintOf(n, "fills.0", base);
       const a = seg.angle ?? 0;
       const c = Math.cos(a), s = Math.sin(a);
       // An italic drawn with an upright font leans (PdfFontRef.slant): a shear of the glyphs along the line.
       const k = font.slant ?? 0;
-      // Read aloud, a line that broke at a space needs it: "on the / quay" was "on thequay".
-      const text = marks && seg === last && st.direction !== "rtl" ? `${seg.text} ` : seg.text;
-      pg.out.push(
-        `${pg.gs(color.a, color.a)}${pg.d.colors.ops(paint, false)}${pdfName(font.res)} ${num(fontSizeOf(st))} Tf\n` +
-        `${num(st.letterSpacing ?? 0)} Tc ${num((st.horizontalScale ?? 1) * 100)} Tz\n` +
-        `${num(c)} ${num(s)} ${num(s + k * c)} ${num(-c + k * s)} ${num(seg.x)} ${num(y)} Tm\n${font.encode(forPdf(text, st.direction ? st.direction === "rtl" : undefined))} Tj\n`,
-      );
+      // A list's marker, small capitals and a superscript are pieces of their own, each with its size and baseline.
+      const pieces = l.segments ? piecesOfSegment(seg, l.y) : piecesOfLine(l);
+      pieces.forEach((piece, i) => {
+        if (piece.text === "") return;
+        // Read aloud, a line that broke at a space needs it: "on the / quay" was "on thequay".
+        const text = marks && seg === last && i === pieces.length - 1 && st.direction !== "rtl" ? `${piece.text} ` : piece.text;
+        // Tz widens the spacing (Tc) too, and the layout does not with `horizontalScale`: divided, it comes out as laid out.
+        pg.out.push(
+          `${pg.gs(color.a, color.a)}${pg.d.colors.ops(paint, false)}${pdfName(font.res)} ${num(fontSizeOf(st) * piece.scale)} Tf\n` +
+          `${num((st.letterSpacing ?? 0) / (st.horizontalScale || 1))} Tc ${num(stretchOf(st) * 100)} Tz\n` +
+          `${num(c)} ${num(s)} ${num(s + k * c)} ${num(-c + k * s)} ${num(piece.x)} ${num(piece.y - (st.baselineShift ?? 0))} Tm\n${font.encode(forPdf(text, st.direction ? st.direction === "rtl" : undefined))} Tj\n`,
+        );
+      });
     }
   }
   if (marked !== null) pg.out.push("EMC\n");

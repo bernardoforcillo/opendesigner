@@ -488,7 +488,7 @@ describe("typesetting in the SVG", () => {
     const svg = nodesToSvg([n], { x: 0, y: 0, width: 200, height: 40 }, (s) => s.length * 5);
     expect(svg).toContain('fill="rgb(255,0,0)"');
     expect(svg).toContain('fill-opacity="0.5"');
-    expect(svg).toContain('lengthAdjust="spacingAndGlyphs"');
+    expect(svg).toContain('transform="scale(2 1)"');
     expect(svg).toContain("font-kerning:none");
     // Raised: the piece's y is above the line's baseline (8 for a 10px line of 1.0).
     const ys = [...svg.matchAll(/<tspan[^>]* y="([\d.-]+)"/g)].map((m) => Number(m[1]));

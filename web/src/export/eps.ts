@@ -5,7 +5,7 @@ import { strokeHeads } from "@/renderer/arrowheads";
 import { strokeInk } from "@/renderer/strokeInk";
 import { resolvedFill } from "@/renderer/canvasRenderer";
 import { hasRealStroke, vectorStyleOf } from "@/renderer/vectorStyle";
-import { fontSizeOf, paragraphDecorations, piecesOfSegment, placeTextLines, type MeasureText } from "@/renderer/text";
+import { fontSizeOf, paragraphDecorations, piecesOfSegment, placeTextLines, stretchOf, type MeasureText } from "@/renderer/text";
 
 // EPS EXPORT (docs/eps.md). An Encapsulated PostScript Level 2 file of a region, drawn from the same nodes the
 // SVG and PDF exports draw (export/region.ts picks and orders them), so Illustrator, Affinity, Ghostscript and
@@ -262,7 +262,7 @@ export function nodesToEps(nodes: readonly NodeLite[], bounds: Bounds, measure: 
       body.push(
         rgb(flatFill(color, n.opacity)),
         `gsave ${pt(x, y)} translate 1 -1 scale ${id} ${num(fontSizeOf(st) * scale)} scalefont setfont `,
-        `${num(st.horizontalScale ?? 1)} 1 scale 0 0 moveto ${psString(text)} show grestore\n`,
+        `${num(stretchOf(st))} 1 scale 0 0 moveto ${st.letterSpacing ? `${num(st.letterSpacing / (st.horizontalScale || 1))} 0 ${psString(text)} ashow` : `${psString(text)} show`} grestore\n`,
       );
     };
     for (const l of lines) {

@@ -79,6 +79,12 @@ export function hscaleOf(style: StyleX): number {
   return p !== undefined && p > 0 && Number.isFinite(p) ? p / 100 : 1;
 }
 
+/** How wide the glyphs are drawn, as a factor. A style says it in two fields (`horizontal_scale`, a factor, and
+ *  `text_scale`, a percentage) and both count: whatever draws or writes a text asks here, not one of the two. */
+export function stretchOf(style: StyleX): number {
+  return (style?.horizontalScale || 1) * hscaleOf(style);
+}
+
 /** The baseline shift of a super/subscript (negative = up), in world units. */
 export function scriptShiftOf(style: StyleX): number {
   if (style?.textScript === "super") return -fontSizeOf(style) * SUPER_RISE;
@@ -707,7 +713,7 @@ function paintText(
   // with letter spacing it is drawn character by character.
   const piece = (text: string, x: number, y: number, style: TextStyleLite, angle = 0) => {
     const ls = style.letterSpacing ?? 0;
-    const sx = (style.horizontalScale ?? 1) * hscaleOf(style);
+    const sx = stretchOf(style);
     const py = y - (style.baselineShift ?? 0);
     setKerning(ctx, style.noKerning ? "none" : "auto");
     const prevFill = ctx.fillStyle;

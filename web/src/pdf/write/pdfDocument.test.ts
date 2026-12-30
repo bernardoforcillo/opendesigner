@@ -67,6 +67,20 @@ describe("buildPdf — read back with pdf.js", () => {
     expect(all).toContain("Second line");
   });
 
+  it("writes a list's markers, small capitals and the width of the letters of a plain text", async () => {
+    const at = (id: string, y: number, content: string, extra: Partial<TextStyleLite>) =>
+      node({ id, kind: "text", x: 10, y, width: 180, height: 20, text: { content, style: style(extra) } });
+    const { bytes } = await build([page([
+      at("list", 0, "one\ntwo", { listKind: "numbered" }), at("caps", 40, "Ab", { textCase: "smallCaps" }),
+      at("plain", 60, "wide", {}), at("wide", 80, "wide", { horizontalScale: 1.5, textScale: 200 }),
+    ])]);
+    const items = (await (await (await read(bytes)).getPage(1)).getTextContent()).items.flatMap((i) => ("str" in i ? [i] : []));
+    const texts = items.map((i) => i.str.trim());
+    expect(texts).toEqual(expect.arrayContaining(["1. one", "2. two", "A", "B"]));
+    const [plain, wide] = items.filter((i) => i.str === "wide");
+    expect(wide!.width / plain!.width).toBeCloseTo(3);
+  });
+
   it("maps a font family to a standard face, and reports the substitution", async () => {
     const t = node({ id: "t", kind: "text", width: 100, height: 20, text: { content: "x", style: style({ fontFamily: "Georgia, serif", fontWeight: "700", italic: true }) } });
     const { report, bytes } = await build([page([t])]);

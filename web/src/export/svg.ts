@@ -6,7 +6,7 @@ import { strokeHeads } from "@/renderer/arrowheads";
 import { strokeInk } from "@/renderer/strokeInk";
 import type { Bounds } from "@/canvas/geometry";
 import { firstBlur, firstShadow, resolvedFill } from "@/renderer/canvasRenderer";
-import { cssFeatureSettings, cssVariationSettings, fontFamilyOf, fontFeaturesOf, fontSizeOf, fontWeightOf, hscaleOf, paragraphDecorations, piecesOfSegment, placeTextLines } from "@/renderer/text";
+import { cssFeatureSettings, cssVariationSettings, fontFamilyOf, fontFeaturesOf, fontSizeOf, fontWeightOf, paragraphDecorations, piecesOfSegment, placeTextLines, stretchOf } from "@/renderer/text";
 import type { MeasureText } from "@/renderer/text";
 import { directionOf } from "@/renderer/textIntl";
 import { hasRealStroke, vectorStyleOf } from "@/renderer/vectorStyle";
@@ -421,21 +421,23 @@ function textElement(n: NodeLite, measure: MeasureText, defs: string[]): string 
   const rootFeatures = fontFeaturesOf(style);
   const rgb = (c: { r: number; g: number; b: number }) => `rgb(${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)})`;
   const declarations = (decls: string[]) => (decls.length > 0 ? [attr("style", decls.join(";"))] : []);
+  // The layout does not widen the spaces between letters with `horizontalScale`, the transform does.
+  const spacing = (st: typeof style) => (st.letterSpacing ?? 0) / (st.horizontalScale || 1);
   interface Span { h: number; xml: string }
   const spans: Span[] = lines.flatMap((l): Span[] => {
     if (l.pieces) {
-      const h = hscaleOf(style);
+      const h = stretchOf(style);
       return l.pieces.map((g) => ({ h, xml: `<tspan${attrs([
         attr("x", g.x / h), attr("y", g.y), g.scale === 1 ? null : attr("font-size", fontSizeOf(style) * g.scale),
         plainDecoration ? attr("text-decoration", plainDecoration) : null,
       ])}>${esc(g.text)}</tspan>` }));
     }
     if (!l.segments) {
-      const h = hscaleOf(style);
+      const h = stretchOf(style);
       return [{ h, xml: `<tspan${attrs([attr("x", l.x / h), attr("y", l.y), plainDecoration ? attr("text-decoration", plainDecoration) : null])}>${esc(l.text)}</tspan>` }];
     }
     return l.segments.flatMap((seg) => {
-      const h = hscaleOf(seg.style);
+      const h = stretchOf(seg.style);
       const decoration = [seg.style.underline ? "underline" : "", seg.style.strikethrough ? "line-through" : ""].filter(Boolean).join(" ");
       const features = fontFeaturesOf(seg.style);
       return piecesOfSegment(seg, l.y).map((p): Span => {
@@ -445,7 +447,6 @@ function textElement(n: NodeLite, measure: MeasureText, defs: string[]): string 
           ...(seg.angle !== undefined ? [attr("rotate", Math.round((seg.angle * 180 / Math.PI) * 100) / 100)] : []),
           ...(seg.style.color ? [attr("fill", rgb(seg.style.color))] : []),
           ...(seg.style.color && seg.style.color.a < 1 ? [attr("fill-opacity", seg.style.color.a)] : []),
-          ...(seg.style.horizontalScale && seg.style.horizontalScale !== 1 && p.text !== "" ? [attr("textLength", seg.width), attr("lengthAdjust", "spacingAndGlyphs")] : []),
           ...(fontFamilyOf(seg.style) !== fontFamilyOf(style) ? [attr("font-family", fontFamilyOf(seg.style))] : []),
           ...(size !== fontSizeOf(style) ? [attr("font-size", size)] : []),
           ...(fontWeightOf(seg.style) !== fontWeightOf(style) ? [attr("font-weight", fontWeightOf(seg.style))] : []),
@@ -456,7 +457,7 @@ function textElement(n: NodeLite, measure: MeasureText, defs: string[]): string 
             seg.style.fontVariations ? `font-variation-settings:${cssVariationSettings(seg.style.fontVariations)}` : "",
           ].filter(Boolean)),
           ...(decoration ? [attr("text-decoration", decoration)] : []),
-          ...((seg.style.letterSpacing ?? 0) !== (style.letterSpacing ?? 0) ? [attr("letter-spacing", seg.style.letterSpacing ?? 0)] : []),
+          ...(spacing(seg.style) !== spacing(style) ? [attr("letter-spacing", spacing(seg.style))] : []),
         ])}>${esc(p.text)}</tspan>` };
       });
     });
@@ -471,7 +472,7 @@ function textElement(n: NodeLite, measure: MeasureText, defs: string[]): string 
     attr("font-size", fontSizeOf(style)),
     attr("font-weight", fontWeightOf(style)),
     ...(style.italic ? [attr("font-style", "italic")] : []),
-    ...(style.letterSpacing ? [attr("letter-spacing", style.letterSpacing)] : []),
+    ...(style.letterSpacing ? [attr("letter-spacing", spacing(style))] : []),
     h === 1 ? null : attr("transform", `scale(${h} 1)`),
     ...declarations([
       // Mixed-direction text is reordered by the viewer from its first strong character; the lines keep their absolute x.

@@ -1,3 +1,4 @@
+import { stretchOf } from "@/renderer/text";
 import type { MessageKey } from "@/i18n";
 import { simpleNodes } from "@/export/region";
 import { anchorPoint, inHandlePoint, outHandlePoint } from "@/store/vectorGeometry";
@@ -133,6 +134,7 @@ export function buildIdml(scene: SceneState, title: string, fallback = { width: 
               `FillColor="${colorRef(s.color ?? color)}" PointSize="${f(s.fontSize * PT)}" FontStyle="${[isBold(s) ? "Bold" : "", s.italic ? "Italic" : ""].filter(Boolean).join(" ") || "Regular"}"`,
               s.lineHeight ? `Leading="${f(s.fontSize * s.lineHeight * PT)}"` : "", s.underline ? 'Underline="true"' : "", s.strikethrough ? 'StrikeThru="true"' : "",
               isSmallCapsStyle(s) ? 'Capitalization="SmallCaps"' : "", script ? `Position="${script === "super" ? "Superscript" : "Subscript"}"` : "",
+              stretchOf(s) !== 1 ? `HorizontalScale="${Math.round(stretchOf(s) * 100)}"` : "",
               s.letterSpacing ? `Tracking="${Math.round((s.letterSpacing / s.fontSize) * 1000)}"` : "",
             ].filter(Boolean).join(" ");
             return `<CharacterStyleRange AppliedCharacterStyle="CharacterStyle/$ID/[No character style]" ${look}>${s.fontFamily ? `<Properties><AppliedFont type="string">${xmlEscape(s.fontFamily)}</AppliedFont></Properties>` : ""}<Content>${xmlEscape(text)}</Content>${k === pieces.length - 1 ? br : ""}</CharacterStyleRange>`;
