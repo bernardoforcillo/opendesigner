@@ -63,6 +63,18 @@ describe("a file shows what the canvas shows", () => {
     expect([...expandInstances(s).nodes.ids()]).toEqual([...open.nodes.ids()]);
   });
 
+  it("an instance has the turn, opacity and blending of its component", () => {
+    const s = sceneOf(
+      node("root", { rotation: 30, opacity: 0.5, blendMode: "multiply" }),
+      node("copy", { kind: "instance", x: 200, rotation: 15, opacity: 0.9, instance: { componentId: "c", overrides: [] } }),
+      node("faint", { kind: "instance", x: 400, instance: { componentId: "c", overrides: [{ masterNodeId: "root", opacity: 0.2 }] } }),
+    );
+    s.components = { c: { rootNodeId: "root", name: "C" } };
+    const open = expandInstances(s);
+    expect(open.nodes.at("copy")).toMatchObject({ x: 200, rotation: 45, opacity: 0.5, blendMode: "multiply" });
+    expect(open.nodes.at("faint")).toMatchObject({ rotation: 30, opacity: 0.2 });
+  });
+
   it("a turned shape is turned, and not cropped", () => {
     const s = sceneOf(node("a", { rotation: 45 }));
     expect(svg(s, "a")).toContain('<g transform="rotate(45 50 50)"><rect');

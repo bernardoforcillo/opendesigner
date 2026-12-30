@@ -1,3 +1,4 @@
+import { effectiveOverrides } from "@/store/components";
 import { NodeMap } from "@/store/nodeMap";
 import { detachInstance } from "@/store/instanceOps";
 import { resolveInstance } from "@/store/instances";
@@ -23,8 +24,7 @@ export function expandInstances(scene: SceneState, rootId?: string): SceneState 
       const chain = inside.get(n.id);
       const made = shown && !chain?.has(shown.componentId) ? detachInstance(out, n.id, idsUnder(n.id)) : null;
       if (!shown || !made) { edit.delete(n.id); continue; }
-      // The canvas draws the component at its own size, whatever box the instance carries.
-      made[0] = { ...made[0]!, width: shown.masterRoot.width, height: shown.masterRoot.height };
+      made[0] = asDrawn(made[0]!, shown.masterRoot, effectiveOverrides(out, n).get(shown.masterRoot.id)?.opacity);
       const deeper = new Set(chain).add(shown.componentId);
       for (const m of made) {
         edit.set(m.id, m);
@@ -35,6 +35,17 @@ export function expandInstances(scene: SceneState, rootId?: string): SceneState 
     todo = next;
   }
   return out;
+}
+
+// Detaching gives the outermost layer the instance's own look, because from then on it is a layer like any other. The
+// canvas draws the component as it is (size, turn, opacity, blending) and takes from the instance only where it goes.
+function asDrawn(root: NodeLite, master: NodeLite, opacity: number | undefined): NodeLite {
+  const { blendMode: _b, isMask: _m, ...rest } = root;
+  return {
+    ...rest, width: master.width, height: master.height, rotation: root.rotation + master.rotation,
+    opacity: opacity ?? master.opacity, visible: root.visible && master.visible,
+    ...(master.blendMode !== undefined ? { blendMode: master.blendMode } : {}),
+  };
 }
 
 // The same ids every time, so that two exports of one document are the same file.
