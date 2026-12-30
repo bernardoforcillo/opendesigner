@@ -1,3 +1,5 @@
+import { useMenuCommand } from "@/store/dialogs";
+import { useDocNameEditing } from "@/features/editor/components/atoms/DocName";
 import { useScene } from "@/store/store";
 import { useT, type MessageKey, type Translator } from "@/i18n";
 import { usePreflight } from "@/ui/shell/preflightIssues";
@@ -20,10 +22,26 @@ export function issueText(issue: PreflightIssue, tr: Translator): string {
   return issue.plural ? tr.tn(issue.key as MessageKey, Number(issue.args?.n ?? 0), issue.args) : tr.tx(issue.key, issue.args);
 }
 
+// A problem of the whole document is on no page: it is put right somewhere else, so the press opens that place.
+// It used to do nothing.
+const FIXED_IN: Record<string, () => void> = {
+  // The name on top is one field; a title of its own is one of the fourteen of Book metadata.
+  "book-untitled": () => useDocNameEditing.getState().setEditing(true),
+  "hidden-layer": () => useMenuCommand.getState().ask("layers"),
+  "no-print-layer": () => useMenuCommand.getState().ask("layers"),
+  "convert-cmyk": () => useMenuCommand.getState().ask("swatches"),
+  "no-condition": () => useMenuCommand.getState().ask("swatches"),
+  "ink-limit": () => useMenuCommand.getState().ask("swatches"),
+  "spot-colours": () => useMenuCommand.getState().ask("swatches"),
+};
+
+const leadsSomewhere = (issue: PreflightIssue): boolean => !!(issue.nodeId || issue.pageId || FIXED_IN[issue.code]);
+
 export function goToIssue(issue: PreflightIssue): void {
   const st = useScene.getState();
   if (issue.pageId && issue.pageId !== st.currentPageId) st.setCurrentPage(issue.pageId);
   if (issue.nodeId) st.setSelection([issue.nodeId]);
+  if (!issue.nodeId && !issue.pageId) FIXED_IN[issue.code]?.();
 }
 
 export function PreflightPanel() {
@@ -50,8 +68,9 @@ export function PreflightPanel() {
                   <li key={`${issue.code}-${issue.nodeId ?? issue.pageId ?? ""}-${i}`}>
                     <button
                       type="button"
+                      disabled={!leadsSomewhere(issue)}
                       onClick={() => goToIssue(issue)}
-                      className="flex w-full items-start gap-2 px-3 py-1.5 text-left text-[12px] text-fg outline-none hover:bg-surface-3 focus-visible:shadow-[var(--ring)]"
+                      className="flex w-full items-start gap-2 px-3 py-1.5 text-left text-[12px] text-fg outline-none enabled:hover:bg-surface-3 focus-visible:shadow-[var(--ring)]"
                     >
                       <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${dot}`} aria-hidden="true" />
                       <span className="min-w-0 flex-1">{issueText(issue, tr)}</span>

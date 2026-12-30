@@ -6,6 +6,7 @@ import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { ControlPanel } from "@/ui/shell/ControlPanel";
 import { StatusBar } from "@/ui/shell/StatusBar";
 import { StylesPanel } from "@/ui/shell/StylesPanel";
+import { useDocNameEditing } from "@/features/editor/components/atoms/DocName";
 import { PreflightPanel } from "@/ui/shell/PreflightPanel";
 import { useScene } from "@/store/store";
 import { useDock } from "@/store/dock";
@@ -147,6 +148,14 @@ describe("PreflightPanel", () => {
     render(<PreflightPanel />);
     fireEvent.click(screen.getByRole("button", { name: /Font "Georgia"/ }));
     expect(useScene.getState().selection).toEqual(["t"]);
+  });
+
+  it("a problem of the whole document leads to where it is put right", () => {
+    install({ ...doc(), name: "Untitled book", settings: { vertical: "publishing" } });
+    render(<PreflightPanel />);
+    fireEvent.click(screen.getByRole("button", { name: /no title of its own/ }));
+    expect(useDocNameEditing.getState().editing).toBe(true);
+    useDocNameEditing.getState().setEditing(false);
   });
 
   it("says so when there is nothing to fix", () => {
