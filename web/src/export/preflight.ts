@@ -1,3 +1,4 @@
+import { META_LINK, webAddress } from "@/store/webLink";
 import { BUILTIN_FAMILY } from "@/export/printPdf";
 import type { NodeLite, SceneState } from "@/store/types";
 import { CATALOGS } from "@/i18n";
@@ -185,6 +186,11 @@ export function preflightScene(scene: SceneState, opts: PreflightOptions = {}, m
   if (x && (opts.pdfx === "x1a" || opts.pdfx === "x3")) {
     const total = Object.values(scene.variables).filter((v) => v.swatch && v.cmyk && !v.spotName && Math.round((v.cmyk.c + v.cmyk.m + v.cmyk.y + v.cmyk.k) * 100) > 300);
     if (total.length > 0) out.push({ severity: "warning", code: "ink-limit", ...msg("Total ink over 300% in: {names}.", { names: total.map((v) => v.name).join(", ") }) });
+  }
+  for (const n of scene.nodes.values()) {
+    const typed = n.meta?.[META_LINK] ?? "";
+    if (!n.visible || n.fromMaster || webAddress(typed) !== null) continue;
+    out.push({ severity: "warning", code: "bad-link", nodeId: n.id, pageId: pageIdOf(n), ...msg('"{name}" leads to "{address}", which is not an address: the link is left out of the files.', { name: layerDisplayName(n), address: typed.length > 60 ? `${typed.slice(0, 60)}…` : typed }) });
   }
   const spots = Object.values(scene.variables).filter((v) => v.swatch && v.spotName);
   if (spots.length > 0) out.push({ severity: "info", code: "spot-colours", ...msg("Spot colours become separations: {names}.", { names: [...new Set(spots.map((s) => s.spotName))].join(", ") }) });

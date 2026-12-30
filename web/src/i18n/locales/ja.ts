@@ -540,6 +540,7 @@ export const ja: Record<MessageKey, Message> = {
   "Hidden layers are not exported.": "非表示のレイヤーは書き出されません。",
   "PDF/X-1a is CMYK only: RGB colours are converted with the plain device conversion (no ICC profile is applied).": "PDF/X-1a は CMYK のみです。RGB カラーは単純なデバイス変換で変換されます (ICC プロファイルは適用されません)。",
   "No output condition (ICC profile name) is set in Swatches and colour mode; the output intent will read \"Custom\".": "「スウォッチとカラーモード」で出力条件 (ICC プロファイル名) が設定されていないため、出力インテントは「Custom」になります。",
+  '"{name}" leads to "{address}", which is not an address: the link is left out of the files.': '「{name}」のリンク先「{address}」はアドレスではありません。リンクはファイルに含まれません。',
   "\"{name}\" overprints white: it will not show on press (white knocks nothing out).": "「{name}」は白をオーバープリントしています。印刷では表示されません (白は何も抜きません)。",
   "Total ink over 300% in: {names}.": "総インキ量が 300% を超えています: {names}。",
   "Spot colours become separations: {names}.": "特色は分版になります: {names}。",

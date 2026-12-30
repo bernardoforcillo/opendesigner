@@ -540,6 +540,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Hidden layers are not exported.": "隐藏的图层不会导出。",
   "PDF/X-1a is CMYK only: RGB colours are converted with the plain device conversion (no ICC profile is applied).": "PDF/X-1a 仅支持 CMYK：RGB 颜色将用简单的设备转换进行转换（不应用 ICC 配置文件）。",
   "No output condition (ICC profile name) is set in Swatches and colour mode; the output intent will read \"Custom\".": "在“色板和颜色模式”中未设置输出条件（ICC 配置文件名称）；输出意图将显示为“Custom”。",
+  '"{name}" leads to "{address}", which is not an address: the link is left out of the files.': '“{name}”指向的“{address}”不是有效地址：文件中不会包含该链接。',
   "\"{name}\" overprints white: it will not show on press (white knocks nothing out).": "“{name}”叠印白色：印刷时不会显示（白色不会挖空任何内容）。",
   "Total ink over 300% in: {names}.": "总油墨量超过 300%：{names}。",
   "Spot colours become separations: {names}.": "专色将变为分色：{names}。",

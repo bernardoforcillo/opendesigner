@@ -540,6 +540,7 @@ export const es: Record<MessageKey, Message> = {
   "Hidden layers are not exported.": "Las capas ocultas no se exportan.",
   "PDF/X-1a is CMYK only: RGB colours are converted with the plain device conversion (no ICC profile is applied).": "PDF/X-1a es solo CMYK: los colores RGB se convierten con la conversión simple del dispositivo (no se aplica perfil ICC).",
   "No output condition (ICC profile name) is set in Swatches and colour mode; the output intent will read \"Custom\".": "No hay condición de salida (nombre del perfil ICC) en Muestras y modo de color; la intención de salida dirá «Custom».",
+  '"{name}" leads to "{address}", which is not an address: the link is left out of the files.': '«{name}» lleva a «{address}», que no es una dirección: el enlace no se incluye en los archivos.',
   "\"{name}\" overprints white: it will not show on press (white knocks nothing out).": "«{name}» sobreimprime blanco: no se verá en la prensa (el blanco no elimina nada).",
   "Total ink over 300% in: {names}.": "Tinta total superior al 300 % en: {names}.",
   "Spot colours become separations: {names}.": "Los colores planos se convierten en separaciones: {names}.",

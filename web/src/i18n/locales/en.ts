@@ -495,6 +495,7 @@ const PLAIN = [
   "Hidden layers are not exported.",
   "PDF/X-1a is CMYK only: RGB colours are converted with the plain device conversion (no ICC profile is applied).",
   "No output condition (ICC profile name) is set in Swatches and colour mode; the output intent will read \"Custom\".",
+  '"{name}" leads to "{address}", which is not an address: the link is left out of the files.',
   "\"{name}\" overprints white: it will not show on press (white knocks nothing out).",
   "Total ink over 300% in: {names}.",
   "Spot colours become separations: {names}.",

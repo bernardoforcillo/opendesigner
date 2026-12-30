@@ -26,6 +26,12 @@ describe("preflightScene", () => {
     expect(plain[0]!.severity).toBe("warning");
     expect(preflightScene(s, { pdfx: "x4" }).find((i) => i.code === "font-not-embedded")!.severity).toBe("error");
   });
+  it("says which link no file will carry, and nothing about a good one or a field to fill", () => {
+    const at = (id: string, url: string) => text(id, "Inter", "x", { meta: { "link.url": url } });
+    const found = preflightScene(sceneWith(at("bad", "click here"), at("good", "x.com"), at("field", "https://x.com/{{Id}}"), text("none", "Inter"))).filter((i) => i.code === "bad-link");
+    expect(found.map((i) => i.nodeId)).toEqual(["bad"]);
+    expect(found[0]!.message).toBe('"bad" leads to "click here", which is not an address: the link is left out of the files.');
+  });
   it("accepts the app's own font, which is embedded from the copy that ships with it", () => {
     expect(codes(preflightScene(sceneWith(text("a", "Inter"))))).not.toContain("font-not-embedded");
     expect(codes(preflightScene(sceneWith(text("a", "Inter")), { pdfx: "x4" }))).not.toContain("font-not-embedded");

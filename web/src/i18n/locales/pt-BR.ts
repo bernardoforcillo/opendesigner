@@ -540,6 +540,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Hidden layers are not exported.": "As camadas ocultas não são exportadas.",
   "PDF/X-1a is CMYK only: RGB colours are converted with the plain device conversion (no ICC profile is applied).": "O PDF/X-1a é somente CMYK: as cores RGB são convertidas com a conversão simples do dispositivo (nenhum perfil ICC é aplicado).",
   "No output condition (ICC profile name) is set in Swatches and colour mode; the output intent will read \"Custom\".": "Nenhuma condição de saída (nome do perfil ICC) está definida em Amostras e modo de cor; a intenção de saída será “Custom”.",
+  '"{name}" leads to "{address}", which is not an address: the link is left out of the files.': '“{name}” leva a “{address}”, que não é um endereço: o link fica fora dos arquivos.',
   "\"{name}\" overprints white: it will not show on press (white knocks nothing out).": "“{name}” sobreimprime branco: não aparecerá na impressão (o branco não vaza nada).",
   "Total ink over 300% in: {names}.": "Cobertura total de tinta acima de 300% em: {names}.",
   "Spot colours become separations: {names}.": "Cores especiais viram separações: {names}.",

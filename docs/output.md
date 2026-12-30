@@ -35,7 +35,7 @@ Options, with the preflight of the document beside them:
 ## Interactive PDF
 
 - **Bookmarks** from the headings (paragraphs in a paragraph style with an outline level), nested by level.
-- **Links**: a URL stored in a node's `link.url` property (**Web link** in the properties panel), and prototype transitions whose element sits on one page and whose target is on another (a click goes to that page). No form fields. The other files follow the same addresses: HTML, EPUB (both kinds), SVG and PowerPoint, where whatever is inside a linked frame leads there too, and a picture's **Alternative text** goes with it. An address no page may open (`javascript:`, words) and a `{{Field}}` nobody filled are left out. InDesign files (IDML) carry no links.
+- **Links**: a URL stored in a node's `link.url` property (**Web link** in the properties panel), and prototype transitions whose element sits on one page and whose target is on another (a click goes to that page). No form fields. The other files follow the same addresses: HTML, EPUB (both kinds), SVG and PowerPoint, where whatever is inside a linked frame leads there too, and a picture's **Alternative text** goes with it. An address no page may open (`javascript:`, words) and a `{{Field}}` nobody filled are left out; the preflight names the layers with a wrong address. InDesign files (IDML) carry no links.
 
 ## Preflight
 
