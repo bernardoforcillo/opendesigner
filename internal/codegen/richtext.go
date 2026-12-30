@@ -298,6 +298,17 @@ func richText(el *Element, base *opendesignerv1.TextStyle, paras []richPara) {
 			d.addStyle("overflow-wrap", "break-word")
 		}
 		styleDiff(d, base, p.style)
+		if l := p.def.GetOutlineLevel(); l > 0 && len(p.pieces) > 0 {
+			// A heading of the document is one in the code; the browser's own look for it is undone.
+			d.Tag = "h" + strconv.Itoa(int(min(l, 6)))
+			d.addStyle("margin", "0")
+			if d.style("font-size") == "" {
+				d.addStyle("font-size", px(fontSizeOf(p.style)*scriptScale(p.style)))
+			}
+			if d.style("font-weight") == "" {
+				d.addStyle("font-weight", weightOf(p.style))
+			}
+		}
 		if a := p.style.GetAlign(); a != base.GetAlign() {
 			switch a {
 			case opendesignerv1.TextAlign_TEXT_ALIGN_CENTER:

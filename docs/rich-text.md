@@ -81,7 +81,7 @@ Case, super/subscript, small caps, OpenType features, horizontal scale, lists, i
 - **Colour** in styles (a character style cannot change the fill), nested styles, tabs.
 - Keeps inside one frame with columns (a frame has no columns yet), optical kerning and pair-kerning values, language-specific hyphenation dictionaries, tab characters inside plain (unformatted) text.
 - Small caps use a fixed 80% scale and super/subscript fixed offsets rather than the font's own tables.
-- The editing field shows plain text (the canvas shows the result once you leave it). Generated code (`opendesigner export`, html, react and leptos) carries the paragraph and character styles, lists included, but not tab stops, drop caps, nested styles, rules, shading, borders, hyphenation, the baseline grid or a run's horizontal scale; SwiftUI and Compose write the text's own style. No target writes editorial notes, index entries, named places or hidden conditional text; footnotes, endnotes and cross-references stay as their markers.
+- The editing field shows plain text (the canvas shows the result once you leave it). Generated code (`opendesigner export`, html, react and leptos) carries the paragraph and character styles, lists included and paragraphs with a heading level as `h1`–`h6`, but not tab stops, drop caps, nested styles, rules, shading, borders, hyphenation, the baseline grid or a run's horizontal scale; SwiftUI and Compose write the text's own style. No target writes editorial notes, index entries, named places or hidden conditional text; footnotes, endnotes and cross-references stay as their markers.
 
 ## The height of a text box
 

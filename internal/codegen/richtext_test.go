@@ -100,3 +100,16 @@ func TestPrivateMarkersStayOutOfTheCode(t *testing.T) {
 		t.Errorf("a text that is only a note is drawn:\n%s", all)
 	}
 }
+
+// A paragraph with a heading level is a heading; the size and weight the browser would give it are its own.
+func TestHeadingLevelsBecomeHeadings(t *testing.T) {
+	h := &opendesignerv1.TextStyleDef{Id: "h", Kind: para, OutlineLevel: 2, Style: &opendesignerv1.TextStyle{}}
+	deep := &opendesignerv1.TextStyleDef{Id: "d", Kind: para, OutlineLevel: 9, Style: &opendesignerv1.TextStyle{FontSize: 12}}
+	doc := richDoc("One\nbody\n\nDeep", []string{"h", "", "h", "d"}, nil, h, deep)
+	html := screenHTML(t, doc)
+	wantAll(t, html, ">One</h2>", ">body</div>", ">Deep</h6>", "margin: 0;", "font-size: 16px;", "font-weight: 400;")
+	if strings.Count(html, "</h2>") != 1 {
+		t.Errorf("an empty paragraph is not a heading:\n%s", html)
+	}
+	wantAll(t, string(file(t, gen(t, doc, codegen.TargetReact, nil), "src/screens/Screen.tsx")), "<h2", "</h2>")
+}
