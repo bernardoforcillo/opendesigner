@@ -295,7 +295,7 @@ export async function runCommand(o: Record<string, unknown>, file: File | null =
       for (const k of ["matchCase", "wholeWord", "regex", "grep"] as const) if (o[k] !== undefined && !isBool(o[k])) return fail(`${k} must be true or false`);
       if (o.replace !== undefined && !isStr(o.replace)) return fail("replace must be a string");
       const opts = { query: o.query, matchCase: o.matchCase === true, wholeWord: o.wholeWord === true, regex: o.regex === true, grep: o.grep === true };
-      const found = findAll(scene, opts);
+      const found = findAll(scene, opts, Infinity);
       if ("error" in found) return fail(`invalid pattern: ${found.error}`);
       const limit = isNum(o.limit) ? Math.max(1, Math.min(500, Math.floor(o.limit))) : 100;
       const list = found.slice(0, limit).map((m) => ({ nodeId: m.nodeId, pageId: m.pageId, start: m.start, end: m.end, text: m.text, context: m.context }));

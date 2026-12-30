@@ -3,7 +3,7 @@ import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useScene } from "@/store/store";
 import { canWrite, useAccess } from "@/rpc/access";
-import { findAll, replaceOps, type FindOptions } from "@/store/findReplace";
+import { MAX_MATCHES, findAll, replaceOps, type FindOptions } from "@/store/findReplace";
 import { Button, cls } from "@/ui/ds";
 
 // FIND AND CHANGE (document menu): search the text of every page, jump to a match, change one or all. Plain
@@ -38,6 +38,8 @@ export function FindReplaceDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
   if (!scene) return null;
   const error = Array.isArray(found) ? null : found.shown;
   const matches = Array.isArray(found) ? found : [];
+  // The list stops at MAX_MATCHES. "Change all" does not: it used to change those only, and leave the rest of a book as it was.
+  const more = matches.length >= MAX_MATCHES;
   const current = matches[Math.min(at, matches.length - 1)];
 
   function go(i: number) {
@@ -77,7 +79,7 @@ export function FindReplaceDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
           {error && <p role="alert" className="text-danger">{error}</p>}
           <p aria-live="polite" className="text-fg-subtle">
             {changed !== null && <>{tn("{n} changed.", changed)} </>}
-            {query === "" ? t("Type what to look for.") : matches.length === 0 ? (changed !== null ? "" : t("No match.")) : `${matches.length >= 5000 ? t("More than {n} matches", { n: 5000 }) : tn("{n} matches", matches.length)}${current ? ` — ${t("{i} of {n}", { i: Math.min(at, matches.length - 1) + 1, n: matches.length })}` : ""}`}
+            {query === "" ? t("Type what to look for.") : matches.length === 0 ? (changed !== null ? "" : t("No match.")) : `${more ? t("More than {n} matches", { n: MAX_MATCHES }) : tn("{n} matches", matches.length)}${current && !more ? ` — ${t("{i} of {n}", { i: Math.min(at, matches.length - 1) + 1, n: matches.length })}` : ""}`}
           </p>
           <ul aria-label={t("Matches")} className="max-h-[200px] overflow-auto">
             {matches.slice(0, 200).map((m, i) => (
@@ -94,7 +96,12 @@ export function FindReplaceDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
             <Button isDisabled={matches.length === 0} onPress={() => go(at - 1)}>{t("Previous")}</Button>
             <Button isDisabled={matches.length === 0} onPress={() => go(at + 1)}>{t("Next")}</Button>
             {writable && <Button isDisabled={!current} onPress={() => { if (current) { run(replaceOps(scene, [current], opts, replacement)); setChanged(1); } }}>{t("Change")}</Button>}
-            {writable && <Button variant="primary" isDisabled={matches.length === 0} onPress={() => { const n = matches.length; run(replaceOps(scene, matches, opts, replacement)); setChanged(n); }}>{t("Change all")}</Button>}
+            {writable && <Button variant="primary" isDisabled={matches.length === 0} onPress={() => {
+              const all = more ? findAll(scene, opts, Infinity) : matches;
+              if (!Array.isArray(all)) return;
+              run(replaceOps(scene, all, opts, replacement));
+              setChanged(all.length);
+            }}>{t("Change all")}</Button>}
             <Button onPress={() => onOpenChange(false)}>{t("Done")}</Button>
           </div>
         </Dialog>

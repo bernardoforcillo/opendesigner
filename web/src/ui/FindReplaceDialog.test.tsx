@@ -32,4 +32,18 @@ describe("FindReplaceDialog", () => {
     expect(screen.queryByText(/changed\./)).toBeNull();
     expect(screen.getByText("No match.")).toBeInTheDocument();
   });
+
+  it("Change all changes the matches past those it lists", () => {
+    const scene = emptyScene("d", "D");
+    scene.nodes = scene.nodes.set("a", text("a", Array.from({ length: 1300 }, () => "uno due uno uno uno uno").join("\n")));
+    useScene.getState().setScene(scene);
+    useScene.setState({ currentPageId: "page1", selection: [], gesture: null });
+    render(<FindReplaceDialog isOpen onOpenChange={() => {}} />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Find" }), { target: { value: "uno" } });
+    expect(screen.getByText("More than 5000 matches")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", { name: "Change to" }), { target: { value: "tre" } });
+    fireEvent.click(screen.getByRole("button", { name: "Change all" }));
+    expect(screen.getByText(/6500 changed\./)).toBeInTheDocument();
+    expect(useScene.getState().scene?.nodes.get("a")?.text?.content).not.toContain("uno");
+  });
 });

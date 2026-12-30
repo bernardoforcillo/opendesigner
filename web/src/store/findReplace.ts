@@ -19,6 +19,7 @@ export interface FindOptions { query: string; matchCase?: boolean; wholeWord?: b
   /** The InDesign-style GREP dialect (store/grep.ts); takes the place of `regex`. */ grep?: boolean }
 export interface Match { nodeId: string; /** In a threaded story: the frame the match is shown in (`nodeId` is the first, where the text lives). */ frameId?: string; pageId: string; start: number; end: number; text: string; context: string; /** Capture groups, kept for GREP so the change can expand $1. */ groups?: (string | undefined)[] }
 
+/** How many matches are LISTED. A change of all of them goes through the whole document: see findAll's `max`. */
 export const MAX_MATCHES = 5000;
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -57,8 +58,8 @@ function pageIdOf(scene: SceneState, n: NodeLite, ids: ReadonlySet<string>): str
   return null;
 }
 
-/** Every match in the document, in reading order (pages in order, then top to bottom, then left to right). */
-export function findAll(scene: SceneState, opts: FindOptions): Match[] | PatternError {
+/** The matches in the document, the first `max` in reading order (pages in order, then top to bottom, then left to right). */
+export function findAll(scene: SceneState, opts: FindOptions, max = MAX_MATCHES): Match[] | PatternError {
   const re = compile(opts);
   if (re === null) return [];
   if ("error" in re) return re;
@@ -97,7 +98,7 @@ export function findAll(scene: SceneState, opts: FindOptions): Match[] | Pattern
         if (frames[fi]) { frameId = frames[fi]!.id; pageId = frames[fi]!.pageId; }
       }
       out.push({ nodeId: n.id, ...(frameId ? { frameId } : {}), pageId, start: m.index, end: m.index + m[0].length, text: m[0], context: content.slice(from, to).replace(/\s+/g, " "), ...(opts.grep ? { groups: m.slice(1) } : {}) });
-      if (out.length >= MAX_MATCHES) return out;
+      if (out.length >= max) return out;
     }
   }
   return out;
@@ -172,7 +173,10 @@ export function changeText(scene: SceneState, text: TextLite, list: readonly Mat
 
 export function replaceOps(scene: SceneState, matches: readonly Match[], opts: FindOptions, replacement: string): Op[] {
   const byNode = new Map<string, Match[]>();
-  for (const m of matches) byNode.set(m.nodeId, [...(byNode.get(m.nodeId) ?? []), m]);
+  for (const m of matches) {
+    const list = byNode.get(m.nodeId);
+    if (list) list.push(m); else byNode.set(m.nodeId, [m]);
+  }
   const ops: Op[] = [];
   for (const [id, list] of byNode) {
     const node = scene.nodes.get(id);
