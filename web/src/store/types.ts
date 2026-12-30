@@ -375,6 +375,9 @@ export interface NodeLite {
   exportClips?: readonly ClipBox[];
   // DERIVED only (export/region.ts): the masks that cut this node, outermost first, by id. They come before it in the list.
   maskedBy?: readonly string[];
+  // DERIVED only (export/region.ts): what this node is drawn with, bottom to top and not turned, when a file format needs more
+  // than one shape for it. Its shadow, blur, opacity and blend mode are of the parts together. Only on export nodes.
+  parts?: readonly NodeLite[];
   // DERIVED only (store/masters.ts), never in a document: a copy of a master page's node drawn on a page that applies it.
   fromMaster?: boolean;
   // DERIVED only (store/threads.ts): the last frame of a text thread that has text left over.

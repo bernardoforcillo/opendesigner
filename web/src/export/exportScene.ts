@@ -9,7 +9,7 @@ import { layerDisplayName } from "@/store/layerName";
 import { headOf } from "@/store/threads";
 import { NodeMap } from "@/store/nodeMap";
 import { isReachableFrom } from "@/store/tree";
-import { exportRegion, type ExportRegion, type ExportScope } from "@/export/region";
+import { apart, exportRegion, type ExportRegion, type ExportScope } from "@/export/region";
 import { loadWebFonts } from "@/export/webFonts";
 import { buildHtml } from "@/export/htmlExport";
 import { pageImageAlts, pageReadingText } from "@/export/readingText";
@@ -393,7 +393,7 @@ export async function runExport(req: ExportRequest, deps: ExportDeps = {}): Prom
       return true;
     }
     if (req.format === "eps") {
-      const { eps, warnings } = nodesToEps(region.nodes, region.bounds, measure, scene.name);
+      const { eps, warnings } = nodesToEps(apart(region.nodes), region.bounds, measure, scene.name);
       (deps.download ?? downloadBlob)(new Blob([eps], { type: EPS_MIME }), fileName);
       if (warnings.length > 0) useScene.setState({ notice: currentT().t("EPS written with limits: {details}", { details: limitList(currentT(), warnings) }) });
       return true;

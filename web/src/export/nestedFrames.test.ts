@@ -83,7 +83,7 @@ describe("nested frames in export", () => {
       node({ id: "l2", parentId: "inner", x: 5, y: 5, orderKey: "a2" }));
     const r = exportRegion(s, [], "page", measure)!;
     const svg = nodesToSvg(r.nodes, r.bounds, measure);
-    expect(svg.match(/<clipPath id="f\d+"/g)?.length).toBe(2);
-    expect(svg).toMatch(/<g clip-path="url\(#f0\)"><g clip-path="url\(#f1\)"><rect/);
+    expect(svg.match(/<clipPath id="c\d+"/g)?.length).toBe(2);
+    expect(svg).toMatch(/<g clip-path="url\(#c0\)"><g clip-path="url\(#c1\)"><rect/);
   });
 });

@@ -449,6 +449,14 @@ describe("buildPdf — shapes as the canvas draws them", () => {
     expect((await (await read(bytes)).getPage(1)).view).toHaveLength(4);
   });
 
+  it("every shadow of a shape is painted, and the border casts with it", async () => {
+    const effects: NodeLite["effects"] = [
+      { kind: "dropShadow", color: { r: 1, g: 0, b: 0, a: 1 }, offsetX: 3, offsetY: 3, blur: 0 }, { kind: "dropShadow", color: { r: 0, g: 1, b: 0, a: 1 }, offsetX: -3, offsetY: -3, blur: 0 },
+    ];
+    const out = await drawn(node({ id: "s", width: 40, height: 40, effects, strokes: [{ color: black, weight: 4, align: "center" }] }));
+    expect(out).toMatch(/1 0 0 1 -3 -3 cm\n0 1 0 RG\n4 w\n[^Q]*B\nQ\n[^Q]*1 0 0 1 3 3 cm\n1 0 0 RG\n4 w\n[^Q]*B\nQ/);
+  });
+
   it("a turned shape is turned around its centre", async () => {
     expect(await drawn(node({ id: "r", x: 10, y: 10, width: 40, height: 20, rotation: 90 }))).toContain("0 1 -1 0 50 -10 cm");
   });

@@ -3,7 +3,7 @@ import type { EffectLite, FillLite, GradientLite, NodeLite } from "@/store/types
 import { gradientBitmap } from "@/renderer/gradientBitmap";
 import { commandsToD, outlineCommands } from "@/renderer/shapeGeometry";
 import { strokeHeads } from "@/renderer/arrowheads";
-import { solidOf } from "@/renderer/opacityGroup";
+import { solidOf, strokeReach } from "@/renderer/opacityGroup";
 import { strokeInk } from "@/renderer/strokeInk";
 import type { Bounds } from "@/canvas/geometry";
 import { firstBlur, firstShadow, resolvedFill } from "@/renderer/canvasRenderer";
@@ -139,7 +139,7 @@ function effectsRef(n: NodeLite, defs: string[]): string | null {
   const named = inners.length > 0 ? "base" : null; // the stage the inner shadows go on top of
   const pad =
     shadows.reduce((m, sh) => Math.max(m, Math.max(Math.abs(sh.offsetX), Math.abs(sh.offsetY)) + sh.blur * 1.5), 0) +
-    (blur ? blur.radius * 3 : 0) + inners.reduce((m, sh) => Math.max(m, Math.max(Math.abs(sh.offsetX), Math.abs(sh.offsetY)) + sh.blur * 1.5), 0) + 1;
+    (blur ? blur.radius * 3 : 0) + inners.reduce((m, sh) => Math.max(m, Math.max(Math.abs(sh.offsetX), Math.abs(sh.offsetY)) + sh.blur * 1.5), 0) + strokeReach(n) + 1;
   const rgb = (c: { r: number; g: number; b: number }) => `rgb(${channel(c.r)},${channel(c.g)},${channel(c.b)})`;
   // Several shadows: each one is a blurred, offset, flooded copy of the alpha, all
   // merged UNDER the source (the last one lowest).
@@ -591,6 +591,7 @@ function elementOf(n: NodeLite, measure: MeasureText, href: ResolveImageHref, de
 
 function elementBody(n: NodeLite, measure: MeasureText, href: ResolveImageHref, defs: string[]): string {
   if (n.kind === "text") return textElement(n, measure, defs);
+  if (n.parts) return partsElement(n, n.parts, measure, href, defs);
   const computed = computedElement(n, defs);
   if (computed !== null) return computed;
   if (n.kind === "ellipse") return ellipseElement(n, defs);
@@ -600,6 +601,25 @@ function elementBody(n: NodeLite, measure: MeasureText, href: ResolveImageHref, 
     return uri === null ? imagePlaceholderElement(n) : imageElement(n, uri, defs);
   }
   return rectElement(n, defs);
+}
+
+// A node drawn with several shapes: they are in a <g>, which has the shadow, the blur, the opacity and the blend mode.
+function partsElement(n: NodeLite, parts: readonly NodeLite[], measure: MeasureText, href: ResolveImageHref, defs: string[]): string {
+  let cut = "";
+  const inside = parts.map((part) => {
+    if (part.isMask) {
+      cut = `m${defs.length}`;
+      defs.push(`<clipPath${attrs([attr("id", cut)])}>${maskGeometry(part) ?? ""}</clipPath>`);
+      return "";
+    }
+    const out = element(part, measure, href, defs);
+    return part.maskedBy ? `<g clip-path="url(#${cut})">${out}</g>` : out;
+  }).join("");
+  const fx = effectsRef({ ...n, effects: n.effects?.filter((e) => e.kind !== "innerShadow") }, defs);
+  return `<g${attrs([
+    fx === null ? null : attr("filter", fx), n.opacity === 1 ? null : attr("opacity", n.opacity),
+    n.blendMode ? attr("style", `mix-blend-mode:${n.blendMode}`) : null,
+  ])}>${inside}</g>`;
 }
 
 // A node's markup turned around the centre of its box. In a <clipPath> no <g> is allowed: there it goes on the shape itself.
@@ -691,7 +711,7 @@ export function nodesToSvg(
         const key = `${c.x},${c.y},${c.width},${c.height},${c.rotation}`;
         let id = frameClips.get(key);
         if (id === undefined) {
-          id = `f${frameClips.size}`;
+          id = `c${frameClips.size}`;
           frameClips.set(key, id);
           const turn = c.rotation % 360 === 0 ? null : attr("transform", `rotate(${fmt(c.rotation)} ${fmt(c.x + c.width / 2)} ${fmt(c.y + c.height / 2)})`);
           defs.push(`<clipPath${attrs([attr("id", id)])}><rect${attrs([attr("x", c.x), attr("y", c.y), attr("width", c.width), attr("height", c.height), turn])}/></clipPath>`);

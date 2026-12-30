@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { exportRegion } from "@/export/region";
+import { apart, exportRegion } from "@/export/region";
 import { emptyScene } from "@/store/types";
+import { nodesToSvg } from "@/export/svg";
 import type { MeasureText } from "@/renderer/text";
 import type { NodeLite, SceneState, TextStyleLite } from "@/store/types";
 
@@ -197,5 +198,45 @@ describe("exportRegion — text that overflows its box", () => {
     const boom: MeasureText = () => { throw new Error("no measure for a shape"); };
     const s = sceneWith(node({ id: "r" }), node({ id: "e", kind: "ellipse", orderKey: "a2" }));
     expect(exportRegion(s, [], "page", boom)!.bounds).toEqual({ x: 0, y: 0, width: 10, height: 10 });
+  });
+});
+
+describe("exportRegion — a border inside or outside the shape", () => {
+  const black = { r: 0, g: 0, b: 0, a: 1 };
+  const bordered = (over: Partial<NodeLite> = {}) => node({ id: "a", width: 40, height: 40, strokes: [{ color: black, weight: 6, align: "outside" }], ...over });
+  const shadow: NodeLite["effects"] = [{ kind: "dropShadow", color: black, offsetX: 2, offsetY: 4, blur: 6 }];
+  const region = (n: NodeLite) => exportRegion(sceneWith(n), [], "page", measure)!;
+
+  it("leaves as a second shape when the two have nothing in common", () => {
+    expect(region(bordered()).nodes.map((n) => n.id)).toEqual(["a", "a:stroke"]);
+  });
+
+  it("stays in the node when it shares its shadow, blur, opacity or blend mode", () => {
+    for (const over of [{ effects: shadow }, { effects: [{ kind: "layerBlur", radius: 2 }] }, { opacity: 0.5 }, { blendMode: "multiply" }] as Partial<NodeLite>[]) {
+      const [n, ...rest] = region(bordered(over)).nodes;
+      expect(rest).toEqual([]);
+      expect(n!.parts!.map((p) => [p.id, p.opacity, p.blendMode, p.effects?.length ?? 0])).toEqual([["a", 1, undefined, 0], ["a:stroke", 1, undefined, 0]]);
+    }
+  });
+
+  it("an SVG gives the shadow and the opacity to the two together, turned once", () => {
+    const { nodes, bounds } = region(bordered({ effects: shadow, opacity: 0.5, rotation: 30 }));
+    const out = nodesToSvg(nodes, bounds, measure);
+    expect(out).toMatch(/<g transform="rotate\(30 20 20\)"><g filter="url\(#f0\)" opacity="0.5"><rect[^>]*\/><rect[^>]*\/><\/g><\/g>/);
+    expect(out.match(/ opacity=|rotate|filter=/g)).toHaveLength(3);
+  });
+
+  it("the clip of a frame and the shadow of a node do not share a name", () => {
+    const { nodes, bounds } = exportRegion(sceneWith(
+      node({ id: "f", kind: "frame", width: 60, height: 60, clipsContent: true }), bordered({ parentId: "f", effects: shadow, kind: "star", sides: 5 }),
+    ), [], "page", measure)!;
+    const ids = [...nodesToSvg(nodes, bounds, measure).matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids).toHaveLength(3); // the filter, the clip of the frame, the cut of the border
+    expect(new Set(ids).size).toBe(3);
+  });
+
+  it("where there is nothing to share it with, the parts take the place of the whole", () => {
+    const out = apart(region(bordered({ opacity: 0.5, rotation: 30 })).nodes);
+    expect(out.map((n) => [n.id, n.opacity, n.rotation])).toEqual([["a", 0.5, 30], ["a:stroke", 0.5, 30]]);
   });
 });

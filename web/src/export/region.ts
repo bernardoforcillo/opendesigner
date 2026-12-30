@@ -153,7 +153,7 @@ export function exportRegion(
   const kept = new Set(nodes.map((n) => n.id));
   return {
     scope,
-    nodes: nodes.map(withHairline).flatMap(splitStroke),
+    nodes: nodes.map(withHairline).flatMap(partsOf),
     bounds,
     // With the groups: they paint nothing, but without them what they hold hangs from nowhere, and is not drawn.
     scene: { ...scene, nodes: NodeMap.from(walked.filter((w) => kept.has(w.flat.id) || w.flat.kind === "group").map((w) => [w.tree.id, w.tree] as const)) },
@@ -257,6 +257,31 @@ function splitStroke(n: NodeLite): NodeLite[] {
       strokes: [{ ...s, weight, align: "center" }],
     },
   ];
+}
+
+// What the two halves of a split stroke have in common is of the node: its shadow is of the border too, and at 50% the fill
+// does not show through the border. Such a node leaves whole, with its parts in it. (Glass is worked out by each format.)
+function partsOf(n: NodeLite): NodeLite[] {
+  const s = n.strokes.find((st) => st.weight > 0);
+  if (!s || isMask(n)) return [n];
+  const shared = n.effects?.some((e) => WHOLE_FX.has(e.kind)) ?? false;
+  if (n.effects?.some((e) => e.kind === "glass") || !(shared || n.opacity < 1 || n.blendMode)) return splitStroke(n);
+  const bare: NodeLite = {
+    ...n, opacity: 1, blendMode: undefined, rotation: 0, exportClips: undefined, maskedBy: undefined,
+    effects: n.effects?.filter((e) => e.kind === "innerShadow"),
+  };
+  const parts = splitStroke(bare);
+  const several = parts.length > 1 || (shared && !!(s.sides || s.brush || s.widthProfile?.length || s.startCap || s.endCap));
+  return several ? [{ ...n, parts }] : [n];
+}
+const WHOLE_FX: ReadonlySet<string> = new Set(["dropShadow", "layerBlur", "progressiveBlur"]);
+
+/** The nodes for a format with no shadow, blur or transparency of its own (EPS): the parts in the place of the whole. */
+export function apart(nodes: readonly NodeLite[]): NodeLite[] {
+  return nodes.flatMap((n) => n.parts?.map((p) => ({
+    ...p, opacity: n.opacity, rotation: n.rotation, exportClips: n.exportClips, effects: n.effects, blendMode: n.blendMode,
+    maskedBy: n.maskedBy || p.maskedBy ? [...(n.maskedBy ?? []), ...(p.maskedBy ?? [])] : undefined,
+  })) ?? [n]);
 }
 
 /**
