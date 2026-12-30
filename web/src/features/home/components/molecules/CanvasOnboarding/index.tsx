@@ -256,7 +256,7 @@ function EmptyCard({
             >
               <span className="mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent"><Icon name={tpl.icon} size={13} /></span>
               <span className="min-w-0">
-                <span className="block truncate text-[13px] font-semibold">{tx(tpl.name)}</span>
+                <span className="block leading-snug text-[13px] font-semibold">{tx(tpl.name)}</span>
                 <span className="block text-[11px] leading-snug text-fg-subtle">
                   {busy?.id === tpl.id ? t("Applying… {n}%", { n: busy.total > 1 ? Math.round((busy.done / busy.total) * 100) : 0 }) : tx(tpl.tagline)}
                 </span>

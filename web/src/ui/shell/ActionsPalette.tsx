@@ -161,9 +161,9 @@ export function ActionsPalette({ actions: given }: { actions: readonly PaletteAc
                 aria-selected={i === active}
                 onMouseMove={() => setAt(i)}
                 onClick={() => run(a)}
-                className={"flex h-8 cursor-default items-center gap-2 rounded-md px-3 " + (i === active ? "bg-accent-soft text-accent" : "")}
+                className={"flex min-h-8 cursor-default items-center gap-2 rounded-md px-3 py-1 " + (i === active ? "bg-accent-soft text-accent" : "")}
               >
-                <span className="min-w-0 flex-1 truncate">{a.label}</span>
+                <span className="min-w-0 flex-1 leading-snug">{a.label}</span>
                 <span className="shrink-0 text-[11px] text-fg-subtle">{a.group}</span>
                 {a.keys && <Kbd>{a.keys}</Kbd>}
               </li>
