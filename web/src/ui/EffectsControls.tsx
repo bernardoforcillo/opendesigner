@@ -20,6 +20,9 @@ export const BLEND_LABELS: Record<BlendModeLite, MessageKey> = {
   difference: "Difference", exclusion: "Exclusion", hue: "Hue", saturation: "Saturation", color: "Color", luminosity: "Luminosity",
 };
 
+/** The effects with a control of their own; any other sits under "More effects". */
+const COMMON: ReadonlySet<string> = new Set(["dropShadow", "innerShadow", "layerBlur", "backgroundBlur"]);
+
 const lookup = (id: string) => {
   const { scene } = useScene.getState();
   return withDrawnEffects(scene, scene?.nodes.at(id));
@@ -42,12 +45,13 @@ export function EffectsControls({ run: runOps }: { run: (build: (ids: readonly s
   const shadows = shadowsOf(first);
   const blur = blurOf(first);
   const backdrop = backgroundBlurOf(first);
+  const usesMore = Boolean(first?.effects?.some((e) => !COMMON.has(e.kind)));
   const { t } = useT();
 
   return (
     <Section
       title="Effects"
-      defaultOpen={shadows.length > 0 || Boolean(blur) || Boolean(backdrop)}
+      defaultOpen={shadows.length > 0 || Boolean(blur) || Boolean(backdrop) || usesMore || Boolean(first?.blendMode)}
       actions={
         <>
           <button
@@ -119,7 +123,16 @@ export function EffectsControls({ run: runOps }: { run: (build: (ids: readonly s
             ))}
           </select>
         </label>
-        <EffectsFxControls run={run} />
+        {/* The rarer ones, four boxes under every shadow. Open from the start when one is in use, so nothing in force
+            is hidden (as "More type options" does). */}
+        <details key={own?.id} className="group" open={usesMore || undefined}>
+          <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md py-1 text-[12px] text-fg-muted outline-none hover:text-fg focus-visible:shadow-[var(--ring)] [&::-webkit-details-marker]:hidden">
+            <span className="inline-block transition-transform group-open:rotate-90">›</span> {t("More effects")}
+          </summary>
+          <div className="mt-1.5 flex flex-col gap-2">
+            <EffectsFxControls run={run} />
+          </div>
+        </details>
       </div>
     </Section>
   );

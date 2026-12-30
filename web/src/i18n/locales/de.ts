@@ -979,6 +979,7 @@ export const de: Record<MessageKey, Message> = {
   "Snippet": "Snippet",
   "Snippet made from the selection.": "Snippet aus der Auswahl erstellt.",
   "Select something first.": "Wählen Sie zuerst etwas aus.",
+  "More effects": "Weitere Effekte",
   "Add fill": "Füllung hinzufügen",
   "Remove fill": "Füllung entfernen",
   "Add stroke": "Kontur hinzufügen",

@@ -979,6 +979,7 @@ export const ja: Record<MessageKey, Message> = {
   "Snippet": "スニペット",
   "Snippet made from the selection.": "選択範囲からスニペットを作成しました。",
   "Select something first.": "先に何かを選択してください。",
+  "More effects": "その他のエフェクト",
   "Add fill": "塗りを追加",
   "Remove fill": "塗りを削除",
   "Add stroke": "線を追加",

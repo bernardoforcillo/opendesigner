@@ -880,6 +880,7 @@ const PLAIN = [
   "Snippet",
   "Snippet made from the selection.",
   "Select something first.",
+  "More effects",
   "Add fill",
   "Remove fill",
   "Add stroke",

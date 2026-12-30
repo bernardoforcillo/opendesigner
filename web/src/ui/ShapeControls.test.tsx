@@ -208,7 +208,9 @@ describe("style controls", () => {
   it("the effect controls change the style a layer is drawn with", () => {
     install(node("a", { effects: [{ kind: "layerBlur", radius: 3 }] }));
     render(<EffectStyleControls />);
+    expect(screen.queryByRole("combobox", { name: "Effect style" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "New style" }));
+    expect(screen.getByRole("combobox", { name: "Effect style" })).toBeInTheDocument();
     const scene = useScene.getState().scene!;
     const drawn = withDrawnEffects(scene, current())!;
     const ops = effectsIntoStyles(scene, blurOps(["a"], () => drawn, 9));

@@ -165,3 +165,15 @@ describe("Effects in another language", () => {
     expect(screen.getByRole("combobox", { name: "Rumore" })).toBeInTheDocument();
   });
 });
+
+describe("More effects", () => {
+  const more = () => screen.getByText("More effects").closest("details")!;
+
+  it("keeps the rarer effects closed under a shadow, and open when one of them is in use", () => {
+    install([{ kind: "dropShadow", color: { r: 0, g: 0, b: 0, a: 0.25 }, offsetX: 0, offsetY: 4, blur: 8 }]);
+    render(<EffectsControls run={run} />);
+    expect(more().open).toBe(false);
+    act(() => run((ids) => glassOps(ids, lookup, { enabled: true })));
+    expect(more().open).toBe(true);
+  });
+});

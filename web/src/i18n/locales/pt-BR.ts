@@ -979,6 +979,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Snippet": "Trecho",
   "Snippet made from the selection.": "Trecho criado a partir da seleção.",
   "Select something first.": "Selecione algo primeiro.",
+  "More effects": "Mais efeitos",
   "Add fill": "Adicionar preenchimento",
   "Remove fill": "Remover preenchimento",
   "Add stroke": "Adicionar contorno",

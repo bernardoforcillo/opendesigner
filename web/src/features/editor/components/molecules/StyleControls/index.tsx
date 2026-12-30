@@ -144,14 +144,15 @@ export function EffectStyleControls() {
   return (
     <Section title="Effect style">
       <div className="flex flex-col gap-1.5">
-        <select
+        {/* As for paints: a picker whose only choice is "No style" is noise. */}
+        {(styles.length > 0 || current === MIXED) && <select
           aria-label={t("Effect style")} className={cls.select} value={current}
           onChange={(e) => run(applyEffectStyleOps(scene, sel.ids, e.target.value))}
         >
           {current === MIXED && <option value={MIXED} disabled>{t("Mixed")}</option>}
           <option value="">{t("No style")}</option>
           {styles.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-        </select>
+        </select>}
         {attached && <SharedStyle key={attached.id} name={attached.name} onRename={(v) => run(renameEffectStyleOps(scene, attached.id, v))} />}
         <div className="flex flex-wrap gap-1.5">
           {canMake && (

@@ -979,6 +979,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Snippet": "片段",
   "Snippet made from the selection.": "已根据选区生成片段。",
   "Select something first.": "请先选择内容。",
+  "More effects": "更多效果",
   "Add fill": "添加填充",
   "Remove fill": "移除填充",
   "Add stroke": "添加描边",
