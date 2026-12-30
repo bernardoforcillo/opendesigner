@@ -891,7 +891,7 @@ export function App() {
                   <PagesList />
                   <div className="min-h-0 flex-1 overflow-hidden"><LayersPanel /></div>
                 </TabPanel>
-                <TabPanel id="components" className="min-h-0 flex-1 overflow-y-auto outline-none">
+                <TabPanel id="components" className="relative min-h-0 flex-1 overflow-y-auto outline-none">
                   <ComponentsPanel />
                 </TabPanel>
                 <TabPanel id="comments" className="min-h-0 flex-1 overflow-hidden outline-none">
@@ -986,7 +986,7 @@ export function App() {
                   </Tab>
                 ))}
               </TabList>
-              <TabPanel id="properties" className="min-h-0 flex-1 overflow-y-auto outline-none"><PropertiesPanel /></TabPanel>
+              <TabPanel id="properties" className="relative min-h-0 flex-1 overflow-y-auto outline-none"><PropertiesPanel /></TabPanel>
               <TabPanel id="pages" className="min-h-0 flex-1 overflow-hidden outline-none"><PagesPanel /></TabPanel>
               <TabPanel id="layers" className="min-h-0 flex-1 overflow-hidden outline-none"><LayersPanel /></TabPanel>
               <TabPanel id="styles" className="min-h-0 flex-1 overflow-hidden outline-none"><StylesPanel /></TabPanel>
@@ -1009,7 +1009,7 @@ export function App() {
             // The screen's metadata at the top, the usual properties below.
             <div className="flex h-full flex-col">
               <ScreenMetaEditor />
-              <div className="min-h-0 flex-1 overflow-y-auto">
+              <div className="relative min-h-0 flex-1 overflow-y-auto">
                 <PropertiesPanel />
               </div>
             </div>

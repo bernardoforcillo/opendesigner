@@ -66,7 +66,7 @@ export function StylesPanel() {
   const curC = scene && !noText ? characterStyleOf(scene, textIds) : undefined;
 
   return (
-    <div role="region" aria-label={t("Styles")} className="flex h-full flex-col overflow-y-auto">
+    <div role="region" aria-label={t("Styles")} className="relative flex h-full flex-col overflow-y-auto">
       <div className="flex items-center gap-2 border-b border-line px-3 py-2">
         {writable && <p className="min-w-0 flex-1 text-[12px] text-fg-subtle">{noText ? t("Select a text frame to apply a style.") : tn("{n} text frames selected", textIds.length)}</p>}
         {writable && <Button onPress={() => setEditing(true)}>{t("Edit styles…")}</Button>}

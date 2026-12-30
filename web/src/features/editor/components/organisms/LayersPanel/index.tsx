@@ -698,7 +698,7 @@ export function LayersPanel() {
           hint={filtering ? t("Try fewer words, or clear the search to see every layer.") : t("Draw a shape with the tools below: it will appear here.")}
         />
       )}
-      className="min-h-0 flex-1 select-none overflow-auto px-1 pb-2 outline-none"
+      className="relative min-h-0 flex-1 select-none overflow-auto px-1 pb-2 outline-none"
     >
       {(row) => {
         const n = row.node;

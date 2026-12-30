@@ -591,7 +591,7 @@ export function PropertiesPanel() {
         {/* A comment link is labelled "Comment only" in the top bar: its note does not call it "View only". */}
         {canComment(role) ? t("You can read these values, not change them.") : t("View only: you can read these values, not change them.")}
       </p>
-      <div className="min-h-0 flex-1 overflow-y-auto opacity-70" {...{ inert: "" }}>
+      <div className="relative min-h-0 flex-1 overflow-y-auto opacity-70" {...{ inert: "" }}>
         <PropertiesPanelBody />
       </div>
     </div>
@@ -864,7 +864,8 @@ function PropertiesPanelBody() {
       : (summary.kind === MIXED ? "" : `${isMain ? `${t("Component")} · ` : ""}${tx(KIND_LABEL[summary.kind])}`);
 
   return (
-    <div className="flex h-full flex-col overflow-auto bg-surface text-[13px] text-fg">
+    // relative: the hidden labels and inputs of the fields are absolute, and without it they scrolled the whole page.
+    <div className="relative flex h-full flex-col overflow-auto bg-surface text-[13px] text-fg">
       <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-line px-3">
         <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
           <Icon name={headerIcon} size={16} />

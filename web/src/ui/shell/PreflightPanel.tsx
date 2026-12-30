@@ -31,7 +31,7 @@ export function PreflightPanel() {
   const { t, tx } = tr;
   const issues = usePreflight();
   return (
-    <div role="region" aria-label={t("Preflight")} className="flex h-full flex-col overflow-y-auto">
+    <div role="region" aria-label={t("Preflight")} className="relative flex h-full flex-col overflow-y-auto">
       {issues.length === 0 ? (
         <div className="flex flex-col items-center gap-1 px-4 py-10 text-center">
           <span className="h-2.5 w-2.5 rounded-full bg-ok" aria-hidden="true" />
