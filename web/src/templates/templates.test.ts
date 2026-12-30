@@ -5,9 +5,10 @@ import type { NodeLite, SceneState } from "@/store/types";
 import { topLevelScreens } from "@/flow/screens";
 import { META_KEYS } from "@/flow/meta";
 import { evalGuard, follow, optionsFrom, startState } from "@/flow/prototype";
-import { TEMPLATES, templateById, templateOps } from "@/templates/catalog";
+import { DESIGN_TEMPLATES, PUBLISHING_TEMPLATES, TEMPLATES, templateById, templateOps } from "@/templates/catalog";
 import type { Template } from "@/templates/catalog";
 import { PALETTE, hexFill } from "@/templates/builder";
+import { drawnStyles, fontWeightOf, mainFamily } from "@/renderer/text";
 
 // A deterministic id generator: the tests do not depend on chance.
 function ids(): () => string {
@@ -235,5 +236,15 @@ describe("templates pass the design review", () => {
       .flatMap((x) => (x.elementId ? [s.nodes.get(x.elementId)!] : []))
       .filter((n) => n.width < 44 || n.height < 44);
     expect(small.map((n) => `${n.name} ${n.width}x${n.height}`)).toEqual([]);
+  });
+});
+
+// A heavier weight is drawn as 700 on the page and in a PDF, and as itself where the reader has it installed: an SVG of the
+// poster came out blacker than the poster.
+describe("the app's own font", () => {
+  it.each([...TEMPLATES, ...PUBLISHING_TEMPLATES, ...DESIGN_TEMPLATES].map((t) => [t.id, t] as const))("%s asks only for the weights it has", (_id, t) => {
+    const nodes = t.build("page1", ids()).nodes;
+    const weights = nodes.flatMap((n) => (n.text ? [...drawnStyles(n.text)] : [])).filter((s) => mainFamily(s) === "Inter").map(fontWeightOf);
+    expect(weights.filter((w) => !["400", "500", "600", "700"].includes(w))).toEqual([]);
   });
 });

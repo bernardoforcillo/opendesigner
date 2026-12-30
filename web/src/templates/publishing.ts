@@ -164,7 +164,7 @@ export function buildMagazine(pageId: string, newId: IdGen): PublishingBuilt {
 
   p.rect(cover, 0, 0, W, H, "#f2ede4", "Cover background");
   p.rect(cover, 0, 0, W, 300, "#c8452d", "Masthead block");
-  p.text(cover, "MAGAZINE", 42, 80, 511, 120, { family: SANS, size: 92, weight: "800", color: "#ffffff", name: "Masthead", letterSpacing: -2 });
+  p.text(cover, "MAGAZINE", 42, 80, 511, 120, { family: SANS, size: 92, weight: "700", color: "#ffffff", name: "Masthead", letterSpacing: -2 });
   p.text(cover, "The issue about everything that flows", 42, 340, 400, 100, { family: SERIF, size: 34, weight: "700", name: "Cover line", lineHeight: 1.15 });
   p.text(cover, "Issue 01 · Autumn", 42, 780, 300, 20, { family: SANS, size: 10, weight: "600", color: MUTED, name: "Issue", letterSpacing: 2 });
 
