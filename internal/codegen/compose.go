@@ -433,6 +433,10 @@ func (w *kwWriter) vector(e *Element, n *nbox, base string, chain []string, trig
 		if p.attr("stroke") != "" && p.attr("fill") == "none" {
 			c, _ := parseColor(p.attr("stroke"))
 			sw, _ := cssNum(p.attr("stroke-width"))
+			if p.attr("clip-path") != "" { // doubled and cut by the outline on the web (strokeCut)
+				sw /= 2
+				w.unsup["inside and outside strokes of stars, polygons and arcs (drawn centred)"] = true
+			}
 			style := fmt.Sprintf("Stroke(width = %sf, cap = StrokeCap.%s, join = StrokeJoin.%s", lit(sw), capName(p.attr("stroke-linecap")), joinName(p.attr("stroke-linejoin")))
 			if ml := p.attr("stroke-miterlimit"); ml != "" {
 				style += ", miter = " + ml + "f"

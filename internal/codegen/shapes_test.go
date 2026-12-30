@@ -52,6 +52,42 @@ func TestPolygonAndStarAreInlineSvgPaths(t *testing.T) {
 	}
 }
 
+func TestStarStrokeKeepsItsSide(t *testing.T) {
+	star := func(align opendesignerv1.StrokeAlign) func(b *B, s string) {
+		return func(b *B, s string) {
+			b.Add("st", s, "Star", 10, 10, 100, 100, shapeOpt(&opendesignerv1.StarNode{Points: 5, InnerRatio: 0.4}), Fill(Solid(C(0, 0, 1))),
+				strokeOpt(&opendesignerv1.Stroke{Paint: Solid(C(0, 0, 0)), Weight: 6, Align: align}))
+		}
+	}
+	inside := shapeHTML(t, star(opendesignerv1.StrokeAlign_STROKE_ALIGN_INSIDE))
+	for _, want := range []string{`<clipPath id="c-st">`, `clip-rule="evenodd"`, `clip-path="url(#c-st)"`, `stroke-width="12"`, `stroke-miterlimit="10"`} {
+		if !strings.Contains(inside, want) {
+			t.Errorf("inside stroke: %s missing:\n%s", want, inside)
+		}
+	}
+	if outside := shapeHTML(t, star(opendesignerv1.StrokeAlign_STROKE_ALIGN_OUTSIDE)); !strings.Contains(outside, `d="M-61 -61H161V161H-61Z M50 0`) {
+		t.Errorf("outside stroke: the clip must be everything around the star:\n%s", outside)
+	}
+	if center := shapeHTML(t, star(opendesignerv1.StrokeAlign_STROKE_ALIGN_CENTER)); strings.Contains(center, "clipPath") || !strings.Contains(center, `stroke-width="6"`) {
+		t.Errorf("a centred stroke needs no clip:\n%s", center)
+	}
+	jsx := ""
+	for _, f := range gen(t, screenDoc(star(opendesignerv1.StrokeAlign_STROKE_ALIGN_INSIDE)), codegen.TargetReact, nil).Files {
+		jsx += string(f.Content)
+	}
+	if !strings.Contains(jsx, `clipPath="url(#c-st)"`) || !strings.Contains(jsx, `clipRule="evenodd"`) {
+		t.Errorf("React clip missing:\n%s", jsx)
+	}
+	// Compose and SwiftUI draw it centred, at its own weight.
+	swift := ""
+	for _, f := range gen(t, screenDoc(star(opendesignerv1.StrokeAlign_STROKE_ALIGN_INSIDE)), codegen.TargetSwiftUI, nil).Files {
+		swift += string(f.Content)
+	}
+	if !strings.Contains(swift, "lineWidth: 6") {
+		t.Errorf("SwiftUI stroke must keep its weight:\n%s", swift)
+	}
+}
+
 func TestArcRingAndSmoothedRectangleCodegen(t *testing.T) {
 	html := shapeHTML(t, func(b *B, s string) {
 		b.Add("a", s, "Pie", 10, 10, 100, 100, shapeOpt(&opendesignerv1.EllipseNode{ArcSweep: 90}), Fill(Solid(C(1, 0, 0))))

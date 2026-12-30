@@ -521,6 +521,10 @@ func (w *swWriter) vector(e *Element, n *nbox) []string {
 		if p.attr("stroke") != "" && p.attr("fill") == "none" {
 			c, _ := parseColor(p.attr("stroke"))
 			sw, _ := cssNum(p.attr("stroke-width"))
+			if p.attr("clip-path") != "" { // doubled and cut by the outline on the web (strokeCut)
+				sw /= 2
+				w.unsup["inside and outside strokes of stars, polygons and arcs (drawn centred)"] = true
+			}
 			style := fmt.Sprintf("lineWidth: %s, lineCap: .%s, lineJoin: .%s", lit(sw), p.attr("stroke-linecap"), p.attr("stroke-linejoin"))
 			if ml := p.attr("stroke-miterlimit"); ml != "" {
 				style += ", miterLimit: " + ml

@@ -1207,22 +1207,36 @@ func (b *builder) vectorElement(n, eff *opendesignerv1.Node, c bctx) *Element {
 	}
 	meta := eff.GetMeta()
 	if real {
-		for _, st := range eff.GetStrokes() {
+		for i, st := range eff.GetStrokes() {
 			if !(st.GetWeight() > 0) {
 				continue
 			}
 			p := &Element{Tag: "path", StrokePath: true}
+			weight := st.GetWeight()
+			// A path of its own is always stroked on its line, as on the canvas; the outline of a star or an arc
+			// (which `n` still is) has an inside and an outside.
+			if align := strokeAlign(st.GetAlign()); n.GetVector() == nil && align != opendesignerv1.StrokeAlign_STROKE_ALIGN_CENTER {
+				id := "c-" + unsafeID.ReplaceAllString(c.idPrefix+n.GetId(), "_")
+				if i > 0 {
+					id += "-" + num(float64(i))
+				}
+				el.Children = append(el.Children, strokeCut(id, strings.Join(strokeD, " "), align, w, h, weight))
+				p.addAttr("clip-path", "url(#"+id+")")
+				weight *= 2
+			}
 			if eff.GetOpacity() != 1 {
 				p.addAttr("opacity", num(eff.GetOpacity()))
 			}
 			p.addAttr("d", strings.Join(strokeD, " "))
 			p.addAttr("fill", "none")
 			p.addAttr("stroke", colorCSS(toFill(st.GetPaint()).color, 1))
-			p.addAttr("stroke-width", num(st.GetWeight()))
+			p.addAttr("stroke-width", num(weight))
 			p.addAttr("stroke-linecap", pick(meta["stroke.cap"], "butt", "round", "square"))
 			p.addAttr("stroke-linejoin", pick(meta["stroke.join"], "miter", "round", "bevel"))
 			if m := meta["stroke.miter"]; m != "" && m != "10" {
 				p.addAttr("stroke-miterlimit", m)
+			} else if n.GetVector() == nil {
+				p.addAttr("stroke-miterlimit", "10") // a browser cuts at 4 and the canvas at 10: a thin star's tips
 			}
 			if d := meta["stroke.dash"]; d != "" {
 				p.addAttr("stroke-dasharray", strings.ReplaceAll(d, ",", " "))
@@ -1250,6 +1264,21 @@ func (b *builder) vectorElement(n, eff *opendesignerv1.Node, c bctx) *Element {
 	p.addAttr("stroke-linejoin", "round")
 	el.Children = append(el.Children, p)
 	return el
+}
+
+// strokeCut: the clip that keeps a stroke of twice the weight inside an outline, or outside it (everything around the
+// outline, as far as a pointed corner can reach).
+func strokeCut(id, d string, align opendesignerv1.StrokeAlign, w, h, weight float64) *Element {
+	if align == opendesignerv1.StrokeAlign_STROKE_ALIGN_OUTSIDE {
+		m := weight*10 + 1
+		d = "M" + num(-m) + " " + num(-m) + "H" + num(w+m) + "V" + num(h+m) + "H" + num(-m) + "Z " + d
+	}
+	p := &Element{Tag: "path"}
+	p.addAttr("d", d)
+	p.addAttr("clip-rule", "evenodd")
+	cut := &Element{Tag: "clipPath", Children: []*Element{p}}
+	cut.addAttr("id", id)
+	return &Element{Tag: "defs", Children: []*Element{cut}}
 }
 
 // pick: `v` if it is one of the allowed values, otherwise the default (the first).
