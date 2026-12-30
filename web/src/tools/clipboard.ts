@@ -24,7 +24,8 @@ import {
   type TransitionLite,
 } from "@/store/types";
 import { isValidFontFeatures } from "@/store/typography";
-import { META_KEYS } from "@/flow/meta";
+import { META_KEYS, withMeta } from "@/flow/meta";
+import { META_NEXT } from "@/store/threads";
 import { makeCreateNodeOp, makeSetFlowOp, makeSetTextOp, makeSetTransitionOp, uuid } from "@/tools/ops";
 import { isInDialog, isTypingField } from "@/tools/toolManager";
 import { dropImages } from "@/tools/imageDrop";
@@ -34,6 +35,8 @@ import { placeTableOps } from "@/tools/placeDocument";
 import { MAX_TABLE_SIDE, META_TABLE_SPAN, META_TABLE_TEXT, addRowOps, cellOf, cellTextNeed, resizeTableOps, readTable, removeInOneStep, tableIdOf } from "@/tools/tableOps";
 import { importSvgAt, looksLikeSvg, viewportCenter } from "@/tools/svgImport";
 import { childrenOf, topmostOf } from "@/store/tree";
+import { pageOf } from "@/store/instanceOps";
+import { applyTransform, worldTransformOf } from "@/canvas/transform";
 import { currentT } from "@/i18n";
 
 // COPY / PASTE / DUPLICATE (track 3, task 1).
@@ -538,7 +541,10 @@ export function pasteOps(
     // toPbNode is the EXACT inverse of toNodeLite (store/types.ts): going through it
     // instead of rebuilding the Node by hand is what makes every
     // model field survive the copy, including those added later.
-    ops.push(makeCreateNodeOp(toPbNode({ ...n, id, parentId, orderKey: key, ...moved })));
+    // A text frame flows into the COPY of the next one, or into nothing: never into the original's.
+    const next = n.meta?.[META_NEXT];
+    const meta = next === undefined ? n.meta : withMeta(n, META_NEXT, byOldId.get(next) ?? "");
+    ops.push(makeCreateNodeOp(toPbNode({ ...n, meta, id, parentId, orderKey: key, ...moved })));
     ids.push(id);
     if (mapped === null) roots.push(id);
     key = orderKeyBetween(key, null);
@@ -788,7 +794,9 @@ function besideScreens(scene: SceneState, nodes: readonly NodeLite[]): NodeLite[
   // A NAME OF ITS OWN: "Choose 2". Two screens called "Choose" could not be told apart in the Flows panel
   // ("Choose -> Done" twice, "Screen Choose is not reachable": which?). The code export was never at risk: it
   // gives two screens of one name two component names by itself (internal/codegen, dedupe).
-  const taken = new Set(others.map((o) => o.name));
+  // Told apart from the screens of EVERY page: names and routes are the document's.
+  const screens = [...scene.nodes.values()].filter((o) => onPage(o.parentId));
+  const taken = new Set(screens.map((o) => o.name));
   const named = (name: string) => {
     if (!taken.has(name)) { taken.add(name); return name; } // free again (the screen was cut): kept
     const base = name.replace(/ \d+$/, "") || name;
@@ -799,7 +807,7 @@ function besideScreens(scene: SceneState, nodes: readonly NodeLite[]): NodeLite[
   // blocker in Develop ("duplicate route"), raised the moment a screen is duplicated, and one address for two
   // pages in the exported code. "/choose" becomes "/choose-2", "Choose" becomes "Choose2".
   const own = (key: string, join: string) => {
-    const used = new Set(others.map((o) => o.meta?.[key] ?? "").filter((v) => v !== ""));
+    const used = new Set(screens.map((o) => o.meta?.[key] ?? "").filter((v) => v !== ""));
     return (value: string | undefined) => {
       if (!value || !used.has(value)) { if (value) used.add(value); return value; }
       const base = value.replace(new RegExp(`${join}\\d+$`), "") || value;
@@ -824,10 +832,45 @@ function besideScreens(scene: SceneState, nodes: readonly NodeLite[]): NodeLite[
   });
 }
 
-function pasteNodes(nodes: readonly NodeLite[], links?: readonly TransitionLite[], starts?: readonly { flowId: string; nodeId: string }[], carried?: ClipboardLinks): string[] {
+/**
+ * WHAT IS PASTED LANDS ON THE PAGE ON SCREEN. A copy went back to the container it came from while that still
+ * existed: copied on page 1 and pasted on page 2, it was added to page 1, out of sight, and the page on screen
+ * stayed empty around a selection of nothing. From another page (or another document) the roots go on the page on
+ * screen, where they stood in the page they left. null when they are already at home, which keeps the rule there.
+ */
+function ontoPage(scene: SceneState, nodes: readonly NodeLite[], pageId: string | null): NodeLite[] | null {
+  if (!pageId || !scene.pages.some((p) => p.id === pageId)) return null;
+  const ids = new Set(nodes.map((n) => n.id));
+  let moved = false;
+  const out = nodes.map((n) => {
+    if (ids.has(n.parentId) && n.parentId !== n.id) return n;
+    const home = scene.nodes.has(n.parentId) ? pageOf(scene, n.parentId) : n.parentId;
+    if (home === pageId) return n;
+    moved = true;
+    const t = worldTransformOf(scene, n.parentId);
+    const c = applyTransform(t, n.x + n.width / 2, n.y + n.height / 2);
+    return { ...n, parentId: pageId, x: c.x - n.width / 2, y: c.y - n.height / 2, rotation: n.rotation + (Math.atan2(t.b, t.a) * 180) / Math.PI };
+  });
+  return moved ? out : null;
+}
+
+/** The same place as on the page they left, one step aside for each copy already standing there. */
+function freeStep(scene: SceneState, nodes: readonly NodeLite[], pageId: string): number {
+  const ids = new Set(nodes.map((n) => n.id));
+  const roots = nodes.filter((n) => !ids.has(n.parentId));
+  const there = [...scene.nodes.values()].filter((o) => o.parentId === pageId);
+  let step = 0;
+  while (roots.some((n) => there.some((o) => Math.abs(o.x - n.x - step) < 0.5 && Math.abs(o.y - n.y - step) < 0.5))) step += PASTE_OFFSET;
+  return step;
+}
+
+function pasteNodes(given: readonly NodeLite[], links?: readonly TransitionLite[], starts?: readonly { flowId: string; nodeId: string }[], carried?: ClipboardLinks): string[] {
   const store = useScene.getState();
   const scene = store.scene;
-  if (!scene || nodes.length === 0) return [];
+  if (!scene || given.length === 0) return [];
+  const pageId = store.currentPageId;
+  const elsewhere = ontoPage(scene, given, pageId);
+  const nodes = elsewhere ?? given;
   // Same guard as undo/redo (store.ts): with a gesture open (a drag in progress)
   // the ops would end up in the gesture BASE, and the next pointerup
   // would rebuild the scene on a state that is not the one the drag
@@ -836,7 +879,7 @@ function pasteNodes(nodes: readonly NodeLite[], links?: readonly TransitionLite[
 
   // The selection is the pasted ROOTS: a container, not each thing inside it.
   const beside = besideScreens(scene, nodes);
-  const { ops, roots: ids, copyOf } = beside ? pasteOps(scene, beside, 0) : pasteOps(scene, nodes);
+  const { ops, roots: ids, copyOf } = beside ? pasteOps(scene, beside, 0) : pasteOps(scene, nodes, elsewhere ? freeStep(scene, nodes, pageId!) : PASTE_OFFSET);
   // THE COPY OF A SCREEN KEEPS ITS LINKS. A transition that leaves a copied node is copied with it: from the
   // copy, on the copy's own button, to the same destination -- or to the destination's copy when that was copied
   // too. Without them a duplicated screen was a dead end in the prototype, to be wired again by hand.

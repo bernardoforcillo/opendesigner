@@ -24,6 +24,7 @@ import {
   toBase64,
   fromBase64,
 } from "@/tools/clipboard";
+import { META_KEYS } from "@/flow/meta";
 import { readTable } from "@/tools/tableOps";
 import { viewportCenter } from "@/tools/svgImport";
 
@@ -1016,6 +1017,52 @@ describe("pasteClipboard", () => {
 });
 
 // --- duplicate --------------------------------------------------------------
+
+describe("pasting on another page", () => {
+  const twoPages = (nodes: NodeLite[]) => {
+    const s = emptyScene("doc-1", "Untitled");
+    s.pages = [{ id: "page1", name: "One" }, { id: "page2", name: "Two" }];
+    for (const n of nodes) s.nodes = s.nodes.set(n.id, n);
+    useScene.getState().setScene(s);
+    useScene.getState().setCurrentPage("page1");
+  };
+  const copyThenOpen2 = async (id: string) => {
+    useScene.getState().setSelection([id]);
+    await copySelection();
+    useScene.getState().setCurrentPage("page2");
+  };
+  const at = (id: string) => useScene.getState().scene!.nodes.at(id)!;
+
+  // It went back to page 1, out of sight, and page 2 stayed empty around a selection of nothing.
+  it("lands on the page on screen, in the same place, then one step aside", async () => {
+    setClipboard(clipboardStub());
+    twoPages([rect("a")]);
+    await copyThenOpen2("a");
+    const [first] = await pasteClipboard();
+    expect(at(first)).toMatchObject({ parentId: "page2", x: 10, y: 20 });
+    expect(useScene.getState().selection).toEqual([first]);
+    const [second] = await pasteClipboard();
+    expect(at(second)).toMatchObject({ parentId: "page2", x: 10 + PASTE_OFFSET, y: 20 + PASTE_OFFSET });
+  });
+
+  it("something copied out of a screen lands where it stood on the page", async () => {
+    setClipboard(clipboardStub());
+    twoPages([rect("f", { kind: "frame", x: 100, y: 200, width: 300, height: 300 }), rect("in", { parentId: "f" })]);
+    await copyThenOpen2("in");
+    const [id] = await pasteClipboard();
+    expect(at(id)).toMatchObject({ parentId: "page2", x: 110, y: 220, rotation: 0 });
+  });
+
+  it("a screen keeps what is in it, its place, and takes a name and a route of its own", async () => {
+    setClipboard(clipboardStub());
+    twoPages([rect("f", { kind: "frame", name: "Home", x: 100, y: 200, meta: { [META_KEYS.route]: "/home" } }), rect("in", { parentId: "f" })]);
+    await copyThenOpen2("f");
+    const [id] = await pasteClipboard();
+    expect(at(id)).toMatchObject({ parentId: "page2", name: "Home 2", x: 100, y: 200 });
+    expect([...useScene.getState().scene!.nodes.values()].filter((n) => n.parentId === id)).toHaveLength(1);
+    expect(at(id).meta?.[META_KEYS.route]).toBe("/home-2");
+  });
+});
 
 describe("duplicateSelection", () => {
   it("duplicates the selection with the offset, and selects the copies", () => {
