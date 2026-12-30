@@ -447,8 +447,12 @@ React: difference **0** on all screens.
 inside the text rectangles, which are excluded from the strict comparison; measured:
 11.0 on the Text screen, 5.5 on Instances). Canvas and DOM do not do the same
 anti-aliasing nor the same baseline: the canvas puts it at 0.8em from the top
-edge of the line, CSS uses the font's real ascent (about 1px lower at
-16px with Inter). It is a difference by construction, not a defect to fix.
+edge of the line, CSS uses the font's real ascent. With Inter the text comes out
+lower by 0.064 of its size, whatever the line height: 1px at 16px, 3px at 48px,
+12px on the poster template's 190px headline. It is a difference by construction,
+not a defect to fix. It is also the only visible one on the templates: with every
+text moved up by that much, the fifteen template screens and the poster match the
+canvas (mean difference below 0.6/255).
 
 **4. Animations** (`pnpm export-anim-app`, in `web/`): exports `samples.AnimDemo`
 (one clip per trigger) in the two targets, builds the react app (`npm install`,
