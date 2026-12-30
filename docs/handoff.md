@@ -20,9 +20,9 @@ Hidden nodes and blank texts are not reviewed. Where to run it:
 
 The variables dialog (**document menu → Variables…**) has **Export JSON**, **Export CSS** and **Import tokens…**.
 
-- **JSON** is [W3C Design Tokens](https://design-tokens.github.io/community-group/format/): one top-level group per collection, a nested group for every `/` in a variable's name, `$type` (`color` or `number`) and `$value` for the collection's first mode. The other modes travel in `$extensions."com.opendesigner".modes` (the format has no modes of its own), and the collection's mode names in the group's extension. Colors are `#rrggbb`, or `#rrggbbaa` when not opaque.
+- **JSON** is [W3C Design Tokens](https://design-tokens.github.io/community-group/format/): one top-level group per collection, a nested group for every `/` in a variable's name, `$type` (`color`, `number`, `string` or `boolean`) and `$value` for the collection's first mode. The other modes travel in `$extensions."com.opendesigner".modes` (the format has no modes of its own), and the collection's mode names in the group's extension. A variable whose name is also a group (`primary` beside `primary/hover`) is that group's `$root`. Colors are `#rrggbb`, or `#rrggbbaa` when not opaque.
 - **CSS** puts the first mode of every collection in `:root` as `--group-name: value;` and the changes of every other mode in `[data-theme="<mode name>"] { ... }`. Numbers are written without a unit.
-- **Import** reads a DTCG file into **new** collections (a name already taken gets a number). A group's `$type` is inherited; colors may be hex or `rgb()`, numbers and dimensions may be `12`, `12px` or `1.5rem` (the number is kept). Tokens of other types, and unreadable values, are skipped and counted in the message.
+- **Import** reads a DTCG file into **new** collections (a name already taken gets a number). A group's `$type` is inherited; colors may be hex or `rgb()`, numbers and dimensions may be `12`, `12px` or `1.5rem` (the number is kept), and `string` and `boolean` tokens become variables of those types. Tokens of other types, and unreadable values, are skipped and counted in the message.
 
 ## A format for git
 
