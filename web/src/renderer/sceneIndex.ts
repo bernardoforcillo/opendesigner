@@ -45,8 +45,27 @@ function structurallyDifferent(a: NodeLite | undefined, b: NodeLite | undefined)
   if (!a || !b) return true;
   return (
     a.parentId !== b.parentId || a.orderKey !== b.orderKey || a.visible !== b.visible ||
-    a.name !== b.name || a.kind !== b.kind || a.text?.content !== b.text?.content
+    a.name !== b.name || a.kind !== b.kind || a.text?.content !== b.text?.content ||
+    a.isMask !== b.isMask
   );
+}
+
+/**
+ * The same tree, as a list of it shows it? Asked after a full rebuild, which says nothing about WHAT changed:
+ * moving more than a few dozen layers at once (or one inside a component) goes through it, and with a new token
+ * every step of the move redrew the whole Layers panel, three quarters of the time a step took.
+ */
+function sameStructure(a: SceneIndex, b: SceneIndex): boolean {
+  if (a.children.size !== b.children.size) return false;
+  for (const [parent, kids] of b.children) {
+    const before = a.children.get(parent);
+    if (!before || before.length !== kids.length) return false;
+    for (let i = 0; i < kids.length; i++) {
+      if (before[i] === kids[i]) continue;
+      if (before[i].id !== kids[i].id || structurallyDifferent(before[i], kids[i])) return false;
+    }
+  }
+  return true;
 }
 
 const cache = new WeakMap<SceneState, SceneIndex>();
@@ -64,7 +83,11 @@ export function sceneIndexOf(scene: SceneState): SceneIndex {
   const base = delta ? cache.get(delta.prev) : undefined;
   if (delta && base) idx = updateIndex(delta.prev, base, scene, delta.changed) ?? undefined;
   if (!idx && last) idx = updateIndex(last.scene, last.index, scene) ?? undefined;
-  if (!idx) idx = buildIndex(scene);
+  if (!idx) {
+    idx = buildIndex(scene);
+    const before = base ?? (last?.scene.id === scene.id ? last.index : undefined);
+    if (before && sameStructure(before, idx)) idx.structure = before.structure;
+  }
   cache.set(scene, idx);
   last = { scene, index: idx };
   return idx;

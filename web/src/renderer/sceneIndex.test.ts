@@ -257,3 +257,29 @@ describe("incremental update with several changed nodes", () => {
 
 // Avoids an unused import if OpSchema is needed for the types above.
 void OpSchema;
+
+// The Layers panel redraws when this token changes: a move, of however many layers, must leave it alone.
+describe("structure token", () => {
+  const ids = Array.from({ length: 200 }, (_, i) => `n${i}`);
+  const many = () => sceneOf(ids.map((id, i) => node(id, "page1", `a${String(i).padStart(4, "0")}`)));
+  const change = (scene: SceneState, patch: Record<string, unknown>, mask: string[]) =>
+    ids.reduce((s, id) => applyOp(s, makeSetPropsOp(id, patch as never, mask as never)), scene);
+
+  it("stays when every layer moves at once, and when a component's own layer does", () => {
+    const scene = many();
+    const token = sceneIndexOf(scene).structure;
+    expect(sceneIndexOf(change(scene, { x: 500 }, ["x"])).structure).toBe(token);
+    const main = { ...scene, components: { c: { id: "c", name: "C", rootNodeId: "n0" } } } as unknown as SceneState;
+    const before = sceneIndexOf(main).structure;
+    expect(sceneIndexOf(applyOp(main, makeSetPropsOp("n0", { x: 9 }, ["x"]))).structure).toBe(before);
+  });
+
+  it("changes when many names change, when many are hidden, and when one becomes a mask", () => {
+    const scene = many();
+    const token = sceneIndexOf(scene).structure;
+    expect(sceneIndexOf(change(scene, { name: "Other" }, ["name"])).structure).not.toBe(token);
+    expect(sceneIndexOf(change(scene, { visible: false }, ["visible"])).structure).not.toBe(token);
+    const masked = { ...scene, nodes: scene.nodes.set("n3", { ...scene.nodes.at("n3")!, isMask: true }) };
+    expect(sceneIndexOf(masked).structure).not.toBe(token);
+  });
+});
