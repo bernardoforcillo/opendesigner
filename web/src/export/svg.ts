@@ -1,3 +1,4 @@
+import { linkAround, linkOf, META_ALT } from "@/store/webLink";
 import type { EffectLite, FillLite, GradientLite, NodeLite } from "@/store/types";
 import { gradientBitmap } from "@/renderer/gradientBitmap";
 import { commandsToD, outlineCommands } from "@/renderer/shapeGeometry";
@@ -616,6 +617,17 @@ function maskGeometry(n: NodeLite): string | null {
   return null;
 }
 
+// What a node says besides its look: what a picture shows, and where a click leads. What is inside a linked frame leads
+// there too, but the keyboard stops once, on the frame.
+function told(n: NodeLite, markup: string, byId: ReadonlyMap<string, NodeLite>): string {
+  const alt = n.kind === "image" ? n.meta?.[META_ALT]?.trim() : undefined;
+  const out = alt ? `<g${attrs([attr("role", "img"), attr("aria-label", alt)])}>${markup}</g>` : markup;
+  const link = linkAround(byId, n);
+  if (!link) return out;
+  const own = linkOf(n) !== null;
+  return `<a${attrs([attr("href", link), attr("pointer-events", "all"), own ? null : attr("tabindex", "-1"), own && n.kind !== "text" && !alt ? attr("aria-label", n.name) : null])}>${out}</a>`;
+}
+
 /**
  * The SVG markup of `nodes` inside the region `bounds`.
  *
@@ -644,6 +656,7 @@ export function nodesToSvg(
   const clipOf = new Map<string, string>();
   const maskClip = new Map<string, string>();
   const frameClips = new Map<string, string>();
+  const byId = new Map(nodes.map((n) => [n.id, n]));
   const body = nodes
     .map((n) => {
       if (n.isMask) {
@@ -672,7 +685,7 @@ export function nodesToSvg(
         }
         out = `<g clip-path="url(#${id})">${out}</g>`;
       }
-      return out;
+      return out === "" ? out : told(n, out, byId);
     })
     .filter((s) => s !== "")
     .map((s) => `  ${s}`)

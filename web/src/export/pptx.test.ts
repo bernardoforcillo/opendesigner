@@ -106,3 +106,16 @@ describe("buildPptx", () => {
     expect(buildPptx(s, new Map(), "x")).toBeNull();
   });
 });
+
+describe("links and alternative text", () => {
+  it("makes a linked shape clickable and describes a picture", async () => {
+    let s = scene();
+    for (const [id, meta] of [["r", { "link.url": "https://x.com/?a=1&b=2" }], ["i", { alt: "A cat & a dog" }]] as const) s = { ...s, nodes: s.nodes.set(id, { ...s.nodes.get(id)!, meta }) };
+    const zip = openZip(buildPptx(s, new Map([["a".repeat(64), { bytes: PNG, mime: "image/png" }]]), "Deck")!.bytes);
+    const slide = (await readZipText(zip, "ppt/slides/slide1.xml"))!, rels = (await readZipText(zip, "ppt/slides/_rels/slide1.xml.rels"))!;
+    const rid = /name="Box"><a:hlinkClick r:id="(rId\d+)"\/><\/p:cNvPr>/.exec(slide)![1]!;
+    expect(rels).toContain(`<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://x.com/?a=1&amp;b=2" TargetMode="External"/>`);
+    expect(slide).toContain('descr="A cat &amp; a dog"');
+    expect(new Set(rels.match(/ Id="[^"]+"/g)).size).toBe(rels.match(/ Id="/g)!.length);
+  });
+});

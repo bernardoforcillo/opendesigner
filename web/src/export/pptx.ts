@@ -1,3 +1,4 @@
+import { linkAround, META_ALT } from "@/store/webLink";
 import type { MessageKey } from "@/i18n";
 import { simpleNodes } from "@/export/region";
 import { anchorPoint, inHandlePoint, outHandlePoint } from "@/store/vectorGeometry";
@@ -46,7 +47,7 @@ function lineXml(n: NodeLite): string {
 const HEADS = { triangle: "triangle", arrow: "arrow", diamond: "diamond", circle: "oval", square: "diamond" } as const;
 const head = (tag: string, cap: ArrowHeadLite | undefined) => (cap ? `<a:${tag} type="${HEADS[cap]}"/>` : "");
 
-interface Ctx { images: ReadonlyMap<string, PptxImage>; media: Map<string, { name: string; img: PptxImage }>; rels: { id: string; target: string; type: string }[]; nextId: number; skipped: Set<MessageKey> }
+interface Ctx { nodes: SceneState["nodes"]; images: ReadonlyMap<string, PptxImage>; media: Map<string, { name: string; img: PptxImage }>; rels: { id: string; target: string; type: string; external?: boolean }[]; nextId: number; skipped: Set<MessageKey> }
 
 function geom(n: NodeLite): { xfrm: string; geometry: string } | null {
   const rot = n.rotation ? ` rot="${Math.round((((n.rotation % 360) + 360) % 360) * 60000)}"` : "";
@@ -104,16 +105,25 @@ function photoFill(n: NodeLite, c: Ctx): string | null {
     : `<a:blipFill rotWithShape="1">${blip}<a:srcRect${side(over(w, n.width, w), over(h, n.height, h))}/><a:stretch><a:fillRect/></a:stretch></a:blipFill>`;
 }
 
+/** Who a shape is: its name, what it shows (for a screen reader) and where a click on it leads. */
+function identity(n: NodeLite, id: number, c: Ctx): string {
+  const alt = n.meta?.[META_ALT]?.trim(), link = linkAround(c.nodes, n);
+  const at = `id="${id}" name="${xmlEscape(n.name || `Shape ${id}`)}"${alt ? ` descr="${xmlEscape(alt)}"` : ""}`;
+  if (!link) return `<p:cNvPr ${at}/>`;
+  const rid = `rId${c.rels.length + 2}`;
+  c.rels.push({ id: rid, target: link, type: "hyperlink", external: true });
+  return `<p:cNvPr ${at}><a:hlinkClick r:id="${rid}"/></p:cNvPr>`;
+}
+
 function shapeXml(n: NodeLite, c: Ctx): string {
   const id = c.nextId++;
-  const name = xmlEscape(n.name || `Shape ${id}`);
   if (n.kind === "image") {
     const hash = n.image?.assetHash ?? "";
     const img = c.images.get(hash);
     if (!img || (img.mime !== "image/png" && img.mime !== "image/jpeg")) { c.skipped.add(img ? "images that are not PNG or JPEG" : "missing images"); return ""; }
     const rid = embed(hash, img, c);
     const g = geom({ ...n, kind: "rect", cornerRadius: 0 })!;
-    return `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="${name}"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${g.xfrm}${g.geometry}</p:spPr></p:pic>`;
+    return `<p:pic><p:nvPicPr>${identity(n, id, c)}<p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${g.xfrm}${g.geometry}</p:spPr></p:pic>`;
   }
   const g = geom(n);
   if (!g) return "";
@@ -140,17 +150,17 @@ function shapeXml(n: NodeLite, c: Ctx): string {
     });
     const pad = emu(Math.max(0, st.inset ?? 0));
     const anchor = st.verticalAlign === "middle" ? ' anchor="ctr"' : st.verticalAlign === "bottom" ? ' anchor="b"' : "";
-    return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>${g.xfrm}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="${pad}" tIns="${pad}" rIns="${pad}" bIns="${pad}"${anchor}><a:noAutofit/></a:bodyPr><a:lstStyle/>${paras.join("")}</p:txBody></p:sp>`;
+    return `<p:sp><p:nvSpPr>${identity(n, id, c)}<p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>${g.xfrm}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="${pad}" tIns="${pad}" rIns="${pad}" bIns="${pad}"${anchor}><a:noAutofit/></a:bodyPr><a:lstStyle/>${paras.join("")}</p:txBody></p:sp>`;
   }
   if (n.kind !== "rect" && n.kind !== "ellipse" && n.kind !== "vector") return "";
   const photo = photoFill(n, c);
   if (!photo && n.fills[0]?.image) c.skipped.add("photos used as a fill");
-  return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${g.xfrm}${g.geometry}${photo ? photo : n.vector && !n.fills.length ? "<a:noFill/>" : fillXml(n.fills.find((f) => !f.image) ?? n.fills[0], n.opacity)}${lineXml(n)}</p:spPr></p:sp>`;
+  return `<p:sp><p:nvSpPr>${identity(n, id, c)}<p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${g.xfrm}${g.geometry}${photo ? photo : n.vector && !n.fills.length ? "<a:noFill/>" : fillXml(n.fills.find((f) => !f.image) ?? n.fills[0], n.opacity)}${lineXml(n)}</p:spPr></p:sp>`;
 }
 
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-const rels = (list: { id: string; type: string; target: string }[]) =>
-  `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${list.map((r) => `<Relationship Id="${r.id}" Type="${r.type.startsWith("http") ? r.type : `${REL}/${r.type}`}" Target="${r.target}"/>`).join("")}</Relationships>`;
+const rels = (list: { id: string; type: string; target: string; external?: boolean }[]) =>
+  `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${list.map((r) => `<Relationship Id="${r.id}" Type="${r.type.startsWith("http") ? r.type : `${REL}/${r.type}`}" Target="${xmlEscape(r.target)}"${r.external ? ' TargetMode="External"' : ""}/>`).join("")}</Relationships>`;
 const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 
 const THEME = `${XML}<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Office"><a:themeElements><a:clrScheme name="Office"><a:dk1><a:sysClr val="windowText" lastClr="000000"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="44546A"/></a:dk2><a:lt2><a:srgbClr val="E7E6E6"/></a:lt2><a:accent1><a:srgbClr val="4472C4"/></a:accent1><a:accent2><a:srgbClr val="ED7D31"/></a:accent2><a:accent3><a:srgbClr val="A5A5A5"/></a:accent3><a:accent4><a:srgbClr val="FFC000"/></a:accent4><a:accent5><a:srgbClr val="5B9BD5"/></a:accent5><a:accent6><a:srgbClr val="70AD47"/></a:accent6><a:hlink><a:srgbClr val="0563C1"/></a:hlink><a:folHlink><a:srgbClr val="954F72"/></a:folHlink></a:clrScheme><a:fontScheme name="Office"><a:majorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="Office"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="12700"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="19050"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`;
@@ -166,7 +176,7 @@ export function buildPptx(scene: SceneState, images: ReadonlyMap<string, PptxIma
   const skipped = new Set<MessageKey>();
   const slideFiles: ZipEntry[] = [];
   pages.forEach((page, i) => {
-    const ctx: Ctx = { images, media, rels: [{ id: "rId1", target: "../slideLayouts/slideLayout1.xml", type: "slideLayout" }], nextId: 2, skipped };
+    const ctx: Ctx = { nodes: scene.nodes, images, media, rels: [{ id: "rId1", target: "../slideLayouts/slideLayout1.xml", type: "slideLayout" }], nextId: 2, skipped };
     const nodes = simpleNodes(scene, page.id, skipped);
     const shapes = nodes.map((n) => shapeXml(n, ctx)).join("");
     slideFiles.push(

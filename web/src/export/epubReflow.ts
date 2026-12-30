@@ -1,3 +1,4 @@
+import { linkAround } from "@/store/webLink";
 import { fontDataUri, fontFaceCss, fontFile, type WebFont } from "@/export/webFonts";
 import { readTable, spanOf, tableIdOf } from "@/tools/tableOps";
 import type { NodeLite, NumberStyle, SceneState, TextStyleLite } from "@/store/types";
@@ -59,7 +60,7 @@ function cssOf(s: TextStyleLite, f?: FlatStyle, sizeBase = 16): string {
 }
 
 export interface Block { kind: "p"; level: number; cls: string; html: string; text: string; hid?: string; /** An item of a list: the items one after the other are written as one. */ list?: "ul" | "ol" }
-export interface Fig { kind: "img"; src: string; alt: string; described: boolean }
+export interface Fig { kind: "img"; src: string; alt: string; described: boolean; link: string | null }
 /** A table as a table: rows of cells (`text` escaped), the first `head` rows its header. */
 export interface Tbl { kind: "table"; head: number; rows: { text: string; rowSpan: number; colSpan: number }[][] }
 export interface Chapter { title: string; blocks: (Block | Fig | Tbl)[]; headings: { level: number; text: string; id: string }[] }
@@ -74,7 +75,11 @@ export interface Reflow {
   described: boolean[];
 }
 
-const figHtml = (b: Fig, src: string) => `<img src="${src}" alt="${xmlEscape(b.alt)}"${b.alt === "" ? ' role="presentation"' : ""}/>`;
+/** `html` as a link, around the links already in it (a footnote's number, a picture's own): one cannot hold another. */
+const linked = (html: string, link: string | null) =>
+  link === null ? html : html.split(/(<a [\s\S]*?<\/a>)/).map((s) => (s.trim() === "" || s.startsWith("<a ") ? s : `<a href="${xmlEscape(link)}">${s}</a>`)).join("");
+
+const figHtml = (b: Fig, src: string) => linked(`<img src="${src}" alt="${xmlEscape(b.alt)}"${b.alt === "" ? ' role="presentation"' : ""}/>`, b.link);
 
 /**
  * The blocks of a chapter as markup. The items of a list are in a list, so that a screen reader says how many there
@@ -179,7 +184,7 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
     if (!f) assetFiles.set(hash, (f = { href: `images/img-${assetFiles.size + 1}.${EXT[img.mime] ?? "bin"}`, mime: img.mime }));
     const alt = n.meta?.["alt"] ?? (/\.(png|jpe?g|gif|webp|svg)$/i.test(n.name) ? "" : n.name);
     described.push(alt.trim() !== "");
-    return { kind: "img", src: f.href, alt, described: alt.trim() !== "" };
+    return { kind: "img", src: f.href, alt, described: alt.trim() !== "", link: linkAround(scene.nodes, n) };
   };
   const open = (title: string) => { chapters.push({ title, blocks: [], headings: [] }); notes.push([]); return chapters[chapters.length - 1]!; };
 
@@ -212,6 +217,7 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
     const t = visibleText(scene, n.text!);
     const content = t.content.replace(/\r\n?/g, "\n");
     const tokens = tokensOf(content);
+    const link = linkAround(scene.nodes, n);
     let ps = 0;
     let listCount = 0, counting = "";
     content.split("\n").forEach((para, pi) => {
@@ -267,6 +273,8 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
       }
       close();
       if (plain.trim() === "" && html === "" && tables.length === 0) return;
+      const onlyFigs = figs.length > 0 && plain.trim() === "" && !/<sup>/.test(html);
+      html = linked(html, link);
       // Counted as the editor does (store/richText.ts): the paragraphs of one numbered style, one after the other.
       if (flat?.listKind === "number") { listCount = counting === styleId ? listCount + 1 : 1; counting = styleId; } else counting = "";
       if (flat?.listKind) {
@@ -278,7 +286,7 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
       // A table cannot stand in a line: it comes after the words it was anchored among.
       if (tables.length > 0 && plain.trim() === "" && html === "") { ch.blocks.push(...tables); return; }
       // A line that is only its images is a figure.
-      if (figs.length > 0 && plain.trim() === "" && !/<sup>/.test(html)) { ch.blocks.push(...figs, ...tables); return; }
+      if (onlyFigs) { ch.blocks.push(...figs, ...tables); return; }
       const c = styleId ? cls("p", whole ? `${styleId}@text` : styleId, cssOf(flat!.style, flat!, base)) : "";
       if (level > 0) ch.headings.push({ level, text: plain.trim(), id: `h${++headingCount}` });
       ch.blocks.push({ kind: "p", level, cls: c, html, text: plain, ...(flat?.listKind ? { list: flat.listKind === "bullet" ? "ul" as const : "ol" as const } : {}), ...(level > 0 ? { hid: `h${headingCount}` } : {}) });

@@ -264,3 +264,14 @@ describe("lists and images inside a story", () => {
     expect(html).not.toContain("images/img-1");
   });
 });
+
+describe("links", () => {
+  it("makes a linked text a link, around the number of its note", () => {
+    const s = emptyScene("d", "Book");
+    s.nodes = s.nodes.set("a", text("a", 0, "See the site[^a note] today", { meta: { "link.url": "https://x.com/?a=1&b=2" } }));
+    const html = buildReflowHtml(s, { title: "T", identifier: "u", modified: "2020-01-01T00:00:00Z" } as never, new Map());
+    const p = /<p>.*today.*<\/p>/.exec(html)![0];
+    expect(p).toContain('<a href="https://x.com/?a=1&amp;b=2">See the site</a><a role="doc-noteref"');
+    expect(p).toContain('<a href="https://x.com/?a=1&amp;b=2"> today</a>');
+  });
+});

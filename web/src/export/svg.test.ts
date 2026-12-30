@@ -497,3 +497,22 @@ describe("typesetting in the SVG", () => {
     expect((svg.match(/<tspan/g) ?? []).length).toBeGreaterThan(3);
   });
 });
+
+describe("links and alternative text", () => {
+  const link = { "link.url": "https://x.com/?a=1&b=2" };
+  const frame = node({ id: "f", kind: "frame", name: "Card", meta: link });
+  it("makes a linked layer a link, and says what a picture shows", () => {
+    const svg = nodesToSvg([text({ id: "t", meta: link }, "Go"), image({ id: "i", meta: { alt: 'A "cat"' } })], FULL, measure);
+    expect(svg).toMatch(/<a href="https:\/\/x\.com\/\?a=1&amp;b=2" pointer-events="all"><text/);
+    expect(svg).toContain('<g role="img" aria-label="A &quot;cat&quot;">');
+  });
+  it("leads from the whole of a linked frame, with one stop for the keyboard", () => {
+    const svg = nodesToSvg([frame, text({ id: "t", parentId: "f" }, "Go")], FULL, measure);
+    expect(svg.match(/<a /g)).toHaveLength(2);
+    expect(svg.match(/tabindex="-1"/g)).toHaveLength(1);
+    expect(svg).toContain('aria-label="Card"');
+  });
+  it("writes no link for an address no page may open", () => {
+    expect(nodesToSvg([text({ id: "t", meta: { "link.url": "javascript:alert(1)" } }, "Go")], FULL, measure)).not.toContain("<a ");
+  });
+});

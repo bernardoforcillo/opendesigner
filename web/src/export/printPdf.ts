@@ -1,3 +1,4 @@
+import { linkOf } from "@/store/webLink";
 import { drawnStyles, mainFamily } from "@/renderer/text";
 import { outlineLevelOf } from "@/store/richText";
 import type { FontLite, NodeLite, PageLite, SceneState } from "@/store/types";
@@ -294,7 +295,7 @@ function addInteractivity(scene: SceneState, specs: PdfPageSpec[], pageIndex: Ma
   const rect = (n: NodeLite, dx: number): Bounds => ({ x: n.x + dx, y: n.y, width: n.width, height: n.height });
   const add = (page: number, link: PdfLink) => { const s = specs[page]; if (s) s.links = [...(s.links ?? []), link]; };
   for (const n of scene.nodes.values()) {
-    const url = n.meta?.["link.url"];
+    const url = linkOf(n);
     const pid = url ? pageOf(n.id) : null;
     if (url && pid && pageIndex.has(pid)) add(pageIndex.get(pid)!, { rect: rect(n, offsetOf.get(pid) ?? 0), url, label: labelOf(n), nodeId: n.id });
   }
