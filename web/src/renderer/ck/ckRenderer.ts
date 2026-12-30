@@ -10,7 +10,7 @@ import { anchorPoint, inHandlePoint, outHandlePoint, subpathFills } from "@/stor
 import {
   CLIP_MIN_PX, FAST_BOX_PX, LOD_FLAT_PX, SKIP_SUBTREE_PX, type ImageSource, plainShape, resolvedFill, rootsOf, withOverride,
 } from "@/renderer/canvasRenderer";
-import { fadesAsOne, reachOf, solidOf } from "@/renderer/opacityGroup";
+import { fadesAsOne, reachOf, solidOf, unshadowedOf } from "@/renderer/opacityGroup";
 import { effectsOutset, sceneIndexOf } from "@/renderer/sceneIndex";
 import { HEAVY_MS } from "@/renderer/layerCache";
 import { MESH_BITMAP_SIZE, meshBitmap } from "@/renderer/mesh";
@@ -450,9 +450,13 @@ export class CanvasKitRenderer {
       // The bound of the layer is in the node's own space: a turned node goes without.
       const box = eff.kind === "text" || eff.rotation % 360 !== 0 || eff.animScale !== undefined || eff.animFx ? null
         : inflateBounds(boundsOfNode(eff), reachOf(eff));
+      // Its shadows and its blur can be given by the same layer: one of their own for each took most of the time. (Not on a
+      // turned node: the layer is not turned yet, and the shadow would fall on another side.)
+      const filter = box ? this.effectsFilter(eff.effects) : null;
+      if (filter) lp.setImageFilter(filter);
       sk.saveLayer(lp, box ? this.CK.XYWHRect(box.x, box.y, box.width, box.height) : null);
       lp.delete();
-      this.drawNode(sk, solidOf(eff), null);
+      this.drawNode(sk, filter ? unshadowedOf(eff) : solidOf(eff), null);
       sk.restore();
       return;
     }
