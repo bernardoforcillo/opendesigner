@@ -14,6 +14,9 @@ import { reducedMotion } from "@/animation/reducedMotion";
 import { useProtoAnimation } from "@/ui/protoAnim";
 import { animOf, layersAt, progressOf, smartScene, withoutMovement, type TransitionAnim } from "@/flow/transitionAnim";
 import { screenName } from "@/flow/screens";
+import { layerDisplayName } from "@/store/layerName";
+import { subtreeOf } from "@/store/tree";
+import { linkOf } from "@/store/webLink";
 import { Badge, Icon, IconButton } from "@/ui/ds";
 import { AnyIcon, FlowIcon, FlowIconButton } from "@/ui/ds/flow-parts";
 import { DeviceBody, DeviceOverlay } from "@/ui/DeviceChrome";
@@ -318,6 +321,21 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
     }
     else bar.push(o);
   }
+  // THE WEB LINKS of the screen: a layer that leads to a site, an e-mail or a number does so here too. From the outside in, so
+  // the inner one is on top, and under the hotspots: where a layer has both, the prototype goes on.
+  const links: { id: string; url: string; label: string; box: Bounds }[] = [];
+  const onTop = overlayId ?? state?.screenId;
+  if (cam && live && onTop) {
+    const hidden = new Set<string>();
+    for (const n of subtreeOf(live, onTop)) {
+      if (!n.visible || hidden.has(n.parentId)) { hidden.add(n.id); continue; }
+      const url = linkOf(n);
+      const goesOn = n.id === onTop ? bar.some((o) => o.transition.trigger === "click") : hotspots.some((h) => h.o.transition.elementId === n.id);
+      if (!url || goesOn) continue;
+      const b = worldBoundsOfNode(live, n);
+      links.push({ id: n.id, url, label: n.meta?.["alt"] || layerDisplayName(n), box: { ...b, x: b.x + hotShift.x, y: b.y + hotShift.y } });
+    }
+  }
   const go = navigate;
 
   // A component state change on hover or press lasts while the pointer is on the hotspot (or the button is down);
@@ -434,6 +452,23 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
             />
             {frame && <DeviceOverlay spec={spec} screen={{ left: frame.x, top: frame.y, width: frame.w, height: frame.h }} />}
             {cam &&
+              links.map(({ id, url, label, box }) => (
+                <a
+                  key={id}
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={label}
+                  title={url.replace(/^(mailto|tel):/i, "")}
+                  style={{ left: box.x * cam.zoom + cam.x, top: box.y * cam.zoom + cam.y, width: box.width * cam.zoom, height: box.height * cam.zoom }}
+                  className={
+                    "absolute rounded-md border-2 border-dashed outline-none transition-[background-color,border-color] duration-500 " +
+                    "hover:border-flow hover:bg-flow/25 hover:duration-150 focus-visible:shadow-[var(--ring)] " +
+                    (lit ? "border-flow/80 bg-flow/10" : "border-transparent bg-transparent")
+                  }
+                />
+              ))}
+            {cam &&
               hotspots.map(({ o, box }) => {
                 const x = box.x * cam.zoom + cam.x;
                 const y = box.y * cam.zoom + cam.y;
@@ -496,7 +531,7 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
           aria-label={t("Screen actions")}
           className="pointer-events-auto flex max-w-[min(720px,100%)] flex-wrap items-start justify-center gap-2"
         >
-          {state && bar.length === 0 && hotspots.length === 0 && (
+          {state && bar.length === 0 && hotspots.length === 0 && links.length === 0 && (
             <span className="od-rise rounded-full bg-raised px-3 py-1.5 text-[12px] text-fg-muted shadow-bar">
               {t("End of the path: no exit from this screen.")}
             </span>

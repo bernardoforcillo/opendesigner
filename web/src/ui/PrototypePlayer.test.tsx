@@ -500,3 +500,28 @@ describe("padFor", () => {
     expect(padFor(100, 60)).toBe(12);
   });
 });
+
+describe("web links", () => {
+  const withMeta = (id: string, meta: Record<string, string>, over = {}) => { const s = demo(); return { ...s, nodes: s.nodes.set(id, { ...s.nodes.get(id)!, meta, ...over }) }; };
+
+  it("opens the site a layer leads to, in a tab of its own", () => {
+    const s = withMeta("btn", { "link.url": "x.com" });
+    install({ ...s, transitions: {} });
+    render(<PrototypePlayer onClose={() => {}} />);
+    const link = document.querySelector('a[href="https://x.com"]')!;
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(link).toHaveAccessibleName();
+  });
+
+  it("lets the prototype go on where a layer has both, and leaves out what is hidden or no address", () => {
+    install(withMeta("btn", { "link.url": "x.com" }));
+    render(<PrototypePlayer onClose={() => {}} />);
+    expect(document.querySelector("a[href]")).toBeNull();
+    expect(screen.getByRole("button", { name: "Log in" })).toBeInTheDocument();
+    for (const s of [withMeta("btn", { "link.url": "x.com" }, { visible: false }), withMeta("btn", { "link.url": "javascript:alert(1)" })]) {
+      act(() => install({ ...s, transitions: {} }));
+      expect(document.querySelector("a[href]")).toBeNull();
+    }
+  });
+});
