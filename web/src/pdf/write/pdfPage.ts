@@ -503,8 +503,8 @@ function drawText(pg: Page, n: NodeLite, marks?: TextMarks): void {
   pg.out.push("ET\n");
   if (marks) pg.out.push("/Artifact BMC\n");
   for (const l of lines) {
-    for (const seg of l.segments ?? [{ text: l.text, x: l.x, width: l.width, style }]) {
-      if (seg.text === "" || seg.angle) continue;
+    for (const seg of l.segments ?? [{ text: l.text, x: l.x, width: l.width, style, marker: false }]) {
+      if (seg.text === "" || seg.angle || seg.marker) continue;
       const y = (seg.y ?? l.y) - (seg.style.baselineShift ?? 0);
       const bars = decorationBars(seg.style, y);
       if (bars.length === 0) continue;

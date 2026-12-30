@@ -402,7 +402,8 @@ export interface PlacedLine {
   /** The line broke at a space, which is not in `text`: without it the last word runs into the next line's first. */
   space?: boolean;
 }
-export interface PlacedPiece { text: string; x: number; y: number; scale: number }
+/** `marker`: the sign of a list, which is no part of the text and is not underlined with it. */
+export interface PlacedPiece { text: string; x: number; y: number; scale: number; marker?: boolean }
 
 /** The pieces a plain placed line is drawn with: its pieces, or the line itself as one. */
 export function piecesOfLine(line: PlacedLine): PlacedPiece[] {
@@ -522,7 +523,7 @@ function placeLines(
     if (runs || marker !== "") {
       const pieces: PlacedPiece[] = [];
       if (marker !== "") {
-        pieces.push({ text: marker, x: n.x + inset + (style.indent && style.indent > 0 ? style.indent : 0), y: baseline, scale: 1 });
+        pieces.push({ text: marker, x: n.x + inset + (style.indent && style.indent > 0 ? style.indent : 0), y: baseline, scale: 1, marker: true });
       }
       let cx = x;
       const shift = scriptShiftOf(style);
@@ -632,7 +633,7 @@ function drawDecorations(ctx: CanvasRenderingContext2D, n: NodeLite): void {
   for (const line of lines) {
     const pieces = line.segments ?? [{ text: line.text, x: line.x, width: line.width, style: t.style }];
     for (const seg of pieces) {
-      if ((seg as PlacedSegment).angle !== undefined) continue; // no underline along a path
+      if ((seg as PlacedSegment).angle !== undefined || (seg as PlacedSegment).marker) continue; // none along a path, nor under a list's sign
       for (const bar of decorationBars(seg.style, line.y - (seg.style.baselineShift ?? 0))) ctx.fillRect(seg.x, bar.y, seg.width, bar.height);
     }
   }

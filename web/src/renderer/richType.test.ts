@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { BULLET, hscaleOf, layoutRich, layoutText, piecesOfSegment, placeTextLines, styledMeasure, textPaintBounds, type MeasureFor } from "@/renderer/text";
+import { BULLET, drawText, hscaleOf, layoutRich, layoutText, piecesOfSegment, placeTextLines, styledMeasure, textPaintBounds, type MeasureFor } from "@/renderer/text";
 import { flattenStyle, overlay, resolveRich } from "@/store/richText";
 import { isValidTextStyleDef } from "@/store/typography";
 import { toPbTextStyle, toTextStyleLite, emptyScene } from "@/store/types";
@@ -193,5 +193,23 @@ describe("styles carry the extras", () => {
     const line = placeTextLines(m, node({ ...t, rich }, { x: 0 }), mf)[0];
     expect(line.text).toBe("ab CD");
     expect(line.segments![0]).toMatchObject({ marker: true, text: BULLET });
+  });
+});
+
+describe("the underline of a list", () => {
+  it("is under the words and not under the sign, with formatting in the text or without", () => {
+    const style = { ...base, listKind: "bullet" as const, underline: true };
+    const bars = (text: TextLite) => {
+      const drawn: number[] = [];
+      const ctx = new Proxy({ measureText: (s: string) => ({ width: s.length * 10 }), fillRect: (x: number) => { drawn.push(x); } }, {
+        get: (t, k) => (k in t ? t[k as keyof typeof t] : () => {}), set: () => true,
+      });
+      drawText(ctx as unknown as CanvasRenderingContext2D, node(text));
+      return drawn;
+    };
+    const plain = bars({ content: "one", style });
+    const rich = bars(richText("one", style, [para({ style, marker: BULLET })]));
+    expect(plain).toHaveLength(1);
+    expect(rich).toHaveLength(1);
   });
 });

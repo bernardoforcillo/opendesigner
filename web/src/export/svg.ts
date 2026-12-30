@@ -429,7 +429,7 @@ function textElement(n: NodeLite, measure: MeasureText, defs: string[]): string 
       const h = stretchOf(style);
       return l.pieces.map((g) => ({ h, xml: `<tspan${attrs([
         attr("x", g.x / h), attr("y", g.y), g.scale === 1 ? null : attr("font-size", fontSizeOf(style) * g.scale),
-        plainDecoration ? attr("text-decoration", plainDecoration) : null,
+        plainDecoration && !g.marker ? attr("text-decoration", plainDecoration) : null,
       ])}>${esc(g.text)}</tspan>` }));
     }
     if (!l.segments) {
@@ -438,7 +438,7 @@ function textElement(n: NodeLite, measure: MeasureText, defs: string[]): string 
     }
     return l.segments.flatMap((seg) => {
       const h = stretchOf(seg.style);
-      const decoration = [seg.style.underline ? "underline" : "", seg.style.strikethrough ? "line-through" : ""].filter(Boolean).join(" ");
+      const decoration = seg.marker ? "" : [seg.style.underline ? "underline" : "", seg.style.strikethrough ? "line-through" : ""].filter(Boolean).join(" ");
       const features = fontFeaturesOf(seg.style);
       return piecesOfSegment(seg, l.y).map((p): Span => {
         const size = fontSizeOf(seg.style) * p.scale;

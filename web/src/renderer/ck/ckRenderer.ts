@@ -1262,9 +1262,9 @@ export class CanvasKitRenderer {
   };
 
   // Underline / strikethrough bars under pieces whose style asks for them.
-  private drawBars(sk: Canvas, pieces: readonly { x: number; width: number; style: Parameters<typeof decorationBars>[0]; angle?: number }[], baseline: number, paint: Paint): void {
+  private drawBars(sk: Canvas, pieces: readonly { x: number; width: number; style: Parameters<typeof decorationBars>[0]; angle?: number; marker?: boolean }[], baseline: number, paint: Paint): void {
     for (const piece of pieces) {
-      if (piece.angle !== undefined) continue; // no underline along a path
+      if (piece.angle !== undefined || piece.marker) continue; // none along a path, nor under a list's sign
       for (const bar of decorationBars(piece.style, baseline - (piece.style.baselineShift ?? 0))) sk.drawRect(this.CK.XYWHRect(piece.x, bar.y, piece.width, bar.height), paint);
     }
   }

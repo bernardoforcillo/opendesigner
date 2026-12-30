@@ -45,4 +45,11 @@ describe("nodesToSvg — type extras", () => {
     const bad = nodesToSvg([textNode("1", { fontFeatures: '"x";fill:red' })], FULL, measure);
     expect(bad).not.toContain("font-feature-settings");
   });
+
+  it("does not underline the marker of a list, as the page does not", () => {
+    const svg = nodesToSvg([textNode("one", { listKind: "bullet", underline: true })], FULL, measure);
+    expect(svg).toMatch(/text-decoration="underline"[^>]*>one<\/tspan>/);
+    expect(svg).toMatch(/<tspan[^>]*>•<\/tspan>/);
+    expect(svg).not.toMatch(/text-decoration="underline"[^>]*>•/);
+  });
 });
