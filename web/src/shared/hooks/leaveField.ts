@@ -17,3 +17,9 @@ export function leaveOnEnterOrEscape(e: KeyboardEvent<HTMLInputElement>, revert?
   const field = e.currentTarget;
   setTimeout(() => field.blur(), 0);
 }
+
+/** The same for a field that keeps its own text (`defaultValue`): Escape puts back the text it was opened with. */
+export function leaveTyped(e: KeyboardEvent<HTMLInputElement>): void {
+  const field = e.currentTarget;
+  leaveOnEnterOrEscape(e, () => { field.value = field.defaultValue; });
+}
