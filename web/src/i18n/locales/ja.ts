@@ -1067,6 +1067,7 @@ export const ja: Record<MessageKey, Message> = {
   "conflict: {what}": "競合：{what}",
   "Otherwise the original keeps its own, and these conflicts are not offered again.": "オフのままだと元のものが残り、これらの競合は再び表示されません。",
   "Text, headings, lists, notes, images and tables were placed; fonts and colours of the file were not carried over.": "テキスト、見出し、リスト、注、画像、表を配置しました。ファイルのフォントと色は引き継がれていません。",
+  "{n} tables came in as lines of text.": { one: "{n} 件の表はテキスト行として配置されました。", other: "{n} 件の表はテキスト行として配置されました。" },
   "{n} images could not be read and were left out.": { one: "{n} 件の画像は読み込めなかったため省かれました。", other: "{n} 件の画像は読み込めなかったため省かれました。" },
   "Select something first.": "先に何かを選択してください。",
   "A mask needs something to cut: put the shape over a photo or another layer.": "マスクには切り抜く対象が必要です。図形を写真や別のレイヤーの上に置いてください。",

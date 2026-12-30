@@ -1067,6 +1067,7 @@ export const de: Record<MessageKey, Message> = {
   "conflict: {what}": "Konflikt: {what}",
   "Otherwise the original keeps its own, and these conflicts are not offered again.": "Andernfalls behält das Original seine, und diese Konflikte werden nicht erneut angezeigt.",
   "Text, headings, lists, notes, images and tables were placed; fonts and colours of the file were not carried over.": "Text, Überschriften, Listen, Fußnoten, Bilder und Tabellen wurden platziert; Schriften und Farben der Datei wurden nicht übernommen.",
+  "{n} tables came in as lines of text.": { one: "{n} Tabelle wurde als Textzeilen übernommen.", other: "{n} Tabellen wurden als Textzeilen übernommen." },
   "{n} images could not be read and were left out.": { one: "{n} Bild konnte nicht gelesen werden und fehlt.", other: "{n} Bilder konnten nicht gelesen werden und fehlen." },
   "Select something first.": "Wählen Sie zuerst etwas aus.",
   "A mask needs something to cut: put the shape over a photo or another layer.": "Eine Maske braucht etwas zum Ausschneiden: Legen Sie die Form über ein Foto oder eine andere Ebene.",

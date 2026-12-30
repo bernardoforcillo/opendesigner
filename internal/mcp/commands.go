@@ -220,6 +220,7 @@ type PlaceDocumentOutput struct {
 	Columns    int    `json:"columns,omitempty"`
 	PagesAdded int    `json:"pagesAdded,omitempty" jsonschema:"pages added at the end for text that did not fit the first one"`
 	ImagesLeft int    `json:"imagesLeftOut,omitempty" jsonschema:"images of the Word file that could not be read (charts, drawn shapes, EMF, WMF, linked files)"`
+	TablesText int    `json:"tablesAsLines,omitempty" jsonschema:"tables of the Word file that came in as lines of text"`
 	Message    string `json:"message,omitempty"`
 }
 

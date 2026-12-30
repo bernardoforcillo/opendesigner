@@ -1067,6 +1067,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "conflict: {what}": "conflito: {what}",
   "Otherwise the original keeps its own, and these conflicts are not offered again.": "Caso contrário, o original mantém a sua, e estes conflitos não são propostos de novo.",
   "Text, headings, lists, notes, images and tables were placed; fonts and colours of the file were not carried over.": "O texto, os títulos, as listas, as notas, as imagens e as tabelas foram colocados; as fontes e as cores do arquivo não foram mantidas.",
+  "{n} tables came in as lines of text.": { one: "{n} tabela veio como linhas de texto.", other: "{n} tabelas vieram como linhas de texto." },
   "{n} images could not be read and were left out.": { one: "{n} imagem não pôde ser lida e ficou de fora.", other: "{n} imagens não puderam ser lidas e ficaram de fora." },
   "Select something first.": "Selecione algo primeiro.",
   "A mask needs something to cut: put the shape over a photo or another layer.": "Uma máscara precisa de algo para recortar: coloque a forma sobre uma foto ou outra camada.",

@@ -1068,6 +1068,7 @@ export const fr: Record<MessageKey, Message> = {
   "conflict: {what}": "conflit : {what}",
   "Otherwise the original keeps its own, and these conflicts are not offered again.": "Sinon l’original garde la sienne, et ces conflits ne seront plus proposés.",
   "Text, headings, lists, notes, images and tables were placed; fonts and colours of the file were not carried over.": "Le texte, les titres, les listes, les notes, les images et les tableaux ont été placés ; les polices et les couleurs du fichier n’ont pas été reprises.",
+  "{n} tables came in as lines of text.": { one: "{n} tableau est arrivé sous forme de lignes de texte.", other: "{n} tableaux sont arrivés sous forme de lignes de texte." },
   "{n} images could not be read and were left out.": { one: "{n} image n’a pas pu être lue et manque.", other: "{n} images n’ont pas pu être lues et manquent." },
   "Select something first.": "Sélectionnez d’abord quelque chose.",
   "A mask needs something to cut: put the shape over a photo or another layer.": "Un masque a besoin de quelque chose à découper : placez la forme sur une photo ou un autre calque.",

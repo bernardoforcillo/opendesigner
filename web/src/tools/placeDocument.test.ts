@@ -256,6 +256,8 @@ describe("the tables of a Word file", () => {
   it("stay lines of text when a table cannot say what is in them", async () => {
     const read = await parseDocx(docx(`<w:tbl><w:tr>${tc(p("only"))}</w:tr></w:tbl><w:tbl><w:tr>${tc(p("a") + `<w:tbl><w:tr>${tc(p("in"))}</w:tr></w:tbl>`)}${tc(p("b"))}</w:tr></w:tbl>`));
     expect(read.map((q) => q.text)).toEqual(["only", "a in\tb"]);
+    // Said: but a box around text, one column, is no table.
+    expect((placeTextOps(emptyScene("d", "d"), read, "page1", 0, 0, 400) as PlacedText).tablesAsLines).toBe(1);
   });
 });
 

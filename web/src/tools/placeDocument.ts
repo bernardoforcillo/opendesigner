@@ -17,7 +17,7 @@ import { MAX_TABLE_SIDE, cellTextNeed, createTableOps, lettersWidth, mergeCellsO
 // the table of contents sees them) and whose bold/italic runs carry character styles. An Excel sheet becomes a table. What is NOT
 // carried over: images inside RTF files (a table's rows become lines, cells a tab apart), fonts and colours, page layout, formulas (Excel gives the cached values).
 
-export interface PlacedParagraph { text: string; level: number; runs: { start: number; end: number; bold: boolean; italic: boolean }[]; list?: PlacedListItem; /** What stands at each PICTURE of the text, in order. */ pictures?: PlacedPicture[]; /** A table, in place of the text. */ table?: PlacedTable }
+export interface PlacedParagraph { text: string; level: number; runs: { start: number; end: number; bold: boolean; italic: boolean }[]; list?: PlacedListItem; /** What stands at each PICTURE of the text, in order. */ pictures?: PlacedPicture[]; /** A table, in place of the text. */ table?: PlacedTable; /** The first line of a table that stays lines of text. */ wasTable?: boolean }
 
 /** A table of a Word file. `lines`: its rows as lines of text, the cells a tab apart, for when it cannot be a table. */
 export interface PlacedTable { rows: PlacedParagraph[][]; merged: { r0: number; c0: number; r1: number; c1: number }[]; head: number; lines: PlacedParagraph[] }
@@ -261,6 +261,7 @@ function tableOf(tbl: Element, parts: DocxParts, isItem: (p: Element) => boolean
   // Word's own tables say in their look that the first row is the header, also when it does not repeat.
   if (head === 0 && look && (attr(look, "firstRow") === "1" || (attr(look, "firstRow") === null && (parseInt(attr(look, "val") ?? "0", 16) & 0x20) !== 0))) head = 1;
   if (cols < 2 || cols > MAX_TABLE_SIDE || lines.length === 0) plain = false;
+  if (cols > 1 && lines[0]) lines[0].wasTable = true;
   for (const row of rows) while (row.length < cols) row.push({ text: "", level: 0, runs: [] });
   return { rows: plain ? rows : [], merged: [...merged.values()].filter((m) => m.r1 > m.r0 || m.c1 > m.c0), head: Math.min(head, rows.length - 1), lines };
 }
@@ -522,7 +523,7 @@ function listStyles(paragraphs: readonly PlacedParagraph[]): { of: (p: PlacedPar
   return { of, defs: [...defs.values()] };
 }
 
-export interface PlacedText { ops: Op[]; nodeId: string; paragraphs: number; estimatedHeight: number }
+export interface PlacedText { ops: Op[]; nodeId: string; paragraphs: number; estimatedHeight: number; /** Tables that came in as lines of text. */ tablesAsLines: number; }
 
 /** One text frame with the paragraphs, sized to an estimated height (a long text may overflow: thread more frames). */
 export function placeTextOps(scene: SceneState, read: readonly PlacedParagraph[], parentId: string, x: number, y: number, width: number, maxPicture = width * 1.5): PlacedText | string {
@@ -574,7 +575,7 @@ export function placeTextOps(scene: SceneState, read: readonly PlacedParagraph[]
     image: { assetHash: q.node!.assetHash, originalName: q.name }, ...(q.alt ? { meta: { alt: q.alt } } : {}),
   })));
   const ops: Op[] = [...[...styleDefs(), ...lists.defs].map(makeSetTextStyleDefOp), ...tables, ...images, makeCreateNodeOp(toPbNode(node)), makeSetTextOp(node.id, content, BODY, { paragraphStyles: styles, runs })];
-  return { ops, nodeId: node.id, paragraphs: paragraphs.length, estimatedHeight: height };
+  return { ops, nodeId: node.id, paragraphs: paragraphs.length, estimatedHeight: height, tablesAsLines: paragraphs.filter((p) => p.wasTable).length };
 }
 
 /** The cells one file may bring as tables: past them the rows are lines of text (a gesture sends so many changes at most). */
