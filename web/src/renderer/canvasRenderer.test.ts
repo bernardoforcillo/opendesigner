@@ -574,6 +574,13 @@ describe("drawScene: stroke", () => {
     expect(f.order).toEqual(["fill", "save", "clip", "stroke", "restore"]);
   });
 
+  it("OUTSIDE: the clip leaves room for the tips of a star, which go further than the weight", () => {
+    const f = strokeCtx();
+    drawScene(f.ctx, sceneWith(strokedRect({ kind: "star", points: 5, innerRatio: 0.4, strokes: [{ color: RED, weight: 6, align: "outside" }] })), { x: 0, y: 0, zoom: 1 } as Camera);
+    const [, y] = (f.clips[0].path as FakePath2D).ops[0].args as number[];
+    expect(y).toBeLessThan(-6 * 3);
+  });
+
   it("OUTSIDE: clips the COMPLEMENT of the shape (evenodd) and doubles the width", () => {
     const f = strokeCtx();
     const n = strokedRect({ strokes: [{ color: RED, weight: 6, align: "outside" }] });

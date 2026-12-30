@@ -1063,7 +1063,8 @@ function strokeSides(ctx: CanvasRenderingContext2D, n: NodeLite, path: Path2D, s
 const OUTSIDE_CLIP_MARGIN = 1;
 
 function outsideClip(n: NodeLite, path: Path2D, weight: number): Path2D {
-  const b = inflateBounds(boundsOfNode(n), weight + OUTSIDE_CLIP_MARGIN);
+  // As far as a pointed corner can reach, not just the weight: the tips of a star were cut flat.
+  const b = inflateBounds(boundsOfNode(n), weight * vectorStyleOf(n).miter + OUTSIDE_CLIP_MARGIN);
   const clip = new Path2D();
   clip.rect(b.x, b.y, b.width, b.height);
   clip.addPath(path);
