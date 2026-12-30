@@ -43,6 +43,7 @@ import { commentTool } from "@/tools/commentTool";
 import { CommentsPanel } from "@/ui/CommentsPanel";
 import { PresenceBar } from "@/ui/PresenceBar";
 import { useScene } from "@/store/store";
+import type { SceneState } from "@/store/types";
 import { resizeCanvasToDisplaySize } from "@/renderer/canvasRenderer";
 import { attachImageRecovery, imageCache } from "@/renderer/imageCache";
 import { SETTLE_MS } from "@/renderer/layerCache";
@@ -477,11 +478,14 @@ export function App() {
     // The camera the editor chose for a page, until the user moves it. The first one is chosen while the
     // bars around the canvas are still mounting: when the canvas then settles at its real size, the page
     // is framed again, or a book would open with its bottom edge off screen.
+    // Only while the document is the one that was framed: after an edit, a banner that takes some height off the
+    // canvas made the drawing jump to the middle.
     let framed: Camera | null = null;
+    let framedScene: SceneState | null = null;
     const reframe = () => {
       const st = useScene.getState();
       const c = canvasRef.current;
-      if (!framed || st.camera !== framed || !st.scene || shownPage === null || !c) { framed = null; return; }
+      if (!framed || st.camera !== framed || st.scene !== framedScene || !st.scene || shownPage === null || !c) { framed = null; return; }
       const cam = new PageCameras().restore(st.scene, shownPage, c.clientWidth, c.clientHeight, st.camera, useSpreadView.getState().on ? facingPartner(st.scene, shownPage) : null);
       st.setCamera(cam);
       framed = cam;
@@ -503,6 +507,7 @@ export function App() {
           const cam = pageCameras.restore(st.scene, shownPage, c.clientWidth, c.clientHeight, st.camera, useSpreadView.getState().on ? facingPartner(st.scene, shownPage) : null);
           st.setCamera(cam);
           framed = cam;
+          framedScene = st.scene;
         }
       }
     };
