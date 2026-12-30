@@ -79,7 +79,8 @@ describe("DocMenu", () => {
       expect(screen.queryByText("Document type")).not.toBeInTheDocument();
       expect(screen.getByText("Theme")).toBeInTheDocument();
       for (const name of [/Import SVG/, /Diagram/, /Variables/, /Insert table/, /Object tools/, /Versions/]) expect(screen.getByRole("menuitem", { name })).toHaveAttribute("aria-disabled", "true");
-      for (const name of [/Export all pages as PDF/, /Share/, /Find and change/]) expect(screen.getByRole("menuitem", { name })).not.toHaveAttribute("aria-disabled");
+      // No "…": it downloads at once, the print entry is the one that opens a window.
+      for (const name of [/Export all pages as PDF$/, /Share/, /Find and change/]) expect(screen.getByRole("menuitem", { name })).not.toHaveAttribute("aria-disabled");
     } finally {
       useAccess.setState({ role: null });
     }

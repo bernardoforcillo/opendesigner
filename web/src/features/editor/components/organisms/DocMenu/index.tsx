@@ -233,7 +233,7 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
                 </MenuItem>
               )}
               <MenuItem id="export-pdf" className={ITEM}>
-                <Icon name="download" size={14} /> {t("Export all pages as PDF…")}
+                <Icon name="download" size={14} /> {t("Export all pages as PDF")}
               </MenuItem>
               {show("export-pdf-bleed") && (
                 <MenuItem id="export-pdf-bleed" className={ITEM}>

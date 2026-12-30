@@ -18,7 +18,7 @@ export const ja: Record<MessageKey, Message> = {
   "Document menu": "ドキュメントメニュー", "Home": "ホーム", "New document": "新規ドキュメント", "Rename document": "ドキュメント名を変更",
   "Import SVG…": "SVGを読み込む…", "Import .fig file…": ".figファイルを読み込む…", "experimental": "実験的",
   "Import PDF…": "PDFを読み込む…", "editable text and shapes": "編集可能なテキストと図形", "Import PDF as pictures…": "PDFを画像として読み込む…",
-  "Export all pages as PDF…": "すべてのページをPDFで書き出す…",
+  "Export all pages as PDF": "すべてのページをPDFで書き出す",
   "Export PDF for print (with bleed)…": "印刷用PDFを書き出す（裁ち落とし付き）…", "Export all pages as EPUB": "すべてのページをEPUBで書き出す",
   "Page setup…": "ページ設定…", "Diagram (Mermaid, UML)…": "ダイアグラム（Mermaid、UML）…",
   "Whiteboard (sticky, table, kanban…)…": "ホワイトボード（付箋、表、かんばん…）…", "Variables…": "変数…", "Fonts…": "フォント…",

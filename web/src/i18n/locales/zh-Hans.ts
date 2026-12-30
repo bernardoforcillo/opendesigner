@@ -18,7 +18,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Document menu": "文档菜单", "Home": "首页", "New document": "新建文档", "Rename document": "重命名文档",
   "Import SVG…": "导入 SVG…", "Import .fig file…": "导入 .fig 文件…", "experimental": "实验性",
   "Import PDF…": "导入 PDF…", "editable text and shapes": "可编辑的文字和形状", "Import PDF as pictures…": "将 PDF 作为图片导入…",
-  "Export all pages as PDF…": "将所有页面导出为 PDF…",
+  "Export all pages as PDF": "将所有页面导出为 PDF",
   "Export PDF for print (with bleed)…": "导出印刷用 PDF（含出血）…", "Export all pages as EPUB": "将所有页面导出为 EPUB",
   "Page setup…": "页面设置…", "Diagram (Mermaid, UML)…": "图表（Mermaid、UML）…",
   "Whiteboard (sticky, table, kanban…)…": "白板（便签、表格、看板…）…", "Variables…": "变量…", "Fonts…": "字体…",

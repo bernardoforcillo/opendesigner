@@ -25,7 +25,7 @@ A publication is built from the features of the publishing track:
 - **Master pages** (docs/master-pages.md): the running head, the rules and the page number (`<#>`) are drawn once and shown on every page that applies the master.
 - **Text that flows** (docs/text-frames.md): linked frames, across pages and columns, with the paragraph and character styles and the tracking of docs/rich-text.md.
 - **Pages panel** (left panel, Publishing only): every page as a thumbnail, numbered the way `<#>` counts (masters are not pages), with its master; click to open, add a page or a master, open the setup.
-- **Output.** *Export all pages as PDF…* and *as EPUB* export each page as **its sheet** (a sized page is exported as the sheet, not as the bounding box of its content; an empty sheet is still a page). *Export PDF for print (with bleed)…* adds each page's bleed around the sheet. EPUB is fixed-layout: one page per sheet, at its size. A page export of the page on screen is the sheet too.
+- **Output.** *Export all pages as PDF* and *as EPUB* export each page as **its sheet** (a sized page is exported as the sheet, not as the bounding box of its content; an empty sheet is still a page). *Export PDF for print (with bleed)…* adds each page's bleed around the sheet. EPUB is fixed-layout: one page per sheet, at its size. A page export of the page on screen is the sheet too.
 
 ### The Publishing workspace
 

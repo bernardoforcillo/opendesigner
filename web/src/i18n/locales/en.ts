@@ -21,7 +21,7 @@ const PLAIN = [
   "Text", "Pen", "Node", "Hand", "Comment",
   // Document menu
   "Document menu", "Home", "New document", "Rename document", "Import SVG…", "Import .fig file…", "experimental",
-  "Import PDF…", "editable text and shapes", "Import PDF as pictures…", "Export all pages as PDF…",
+  "Import PDF…", "editable text and shapes", "Import PDF as pictures…", "Export all pages as PDF",
   "Export PDF for print (with bleed)…", "Export all pages as EPUB", "Page setup…", "Diagram (Mermaid, UML)…",
   "Whiteboard (sticky, table, kanban…)…", "Variables…", "Fonts…", "Styles (paragraph, character)…",
   "Versions…", "Share…", "Plugins…", "Pixel snap {n} px", "Pixel snap off", "cycles 1 / 4 / 8 / off",

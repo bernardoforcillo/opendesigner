@@ -18,7 +18,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Document menu": "Menu do documento", "Home": "Início", "New document": "Novo documento", "Rename document": "Renomear documento",
   "Import SVG…": "Importar SVG…", "Import .fig file…": "Importar arquivo .fig…", "experimental": "experimental",
   "Import PDF…": "Importar PDF…", "editable text and shapes": "texto e formas editáveis", "Import PDF as pictures…": "Importar PDF como imagens…",
-  "Export all pages as PDF…": "Exportar todas as páginas como PDF…",
+  "Export all pages as PDF": "Exportar todas as páginas como PDF",
   "Export PDF for print (with bleed)…": "Exportar PDF para impressão (com sangria)…", "Export all pages as EPUB": "Exportar todas as páginas como EPUB",
   "Page setup…": "Configurar página…", "Diagram (Mermaid, UML)…": "Diagrama (Mermaid, UML)…",
   "Whiteboard (sticky, table, kanban…)…": "Quadro branco (notas, tabela, kanban…)…", "Variables…": "Variáveis…", "Fonts…": "Fontes…",

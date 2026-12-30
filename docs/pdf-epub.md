@@ -26,7 +26,7 @@ Not carried over, and said in the notice: clipping, gradients and patterns (the 
 
 Both are one gesture (one undo removes every imported page); at most 200 pages per import. A password-protected or broken file is reported and leaves the document untouched.
 
-## Export all pages as PDF…
+## Export all pages as PDF
 
 A real PDF written by the editor itself (`web/src/pdf/write/*`), one PDF page per non-empty page of the document, vector, with the document's fonts embedded, the original bytes of its JPEG and PNG images, gradients, opacity, blend modes, masks and CMYK / spot colours. Text stays text (searchable and selectable). The options for print, preflight, package, reflowable EPUB and data merge are in [output.md](output.md). The single-page export in the properties panel (**Download PDF**) uses the same writer for the selection or the page on screen.
 

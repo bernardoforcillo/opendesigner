@@ -18,7 +18,7 @@ export const it: Record<MessageKey, Message> = {
   "Document menu": "Menu del documento", "Home": "Home", "New document": "Nuovo documento", "Rename document": "Rinomina documento",
   "Import SVG…": "Importa SVG…", "Import .fig file…": "Importa file .fig…", "experimental": "sperimentale",
   "Import PDF…": "Importa PDF…", "editable text and shapes": "testo e forme modificabili", "Import PDF as pictures…": "Importa PDF come immagini…",
-  "Export all pages as PDF…": "Esporta tutte le pagine come PDF…",
+  "Export all pages as PDF": "Esporta tutte le pagine come PDF",
   "Export PDF for print (with bleed)…": "Esporta PDF per la stampa (con abbondanza)…", "Export all pages as EPUB": "Esporta tutte le pagine come EPUB",
   "Page setup…": "Imposta pagina…", "Diagram (Mermaid, UML)…": "Diagramma (Mermaid, UML)…",
   "Whiteboard (sticky, table, kanban…)…": "Lavagna (note, tabella, kanban…)…", "Variables…": "Variabili…", "Fonts…": "Font…",
