@@ -1,3 +1,4 @@
+import { useHeldWhilePressed } from "@/shared/hooks/heldWhilePressed";
 import { useSettleFieldOnPress } from "@/shared/hooks/settleField";
 import { withoutTyped } from "@/canvas/typingGround";
 import { uuid } from "@/shared/uuid";
@@ -805,6 +806,8 @@ export function App() {
           ? t("disconnected")
           : t("connecting…");
 
+  // Its row pushes the editor down: not in the middle of a drag.
+  const bannerFor = useHeldWhilePressed(connection);
   const leftOpen = usePanels((s) => s.left);
   const rightOpen = usePanels((s) => s.right);
 
@@ -818,13 +821,13 @@ export function App() {
           it), with attempts exhausted they cannot. The first says to WAIT: a change made while the server
           is away is refused and rolled back (rpc/syncClient.ts, failure policy), so promising that it
           "stays queued" cost people the work they did while reading it. */}
-      {connection === "reconnecting" && (
+      {bannerFor === "reconnecting" && (
         <Banner tone="warn">
           {/* Someone who only looks has no changes to lose: they are told what it means for them. */}
           {!canComment(role) ? t("Connection to the server lost. Reconnecting: what you see may be out of date until it comes back.") : t("Connection to the server lost ({error}). Reconnecting: what you already changed will be confirmed on return, but a change made now may be lost. Wait for the connection to come back.", { error: syncError ?? "" })}
         </Banner>
       )}
-      {connection === "error" && (
+      {bannerFor === "error" && (
         <Banner tone="warn">
           {!canComment(role) ? t("Connection to the server lost and not coming back by itself. Reload the page to see the document as it is now.") : t("Connection to the server lost ({error}). Reconnection attempts are over: changes are no longer confirmed, reload the page to resume.", { error: syncError ?? "" })}
         </Banner>
