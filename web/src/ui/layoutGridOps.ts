@@ -13,6 +13,17 @@ export const DEFAULT_GRIDS: Record<LayoutGridLite["kind"], LayoutGridLite> = {
   grid: { kind: "grid", size: 8, count: 0, gutter: 0, margin: 0, color: { r: 0.2, g: 0.4, b: 1, a: 0.15 } },
 };
 
+/** The default grid of a kind, with as many bands as the frame has room for: 12 columns 20 apart do not fit a frame
+ *  200 wide, and a grid that does not fit is not drawn. The usual steps of a page: 12, 8, 4, 2. */
+export function defaultGridFor(kind: LayoutGridLite["kind"], frame: Pick<NodeLite, "width" | "height">): LayoutGridLite {
+  const g = DEFAULT_GRIDS[kind];
+  if (kind === "grid") return { ...g };
+  const extent = kind === "columns" ? frame.width : frame.height;
+  const fits = (count: number) => (extent - (count - 1) * g.gutter) / count >= MIN_BAND;
+  return { ...g, count: [12, 8, 4, 2].find((c) => c <= g.count && fits(c)) ?? 1 };
+}
+const MIN_BAND = 40;
+
 const write = (n: NodeLite, grids: LayoutGridLite[]): Op =>
   makeSetPropsOp(n.id, { layoutGrids: toPbLayoutGrids(grids) }, ["layout_grids"]);
 
@@ -24,7 +35,7 @@ const frameOf = (lookup: NodeLookup, id: string): NodeLite | undefined => {
 export function addGridOps(ids: readonly string[], lookup: NodeLookup, kind: LayoutGridLite["kind"]): Op[] {
   return ids.flatMap((id) => {
     const n = frameOf(lookup, id);
-    return n ? [write(n, [...(n.layoutGrids ?? []), { ...DEFAULT_GRIDS[kind] }])] : [];
+    return n ? [write(n, [...(n.layoutGrids ?? []), defaultGridFor(kind, n)])] : [];
   });
 }
 
@@ -38,7 +49,7 @@ export function editGridOps(ids: readonly string[], lookup: NodeLookup, index: n
     if (!n || !base) return [];
     const kind = patch.kind ?? base.kind;
     const next: LayoutGridLite = {
-      ...(kind !== base.kind ? DEFAULT_GRIDS[kind] : base),
+      ...(kind !== base.kind ? defaultGridFor(kind, n) : base),
       kind,
       color: { ...(kind !== base.kind ? DEFAULT_GRIDS[kind].color : base.color) },
     };

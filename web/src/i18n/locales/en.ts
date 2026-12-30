@@ -879,6 +879,7 @@ const PLAIN = [
   "Snippet",
   "Snippet made from the selection.",
   "Select something first.",
+  "It does not fit in the frame, so it is not drawn: lower the count, the gutter or the margin.",
   "This is the only page: it stays.",
   "Pick a template above, or start from the blank one.",
   "The top of the pages still prints \"{text}\", from the template. Change it on the master page.",

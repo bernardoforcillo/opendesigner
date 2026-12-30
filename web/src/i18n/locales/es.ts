@@ -978,6 +978,7 @@ export const es: Record<MessageKey, Message> = {
   "Snippet": "Fragmento",
   "Snippet made from the selection.": "Fragmento creado a partir de la selección.",
   "Select something first.": "Seleccione algo primero.",
+  "It does not fit in the frame, so it is not drawn: lower the count, the gutter or the margin.": "No cabe en el marco, así que no se dibuja: reduce la cantidad, el medianil o el margen.",
   "This is the only page: it stays.": "Es la única página: se queda.",
   "Pick a template above, or start from the blank one.": "Elige una plantilla arriba o empieza por la vacía.",
   "The top of the pages still prints \"{text}\", from the template. Change it on the master page.": "En la cabecera de las páginas sigue \"{text}\", el texto de la plantilla. Cámbialo en la página maestra.",

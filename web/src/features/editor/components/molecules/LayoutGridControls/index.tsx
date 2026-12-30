@@ -2,6 +2,7 @@ import { useScene } from "@/store/store";
 import { useT, type MessageKey } from "@/i18n";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { LayoutGridLite } from "@/store/types";
+import { gridBands } from "@/store/layoutGrids";
 import { cls, IconButton, Section } from "@/ui/ds";
 import { NumberField } from "@/ui/fields/NumberField";
 import { addGridOps, editGridOps, removeGridOps } from "@/ui/layoutGridOps";
@@ -55,6 +56,10 @@ export function LayoutGridControls({ run }: { run: (build: (ids: readonly string
                 onCommit={(v) => run((ids) => editGridOps(ids, lookup, i, { alpha: v / 100 }))}
               />
             </div>
+            {/* Nothing is drawn then: said, or the grid looks broken. */}
+            {g.kind !== "grid" && gridBands(g, g.kind === "columns" ? frame.width : frame.height).length === 0 && (
+              <p role="status" className="text-[12px] text-fg-muted">{t("It does not fit in the frame, so it is not drawn: lower the count, the gutter or the margin.")}</p>
+            )}
           </div>
         ))}
       </div>

@@ -978,6 +978,7 @@ export const ja: Record<MessageKey, Message> = {
   "Snippet": "スニペット",
   "Snippet made from the selection.": "選択範囲からスニペットを作成しました。",
   "Select something first.": "先に何かを選択してください。",
+  "It does not fit in the frame, so it is not drawn: lower the count, the gutter or the margin.": "フレームに収まらないため表示されません。数、ガター、マージンのいずれかを減らしてください。",
   "This is the only page: it stays.": "唯一のページなので削除できません。",
   "Pick a template above, or start from the blank one.": "上のテンプレートを選ぶか、空のテンプレートから始めてください。",
   "The top of the pages still prints \"{text}\", from the template. Change it on the master page.": "ページ上部にテンプレートの「{text}」が残っています。マスターページで変更してください。",
