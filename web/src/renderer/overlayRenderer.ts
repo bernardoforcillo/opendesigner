@@ -28,8 +28,9 @@ import {
 import type { PenPreview, PointLite } from "@/store/vectorGeometry";
 import { themeColors, withAlpha } from "@/renderer/themeColors";
 import { META_NEXT, nextOf } from "@/store/threads";
+import { pageOf } from "@/store/instanceOps";
 import { baselineLines, pageColumns, pageTextArea } from "@/store/docSettings";
-import type { DocSettingsLite, GuideLite, PageLite } from "@/store/types";
+import type { DocSettingsLite, GuideLite, NodeLite, PageLite } from "@/store/types";
 
 /** A box under this many screen px on either axis shows its corner handles only. */
 export const SIDE_HANDLE_MIN_PX = 32;
@@ -309,18 +310,30 @@ export function selectionFrame(state: SceneState, selection: string[]): Selectio
 // The layout grids of every frame that has them, drawn under the selection. They are editor
 // guides: nothing here is exported. Coordinates are the frame's own, taken to the screen
 // through its world transform, so a frame inside a rotated parent shows its grid turned too.
-function drawLayoutGrids(ctx: CanvasRenderingContext2D, state: SceneState, cam: Camera): void {
+/** How far, in world units, a node is from where its page is drawn: 0 on the page on screen, `dx` on the facing one of
+ *  a spread, null on any other page -- every page starts at the same origin, and its marks fell on this one. */
+type ShownAt = (id: string) => number | null;
+const shownAt = (state: SceneState, sheet: (SheetSide & { page: PageLite }) | null): ShownAt => (id) => {
+  if (!sheet) return 0;
+  const page = pageOf(state, id);
+  return page === sheet.page.id ? 0 : page === sheet.partner?.page.id ? sheet.partner.dx : null;
+};
+const shifted = (b: Bounds, dx: number): Bounds => (dx === 0 ? b : { ...b, x: b.x + dx });
+
+function drawLayoutGrids(ctx: CanvasRenderingContext2D, state: SceneState, cam: Camera, shown: ShownAt): void {
   const dpr = devicePixelRatio();
   const viewW = ctx.canvas.width / dpr;
   const viewH = ctx.canvas.height / dpr;
   for (const n of state.nodes.values()) {
     if (n.kind !== "frame" || !n.visible || !n.layoutGrids || n.layoutGrids.length === 0) continue;
+    const dx = shown(n.id);
+    if (dx === null) continue;
     const t = worldTransformOf(state, n.id);
     const px = (x: number, y: number) => {
       const w = applyTransform(t, x, y);
-      return worldToScreen(cam, w.x, w.y);
+      return worldToScreen(cam, w.x + dx, w.y);
     };
-    const box = worldBoundsToScreen(worldBoundsOfNode(state, n), cam);
+    const box = worldBoundsToScreen(shifted(worldBoundsOfNode(state, n), dx), cam);
     if (box.x > viewW || box.y > viewH || box.x + box.width < 0 || box.y + box.height < 0) continue;
     const quad = (x0: number, y0: number, x1: number, y1: number) => {
       const a = px(x0, y0), b = px(x1, y0), c = px(x1, y1), d = px(x0, y1);
@@ -484,19 +497,25 @@ function drawCornerHandle(ctx: CanvasRenderingContext2D, state: SceneState, cam:
 // flows into the next, and a red "+" there when the last frame has text left over. When a frame of the
 // chain is selected, a dashed line joins each out-port to the next frame's in-port.
 const PORT = 8;
-function drawThreadPorts(ctx: CanvasRenderingContext2D, state: SceneState, cam: Camera, selection: readonly string[], accent: string): void {
+function drawThreadPorts(ctx: CanvasRenderingContext2D, state: SceneState, cam: Camera, selection: readonly string[], accent: string, shown: ShownAt): void {
   const dpr = devicePixelRatio();
   const viewW = ctx.canvas.width / dpr, viewH = ctx.canvas.height / dpr;
+  const boxOf = (n: NodeLite) => {
+    const dx = shown(n.id);
+    return dx === null ? null : worldBoundsToScreen(shifted(worldBoundsOfNode(state, n), dx), cam);
+  };
   const linked = new Set<string>();
   const outs: { from: ReturnType<typeof worldBoundsToScreen>; to: ReturnType<typeof worldBoundsToScreen>; hot: boolean }[] = [];
   for (const n of state.nodes.values()) {
     if (!n.visible || n.kind !== "text" || (n.meta?.[META_NEXT] === undefined && !n.overset)) continue;
     const next = n.meta?.[META_NEXT] !== undefined ? nextOf(state, n) : null;
-    const b = worldBoundsToScreen(worldBoundsOfNode(state, n), cam);
-    if (b.x > viewW || b.y > viewH || b.x + b.width < 0 || b.y + b.height < 0) continue;
-    if (next) {
-      linked.add(next.id);
-      outs.push({ from: b, to: worldBoundsToScreen(worldBoundsOfNode(state, next), cam), hot: selection.includes(n.id) || selection.includes(next.id) });
+    // Its text goes on in a frame of this page, even when it comes from another.
+    if (next) linked.add(next.id);
+    const b = boxOf(n);
+    if (!b || b.x > viewW || b.y > viewH || b.x + b.width < 0 || b.y + b.height < 0) continue;
+    const to = next && boxOf(next);
+    if (next && to) {
+      outs.push({ from: b, to, hot: selection.includes(n.id) || selection.includes(next.id) });
     }
     const px = b.x + b.width - PORT, py = b.y + b.height - PORT;
     if (n.overset) {
@@ -513,7 +532,8 @@ function drawThreadPorts(ctx: CanvasRenderingContext2D, state: SceneState, cam: 
   for (const id of linked) {
     const n = state.nodes.get(id);
     if (!n || !n.visible) continue;
-    const b = worldBoundsToScreen(worldBoundsOfNode(state, n), cam);
+    const b = boxOf(n);
+    if (!b) continue;
     ctx.strokeStyle = accent;
     ctx.lineWidth = 1;
     ctx.strokeRect(b.x + 0.5, b.y + 0.5, PORT, PORT);
@@ -556,8 +576,9 @@ export function drawOverlay(
   const { accent: ACCENT, guide: SNAP_GUIDE_COLOR } = themeColors();
 
   if (sheet) drawPageSheet(ctx, sheet.page, sheet.settings, cam, sheet);
-  drawLayoutGrids(ctx, state, cam);
-  drawThreadPorts(ctx, state, cam, selection, ACCENT);
+  const shown = shownAt(state, sheet);
+  drawLayoutGrids(ctx, state, cam, shown);
+  drawThreadPorts(ctx, state, cam, selection, ACCENT, shown);
   drawCornerHandle(ctx, state, cam, selection, ACCENT);
 
   const frame = selectionFrame(state, selection);

@@ -289,6 +289,26 @@ function fakeCtx(width: number, height: number) {
 }
 
 describe("drawOverlay smoke test", () => {
+  // Every page starts at the same origin: the marks of a story on page 2 were drawn over page 1 too.
+  it("draws the marks of a story only on the pages that hold its frames", () => {
+    const text = (id: string, page: string, next?: string): NodeLite => ({
+      ...rect(id, 10, 10), kind: "text", parentId: page, ...(next ? { meta: { "text.next": next } } : {}),
+      text: { content: "x", style: { fontFamily: "", fontSize: 12, fontWeight: "", lineHeight: 1.2, align: "left" } },
+    });
+    const s = emptyScene("d", "n");
+    s.pages = [{ id: "p1", name: "" }, { id: "p2", name: "" }, { id: "p3", name: "" }];
+    for (const n of [text("a", "p2", "b"), text("b", "p3")]) s.nodes = s.nodes.set(n.id, n);
+    const marks = (i: number, partner?: { page: { id: string; name: string }; dx: number }) => {
+      const { ctx, calls } = fakeCtx(800, 600);
+      drawOverlay(ctx, s, identityCam, [], null, [], null, null, { page: s.pages[i]!, partner });
+      return [calls.filter((c) => c === "fillRect").length, calls.filter((c) => c === "strokeRect").length];
+    };
+    expect(marks(0)).toEqual([0, 0]);
+    expect(marks(1)).toEqual([1, 0]); // it flows on
+    expect(marks(2)).toEqual([0, 1]); // it receives
+    expect(marks(1, { page: s.pages[2]!, dx: 400 })).toEqual([1, 1]); // a spread shows both
+  });
+
   it("clears the canvas but draws nothing else when there is no selection and no marquee", () => {
     const s = emptyScene("d", "n");
     const { ctx, calls } = fakeCtx(800, 600);
