@@ -37,7 +37,7 @@ export function KeyframeInspector({ clip, selection }: { clip: ClipLite; selecti
 
   if (refs.length > 1) {
     return (
-      <aside aria-label={t("Selected keyframes")} className="flex w-60 shrink-0 flex-col gap-2 overflow-y-auto border-l border-line p-3">
+      <aside aria-label={t("Selected keyframes")} className="relative flex w-60 shrink-0 flex-col gap-2 overflow-y-auto border-l border-line p-3">
         <div className="flex items-center gap-2">
           <p className="min-w-0 flex-1 text-[13px] font-medium text-fg">{tn("{n} keyframes selected", refs.length)}</p>
           {actions}
@@ -60,7 +60,7 @@ export function KeyframeInspector({ clip, selection }: { clip: ClipLite; selecti
   const seg = ref.key < tr.keyframes.length - 1;
 
   return (
-    <aside aria-label={t("Keyframe")} className="flex w-60 shrink-0 flex-col gap-2 overflow-y-auto border-l border-line p-3">
+    <aside aria-label={t("Keyframe")} className="relative flex w-60 shrink-0 flex-col gap-2 overflow-y-auto border-l border-line p-3">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-medium text-fg">{node?.name.trim() ? node.name : tr.nodeId}</p>

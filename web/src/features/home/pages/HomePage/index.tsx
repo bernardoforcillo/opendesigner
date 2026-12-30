@@ -275,7 +275,7 @@ export function Home({
       {actionError && <Banner tone="danger" onClose={() => setActionError(null)}>{actionError}</Banner>}
       {loadError && <Banner tone="warn" onClose={() => setLoadError(null)}>{t("Could not read the documents ({error}).", { error: loadError })}</Banner>}
 
-      <main className="min-h-0 flex-1 overflow-y-auto">
+      <main className="relative min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[1040px] px-4 pb-16 pt-8 sm:px-6">
           <div role="radiogroup" aria-label={t("Kind of document")} className="mb-5 flex flex-wrap gap-2">
             {VERTICAL_LIST.map((v) => (

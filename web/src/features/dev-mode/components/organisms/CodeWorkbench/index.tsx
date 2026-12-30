@@ -60,7 +60,7 @@ function FileTree({
   const groups = useMemo(() => groupFiles(files, target), [files, target]);
   const { t, tx } = useT();
   return (
-    <nav aria-label={t("Generated files")} className="flex min-h-0 w-52 shrink-0 flex-col overflow-y-auto border-r border-line bg-surface-2 pb-16 pt-1">
+    <nav aria-label={t("Generated files")} className="relative flex min-h-0 w-52 shrink-0 flex-col overflow-y-auto border-r border-line bg-surface-2 pb-16 pt-1">
       {groups.map((g) => (
         <section key={g.id} aria-label={tx(g.label)} className="pb-1">
           <h3 className="flex h-6 items-center gap-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">
@@ -145,7 +145,7 @@ function CodeView({ file }: { file: CodeFile }) {
         <span className="ml-auto" />
         {!binary && <CopyButton text={text} label={t("Copy the code")} doneLabel={t("Copied")} />}
       </div>
-      <div ref={code} className="min-h-0 flex-1 overflow-auto bg-surface pb-16" tabIndex={0} aria-label={t("Code of {path}", { path: file.path })}>
+      <div ref={code} className="relative min-h-0 flex-1 overflow-auto bg-surface pb-16" tabIndex={0} aria-label={t("Code of {path}", { path: file.path })}>
         {binary ? (
           <EmptyState icon="image" title={t("Binary file")} hint={t("{size} KB: it goes into the zip, it is not shown here.", { size: (file.bytes.length / 1024).toFixed(1) })} />
         ) : (
@@ -188,7 +188,7 @@ function Preview({ files, path, onNavigate }: { files: readonly CodeFile[]; path
         <span className="text-[12px] font-medium text-fg-muted">{t("Preview")}</span>
         {path && <span className="min-w-0 truncate font-mono text-[11px] text-fg-subtle">{path}</span>}
       </div>
-      <div className="min-h-0 flex-1 overflow-auto p-3">
+      <div className="relative min-h-0 flex-1 overflow-auto p-3">
         {doc ? (
           <iframe
             ref={frame}

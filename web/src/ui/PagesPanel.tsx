@@ -161,7 +161,7 @@ export function PagesPanel() {
 
   return (
     <div className="flex h-full min-h-0 flex-col" role="region" aria-label={t("Pages")}>
-      <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
+      <div className="relative min-h-0 flex-1 overflow-y-auto p-1.5">
         <ul aria-label={t("Pages")} className="flex flex-col gap-1">
           {facing
             ? spreads.map((row) => (

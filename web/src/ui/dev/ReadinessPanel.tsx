@@ -135,7 +135,7 @@ export function ReadinessPanel() {
           <Badge tone="ok">{t("Ready")}</Badge>
         )}
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="relative min-h-0 flex-1 overflow-y-auto">
         <section>
           <h3 className={`${cls.sectionTitle} px-3 pb-1 pt-3`}>{t("Progress")}</h3>
           <ProgressBar p={r.progress} />

@@ -110,7 +110,7 @@ export function ShipPanel() {
         <span className="ml-auto" />
         {r && (blockers > 0 ? <Badge tone="warn">{t("{n} to fix", { n: blockers })}</Badge> : <Badge tone="ok">{t("Ready")}</Badge>)}
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="relative min-h-0 flex-1 overflow-y-auto">
         <section className="flex flex-col gap-2 p-3">
           <Button variant="primary" icon="download" className="h-8 w-full" isDisabled={busy !== null || (r?.screens.length ?? 0) === 0} onPress={() => void download("react")}>
             {busy === "react" ? t("Preparing the zip…") : zipName(docName, "react")}

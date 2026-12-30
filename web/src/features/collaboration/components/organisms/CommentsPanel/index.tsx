@@ -125,7 +125,7 @@ export function CommentsPanel() {
           {t("Show resolved")}
         </label>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
+      <div className="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
         {draft && (
           <div className="rounded-lg border border-accent p-2">
             <Composer label={t("New comment")} placeholder={t("Add a comment… (Ctrl+Enter to send)")} autoFocus onSend={create} />

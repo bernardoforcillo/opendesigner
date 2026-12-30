@@ -158,7 +158,7 @@ function TimelineBody() {
                 </div>
               </>
             ) : (
-              <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto">
+              <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto">
                 <EmptyState
                   icon="sparkle"
                   title={t("Animate something: select a layer and press + Property")}
