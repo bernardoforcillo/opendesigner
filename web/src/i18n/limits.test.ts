@@ -9,6 +9,7 @@ beforeAll(async () => { await loadCatalog("it"); it_ = translator("it"); });
 describe("limitText", () => {
   it("keeps the values of a sentence, in the reader's language", () => {
     expect(limitText(it_, "12 slice layers were not imported (that kind is not supported)")).toBe("12 livelli di tipo slice non sono stati importati (tipo non supportato)");
+    expect(limitText(it_, "1 instances were imported as plain frames: their component link is not kept")).toMatch(/^1 istanza è stata importata/);
     expect(limitText(it_, "1 image not uploaded: placeholder in its place")).toBe("1 immagine non caricata: al suo posto un segnaposto");
     expect(limitText(it_, "2 embedded fonts were added (subsets: they only have the characters the PDF uses; check the licence)")).toMatch(/^2 font incorporati/);
     expect(limitText(it_, "fonts matched by name only: Inter, Lora (already in the document)")).toBe("font abbinati solo per nome: Inter, Lora (già nel documento)");
