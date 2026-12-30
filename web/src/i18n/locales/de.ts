@@ -1071,6 +1071,7 @@ export const de: Record<MessageKey, Message> = {
   "{n} images could not be read and were left out.": { one: "{n} Bild konnte nicht gelesen werden und fehlt.", other: "{n} Bilder konnten nicht gelesen werden und fehlen." },
   "The text places this object: it moves with the text. Release it to move it by hand.": "Der Text platziert dieses Objekt: Es bewegt sich mit dem Text. Geben Sie es frei, um es von Hand zu verschieben.",
   "While you type, each object is its [@…] marker: move the marker to move the object.": "Beim Schreiben steht jedes Objekt als Marke [@…] im Text: Verschieben Sie die Marke, um das Objekt zu verschieben.",
+  "The story ending in \"{name}\" has more text than its frames hold: the rest is not printed.": "Der Text, der in „{name}“ endet, ist länger als seine Rahmen: Der Rest wird nicht gedruckt.",
   "Select something first.": "Wählen Sie zuerst etwas aus.",
   "A mask needs something to cut: put the shape over a photo or another layer.": "Eine Maske braucht etwas zum Ausschneiden: Legen Sie die Form über ein Foto oder eine andere Ebene.",
   "More effects": "Weitere Effekte",

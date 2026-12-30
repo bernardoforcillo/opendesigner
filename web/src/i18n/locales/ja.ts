@@ -1071,6 +1071,7 @@ export const ja: Record<MessageKey, Message> = {
   "{n} images could not be read and were left out.": { one: "{n} 件の画像は読み込めなかったため省かれました。", other: "{n} 件の画像は読み込めなかったため省かれました。" },
   "The text places this object: it moves with the text. Release it to move it by hand.": "このオブジェクトの位置はテキストが決めます。テキストと一緒に動きます。手で動かすには解除してください。",
   "While you type, each object is its [@…] marker: move the marker to move the object.": "入力中、各オブジェクトは [@…] マーカーで表示されます。マーカーを動かすとオブジェクトも動きます。",
+  "The story ending in \"{name}\" has more text than its frames hold: the rest is not printed.": "「{name}」で終わるテキストがフレームに収まりません。残りは印刷されません。",
   "Select something first.": "先に何かを選択してください。",
   "A mask needs something to cut: put the shape over a photo or another layer.": "マスクには切り抜く対象が必要です。図形を写真や別のレイヤーの上に置いてください。",
   "More effects": "その他のエフェクト",

@@ -1,3 +1,5 @@
+import { resolveScene } from "@/store/variables";
+import { setThreadMeasure } from "@/store/threads";
 import { createTableOps } from "@/tools/tableOps";
 import { applyOp } from "@/store/applyOp";
 import { registerCatalog } from "@/i18n";
@@ -67,6 +69,23 @@ describe("preflightScene", () => {
     const found = preflightScene(long.ops.reduce(applyOp, base)).find((f) => f.code === "table-off-page");
     expect(found?.nodeId).toBe(long.selection[0]);
     expect(found?.pageId).toBe("page1");
+  });
+
+  it("finds a story longer than its frames, in the document as it is edited", () => {
+    setThreadMeasure((st) => (s) => s.length * (st.fontSize || 16) * 0.5);
+    const frame = (id: string, content: string, next?: string): NodeLite => ({
+      id, parentId: "page1", orderKey: id, name: id, visible: true, opacity: 1, x: 0, y: 0, width: 50, height: 10, rotation: 0, fills: [], strokes: [], kind: "text", cornerRadius: 0, clipsContent: false,
+      text: { content, style: { fontFamily: "", fontSize: 10, fontWeight: "", lineHeight: 1, align: "left" } }, ...(next ? { meta: { "text.next": next } } : {}),
+    });
+    const story = (content: string): SceneState => {
+      const s = emptyScene("d", "d");
+      return { ...s, nodes: s.nodes.set("a", frame("a", content, "b")).set("b", frame("b", "")) };
+    };
+    const found = (s: SceneState) => preflightScene(s).filter((i) => i.code === "overset-story").map((i) => [i.nodeId, i.pageId]);
+    expect(found(story("aaaa bbbb cccc dddd eeee ffff"))).toEqual([["b", "page1"]]);
+    expect(found(resolveScene(story("aaaa bbbb cccc dddd eeee ffff")))).toEqual([["b", "page1"]]);
+    expect(found(story("aaaa"))).toEqual([]);
+    setThreadMeasure(null);
   });
 
   it("finds overset text with a measure", () => {

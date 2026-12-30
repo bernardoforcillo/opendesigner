@@ -3,6 +3,7 @@ import type { NodeLite, SceneState } from "@/store/types";
 import { CATALOGS } from "@/i18n";
 import { interpolate } from "@/i18n/core";
 import { fontFamilyOf, placeTextLines, type MeasureText } from "@/renderer/text";
+import { resolveScene } from "@/store/variables";
 import { readTable } from "@/tools/tableOps";
 import type { PdfReport, PdfXMode } from "@/pdf/write/pdfDocument";
 
@@ -103,10 +104,22 @@ export function preflightScene(scene: SceneState, opts: PreflightOptions = {}, m
     }
   }
 
+  // A story longer than its frames. Only the scene as it is drawn knows (store/threads.ts, store/columns.ts); an export
+  // is given that one already, the live check the document.
+  const flowed = [...scene.nodes.values()].some((n) => n.overset) ? scene : resolveScene(scene);
+  for (const n of flowed.nodes.values()) {
+    if (!n.overset || !n.visible || n.fromMaster) continue;
+    const own = scene.nodes.get(n.id) ?? scene.nodes.get(n.id.split("#c")[0]!) ?? n;
+    out.push({ severity: "warning", code: "overset-story", nodeId: own.id, pageId: pageIdOf(own), ...msg('The story ending in "{name}" has more text than its frames hold: the rest is not printed.', { name: own.name }) });
+  }
+
   // Text that does not fit its frame (threaded frames are laid out as a story, so they are not judged here).
   if (measure) {
-    for (const n of scene.nodes.values()) {
-      if (n.kind !== "text" || !n.text || n.meta?.["text.next"] || n.meta?.["text.prev"]) continue;
+    for (const own of scene.nodes.values()) {
+      if (own.kind !== "text" || !own.text || own.meta?.["text.next"] || own.meta?.["text.prev"] || own.meta?.["text.columns"]) continue;
+      // With pictures or tables anchored in it, as it is drawn: they take room too.
+      const n = own.text.content.includes("[@") ? flowed.nodes.get(own.id) ?? own : own;
+      if (!n.text) continue;
       const lines = placeTextLines((s) => measure(s, n.text!.style), n, (st) => (s) => measure(s, st));
       const last = lines[lines.length - 1];
       if (last && last.y > n.y + n.height + n.text.style.fontSize * 0.3) {
