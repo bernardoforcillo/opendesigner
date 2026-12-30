@@ -1177,6 +1177,7 @@ export const es: Record<MessageKey, Message> = {
   "A change that looked lost was saved after all: it is back, and you can undo it.": "Un cambio que parecía perdido sí se guardó: ha vuelto y puedes deshacerlo.",
   "Someone else changed the same elements: your earlier changes to them can no longer be undone.": "Otra persona ha cambiado los mismos elementos: tus cambios anteriores en ellos ya no se pueden deshacer.",
   "Someone else deleted the text you were writing: it was put back, with your words.": "Otra persona ha eliminado el texto que estabas escribiendo: se ha recuperado, con tus palabras.",
+  "What you had written was not saved: it has been put back in its text.": "Lo que habías escrito no se había guardado: se ha vuelto a poner en su texto.",
   "Nothing changed: this command has no effect on the selection.": "No ha cambiado nada: este comando no tiene efecto en la selección.",
   "From selection": "Desde la selección",
   "Snippet placed.": "Fragmento colocado.",

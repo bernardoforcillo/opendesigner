@@ -23,6 +23,7 @@ import type { NodeLite, SceneState, TextRunLite, TextStyleDefLite } from "@/stor
 import { applyParagraphRange, applyRun, paragraphsTouched, reconcileRich } from "@/store/richText";
 import { META_NEXT, headOf, isThreaded, storyFrameEnds } from "@/store/threads";
 import { toPbNode } from "@/store/types";
+import { dropTextDraft, keepTextDraft } from "@/store/textDraft";
 import { resolveScene, seenScene } from "@/store/variables";
 import { cls } from "@/ui/ds";
 import { currentT, useT } from "@/i18n";
@@ -150,6 +151,9 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
       done.current = true;
       const store = useScene.getState();
       const { start, value: text, rich, startRich, made } = session.current;
+      const doc = store.scene?.id ?? "";
+      if (commit && text !== start) keepTextDraft(doc, nodeId, { start, text, ...rich });
+      else dropTextDraft(doc, nodeId);
       if (commit) {
         // No change = no op: entering a text and leaving it without
         // touching it must neither travel on the network nor consume a Ctrl+Z.
@@ -314,6 +318,14 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
     const { value: v, rich } = session.current;
     useScene.getState().applyLocal(makeSetTextOp(nodeId, v, undefined, rich));
   };
+
+  // A copy for a tab that dies while writing (store/textDraft.ts), at most twice a second: storing is not free.
+  useEffect(() => {
+    const { start, value: text, rich } = session.current;
+    if (done.current || text === start) return;
+    const later = setTimeout(() => { if (!done.current) keepTextDraft(useScene.getState().scene?.id ?? "", nodeId, { start, text, ...rich }); }, 500);
+    return () => clearTimeout(later);
+  }, [value, nodeId]);
 
   const change = (next: string) => {
     const cur = session.current;

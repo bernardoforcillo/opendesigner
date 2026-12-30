@@ -18,6 +18,7 @@ import { ModeTabs } from "@/ui/shell/ModeTabs";
 import { ShareHeader } from "@/ui/shell/ShareHeader";
 import { ZoomMenu } from "@/ui/shell/ZoomMenu";
 import { useFindDialog, useVariablesDialog } from "@/store/dialogs";
+import { attachTextDrafts } from "@/store/textDraft";
 import { isNetworkFailure } from "@/store/networkError";
 import { ActionsPalette } from "@/ui/shell/ActionsPalette";
 import { buildPaletteActions } from "@/ui/shell/paletteActions";
@@ -796,6 +797,9 @@ export function App() {
   // momentary outage would leave that node as a placeholder for the whole
   // life of the page, with the file still there on disk.
   useEffect(() => attachImageRecovery(), []);
+
+  // Words written while the connection was down, or in a tab that crashed, come back (store/textDraft.ts).
+  useEffect(() => attachTextDrafts(), []);
 
   // The pill said "connected" even with a dead stream: the bootstrap had succeeded
   // and nobody looked at that state again. Now it is SyncClient that

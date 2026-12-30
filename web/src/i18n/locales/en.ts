@@ -1066,6 +1066,7 @@ const PLAIN = [
   "A change that looked lost was saved after all: it is back, and you can undo it.",
   "Someone else changed the same elements: your earlier changes to them can no longer be undone.",
   "Someone else deleted the text you were writing: it was put back, with your words.",
+  "What you had written was not saved: it has been put back in its text.",
   "Nothing changed: this command has no effect on the selection.",
   "From selection",
   "Snippet placed.",
