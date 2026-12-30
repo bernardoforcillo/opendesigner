@@ -24,6 +24,7 @@ package codegen
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -232,12 +233,18 @@ func collectScreens(d *opendesignerv1.Document, flowID string, warnings *[]strin
 			screens = append(screens, &Screen{NodeID: n.GetId(), Width: n.GetWidth(), Height: n.GetHeight()})
 		}
 	}
-	// No screens (top-level frames)? Typical case: an imported, animated SVG icon
-	// or illustration. Then every visible top-level element becomes a "component"
-	// exported as a page of its own, sized to its content.
+	// No screens (top-level frames)? A page with a size is a sheet (a poster, a page of a report)
+	// and is exported whole. On an unbounded page the typical case is an imported, animated SVG icon
+	// or illustration: every visible top-level element becomes a "component" exported as a page of
+	// its own, sized to its content.
 	if len(screens) == 0 {
+		elements := false
 		for _, p := range d.GetPages() {
 			if p.GetIsMaster() {
+				continue
+			}
+			if s := sheetScreen(d, p); s != nil {
+				screens = append(screens, s)
 				continue
 			}
 			for _, n := range core.ChildrenOf(d, p.GetId()) {
@@ -251,11 +258,11 @@ func collectScreens(d *opendesignerv1.Document, flowID string, warnings *[]strin
 				if w <= 0 || h <= 0 {
 					continue
 				}
-				seen[n.GetId()] = true
+				seen[n.GetId()], elements = true, true
 				screens = append(screens, &Screen{NodeID: n.GetId(), Width: w, Height: h})
 			}
 		}
-		if len(screens) > 0 {
+		if elements {
 			*warnings = append(*warnings, "the document has no top-level frames: top-level elements are exported as screens (one per element)")
 		}
 	}
@@ -265,6 +272,25 @@ func collectScreens(d *opendesignerv1.Document, flowID string, warnings *[]strin
 		}
 	}
 	return screens
+}
+
+// sheetScreen makes a sized page with something on it a screen: a white frame of the page's size takes the
+// page's id, so what is on the page is in it. It writes into `d`, which is the generator's own copy. nil for
+// an unbounded or an empty page.
+func sheetScreen(d *opendesignerv1.Document, p *opendesignerv1.Page) *Screen {
+	id := p.GetId()
+	if p.GetWidth() <= 0 || p.GetHeight() <= 0 || d.GetNodes()[id] != nil {
+		return nil
+	}
+	if !slices.ContainsFunc(core.ChildrenOf(d, id), (*opendesignerv1.Node).GetVisible) {
+		return nil
+	}
+	d.Nodes[id] = &opendesignerv1.Node{
+		Id: id, Name: p.GetName(), Visible: true, Opacity: 1, Width: p.GetWidth(), Height: p.GetHeight(),
+		Fills: []*opendesignerv1.Paint{{Kind: &opendesignerv1.Paint_Solid{Solid: &opendesignerv1.SolidPaint{Color: &opendesignerv1.Color{R: 1, G: 1, B: 1, A: 1}}}}},
+		Shape: &opendesignerv1.Node_Frame{Frame: &opendesignerv1.FrameNode{ClipsContent: true}},
+	}
+	return &Screen{NodeID: id, Width: p.GetWidth(), Height: p.GetHeight()}
 }
 
 func nameOrID(d *opendesignerv1.Document, id string) string {
