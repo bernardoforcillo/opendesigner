@@ -51,6 +51,31 @@ func TestContrast(t *testing.T) {
 	}
 }
 
+// The check mark on a green circle was "1.00:1": white on the white of the screen behind the circle.
+func TestContrastOverASibling(t *testing.T) {
+	label := func(b *B, id string, x, y float64) {
+		b.Add(id, "scr", id, x, y, 40, 20, Text("OK", 16, "400", opendesignerv1.TextAlign_TEXT_ALIGN_LEFT), Fill(Solid(C(1, 1, 1))))
+	}
+	b := New("d", "D")
+	b.Add("scr", "page1", "Screen", 0, 0, 300, 300, Frame(false, nil), Fill(Solid(C(1, 1, 1))))
+	label(b, "under", 20, 20) // the dark card is drawn over it, not behind
+	b.Add("card", "scr", "Card", 0, 0, 100, 100, Rect(0), Fill(Solid(C(0, 0, 0.2))))
+	label(b, "over", 20, 50)
+	label(b, "half", 80, 50)
+	b.Add("sky", "scr", "Sky", 0, 200, 300, 100, Rect(0), Fill(Linear(0, 0, 1, 1, S(0, C(0, 0, 1)), S(1, C(1, 1, 1)))))
+	label(b, "onSky", 20, 220)
+	issues := review.Review(b.Doc)
+	if has(issues, review.RuleContrast, "over") != nil {
+		t.Error("white on a dark card behind it is fine")
+	}
+	if has(issues, review.RuleContrast, "onSky") != nil {
+		t.Error("on a gradient the contrast is not guessed")
+	}
+	if has(issues, review.RuleContrast, "half") == nil || has(issues, review.RuleContrast, "under") == nil {
+		t.Error("a shape behind only a part of the text, or drawn over it, is not its background")
+	}
+}
+
 func TestTouchTargets(t *testing.T) {
 	b := New("d", "D")
 	b.Add("a", "page1", "A", 0, 0, 300, 300, Frame(false, nil))

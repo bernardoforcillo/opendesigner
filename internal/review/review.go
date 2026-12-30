@@ -126,25 +126,64 @@ func colorVariables(doc *opendesignerv1.Document) []namedColor {
 	return out
 }
 
+// paint is what a node puts behind the ones over it: a color, or something with no single
+// color (a gradient, an image), against which a contrast is not guessed.
+type paint struct {
+	color
+	unknown bool
+}
+
+// behind is the paint of a node for the texts over it (false: it hides nothing).
+func behind(n *opendesignerv1.Node) (paint, bool) {
+	if n.GetText() != nil || len(n.GetFills()) == 0 {
+		return paint{}, false
+	}
+	if c, ok := solidFill(n); ok {
+		c.a *= float64(n.GetOpacity())
+		return paint{color: c}, c.a > 0
+	}
+	return paint{unknown: true}, n.GetFills()[0].GetSolid() == nil
+}
+
+// covers says whether the text `n` lies over the sibling `s` (drawn before it): its box is inside.
+func covers(s, n *opendesignerv1.Node) bool {
+	const slack = 1 // a box rounded to the pixel
+	return s.GetRotation() == 0 && n.GetRotation() == 0 &&
+		n.GetX() >= s.GetX()-slack && n.GetY() >= s.GetY()-slack &&
+		n.GetX()+n.GetWidth() <= s.GetX()+s.GetWidth()+slack && n.GetY()+n.GetHeight() <= s.GetY()+s.GetHeight()+slack
+}
+
 // walk visits the subtree under `parentID`. `backdrop` is the stack of fills painted behind
-// the node, nearest last.
-func (r *reviewer) walk(parentID string, backdrop []color, depth int) {
+// the node, nearest last: its containers, then the siblings drawn before it that it lies on (a
+// label on a circle or on a photo is seldom inside it).
+func (r *reviewer) walk(parentID string, backdrop []paint, depth int) {
 	if depth > 200 {
 		return
 	}
 	kids := r.children[parentID]
 	sort.SliceStable(kids, func(i, j int) bool { return kids[i].GetOrderKey() < kids[j].GetOrderKey() })
+	type sibling struct {
+		n *opendesignerv1.Node
+		p paint
+	}
+	var before []sibling
 	for _, raw := range kids {
 		if !raw.GetVisible() {
 			continue
 		}
 		n := core.ResolveNode(r.doc, raw)
-		r.check(n, raw, backdrop)
-		next := backdrop
-		if c, ok := solidFill(n); ok && n.GetText() == nil {
-			next = append(append([]color(nil), backdrop...), c)
+		under := append([]paint(nil), backdrop...)
+		for _, s := range before {
+			if covers(s.n, n) {
+				under = append(under, s.p)
+			}
 		}
-		r.walk(raw.GetId(), next, depth+1)
+		r.check(n, raw, under)
+		if p, ok := behind(n); ok {
+			before = append(before, sibling{n, p})
+			under = append(under, p)
+		}
+		r.walk(raw.GetId(), under, depth+1)
 	}
 }
 
@@ -160,7 +199,7 @@ func solidFill(n *opendesignerv1.Node) (color, bool) {
 	return color{}, false
 }
 
-func (r *reviewer) check(n, raw *opendesignerv1.Node, backdrop []color) {
+func (r *reviewer) check(n, raw *opendesignerv1.Node, backdrop []paint) {
 	r.checkTokens(n, raw)
 	if n.GetText() != nil {
 		r.checkContrast(n, backdrop)
@@ -176,15 +215,24 @@ func (r *reviewer) add(rule, sev string, n *opendesignerv1.Node, format string, 
 
 // --- contrast -----------------------------------------------------------------------------
 
-func (r *reviewer) checkContrast(n *opendesignerv1.Node, backdrop []color) {
+func (r *reviewer) checkContrast(n *opendesignerv1.Node, backdrop []paint) {
 	fg, ok := solidFill(n)
 	if !ok || isBlank(n.GetText().GetContent()) {
 		return
 	}
 	// The background: the stack of fills behind, composited over white (the canvas).
 	bg := color{1, 1, 1, 1}
-	for _, c := range backdrop {
-		bg = over(c, bg)
+	known := true
+	for _, p := range backdrop {
+		if p.unknown {
+			known = false
+			continue
+		}
+		bg = over(p.color, bg)
+		known = known || p.a >= 1 // an opaque color hides what was not known
+	}
+	if !known {
+		return
 	}
 	text := over(fg, bg)
 	ratio := contrast(text, bg)
