@@ -168,6 +168,16 @@ export function pageOf(state: SceneState, id: string): string {
   return "";
 }
 
+// The meta keys that say how a node is drawn or read, not which screen, test or story it is.
+const LOOK_META = ["stroke.", "vector.", "boolean.", "table.", "overprint", "text.columns", "text.gutter", "link.url", "alt"];
+
+/** The instance's own meta over what the canvas took from the master's (a dashed outline, a live boolean, a link); the same in internal/core/instances.go. */
+function detachedMeta(master: NodeLite["meta"], own: NodeLite["meta"]): NodeLite["meta"] {
+  const look = Object.entries(master ?? {}).filter(([k]) => LOOK_META.some((p) => (p.endsWith(".") ? k.startsWith(p) : k === p)));
+  const out = { ...Object.fromEntries(look), ...own };
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 /**
  * The nodes that replace instance `id` when it is detached: the master it renders copied in
  * its place, with the overrides, property values and variant choice baked in. The new root
@@ -191,10 +201,12 @@ export function detachInstance(state: SceneState, id: string, newId: () => strin
         ...c, id, parentId: n.parentId, orderKey: n.orderKey, name: n.name,
         x: n.x, y: n.y, width: n.width, height: n.height, rotation: n.rotation, visible: n.visible, opacity: n.opacity,
       };
-      for (const k of ["constraintX", "constraintY", "layoutSizingX", "layoutSizingY", "minWidth", "maxWidth", "minHeight", "maxHeight", "layoutPositioning", "gridCell", "blendMode", "isMask", "meta"] as const) {
+      for (const k of ["constraintX", "constraintY", "layoutSizingX", "layoutSizingY", "minWidth", "maxWidth", "minHeight", "maxHeight", "layoutPositioning", "gridCell", "blendMode", "isMask"] as const) {
         const bag = c as unknown as Record<string, unknown>;
         if (n[k] !== undefined) bag[k] = n[k]; else delete bag[k];
       }
+      const meta = detachedMeta(m.meta, n.meta);
+      if (meta) c.meta = meta; else delete c.meta;
       if (n.modes && Object.keys(n.modes).length > 0) c.modes = n.modes;
     } else {
       c = { ...c, id: newId(), parentId: ids.get(m.parentId) ?? "" };

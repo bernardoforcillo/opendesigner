@@ -212,3 +212,19 @@ func TestDetachInstanceBakesTheMaster(t *testing.T) {
 		t.Errorf("detaching a text: %v", err)
 	}
 }
+
+func TestDetachInstanceKeepsTheLookInTheMeta(t *testing.T) {
+	doc := buttonSet(t)
+	doc.Nodes[doc.Nodes["label"].ParentId].Meta = map[string]string{"stroke.dash": "4,2", "link.url": "https://a.test", "test.id": "btn", "flow.kind": "screen"}
+	doc.Nodes["i"].Meta = map[string]string{"link.url": "https://b.test", "test.id": "pay"}
+	n := 0
+	ops, err := DetachInstance(doc, "i", func() string { n++; return fmt.Sprintf("d%d", n) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustApply(t, doc, ops...)
+	want := map[string]string{"stroke.dash": "4,2", "link.url": "https://b.test", "test.id": "pay"}
+	if got := doc.Nodes["i"].GetMeta(); fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("meta = %v, want %v", got, want)
+	}
+}

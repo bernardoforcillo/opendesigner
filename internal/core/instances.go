@@ -3,7 +3,10 @@ package core
 import (
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
+	"strings"
 
 	opendesignerv1 "github.com/bernardoforcillo/opendesigner/gen/opendesigner/v1"
 	"google.golang.org/protobuf/proto"
@@ -353,7 +356,7 @@ func DetachInstance(doc *opendesignerv1.Document, id string, newID func() string
 			c.MinWidth, c.MaxWidth, c.MinHeight, c.MaxHeight = n.GetMinWidth(), n.GetMaxWidth(), n.GetMinHeight(), n.GetMaxHeight()
 			c.LayoutPositioning, c.GridCell = n.GetLayoutPositioning(), n.GetGridCell()
 			c.BlendMode, c.IsMask = n.GetBlendMode(), n.GetIsMask()
-			c.Meta = n.GetMeta()
+			c.Meta = detachedMeta(m.GetMeta(), n.GetMeta())
 			if len(n.GetModes()) > 0 {
 				c.Modes = n.GetModes()
 			}
@@ -370,6 +373,25 @@ func DetachInstance(doc *opendesignerv1.Document, id string, newID func() string
 		ops = append(ops, &opendesignerv1.Op{Kind: &opendesignerv1.Op_CreateNode{CreateNode: &opendesignerv1.CreateNode{Node: c}}})
 	}
 	return ops, nil
+}
+
+// lookMeta: the meta keys that say how a node is drawn or read, not which screen, test or story it is.
+var lookMeta = []string{"stroke.", "vector.", "boolean.", "table.", "overprint", "text.columns", "text.gutter", "link.url", "alt"}
+
+// detachedMeta: the instance's own meta over what the canvas took from the master's (a dashed outline, a live
+// boolean, a link). web/src/store/instanceOps.ts does the same.
+func detachedMeta(master, own map[string]string) map[string]string {
+	out := map[string]string{}
+	for k, v := range master {
+		if slices.ContainsFunc(lookMeta, func(p string) bool { return k == p || strings.HasSuffix(p, ".") && strings.HasPrefix(k, p) }) {
+			out[k] = v
+		}
+	}
+	maps.Copy(out, own)
+	if len(out) == 0 {
+		return nil
+	}
+	return out
 }
 
 // bakeEffects writes what the instance changes on master node `masterID` into its copy.

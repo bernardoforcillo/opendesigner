@@ -102,6 +102,8 @@ describe("reset", () => {
   });
 });
 
+const detachMaster = (s: SceneState) => s.nodes.get("label")!.parentId;
+
 describe("detach", () => {
   it("copies the master with the overrides baked in, in place of the instance", () => {
     let s = run([
@@ -120,6 +122,16 @@ describe("detach", () => {
     expect(kids.find((k) => k.kind === "rect")?.visible).toBe(false);
     expect(s.nodes.at("label").text?.content).toBe("Button");   // the master is untouched
     expect(detachInstance(s, "label", () => "x")).toBeNull();
+  });
+
+  it("keeps how the component looks and where it leads, not which test or screen it is", () => {
+    const base = button();
+    const rootId = detachMaster(base);
+    const withMeta = (id: string, meta: Record<string, string>, st: SceneState) => ({ ...st, nodes: st.nodes.set(id, { ...st.nodes.get(id)!, meta }) });
+    let s = withMeta(rootId, { "stroke.dash": "4,2", "link.url": "https://a.test", "test.id": "btn", "flow.kind": "screen" }, base);
+    expect(detachInstance(s, "i", () => "x")![0]!.meta).toEqual({ "stroke.dash": "4,2", "link.url": "https://a.test" });
+    s = withMeta("i", { "link.url": "https://b.test", "test.id": "pay" }, s);
+    expect(detachInstance(s, "i", () => "x")![0]!.meta).toEqual({ "stroke.dash": "4,2", "link.url": "https://b.test", "test.id": "pay" });
   });
 
   it("finds the page of a master", () => {
