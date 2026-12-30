@@ -79,3 +79,24 @@ func TestSuperscriptInALine(t *testing.T) {
 	sup.Style = &opendesignerv1.TextStyle{TextScript: opendesignerv1.TextScript_TEXT_SCRIPT_SUPER}
 	wantAll(t, screenHTML(t, richDoc("m2", nil, []*opendesignerv1.TextRun{{Start: 1, End: 2, StyleId: "s"}}, sup)), "vertical-align: 5.28px;", "font-size: 10.4px;", "line-height: 0;")
 }
+
+// What is never drawn is not in the code either, and the runs still cover the same words.
+func TestPrivateMarkersStayOutOfTheCode(t *testing.T) {
+	bold := &opendesignerv1.TextStyleDef{Id: "b", Kind: char, Style: &opendesignerv1.TextStyle{FontWeight: "700"}}
+	head := &opendesignerv1.TextStyleDef{Id: "h", Kind: para, Style: &opendesignerv1.TextStyle{FontSize: 30}}
+	content := "😀[!ask legal] Buy[#sales] now[?old] was\n20[/?]\n[?new]Only today[/?][^fine print]"
+	at := int32(len("😀[!ask legal] Buy[#sales] ") - 2) // the emoji: 4 bytes, 2 units
+	doc := richDoc(content, []string{"", "", "h"}, []*opendesignerv1.TextRun{{Start: at, End: at + 3, StyleId: "b"}}, bold, head)
+	doc.Settings = &opendesignerv1.DocSettings{Conditions: []*opendesignerv1.TextCondition{{Name: "old"}, {Name: "new", Visible: true}}}
+	html := screenHTML(t, doc)
+	wantAll(t, html, "😀 Buy <span", ">now</span></div>", ">Only today[^fine print]</div>", "font-size: 30px;")
+	for _, no := range []string{"legal", "sales", "was", "[?", "[/?]"} {
+		if strings.Contains(html, no) {
+			t.Errorf("%q must not reach the code:\n%s", no, html)
+		}
+	}
+	all := screenHTML(t, richDoc("[!only a note]", nil, nil))
+	if strings.Contains(all, "only a note") {
+		t.Errorf("a text that is only a note is drawn:\n%s", all)
+	}
+}

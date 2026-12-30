@@ -916,7 +916,7 @@ func genericFor(family string) string {
 // canvas baseline is at 0.8em from the top edge of the line, the CSS one
 // depends on the font metrics (for Inter ~1px at 16px).
 func (b *builder) textElement(n, eff *opendesignerv1.Node, c bctx) *Element {
-	t := eff.GetText()
+	t := visibleTextNode(b.doc, eff.GetText())
 	if t.GetContent() == "" && c.bind[n.GetId()].text == "" {
 		return nil // the canvas does not draw empty text (unless a component prop fills it)
 	}
