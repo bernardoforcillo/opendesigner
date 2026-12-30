@@ -2,13 +2,14 @@ import { fontFamilyOf } from "@/renderer/text";
 import { flattenStyle } from "@/store/richText";
 import type { FontLite, NodeLite, PageLite, SceneState } from "@/store/types";
 import type { Bounds } from "@/canvas/geometry";
-import { headingsOf } from "@/store/textTokens";
+import { headingsOf, visibleText } from "@/store/textTokens";
 import { isRightPage, pageNumbers } from "@/store/pageNumbers";
-import { buildPdf, MARKS_MARGIN, type PdfLink, type PdfOutlineItem, type PdfPageSpec, type PdfReport, type PdfXMode } from "@/pdf/write/pdfDocument";
+import { buildPdf, MARKS_MARGIN, type PdfLink, type PdfOutlineItem, type PdfPageSpec, type PdfReport, type PdfTable, type PdfXMode } from "@/pdf/write/pdfDocument";
 import { dataUrlBytes, prepareImage, type PreparedImage, type Rasterize } from "@/pdf/write/pdfImages";
 import type { MeasureText } from "@/renderer/text";
 import { loadStoredProfile, type LoadedProfile } from "@/color/profileAsset";
 import { contributorNames } from "@/export/onix";
+import { readTable, spanOf } from "@/tools/tableOps";
 import type { ExportRegion } from "@/export/region";
 
 // THE PDF OF A DOCUMENT, from the resolved scene. This module decides WHAT goes on each PDF page (the
@@ -253,10 +254,27 @@ export async function buildDocumentPdf(
     title: scene.settings?.book?.title || scene.name || "opendesigner", created: (deps.now?.() ?? new Date()),
     author: contributorNames(scene.settings?.book).join(", ") || undefined, subject: scene.settings?.book?.description,
     cmyk: scene.settings?.colorMode === "cmyk", pdfx: opts.pdfx ?? "none", condition: scene.settings?.iccProfile || profile?.managed?.description || undefined, profile: profile ?? undefined,
-    marks: opts.marks === true, outline, docId: scene.id, tagged: opts.tagged === true, language: scene.settings?.book?.language || undefined, headingOf: (n, para) => headingLevelOf(scene, n, para),
+    marks: opts.marks === true, outline, docId: scene.id, tagged: opts.tagged === true, language: scene.settings?.book?.language || undefined, headingOf: (n, para) => headingLevelOf(scene, n, para), tableOf: opts.tagged === true ? tablesOf(scene) : undefined,
     skip: (n) => !!n.layerId && noPrint.has(n.layerId),
   });
   return { bytes, report, missingImages: missing, missingFonts };
+}
+
+/** The table each cell's text belongs to, by the text's id. */
+function tablesOf(scene: SceneState): (nodeId: string) => PdfTable | null {
+  const of = new Map<string, PdfTable>();
+  for (const n of scene.nodes.values()) {
+    const t = n.kind === "group" ? readTable(scene, n.id) : null;
+    if (!t) continue;
+    const table: PdfTable = { id: n.id, rows: t.rows.map((_, r) => t.cols.flatMap((_, c) => {
+      const cell = t.cells.get(`${r},${c}`);
+      if (!cell) return []; // covered by a merged cell
+      const [rowSpan, colSpan] = spanOf(cell);
+      return [{ nodeId: cell.text?.id, head: r < t.head, rowSpan, colSpan }];
+    })) };
+    for (const cell of t.cells.values()) if (cell.text) of.set(cell.text.id, table);
+  }
+  return (id) => of.get(id) ?? null;
 }
 
 /** The outline level (1..9) of a paragraph of a text node, 0 for body text. */
@@ -273,18 +291,19 @@ function addInteractivity(scene: SceneState, specs: PdfPageSpec[], pageIndex: Ma
     }
     return null;
   };
+  const labelOf = (n: NodeLite) => (n.text ? visibleText(scene, n.text).content.trim() : n.meta?.["alt"]) || n.name;
   const rect = (n: NodeLite, dx: number): Bounds => ({ x: n.x + dx, y: n.y, width: n.width, height: n.height });
   const add = (page: number, link: PdfLink) => { const s = specs[page]; if (s) s.links = [...(s.links ?? []), link]; };
   for (const n of scene.nodes.values()) {
     const url = n.meta?.["link.url"];
     const pid = url ? pageOf(n.id) : null;
-    if (url && pid && pageIndex.has(pid)) add(pageIndex.get(pid)!, { rect: rect(n, offsetOf.get(pid) ?? 0), url });
+    if (url && pid && pageIndex.has(pid)) add(pageIndex.get(pid)!, { rect: rect(n, offsetOf.get(pid) ?? 0), url, label: labelOf(n), nodeId: n.id });
   }
   for (const t of Object.values(scene.transitions)) {
     const el = t.elementId ? scene.nodes.get(t.elementId) : undefined;
     const from = el ? pageOf(el.id) : null;
     const to = pageOf(t.toId) ?? (scene.pages.some((p) => p.id === t.toId) ? t.toId : null);
-    if (el && from && to && pageIndex.has(from) && pageIndex.has(to)) add(pageIndex.get(from)!, { rect: rect(el, offsetOf.get(from) ?? 0), page: pageIndex.get(to)! });
+    if (el && from && to && pageIndex.has(from) && pageIndex.has(to)) add(pageIndex.get(from)!, { rect: rect(el, offsetOf.get(from) ?? 0), page: pageIndex.get(to)!, label: labelOf(el), nodeId: el.id });
   }
 }
 

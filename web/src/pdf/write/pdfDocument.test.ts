@@ -288,6 +288,40 @@ describe("buildPdf — tagged", () => {
     expect(shape(tree as N)).toBe("Root(Document(P H1 P Figure L(LI(LBody) LI(LBody)) L(LI(LBody)) P))");
   });
 
+  it("tags its links, and says it is PDF/UA only when nothing speaks against it", async () => {
+    const t = node({ id: "t", kind: "text", x: 0, y: 0, width: 90, height: 20, text: { content: "Site", style: style() } });
+    const spec = { ...page([t]), links: [{ rect: { x: 0, y: 50, width: 9, height: 9 }, page: 0, label: "Shape" }, { rect: t, url: "https://example.com", label: "Site", nodeId: "t" }] };
+    const raw = Buffer.from((await build([spec], { tagged: true })).bytes).toString("latin1");
+    expect(raw).toContain("/Contents(Site)/StructParent 2");
+    expect(raw).toMatch(/\/ParentTreeNextKey 3/);
+    expect(raw.match(/\/S\/Link\/P/g)).toHaveLength(2);
+    expect(raw).toMatch(/\/Nums\[0\[[^\]]*\] 1 \d+ 0 R 2 \d+ 0 R\]/);
+    // The font is not embedded: the file is tagged, and does not claim the standard.
+    expect(raw).toContain("/Subtype/XML");
+    expect(raw).not.toContain("<pdfuaid:part>");
+    const inter = node({ id: "t", kind: "text", x: 0, y: 0, width: 90, height: 20, text: { content: "Site", style: style({ fontFamily: "Inter" }) } });
+    const embedded = await build([page([inter])], { tagged: true, faces: [{ face: { id: "f", family: "Inter", weight: "400", style: "normal", assetHash: "x" }, data: new Uint8Array(readFileSync("public/fonts/Inter-400.ttf")) }] });
+    expect(Buffer.from(embedded.bytes).toString("latin1")).toContain("<pdfuaid:part>1</pdfuaid:part>");
+  });
+
+  it("tags a table as one, with its headers, its merged cells and the empty ones", async () => {
+    const cell = (id: string, x: number, y: number) => node({ id, kind: "text", x, y, width: 40, height: 20, text: { content: id, style: style() } });
+    const one = { rowSpan: 1, colSpan: 1 };
+    const table = { id: "tb", rows: [[{ nodeId: "Name", head: true, ...one }, { nodeId: "Price", head: true, ...one }], [{ nodeId: "Tea", head: false, ...one }, { nodeId: "none", head: false, ...one }], [{ nodeId: "All", head: false, rowSpan: 1, colSpan: 2 }]] };
+    const { bytes } = await build([page([cell("Before", 0, 0), cell("Name", 0, 30), cell("Price", 50, 30), cell("Tea", 0, 60), cell("All", 0, 90), cell("After", 0, 120)])], {
+      tagged: true, tableOf: (id) => (table.rows.flat().some((c) => c.nodeId === id) ? table : null),
+    });
+    const raw = Buffer.from(bytes).toString("latin1");
+    expect(raw.match(/\/S\/(Table|TR|TH|TD)\b/g)!.map((m) => m.slice(3)).sort()).toEqual(["TD", "TD", "TD", "TH", "TH", "TR", "TR", "TR", "Table"]);
+    expect(raw).toContain("/A<</O/Table/Scope/Column>>");
+    expect(raw).toContain("/A<</O/Table/ColSpan 2>>");
+    const tree = await (await (await read(bytes)).getPage(1)).getStructTree();
+    type N = { role?: string; children?: N[] };
+    const roles = (n: N): string[] => [...(n.role ? [n.role] : []), ...(n.children ?? []).flatMap(roles)];
+    expect(roles(tree as N).slice(0, 4)).toEqual(["Root", "Document", "P", "Table"]);
+    expect(roles(tree as N).at(-1)).toBe("P");
+  });
+
   it("tags the paragraphs of an unstyled text too, and keeps the space a line broke at", async () => {
     const { bytes } = await build([page([node({ id: "t", kind: "text", x: 0, y: 0, width: 60, height: 90, text: { content: "aaaaa bbbbb ccccc\nddd", style: style() } })])], { tagged: true });
     const content = await contentOf(bytes);

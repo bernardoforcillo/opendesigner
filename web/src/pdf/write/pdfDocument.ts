@@ -6,7 +6,7 @@ import { PdfColors } from "@/pdf/write/pdfColor";
 import { PdfFonts } from "@/pdf/write/pdfFonts";
 import { effectivePpi, type PreparedImage } from "@/pdf/write/pdfImages";
 import { PdfFile, num, pdfDate, pdfName, pdfText } from "@/pdf/write/pdfFile";
-import { PT, renderPage } from "@/pdf/write/pdfPage";
+import { PT, renderPage, type PdfTag } from "@/pdf/write/pdfPage";
 import { validatePdfUa, validatePdfX, type Validation } from "@/pdf/write/pdfValidate";
 
 // THE DOCUMENT: pages with their boxes, print marks, the outline (bookmarks), link annotations, the
@@ -21,7 +21,8 @@ import { validatePdfUa, validatePdfX, type Validation } from "@/pdf/write/pdfVal
 
 export type PdfXMode = "none" | "x1a" | "x3" | "x4";
 
-export interface PdfLink { rect: Bounds; url?: string; page?: number }
+/** `label` says where it leads, and `nodeId` what carries it: for the reader of a tagged PDF. */
+export interface PdfLink { rect: Bounds; url?: string; page?: number; label?: string; nodeId?: string }
 export interface PdfOutlineItem { title: string; level: number; page: number; top: number }
 
 export interface PdfPageSpec {
@@ -59,8 +60,13 @@ export interface PdfBuild {
   /** Tagged PDF (marked content, structure tree, document language); `headingOf` gives the outline level of a paragraph of a text node. */
   tagged?: boolean;
   headingOf?: (n: NodeLite, para: number) => number;
+  /** Tagged PDF: the table a text is a cell of, if any. */
+  tableOf?: (nodeId: string) => PdfTable | null;
   language?: string;
 }
+
+/** A table as its rows of cells (the ones a merged cell covers left out); `nodeId` is the text in the cell. */
+export interface PdfTable { id: string; rows: { nodeId?: string; head: boolean; rowSpan: number; colSpan: number }[][] }
 
 export interface PdfReport {
   pages: number;
@@ -149,12 +155,17 @@ export async function buildPdf(b: PdfBuild): Promise<{ bytes: Uint8Array; report
   const fontRes = fonts.emit(file);
   const csRes = colors.emit(file) + (usesMarks ? `/CSReg [/Separation/All/DeviceCMYK ${file.add("<</FunctionType 2/Domain[0 1]/C0[0 0 0 0]/C1[1 1 1 1]/N 1>>")} 0 R] ` : "");
 
+  // Tagged PDF: each link annotation, with its key in the parent tree (after the pages').
+  const linkAnnots: { page: number; id: number; key: number; nodeId?: string }[] = [];
   rendered.forEach(({ spec, r, content }, i) => {
     const contentId = file.stream("", content);
     const annots = (spec.links ?? []).map((l) => {
       const rect = box(l.rect, spec.media).slice(1, -1);
       const action = l.url !== undefined ? `/A<</S/URI/URI${pdfText(l.url)}>>` : `/Dest[${pageIds[l.page ?? 0]} 0 R/Fit]`;
-      return `${file.add(`<</Type/Annot/Subtype/Link/Rect[${rect}]/Border[0 0 0]${action}>>`)} 0 R`;
+      const key = b.pages.length + linkAnnots.length;
+      const id = file.add(`<</Type/Annot/Subtype/Link/Rect[${rect}]/Border[0 0 0]${action}${b.tagged ? `/Contents${pdfText(l.label || l.url || spec.name)}/StructParent ${key}` : ""}>>`);
+      if (b.tagged) linkAnnots.push({ page: i, id, key, nodeId: l.nodeId });
+      return `${id} 0 R`;
     });
     const media = box(spec.media, spec.media);
     const xBoxes = spec.bleed > 0 || mode !== "none" || b.marks
@@ -199,45 +210,112 @@ export async function buildPdf(b: PdfBuild): Promise<{ bytes: Uint8Array; report
     outlines = `/Outlines ${top} 0 R/PageMode/UseOutlines`;
   }
 
-  // TAGGED PDF: Document > one element per marked item (headings, paragraphs, figures; the items of a list in it), in the order pdfPage.ts reads each page.
+  // TAGGED PDF: Document > one element per marked item (headings, paragraphs, figures; the items of a list in it; tables), in the order pdfPage.ts reads each page.
   let tagged = "";
   if (b.tagged) {
     const docElem = file.alloc(), treeRoot = file.alloc(), parentTree = file.alloc();
     const kids: number[] = [];
     const nums: string[] = [];
+    const linkNums: string[] = [];
     rendered.forEach(({ r }, i) => {
+      const links = linkAnnots.filter((l) => l.page === i);
+      // A link comes after what carries it; one on a drawing, which is not read, at the end of its page.
+      const placeLink = (l: (typeof links)[number], parent: number): number => {
+        const id = file.add(`<</Type/StructElem/S/Link/P ${parent} 0 R/Pg ${pageIds[i]} 0 R/K<</Type/OBJR/Obj ${l.id} 0 R/Pg ${pageIds[i]} 0 R>>>>`);
+        linkNums.push(`${l.key} ${id} 0 R`);
+        return id;
+      };
+      const lastTag = new Map(r.tags.map((t) => [t.nodeId, t.mcid]));
       const byMcid: number[] = [];
-      // Items of a list one after the other, of one kind, are one list: L > LI > LBody.
-      const lists: { id: number; kind: string; items: number[] }[] = [];
-      let open: (typeof lists)[number] | undefined;
+      const refs = (ids: readonly number[]) => ids.map((k) => `${k} 0 R`).join(" ");
+      // The elements for `tags` under `parent`. Items of a list one after the other, of one kind, are one list: L > LI > LBody.
+      const place = (tags: readonly PdfTag[], parent: number): number[] => {
+        const out: number[] = [];
+        const lists: { id: number; kind: string; items: number[] }[] = [];
+        let open: (typeof lists)[number] | undefined;
+        for (const t of tags) {
+          const elem = (role: string, up: number) => `<</Type/StructElem/S/${role}/P ${up} 0 R/Pg ${pageIds[i]} 0 R/K ${t.mcid}${t.alt !== undefined ? `/Alt${pdfText(t.alt)}` : ""}>>`;
+          if (!t.list) {
+            open = undefined;
+            out.push((byMcid[t.mcid] = file.add(elem(t.role, parent))));
+            if (lastTag.get(t.nodeId) === t.mcid) for (const l of links) if (l.nodeId === t.nodeId) out.push(placeLink(l, parent));
+            continue;
+          }
+          if (open?.kind !== t.list) { lists.push((open = { id: file.alloc(), kind: t.list, items: [] })); out.push(open.id); }
+          const item = file.alloc(), body = file.add(elem("LBody", item));
+          file.set(item, `<</Type/StructElem/S/LI/P ${open.id} 0 R/K ${body} 0 R>>`);
+          open.items.push(item);
+          byMcid[t.mcid] = body;
+          if (lastTag.get(t.nodeId) === t.mcid) for (const l of links) if (l.nodeId === t.nodeId) { out.push(placeLink(l, parent)); open = undefined; }
+        }
+        for (const l of lists) file.set(l.id, `<</Type/StructElem/S/L/P ${parent} 0 R/K[${refs(l.items)}]>>`);
+        return out;
+      };
+      // Table > TR > TH or TD, an empty cell too: a reader counts the columns, and says the header of the one it is in.
+      const placeTable = (t: PdfTable, tags: readonly PdfTag[]): number => {
+        const table = file.alloc();
+        file.set(table, `<</Type/StructElem/S/Table/P ${docElem} 0 R/K[${refs(t.rows.map((row) => {
+          const tr = file.alloc();
+          file.set(tr, `<</Type/StructElem/S/TR/P ${table} 0 R/K[${refs(row.map((c) => {
+            const cell = file.alloc();
+            const attrs = `${c.head ? "/Scope/Column" : ""}${c.rowSpan > 1 ? `/RowSpan ${c.rowSpan}` : ""}${c.colSpan > 1 ? `/ColSpan ${c.colSpan}` : ""}`;
+            const inside = place(tags.filter((x) => x.nodeId === c.nodeId), cell);
+            file.set(cell, `<</Type/StructElem/S/${c.head ? "TH" : "TD"}/P ${tr} 0 R${attrs ? `/A<</O/Table${attrs}>>` : ""}/K[${refs(inside)}]>>`);
+            return cell;
+          }))}]>>`);
+          return tr;
+        }))}]>>`);
+        return table;
+      };
+      // The tags in their order, those of a table together where its first one is.
+      const inTable = new Map<string, { table: PdfTable; tags: PdfTag[] }>();
+      const runs: (PdfTag[] | string)[] = [];
       for (const t of r.tags) {
-        const elem = (role: string, parent: number) => `<</Type/StructElem/S/${role}/P ${parent} 0 R/Pg ${pageIds[i]} 0 R/K ${t.mcid}${t.alt !== undefined ? `/Alt${pdfText(t.alt)}` : ""}>>`;
-        if (!t.list) {
-          open = undefined;
-          kids.push((byMcid[t.mcid] = file.add(elem(t.role, docElem))));
+        const table = b.tableOf?.(t.nodeId);
+        if (table) {
+          const seen = inTable.get(table.id);
+          if (seen) seen.tags.push(t);
+          else { inTable.set(table.id, { table, tags: [t] }); runs.push(table.id); }
           continue;
         }
-        if (open?.kind !== t.list) { lists.push((open = { id: file.alloc(), kind: t.list, items: [] })); kids.push(open.id); }
-        const item = file.alloc(), body = file.add(elem("LBody", item));
-        file.set(item, `<</Type/StructElem/S/LI/P ${open.id} 0 R/K ${body} 0 R>>`);
-        open.items.push(item);
-        byMcid[t.mcid] = body;
+        const last = runs[runs.length - 1];
+        if (Array.isArray(last)) last.push(t);
+        else runs.push([t]);
       }
-      for (const l of lists) file.set(l.id, `<</Type/StructElem/S/L/P ${docElem} 0 R/K[${l.items.map((k) => `${k} 0 R`).join(" ")}]>>`);
+      for (const run of runs) {
+        if (typeof run !== "string") kids.push(...place(run, docElem));
+        else { const { table, tags } = inTable.get(run)!; kids.push(placeTable(table, tags)); }
+      }
+      for (const l of links) if (l.nodeId === undefined || !lastTag.has(l.nodeId)) kids.push(placeLink(l, docElem));
       nums.push(`${i}[${byMcid.map((id) => `${id} 0 R`).join(" ")}]`);
     });
     file.set(docElem, `<</Type/StructElem/S/Document/P ${treeRoot} 0 R/K[${kids.map((k) => `${k} 0 R`).join(" ")}]>>`);
-    file.set(parentTree, `<</Nums[${nums.join(" ")}]>>`);
-    file.set(treeRoot, `<</Type/StructTreeRoot/K ${docElem} 0 R/ParentTree ${parentTree} 0 R/ParentTreeNextKey ${rendered.length}>>`);
+    file.set(parentTree, `<</Nums[${[...nums, ...linkNums.sort((x, y) => parseInt(x) - parseInt(y))].join(" ")}]>>`);
+    file.set(treeRoot, `<</Type/StructTreeRoot/K ${docElem} 0 R/ParentTree ${parentTree} 0 R/ParentTreeNextKey ${rendered.length + linkAnnots.length}>>`);
     tagged = `/MarkInfo<</Marked true>>/StructTreeRoot ${treeRoot} 0 R/Lang${pdfText(b.language || "en")}/ViewerPreferences<</DisplayDocTitle true>>`;
   }
 
   const profileId = b.profile ? file.stream(`/N ${b.profile.components}`, b.profile.bytes) : 0;
   const intent = mode === "none" && !b.profile ? "" :
     `/OutputIntents[<</Type/OutputIntent/S/GTS_PDFX/OutputConditionIdentifier${pdfText(b.condition || "Custom")}/Info${pdfText(b.condition || "Custom")}/RegistryName(http://www.color.org)${profileId ? `/DestOutputProfile ${profileId} 0 R` : ""}>>]`;
-  const xmp = mode === "none" ? "" : `/Metadata ${file.stream(
+  const tags = rendered.flatMap(({ r }) => r.tags);
+  const figures = tags.filter((t) => t.role === "Figure");
+  const facts = {
+    pdfx: mode, tagged: b.tagged === true, language: b.tagged ? b.language || "en" : undefined, title: b.title, pages: b.pages.length,
+    hasTrimBox: b.pages.length > 0, hasOutputIntent: mode !== "none", iccEmbedded: false,
+    substitutedFonts: [...fonts.substituted], missingGlyphs: [...fonts.missingGlyphs],
+    usesRgb: colors.usesRgb, transparency, lowResolution: lowResolution.length,
+    headingLevels: tags.filter((t) => /^H[1-6]$/.test(t.role)).map((t) => Number(t.role[1])),
+    figures: figures.length, figuresWithoutAlt: figures.filter((t) => (t.alt ?? "").trim() === "").length, taggedItems: tags.length,
+  };
+  const pdfua = validatePdfUa(facts);
+  // The file says it is PDF/UA only when nothing we can check speaks against it.
+  const saysUa = pdfua.conformant && facts.missingGlyphs.length === 0;
+  const xmp = mode === "none" && !b.tagged ? "" : `/Metadata ${file.stream(
     "/Type/Metadata/Subtype/XML",
-    `<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/" xmlns:pdfx="http://ns.adobe.com/pdfx/1.3/" xmlns:dc="http://purl.org/dc/elements/1.1/"><pdfxid:GTS_PDFXVersion>${PDFX_NAME[mode]}</pdfxid:GTS_PDFXVersion><pdfx:GTS_PDFXVersion>${PDFX_NAME[mode]}</pdfx:GTS_PDFXVersion><dc:title>${escapeXml(b.title)}</dc:title></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>`,
+    `<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/" xmlns:pdfx="http://ns.adobe.com/pdfx/1.3/" xmlns:pdfuaid="http://www.aiim.org/pdfua/ns/id/" xmlns:dc="http://purl.org/dc/elements/1.1/">` +
+    `${mode === "none" ? "" : `<pdfxid:GTS_PDFXVersion>${PDFX_NAME[mode]}</pdfxid:GTS_PDFXVersion><pdfx:GTS_PDFXVersion>${PDFX_NAME[mode]}</pdfx:GTS_PDFXVersion>`}${saysUa ? "<pdfuaid:part>1</pdfuaid:part>" : ""}` +
+    `<dc:title><rdf:Alt><rdf:li xml:lang="x-default">${escapeXml(b.title)}</rdf:li></rdf:Alt></dc:title></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>`,
     false,
   )} 0 R`;
   file.set(root, `<</Type/Catalog/Pages ${pagesNode} 0 R${outlines}${tagged}${intent}${xmp}>>`);
@@ -249,16 +327,6 @@ export async function buildPdf(b: PdfBuild): Promise<{ bytes: Uint8Array; report
 
   const header = mode === "x4" ? "%PDF-1.6\n" : mode === "none" ? "%PDF-1.7\n" : "%PDF-1.4\n";
   const bytes = await file.build(root, { info, fileId: b.docId ?? b.title, header });
-  const tags = rendered.flatMap(({ r }) => r.tags);
-  const figures = tags.filter((t) => t.role === "Figure");
-  const facts = {
-    pdfx: mode, tagged: b.tagged === true, language: b.tagged ? b.language || "en" : undefined, title: b.title, pages: b.pages.length,
-    hasTrimBox: b.pages.length > 0, hasOutputIntent: mode !== "none", iccEmbedded: false,
-    substitutedFonts: [...fonts.substituted], missingGlyphs: [...fonts.missingGlyphs],
-    usesRgb: colors.usesRgb, transparency, lowResolution: lowResolution.length,
-    headingLevels: tags.filter((t) => /^H[1-6]$/.test(t.role)).map((t) => Number(t.role[1])),
-    figures: figures.length, figuresWithoutAlt: figures.filter((t) => (t.alt ?? "").trim() === "").length, taggedItems: tags.length,
-  };
   return {
     bytes,
     report: {
@@ -267,7 +335,7 @@ export async function buildPdf(b: PdfBuild): Promise<{ bytes: Uint8Array; report
       embeddedFonts: b.faces.length, spots: [...colors.spots],
       usesRgb: colors.usesRgb, usesCmyk: colors.usesCmyk, transparency, transparencyFlattened: baked, flattened: [...new Set(flattened)], lowResolution,
       fontBytesSaved: fonts.subsetBytes,
-      validation: { pdfx: validatePdfX(facts), pdfua: validatePdfUa(facts) },
+      validation: { pdfx: validatePdfX(facts), pdfua },
     },
   };
 }
