@@ -5,6 +5,7 @@ import { create, equals } from "@bufbuild/protobuf";
 import { OpSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { applyOp } from "@/store/applyOp";
+import { withCopySizes } from "@/store/copySizes";
 import { invertOp } from "@/store/history";
 import { recordFinal, recordPreview } from "@/animation/recordHook";
 import { isReachableFrom, subtreeOf } from "@/store/tree";
@@ -1482,7 +1483,7 @@ export const useScene = createStore<SceneStore>((set, get) => ({
   endGesture: (finalOpsIn) => {
     // Animation recording: ops on animatable properties become ONE SetClip.
     // With recording off `recordFinal` returns the same array.
-    const finalOps = recordFinal(finalOpsIn);
+    let finalOps = recordFinal(finalOpsIn);
     const snap = get().gesture;
     // The selection WANTED by the caller at gesture close. It may already
     // refer to nodes that will only exist AFTER finalOps -- it is exactly the
@@ -1536,6 +1537,7 @@ export const useScene = createStore<SceneStore>((set, get) => ({
     // signal. The redo stack is therefore emptied as soon as the gesture has a
     // real effect, regardless of invertChain.
     const base = get().scene;
+    if (base && finalOps.length > 0) finalOps = withCopySizes(base, finalOps);
     const sync = get().sync;
     // The stacks BEFORE this transition: if one of the final ops is later
     // rejected, this is where we go back to (see HistoryMark).
