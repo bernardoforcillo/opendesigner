@@ -435,7 +435,7 @@ export const it: Record<MessageKey, Message> = {
   "Tracking": "Tracking",
   "Small caps": "Maiuscoletto",
   "Kerning off": "Kerning disattivato",
-  "Text case": "Maiuscole/minuscole del testo",
+  "Text case": "Maiuscole",
   "Case as typed": "Come digitato",
   "UPPER": "MAIUSCOLO",
   "lower": "minuscolo",
@@ -1778,8 +1778,8 @@ export const it: Record<MessageKey, Message> = {
   // Effects: progressive blur, noise, texture, glass, shadows and blend modes
   "Progressive blur": "Sfocatura progressiva",
   "No progressive blur": "Nessuna sfocatura progressiva",
-  "Progressive layer blur": "Sfocatura progressiva del livello",
-  "Progressive background blur": "Sfocatura progressiva dello sfondo",
+  "Progressive layer blur": "Progressiva, sul livello",
+  "Progressive background blur": "Progressiva, sullo sfondo",
   "Blur direction": "Direzione della sfocatura",
   "Top to bottom": "Dall’alto in basso",
   "Bottom to top": "Dal basso in alto",
@@ -1984,7 +1984,6 @@ export const it: Record<MessageKey, Message> = {
   "An open canvas: you draw.": "Una tela aperta: disegni tu.",
   // Typography controls (the rest), stroke cap and join, sizing
   "As typed": "Come digitato",
-  "Script": "Apice/pedice",
   "Vertical align": "Allineamento verticale",
   "Align middle": "Allinea al centro",
   "Inset": "Margine interno",

@@ -1984,7 +1984,6 @@ export const ja: Record<MessageKey, Message> = {
   "An open canvas: you draw.": "オープンキャンバス：自由に描く。",
   // Typography controls (the rest), stroke cap and join, sizing
   "As typed": "入力どおり",
-  "Script": "上付き/下付き",
   "Vertical align": "垂直方向の揃え",
   "Align middle": "中央揃え",
   "Inset": "内側の余白",

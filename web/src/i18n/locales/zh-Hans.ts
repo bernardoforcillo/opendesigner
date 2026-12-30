@@ -1984,7 +1984,6 @@ export const zhHans: Record<MessageKey, Message> = {
   "An open canvas: you draw.": "开放画布：由你来画。",
   // Typography controls (the rest), stroke cap and join, sizing
   "As typed": "按输入",
-  "Script": "上标/下标",
   "Vertical align": "垂直对齐",
   "Align middle": "垂直居中",
   "Inset": "内边距",

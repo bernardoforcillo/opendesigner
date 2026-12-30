@@ -1,4 +1,5 @@
-import { useT } from "@/i18n";
+import type { ReactNode } from "react";
+import { useT, type MessageKey } from "@/i18n";
 import { leaveTyped } from "@/shared/hooks/leaveField";
 import { useStylesDialog } from "@/store/dialogs";
 import { useScene } from "@/store/store";
@@ -37,6 +38,17 @@ function same<T>(values: readonly T[]): T | typeof MIXED {
   return values.every((v) => Object.is(v, values[0])) ? values[0] : MIXED;
 }
 
+/** A menu with its name beside it: "Auto" alone did not say of what. The menu carries the name for a screen reader. */
+function Row({ name, children }: { name: MessageKey; children: ReactNode }) {
+  const { t } = useT();
+  return (
+    <div className="flex items-center gap-2">
+      <span aria-hidden="true" className="w-20 shrink-0 text-[11px] leading-tight text-fg-subtle">{t(name)}</span>
+      {children}
+    </div>
+  );
+}
+
 export function TypographyControls() {
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
@@ -51,8 +63,8 @@ export function TypographyControls() {
   const family = same(styles.map((s) => s.fontFamily === "" ? choices[0].value : s.fontFamily));
   const italic = same(styles.map((s) => s.italic === true));
   const lineHeight = same(styles.map((s) => (s.lineHeight > 0 ? s.lineHeight : DEFAULT_LINE_HEIGHT)));
-  const textCase = same(styles.map((s) => s.textCase ?? ""));
-  const script = same(styles.map((s) => s.textScript ?? ""));
+  // Small caps have their own button: here is the rest of the case.
+  const textCase = same(styles.map((s) => (s.textCase === "smallCaps" ? "" : s.textCase ?? "")));
   const list = same(styles.map((s) => s.listKind ?? ""));
   const valign = same(styles.map((s) => s.verticalAlign ?? ""));
   const direction = same(styles.map((s) => s.direction ?? ""));
@@ -71,6 +83,14 @@ export function TypographyControls() {
       return styleOps(scene, [id], { fontFeatures: withFeature(cur, tag, value) });
     }));
   };
+  // The document can say small caps, superscript and subscript in two fields each (docs/typography.md). There is one control
+  // for each: it reads both, and writes one and clears the other. With both set the page shrank the text twice.
+  const setSmallCaps = (on: boolean) => run(selection.flatMap((id) => {
+    const n = scene.nodes.at(id);
+    const cur = n ? effectiveStyle(scene, n)?.textCase : undefined;
+    return styleOps(scene, [id], { smallCaps: on ? true : undefined, textCase: cur === "smallCaps" ? undefined : cur });
+  }));
+  const setPosition = (to: "super" | "sub") => run(styleOps(scene, selection, { script: position === to ? undefined : to, textScript: undefined }));
   const shared = sharedStyleOf(scene, selection);
   const allStyles = Object.values(scene.textStyles).sort((a, b) => a.name.localeCompare(b.name));
   // The node-wide "Text style" and the paragraph styles are the same kind; character styles are separate.
@@ -79,13 +99,13 @@ export function TypographyControls() {
   const underline = same(styles.map((s) => s.underline === true));
   const strike = same(styles.map((s) => s.strikethrough === true));
   const tracking = same(styles.map((s) => s.letterSpacing ?? 0));
-  const smallCaps = same(styles.map((s) => s.smallCaps === true));
-  const position = same(styles.map((s) => s.script ?? ""));
+  const smallCaps = same(styles.map((s) => s.smallCaps === true || s.textCase === "smallCaps"));
+  const position = same(styles.map((s) => s.script ?? s.textScript ?? ""));
   const hscale = same(styles.map((s) => Math.round((s.horizontalScale ?? 1) * 100)));
   const noKerning = same(styles.map((s) => s.noKerning === true));
   // Any of the less common settings is in force (or mixed) on the selection.
   const advancedInUse = smallCaps !== false || position !== "" || noKerning !== false || hscale !== 100
-    || textCase !== "" || script !== "" || list !== "" || valign !== "" || direction !== "" || writing !== ""
+    || textCase !== "" || list !== "" || valign !== "" || direction !== "" || writing !== ""
     || indent !== 0 || inset !== 0 || textScale !== 100 || features !== "";
   const paragraphValue = paragraphStyleOf(scene, selection);
   const characterValue = characterStyleOf(scene, selection);
@@ -139,15 +159,15 @@ export function TypographyControls() {
         <div className="mt-1.5 flex flex-col gap-2">
         <div className="flex gap-1.5">
           <Button aria-label={t("Small caps")} aria-pressed={smallCaps === true} variant={smallCaps === true ? "primary" : "secondary"}
-            onPress={() => run(styleOps(scene, selection, { smallCaps: smallCaps !== true ? true : undefined }))}>
+            onPress={() => setSmallCaps(smallCaps !== true)}>
             <span className="text-[10px] font-semibold">Aa</span>
           </Button>
           <Button aria-label={t("Superscript")} aria-pressed={position === "super"} variant={position === "super" ? "primary" : "secondary"}
-            onPress={() => run(styleOps(scene, selection, { script: position === "super" ? undefined : "super" }))}>
+            onPress={() => setPosition("super")}>
             <span>x<sup className="text-[9px]">2</sup></span>
           </Button>
           <Button aria-label={t("Subscript")} aria-pressed={position === "sub"} variant={position === "sub" ? "primary" : "secondary"}
-            onPress={() => run(styleOps(scene, selection, { script: position === "sub" ? undefined : "sub" }))}>
+            onPress={() => setPosition("sub")}>
             <span>x<sub className="text-[9px]">2</sub></span>
           </Button>
           <Button aria-label={t("Kerning off")} aria-pressed={noKerning === true} variant={noKerning === true ? "primary" : "secondary"}
@@ -161,50 +181,52 @@ export function TypographyControls() {
           placeholder={hscale === MIXED ? t("Mixed") : undefined}
           onCommit={(v) => run(styleOps(scene, selection, { horizontalScale: v === 100 ? undefined : v / 100 }))}
         />
-      <div className="grid grid-cols-2 gap-1.5">
-        <select aria-label={t("Text case")} className={cls.select} value={textCase}
-          onChange={(e) => run(styleOps(scene, selection, { textCase: e.target.value === "" ? undefined : e.target.value as TextStyleLite["textCase"] }))}>
-          {textCase === MIXED && <option value={MIXED} disabled>{t("Mixed")}</option>}
-          <option value="">{t("As typed")}</option>
-          <option value="upper">{t("UPPER")}</option>
-          <option value="lower">{t("lower")}</option>
-          <option value="title">{t("Title Case")}</option>
-          <option value="smallCaps">{t("Small caps")}</option>
-        </select>
-        <select aria-label={t("Script")} className={cls.select} value={script}
-          onChange={(e) => run(styleOps(scene, selection, { textScript: e.target.value === "" ? undefined : e.target.value as TextStyleLite["textScript"] }))}>
-          {script === MIXED && <option value={MIXED} disabled>{t("Mixed")}</option>}
-          <option value="">{t("Baseline")}</option>
-          <option value="super">{t("Superscript")}</option>
-          <option value="sub">{t("Subscript")}</option>
-        </select>
-        <select aria-label={t("List")} className={cls.select} value={list}
-          onChange={(e) => run(styleOps(scene, selection, { listKind: e.target.value === "" ? undefined : e.target.value as TextStyleLite["listKind"] }))}>
-          {list === MIXED && <option value={MIXED} disabled>{t("Mixed")}</option>}
-          <option value="">{t("No list")}</option>
-          <option value="bullet">{t("Bulleted")}</option>
-          <option value="numbered">{t("Numbered")}</option>
-        </select>
-        <select aria-label={t("Vertical align")} className={cls.select} value={valign}
-          onChange={(e) => run(styleOps(scene, selection, { verticalAlign: e.target.value === "" ? undefined : e.target.value as TextStyleLite["verticalAlign"] }))}>
-          {valign === MIXED && <option value={MIXED} disabled>{t("Mixed")}</option>}
-          <option value="">{t("Align top")}</option>
-          <option value="middle">{t("Align middle")}</option>
-          <option value="bottom">{t("Align bottom")}</option>
-        </select>
-        <select aria-label={t("Direction")} className={cls.select} value={direction}
-          onChange={(e) => run(styleOps(scene, selection, { direction: e.target.value === "" ? undefined : e.target.value as TextStyleLite["direction"] }))}>
-          {direction === MIXED && <option value={MIXED} disabled>{t("Mixed")}</option>}
-          <option value="">{t("Auto")}</option>
-          <option value="ltr">{t("Left to right")}</option>
-          <option value="rtl">{t("Right to left")}</option>
-        </select>
-        <select aria-label={t("Writing mode")} className={cls.select} value={writing}
-          onChange={(e) => run(styleOps(scene, selection, { writingMode: e.target.value === "" ? undefined : e.target.value as TextStyleLite["writingMode"] }))}>
-          {writing === MIXED && <option value={MIXED} disabled>{t("Mixed")}</option>}
-          <option value="">{t("Horizontal")}</option>
-          <option value="vertical">{t("Vertical")}</option>
-        </select>
+      <div className="flex flex-col gap-1.5">
+        <Row name="Text case">
+          <select aria-label={t("Text case")} className={cls.select} value={textCase}
+            onChange={(e) => run(styleOps(scene, selection, { textCase: e.target.value === "" ? undefined : e.target.value as TextStyleLite["textCase"] }))}>
+            {textCase === MIXED && <option value={MIXED} disabled>{t("Mixed")}</option>}
+            <option value="">{t("As typed")}</option>
+            <option value="upper">{t("UPPER")}</option>
+            <option value="lower">{t("lower")}</option>
+            <option value="title">{t("Title Case")}</option>
+          </select>
+        </Row>
+        <Row name="List">
+          <select aria-label={t("List")} className={cls.select} value={list}
+            onChange={(e) => run(styleOps(scene, selection, { listKind: e.target.value === "" ? undefined : e.target.value as TextStyleLite["listKind"] }))}>
+            {list === MIXED && <option value={MIXED} disabled>{t("Mixed")}</option>}
+            <option value="">{t("No list")}</option>
+            <option value="bullet">{t("Bulleted")}</option>
+            <option value="numbered">{t("Numbered")}</option>
+          </select>
+        </Row>
+        <Row name="Vertical align">
+          <select aria-label={t("Vertical align")} className={cls.select} value={valign}
+            onChange={(e) => run(styleOps(scene, selection, { verticalAlign: e.target.value === "" ? undefined : e.target.value as TextStyleLite["verticalAlign"] }))}>
+            {valign === MIXED && <option value={MIXED} disabled>{t("Mixed")}</option>}
+            <option value="">{t("Align top")}</option>
+            <option value="middle">{t("Align middle")}</option>
+            <option value="bottom">{t("Align bottom")}</option>
+          </select>
+        </Row>
+        <Row name="Direction">
+          <select aria-label={t("Direction")} className={cls.select} value={direction}
+            onChange={(e) => run(styleOps(scene, selection, { direction: e.target.value === "" ? undefined : e.target.value as TextStyleLite["direction"] }))}>
+            {direction === MIXED && <option value={MIXED} disabled>{t("Mixed")}</option>}
+            <option value="">{t("Auto")}</option>
+            <option value="ltr">{t("Left to right")}</option>
+            <option value="rtl">{t("Right to left")}</option>
+          </select>
+        </Row>
+        <Row name="Writing mode">
+          <select aria-label={t("Writing mode")} className={cls.select} value={writing}
+            onChange={(e) => run(styleOps(scene, selection, { writingMode: e.target.value === "" ? undefined : e.target.value as TextStyleLite["writingMode"] }))}>
+            {writing === MIXED && <option value={MIXED} disabled>{t("Mixed")}</option>}
+            <option value="">{t("Horizontal")}</option>
+            <option value="vertical">{t("Vertical")}</option>
+          </select>
+        </Row>
         <NumberField label="Indent" minValue={0} value={indent === MIXED ? NaN : indent}
           placeholder={indent === MIXED ? t("Mixed") : undefined}
           onCommit={(v) => run(styleOps(scene, selection, { indent: v > 0 ? v : undefined }))} />

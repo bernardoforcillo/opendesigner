@@ -1836,7 +1836,6 @@ const PLAIN = [
   "An open canvas: you draw.",
   // Typography controls (the rest), stroke cap and join, sizing
   "As typed",
-  "Script",
   "Vertical align",
   "Align middle",
   "Inset",

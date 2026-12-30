@@ -55,19 +55,37 @@ describe("TypographyControls — type extras", () => {
     expect(styleOf("a").direction).toBeUndefined();
   });
 
-  it("sets and clears case, script, list and vertical alignment, one undo step each", () => {
+  it("sets and clears case, list and vertical alignment, one undo step each", () => {
     render(<TypographyControls />);
     const pick = (name: string, value: string) => fireEvent.change(screen.getByRole("combobox", { name }), { target: { value } });
-    pick("Text case", "smallCaps");
-    pick("Script", "super");
+    pick("Text case", "upper");
     pick("List", "numbered");
     pick("Vertical align", "middle");
-    expect(styleOf("a")).toMatchObject({ textCase: "smallCaps", textScript: "super", listKind: "numbered", verticalAlign: "middle" });
-    expect(useScene.getState().undoStack).toHaveLength(4);
+    expect(styleOf("a")).toMatchObject({ textCase: "upper", listKind: "numbered", verticalAlign: "middle" });
+    expect(useScene.getState().undoStack).toHaveLength(3);
     pick("Text case", "");
     expect(styleOf("a").textCase).toBeUndefined();
     useScene.getState().undo();
-    expect(styleOf("a").textCase).toBe("smallCaps");
+    expect(styleOf("a").textCase).toBe("upper");
+  });
+
+  it("has one control for small caps and one for the position, whichever field a style says them in", () => {
+    const scene = useScene.getState().scene!;
+    const n = scene.nodes.at("a")!;
+    useScene.setState({ scene: { ...scene, nodes: scene.nodes.set("a", { ...n, text: { ...n.text!, style: { ...n.text!.style!, textCase: "smallCaps", textScript: "super" } } }) } });
+    render(<TypographyControls />);
+    const button = (name: string) => screen.getByRole("button", { name });
+    expect(button("Small caps")).toHaveAttribute("aria-pressed", "true");
+    expect(button("Superscript")).toHaveAttribute("aria-pressed", "true");
+    // With both fields set the page shrank the text twice.
+    fireEvent.click(button("Subscript"));
+    expect(styleOf("a").script).toBe("sub");
+    expect(styleOf("a").textScript).toBeUndefined();
+    fireEvent.click(button("Subscript"));
+    expect(styleOf("a").script).toBeUndefined();
+    fireEvent.click(button("Small caps"));
+    expect(styleOf("a").smallCaps).toBeUndefined();
+    expect(styleOf("a").textCase).toBeUndefined();
   });
 
   it("toggles ligatures off and tabular figures on through the feature string", () => {

@@ -234,10 +234,9 @@ describe("TypographyControls in another language", () => {
     expect(screen.getByRole("textbox", { name: "Funzioni OpenType" })).toBeInTheDocument();
 
     const options = (name: string) => [...(screen.getByRole("combobox", { name }) as HTMLSelectElement).options];
-    expect(options("Maiuscole/minuscole del testo").map((o) => o.textContent)).toEqual(["Come digitato", "MAIUSCOLO", "minuscolo", "Iniziali Maiuscole", "Maiuscoletto"]);
+    expect(options("Maiuscole").map((o) => o.textContent)).toEqual(["Come digitato", "MAIUSCOLO", "minuscolo", "Iniziali Maiuscole"]);
     // The values on the wire do not change with the language.
-    expect(options("Maiuscole/minuscole del testo").map((o) => o.value)).toEqual(["", "upper", "lower", "title", "smallCaps"]);
-    expect(options("Apice/pedice").map((o) => o.textContent)).toEqual(["Linea di base", "Apice", "Pedice"]);
+    expect(options("Maiuscole").map((o) => o.value)).toEqual(["", "upper", "lower", "title"]);
     expect(options("Elenco").map((o) => o.textContent)).toEqual(["Nessun elenco", "Puntato", "Numerato"]);
     expect(options("Allineamento verticale").map((o) => o.textContent)).toEqual(["Allinea in alto", "Allinea al centro", "Allinea in basso"]);
     expect(options("Direzione")).toHaveLength(3);

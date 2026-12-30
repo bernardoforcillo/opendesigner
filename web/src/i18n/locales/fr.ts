@@ -436,7 +436,7 @@ export const fr: Record<MessageKey, Message> = {
   "Tracking": "Approche",
   "Small caps": "Petites capitales",
   "Kerning off": "Crénage désactivé",
-  "Text case": "Casse du texte",
+  "Text case": "Casse",
   "Case as typed": "Casse d’origine",
   "UPPER": "MAJUSCULES",
   "lower": "minuscules",
@@ -1985,7 +1985,6 @@ export const fr: Record<MessageKey, Message> = {
   "An open canvas: you draw.": "Un canevas ouvert : à vous de dessiner.",
   // Typography controls (the rest), stroke cap and join, sizing
   "As typed": "Tel que saisi",
-  "Script": "Exposant/indice",
   "Vertical align": "Alignement vertical",
   "Align middle": "Aligner au milieu",
   "Inset": "Marge intérieure",

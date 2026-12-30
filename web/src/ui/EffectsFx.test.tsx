@@ -148,7 +148,7 @@ describe("Effects in another language", () => {
     expect([...blend.options].slice(0, 4).map((o) => o.value)).toEqual(["", "multiply", "screen", "overlay"]);
 
     const ramp = screen.getByRole("combobox", { name: "Sfocatura progressiva" });
-    expect(within(ramp).getByRole("option", { name: "Sfocatura progressiva del livello" })).toBeInTheDocument();
+    expect(within(ramp).getByRole("option", { name: "Progressiva, sul livello" })).toBeInTheDocument();
     expect(within(screen.getByRole("combobox", { name: "Direzione della sfocatura" })).getByRole("option", { name: "Dall’alto in basso" })).toBeInTheDocument();
     expect(within(screen.getByRole("combobox", { name: "Rumore" })).getByRole("option", { name: "Rumore duo" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Opacità del rumore" })).toBeInTheDocument();

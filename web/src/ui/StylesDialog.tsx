@@ -192,23 +192,22 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                     onCommit={(v) => patchStyle({ letterSpacing: v === 0 ? undefined : v })} />
                   <div className="flex flex-wrap items-center gap-3">
                     <label className="flex items-center gap-1.5">
-                      <input type="checkbox" aria-label={t("Small caps")} checked={cur.style.smallCaps === true}
-                        onChange={(e) => patchStyle({ smallCaps: e.target.checked ? true : undefined })} /> {t("Small caps")}
+                      <input type="checkbox" aria-label={t("Small caps")} checked={cur.style.smallCaps === true || cur.style.textCase === "smallCaps"}
+                        onChange={(e) => patchStyle({ smallCaps: e.target.checked ? true : undefined, ...(cur.style.textCase === "smallCaps" ? { textCase: undefined } : {}) })} /> {t("Small caps")}
                     </label>
                     <label className="flex items-center gap-1.5">
                       <input type="checkbox" aria-label={t("Kerning off")} checked={cur.style.noKerning === true}
                         onChange={(e) => patchStyle({ noKerning: e.target.checked ? true : undefined })} /> {t("Kerning off")}
                     </label>
-                    <select aria-label={t("Text case")} className={cls.select} value={cur.style.textCase ?? ""}
+                    <select aria-label={t("Text case")} className={cls.select} value={cur.style.textCase === "smallCaps" ? "" : cur.style.textCase ?? ""}
                       onChange={(e) => patchStyle({ textCase: e.target.value === "" ? undefined : e.target.value as TextStyleLite["textCase"] })}>
                       <option value="">{t("Case as typed")}</option>
                       <option value="upper">{t("UPPER")}</option>
                       <option value="lower">{t("lower")}</option>
                       <option value="title">{t("Title Case")}</option>
-                      <option value="smallCaps">{t("Small caps")}</option>
                     </select>
-                    <select aria-label={t("Position")} className={cls.select} value={cur.style.textScript ?? ""}
-                      onChange={(e) => patchStyle({ textScript: e.target.value === "" ? undefined : (e.target.value as "super" | "sub") })}>
+                    <select aria-label={t("Position")} className={cls.select} value={cur.style.script ?? cur.style.textScript ?? ""}
+                      onChange={(e) => patchStyle({ script: undefined, textScript: e.target.value === "" ? undefined : (e.target.value as "super" | "sub") })}>
                       <option value="">{t("Normal position")}</option>
                       <option value="super">{t("Superscript")}</option>
                       <option value="sub">{t("Subscript")}</option>
