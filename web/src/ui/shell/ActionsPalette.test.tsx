@@ -2,6 +2,7 @@ import { useTimeline } from "@/animation/timelineStore";
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup, act } from "@testing-library/react";
+import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { ActionsPalette, offeredIn, offeredTo } from "@/ui/shell/ActionsPalette";
 import { useAccess } from "@/rpc/access";
 import { buildPaletteActions } from "@/ui/shell/paletteActions";
@@ -227,6 +228,24 @@ describe("buildPaletteActions", () => {
 describe("ActionsPalette", () => {
   beforeEach(() => { useActionsPalette.getState().setOpen(false); useScene.setState({ camera: { x: 0, y: 0, zoom: 1 } }); });
   afterEach(cleanup);
+
+  it("does not open over another window", () => {
+    const both = (other: boolean) => (
+      <>
+        <ActionsPalette actions={[act1("a", "Alpha")]} />
+        <ModalOverlay isOpen={other}><Modal><Dialog aria-label="Other">x</Dialog></Modal></ModalOverlay>
+      </>
+    );
+    const { rerender } = render(both(true));
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(useActionsPalette.getState().open).toBe(false);
+    rerender(both(false));
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(screen.getByRole("dialog", { name: "Actions" })).toBeInTheDocument();
+    // Its own key closes it, as before.
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(useActionsPalette.getState().open).toBe(false);
+  });
 
   it("opens with Ctrl+K, filters as you type and runs the highlighted action on Enter", () => {
     const run = vi.fn();

@@ -12,6 +12,7 @@ import { EDIT_ONLY } from "@/features/editor/components/organisms/DocMenu";
 import { IntentsClient, postIntent, cancelIntent } from "@/rpc/intents";
 import { isOpenIntent, useIntents, type IntentLite } from "@/store/intents";
 import { buildIntentPrompt, intentContextOf } from "@features/agent";
+import { windowInFront } from "@/shared/dialogs";
 import { modKey } from "@/ui/modKey";
 
 // THE ACTIONS PALETTE (Ctrl/Cmd+K, or Ctrl/Cmd+/): type to find a command and press Enter. Up and Down move
@@ -76,7 +77,10 @@ export function ActionsPalette({ actions: given }: { actions: readonly PaletteAc
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === "k" || e.key === "K" || e.key === "/")) {
         e.preventDefault();
-        useActionsPalette.getState().setOpen(!useActionsPalette.getState().open);
+        const { open: isOpen, setOpen: set } = useActionsPalette.getState();
+        // Not over another window: it covered it, and a command ran with that one still open underneath.
+        if (!isOpen && windowInFront()) return;
+        set(!isOpen);
       }
     };
     window.addEventListener("keydown", onKey);
