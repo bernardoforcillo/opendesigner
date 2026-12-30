@@ -352,6 +352,13 @@ function imageNode(id: string, hash: string): NodeLite {
 }
 
 describe("runExport — images", () => {
+  it("a photo used as a fill is in the SVG too", async () => {
+    install(sceneWith("Untitled", node({ id: "r", fills: [{ r: 0, g: 0, b: 0, a: 1, image: { assetHash: "abc", mode: "fill" } }] })));
+    const d = { ...deps(), loadAssetDataUrl: async () => "data:image/png;base64,QUJD" };
+    await runExport({ format: "svg", scope: "page", scale: 1 }, d);
+    expect(await d.saved[0].blob.text()).toContain("data:image/png;base64,QUJD");
+  });
+
   it("the SVG EMBEDS the bytes as a data URI, not a link to the local server", async () => {
     // An href to /assets-api/... would be broken as soon as the file leaves this
     // machine, that is as soon as it is useful for anything.

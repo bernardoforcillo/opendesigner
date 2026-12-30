@@ -227,7 +227,6 @@ export function nodesToEps(nodes: readonly NodeLite[], bounds: Bounds, measure: 
       if (ink.cmds.length > 0) body.push("newpath\n", cmdsToPs(ink.cmds), rgb(flatFill(s.color, n.opacity)), ink.rule === "evenodd" ? "eofill\n" : "fill\n");
       return;
     }
-    if (s.align !== "center" && n.kind !== "vector") warn("inside and outside strokes of polygons, stars and arcs are drawn centred");
     const strokePath = outlineOf(n, false);
     if (!strokePath || strokePath.length === 0) return;
     const vs = n.kind === "vector" || n.meta ? vectorStyleOf(n) : null;

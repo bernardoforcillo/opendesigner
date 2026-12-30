@@ -284,7 +284,9 @@ function strokeAttrs(n: NodeLite, defs: string[]): (Attr | null)[] {
     attr("stroke-width", s.weight),
     vs && vs.cap !== "butt" ? attr("stroke-linecap", vs.cap) : null,
     vs && vs.join !== "miter" ? attr("stroke-linejoin", vs.join) : null,
-    vs && hasRealStroke(n) && vs.miter !== 4 ? attr("stroke-miterlimit", vs.miter) : null,
+    // Without one SVG cuts at 4 and the canvas at 10: the tips of a thin star would be blunt.
+    vs ? (hasRealStroke(n) && vs.miter !== 4 ? attr("stroke-miterlimit", vs.miter) : null)
+      : n.kind === "polygon" || n.kind === "star" ? attr("stroke-miterlimit", 10) : null,
     vs && vs.dash.length > 0 ? attr("stroke-dasharray", vs.dash.map(fmt).join(" ")) : null,
     vs && vs.dash.length > 0 && vs.dashOffset !== 0 ? attr("stroke-dashoffset", vs.dashOffset) : null,
   ];

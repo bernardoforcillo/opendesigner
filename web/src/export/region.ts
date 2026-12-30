@@ -7,9 +7,11 @@ import type { ClipBox } from "@/store/types";
 import { strokeHeads } from "@/renderer/arrowheads";
 import { isMaskShape, resolvedFill } from "@/renderer/canvasRenderer";
 import { effectsOutset } from "@/renderer/sceneIndex";
+import { outlineCommands, type PathCmd } from "@/renderer/shapeGeometry";
 import { hasInk, isPaintable, VECTOR_STROKE_PX } from "@/renderer/shapes";
 import { hasRealStroke, META_CAP, META_JOIN, vectorStyleOf } from "@/renderer/vectorStyle";
 import { subpathFills } from "@/store/vectorGeometry";
+import { cmdsToSubPaths } from "@/svg/pathData";
 import { textPaintBounds, type MeasureText } from "@/renderer/text";
 
 // WHAT IS EXPORTED, AND WHERE IT SITS.
@@ -54,13 +56,34 @@ export interface ExportRegion {
 function exportBounds(n: NodeLite, measure: MeasureText): Bounds {
   const box = n.kind === "text" ? textPaintBounds(measure, n) : boundsOfNode(n);
   // Whole pixels: half of a 1 px stroke would move the whole drawing by half a pixel, and blur it.
-  let ink = inflateBounds(box, Math.ceil(strokeOutsetOfNode(n) + effectsOutset(n)));
+  let ink = inflateBounds(box, Math.ceil(strokeOutsetOfNode(n) * miterReach(n) + effectsOutset(n)));
   const heads = headBounds(n);
   if (heads) ink = unionBounds([ink, heads])!;
   if (n.rotation % 360 === 0) return ink;
   // Around the centre of the MODEL's box, which is not that of the ink when a text overflows.
   const turn = localTurn(n);
   return mapBounds(turn, ink);
+}
+
+// How much further than its weight a stroke goes at the sharpest corner: the tip of a star is a long point, not a round one.
+function miterReach(n: NodeLite): number {
+  const { join, miter } = vectorStyleOf(n);
+  if (join !== "miter" || strokeOutsetOfNode(n) === 0) return 1;
+  const cmds = n.kind === "vector" ? null : outlineCommands(n);
+  let reach = 1;
+  for (const { anchors, closed } of n.kind === "vector" ? n.vector?.subpaths ?? [] : cmds ? subpathsOf(cmds) : []) {
+    anchors.forEach((a, i) => {
+      if (!closed && (i === 0 || i === anchors.length - 1)) return;
+      const before = anchors[(i + anchors.length - 1) % anchors.length]!, after = anchors[(i + 1) % anchors.length]!;
+      const u = a.inX || a.inY ? [-a.inX, -a.inY] : [a.x - before.x, a.y - before.y];
+      const v = a.outX || a.outY ? [a.outX, a.outY] : [after.x - a.x, after.y - a.y];
+      const len = Math.hypot(u[0]!, u[1]!) * Math.hypot(v[0]!, v[1]!);
+      if (!(len > 0)) return;
+      const ratio = Math.sqrt(2 / Math.max(1e-9, 1 + (u[0]! * v[0]! + u[1]! * v[1]!) / len));
+      if (ratio <= miter) reach = Math.max(reach, ratio); // beyond the limit the corner is cut flat
+    });
+  }
+  return reach;
 }
 
 // The arrowheads at the ends of a line, wider than its stroke.
@@ -210,12 +233,14 @@ function withHairline(n: NodeLite): NodeLite {
 
 // INSIDE AND OUTSIDE STROKES. SVG, PDF and EPS only draw a stroke centred on its path, and that is how these came out:
 // half in and half out. On a box or an ellipse the same stroke is a centred one on a path moved by half its weight, so
-// it leaves as a second node, right over the filled one. Other outlines have no such simple path and stay centred.
+// it leaves as a second node, right over the filled one. Any other outline is stroked at twice the weight and cut by
+// itself, as the canvas does.
 function splitStroke(n: NodeLite): NodeLite[] {
   const s = n.strokes.find((st) => st.weight > 0);
   if (!s || s.align === "center" || s.sides || s.brush || (s.widthProfile?.length ?? 0) > 0 || isMask(n)) return [n];
+  const cmds = n.radii && !n.cornerSmoothing ? null : outlineCommands(n);
+  if (cmds) return clippedStroke(n, s, cmds);
   if (n.kind !== "rect" && n.kind !== "frame" && n.kind !== "ellipse") return [n];
-  if (n.arcStart || n.arcSweep || n.innerRatio) return [n];
   // An inside stroke thicker than half the shape fills it.
   const weight = s.align === "inside" ? Math.min(s.weight, Math.min(n.width, n.height) / 2) : s.weight;
   const by = s.align === "inside" ? -weight / 2 : weight / 2;
@@ -230,5 +255,25 @@ function splitStroke(n: NodeLite): NodeLite[] {
       fills: n.kind === "frame" ? [] : [{ r: 0, g: 0, b: 0, a: 0 }],
       strokes: [{ ...s, weight, align: "center" }],
     },
+  ];
+}
+
+// An outline as a vector's subpaths (svg/pathData.ts has its own form of the same four commands).
+const subpathsOf = (cmds: readonly PathCmd[]) => cmdsToSubPaths(cmds.map((c) =>
+  c[0] === "Z" ? { t: "Z" } : c[0] === "C" ? { t: "C", x1: c[1], y1: c[2], x2: c[3], y2: c[4], x: c[5], y: c[6] } : { t: c[0], x: c[1], y: c[2] }));
+
+function clippedStroke(n: NodeLite, s: NodeLite["strokes"][number], cmds: readonly PathCmd[]): NodeLite[] {
+  const { effects: _fx, ...plain } = n;
+  const cut = `${n.id}:cut`;
+  const far = 4 * (s.weight * vectorStyleOf(n).miter + n.width + n.height);
+  const outside: PathCmd[] = s.align === "inside" ? []
+    : [["M", n.x - far, n.y - far], ["L", n.x + far, n.y - far], ["L", n.x + far, n.y + far], ["L", n.x - far, n.y + far], ["Z"]];
+  const local = [...outside, ...cmds].map((c): PathCmd =>
+    c[0] === "Z" ? c : c[0] === "C" ? ["C", c[1] - n.x, c[2] - n.y, c[3] - n.x, c[4] - n.y, c[5] - n.x, c[6] - n.y] : [c[0], c[1] - n.x, c[2] - n.y]);
+  return [
+    { ...n, strokes: [] },
+    // Under a parent of its own: a mask also cuts what follows it under the same one.
+    { ...plain, id: cut, parentId: cut, kind: "vector", isMask: true, strokes: [], meta: undefined, vector: { subpaths: subpathsOf(local) } },
+    { ...plain, id: `${n.id}:stroke`, fills: [{ r: 0, g: 0, b: 0, a: 0 }], strokes: [{ ...s, weight: s.weight * 2, align: "center" }], maskedBy: [...(n.maskedBy ?? []), cut] },
   ];
 }

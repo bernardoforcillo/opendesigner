@@ -94,4 +94,16 @@ describe("a file shows what the canvas shows", () => {
     expect(out).toContain('stroke="rgb(0,0,255)" stroke-width="1.5" stroke-linecap="round"');
     expect(svg(sceneOf(line({ strokes: [], meta: { "vector.hairline": "0" } })), "line")).not.toContain("stroke=");
   });
+
+  it("a star's stroke is on its side, and its tips are not cropped", () => {
+    const star = (align: "inside" | "outside") => sceneOf(node("s", { kind: "star", points: 5, innerRatio: 0.4, rotation: 10, strokes: [stroke(align)] }), node("z", { x: 300 }));
+    for (const align of ["inside", "outside"] as const) {
+      const out = svg(star(align), "s", "z");
+      expect(out).toContain('stroke-width="20" stroke-miterlimit="10"');
+      expect(out.match(/<g clip-path="url\(#m0\)">/g)?.length).toBe(1); // the stroke only: not the star, not what follows
+    }
+    const upright = (align: "inside" | "outside") => region(sceneOf(node("s", { kind: "star", points: 5, innerRatio: 0.4, strokes: [stroke(align)] })), "s").bounds;
+    expect(upright("outside").y).toBeLessThan(-20);
+    expect(upright("inside").y).toBe(0);
+  });
 });
