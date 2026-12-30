@@ -1683,7 +1683,7 @@ describe("undo/redo", () => {
 // --- undo/redo of PAGE ACTIONS ---------------------------------------------
 // Pages are the ROOT containers (a parentId can be the id of a node or
 // that of a Page): creating, renaming and deleting them goes through the same
-// gesture path as the tools (PageBar -> beginGesture/endGesture), so the
+// gesture path as the tools (tools/pageEdits.ts -> beginGesture/endGesture), so the
 // same rule as all the other panels holds -- one gesture = one undo entry.
 // Deletion is the most insidious: like deleteNode it takes away a whole
 // subtree in CASCADE, and without an undo entry the page and its nodes would vanish

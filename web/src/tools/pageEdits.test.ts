@@ -58,6 +58,8 @@ describe("page edits", () => {
   it("renames, and applies a master; a master is never based on itself or on one based on it", () => {
     renamePage("a", "  Cover ");
     renamePage("a", " ");
+    renamePage("a", "Cover");
+    expect(st().undoStack).toHaveLength(1); // nothing sent for an empty name or the same one
     setPageMaster("a", "n");
     expect(pages()[0]).toMatchObject({ name: "Cover", masterId: "n" });
     setPageMaster("a", "");

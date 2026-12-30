@@ -134,7 +134,7 @@ export function makeDeleteOp(id: string): Op {
 // live (not a node), and their semantics -- cascade, rejection of the last
 // page, rejection of already-taken ids -- already lives in core + store/applyOp.ts. Here
 // only the Op is built, as for nodes: opId and docId in one place.
-// The page selector (ui/PageBar.tsx) sends them through the same gesture path
+// The page lists (tools/pageEdits.ts) send them through the same gesture path
 // as the tools (beginGesture/endGesture), so ONE op = one send over the network.
 
 // The page id is SUPPLIED by the caller (uuid()) and not generated here, so it is

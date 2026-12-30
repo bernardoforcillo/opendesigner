@@ -125,6 +125,13 @@ describe("PagesPanel", () => {
     expect(useScene.getState().currentPageId).toBe("p2");
   });
 
+  it("says how to write the page number while a master is open, and only then", () => {
+    render(<PagesPanel />);
+    expect(screen.queryByText(/<#>/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open A-Master" }));
+    expect(screen.getByText(/Use <#> in a text for the page number/)).toBeInTheDocument();
+  });
+
   it("lays the pages out as spreads with facing pages, numbered by section", () => {
     cleanup();
     install({ ...book(), settings: { vertical: "publishing", facingPages: true } });

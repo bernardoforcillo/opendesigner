@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
 import { useT } from "@/i18n";
 import { Button, cls } from "@/ui/ds";
-import { PageRenameField } from "@/ui/PageBar";
+import { PageRenameField } from "@/shared/components/molecules/PageRenameField";
 import { canDeletePage, deletePage, mastersFor, renamePage, setPageMaster } from "@/tools/pageEdits";
 import { useScene } from "@/store/store";
 import { canWrite, useAccess } from "@/rpc/access";
 import { resolveScene } from "@/store/variables";
 import { makeCreatePageWithMasterOp, uuid } from "@/tools/ops";
 import { duplicatePageOps, movePageBy } from "@/tools/pageOps";
+import { PAGE_NUMBER_TOKEN } from "@/store/masters";
 import { isRightPage, pageNumbers } from "@/store/pageNumbers";
 import { setupOf } from "@/store/docSettings";
 import type { FillLite, NodeLite, PageLite } from "@/store/types";
@@ -15,7 +16,7 @@ import { PageSetupDialog } from "@/ui/PageSetupDialog";
 
 // THE PAGES PANEL (Publishing): every page of the document as a thumbnail with its number, the master
 // it applies and its size; click to open it. Masters are listed apart, under the pages. It shows the
-// same document as the page list in the bar (ui/PageBar.tsx), but all at once, like the pages panel of a
+// same document as the page list above the layers (ui/shell/PagesList.tsx), but all at once, like the pages panel of a
 // layout tool. Pages are numbered as the master's <#> token counts them (sections and numbering styles
 // included): masters are not pages. With facing pages the pages are laid out as spreads, odd pages right.
 
@@ -180,6 +181,12 @@ export function PagesPanel() {
           </>
         )}
       </div>
+      {/* The only place that says how a page number is written. */}
+      {writable && current?.isMaster && (
+        <p className="shrink-0 border-t border-line p-2 text-[12px] text-fg-muted">
+          {t("Master page: its content is drawn behind the pages that apply it. Use {token} in a text for the page number.", { token: PAGE_NUMBER_TOKEN })}
+        </p>
+      )}
       {writable && current && choices.length > 0 && (
         <div className="flex shrink-0 flex-col gap-1.5 border-t border-line p-2">
           {current.isMaster

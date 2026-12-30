@@ -541,7 +541,7 @@ function OverrideTextField({
         onKeyDown={(e) => {
           // No key leaves here: global shortcuts (undo/redo on
           // window, Escape/Delete on toolManager) must not act while
-          // typing -- same stop as LayersPanel/PageBar::RenameField.
+          // typing -- same stop as LayersPanel and PageRenameField.
           e.stopPropagation();
           leaveOnEnterOrEscape(e, () => { done.current = true; setDraft(value); });
           if (e.key === "Enter" && !e.nativeEvent.isComposing) {

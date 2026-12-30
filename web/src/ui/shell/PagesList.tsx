@@ -6,11 +6,11 @@ import { canWrite, useAccess } from "@/rpc/access";
 import { makeCreatePageWithMasterOp, uuid } from "@/tools/ops";
 import { canDeletePage, deletePage, renamePage } from "@/tools/pageEdits";
 import { setupOf } from "@/store/docSettings";
-import { PageRenameField } from "@/ui/PageBar";
+import { PageRenameField } from "@/shared/components/molecules/PageRenameField";
 
 // THE PAGES LIST (Figma-style workspace, left panel): the document's pages as a list above the layers, the
 // way a design tool shows them -- click to open one, double-click to rename, + to add, the bin on a row to delete it. It is the always-visible
-// form of the page selector (PageBar): the same ops, the same current page in the store. Masters are not pages
+// form of the Pages panel of a book (ui/PagesPanel.tsx): the same ops, the same current page in the store. Masters are not pages
 // of a design and are left to the Publishing workspace.
 export function PagesList() {
   const { t } = useT();
