@@ -40,18 +40,29 @@ const ACTS_ON_SELECTION = /^(align|arrange):|^text:(bold|italic)$|^edit:(?!undo$
 // Their effect is not in the document when they return: the clipboard, or an answer from the server.
 const NOT_SEEN_AT_ONCE = new Set(["edit:copy", "edit:cut", "edit:component"]);
 
+// It speaks of one command on one selection: with either changed it would be a lie, so it goes by itself.
+function sayUntilNextChange(notice: string): void {
+  useScene.setState({ notice });
+  const { scene, selection } = useScene.getState();
+  const stop = useScene.subscribe((st) => {
+    if (st.notice === notice && st.scene === scene && st.selection === selection) return;
+    stop();
+    if (st.notice === notice) useScene.setState({ notice: null });
+  });
+}
+
 function saysWhenIdle(run: () => void, tr: Translator, seenAtOnce: boolean): () => void {
   return () => {
     const before = useScene.getState();
     if (before.scene && before.selection.length === 0) {
-      useScene.setState({ notice: tr.t("Select something first.") });
+      sayUntilNextChange(tr.t("Select something first."));
       return;
     }
     run();
     const after = useScene.getState();
     // A command that explained itself (a table cell that stays in its grid) keeps its own words.
     if (seenAtOnce && after.scene === before.scene && after.notice === before.notice) {
-      useScene.setState({ notice: tr.t("Nothing changed: this command has no effect on the selection.") });
+      sayUntilNextChange(tr.t("Nothing changed: this command has no effect on the selection."));
     }
   };
 }

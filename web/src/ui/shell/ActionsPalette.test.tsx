@@ -139,8 +139,10 @@ describe("buildPaletteActions", () => {
     // a rectangle is not an instance, and has no stroke
     useScene.setState({ selection: ["a"] });
     for (const id of ["edit:detach", "edit:outline", "edit:ungroup"]) expect(run(id), id).toBe("Nothing changed: this command has no effect on the selection.");
-    // one that acts stays quiet
+    // it goes as soon as it is no longer true: another selection, or a change
     useScene.setState({ selection: ["a", "b"] });
+    expect(useScene.getState().notice).toBeNull();
+    // one that acts stays quiet
     expect(run("align:left")).toBeNull();
     expect(useScene.getState().scene!.nodes.at("b")!.x).toBe(0);
     useScene.setState({ scene: null, selection: [], notice: null });
