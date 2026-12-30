@@ -1952,6 +1952,8 @@ export const ptBR: Record<MessageKey, Message> = {
   "No paragraph styles yet.": "Ainda não há estilos de parágrafo.",
   "No character styles yet.": "Ainda não há estilos de caractere.",
   "Nothing selected": "Nada selecionado",
+  "Nothing to undo.": "Não há nada para desfazer.", "Nothing to redo.": "Não há nada para refazer.",
+  "Nothing was pasted: the clipboard is empty, or the browser does not let it be read.": "Nada foi colado: a área de transferência está vazia ou o navegador não permite lê-la.",
   "Control": "Controle",
   "Rect": "Retângulo",
   "Unknown": "Desconhecido",

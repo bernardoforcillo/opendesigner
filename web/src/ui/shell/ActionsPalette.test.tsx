@@ -150,7 +150,10 @@ describe("buildPaletteActions", () => {
     useScene.getState().setSync(sync);
     useScene.getState().setScene(scene);
     useScene.setState({ currentPageId: "p1", selection: [], gesture: null });
-    for (const id of ["edit:union", "align:left", "arrange:front", "edit:copy", "text:bold"]) expect(run(id), id).toBe("Select something first.");
+    for (const id of ["edit:union", "align:left", "arrange:front", "edit:copy", "text:bold", "zoom:selection", "select:parent", "select:children"]) expect(run(id), id).toBe("Select something first.");
+    useScene.setState({ canUndo: false, canRedo: false });
+    expect(run("edit:undo")).toBe("Nothing to undo.");
+    expect(run("edit:redo")).toBe("Nothing to redo.");
     // the page on screen is not a selection: it is deleted with nothing selected
     useScene.getState().setScene({ ...scene, pages: [...scene.pages, { id: "p2", name: "Two" }] });
     useScene.setState({ currentPageId: "p2" });
@@ -168,6 +171,14 @@ describe("buildPaletteActions", () => {
     expect(run("align:left")).toBeNull();
     expect(useScene.getState().scene!.nodes.at("b")!.x).toBe(0);
     useScene.setState({ scene: null, selection: [], notice: null });
+  });
+
+  it("says when there was nothing to paste", async () => {
+    useScene.getState().setScene({ ...emptyScene("d", "Doc"), pages: [{ id: "p1", name: "One" }] });
+    useScene.setState({ notice: null, selection: [] });
+    buildPaletteActions({ ...base, publishing: false }).find((x) => x.id === "edit:paste")!.run();
+    await vi.waitFor(() => expect(useScene.getState().notice).toMatch(/^Nothing was pasted/));
+    useScene.setState({ scene: null, notice: null });
   });
 
   it("lists every command while nothing is typed: the last ones are not cut off", () => {

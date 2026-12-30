@@ -1952,6 +1952,8 @@ export const ja: Record<MessageKey, Message> = {
   "No paragraph styles yet.": "段落スタイルはまだない。",
   "No character styles yet.": "文字スタイルはまだない。",
   "Nothing selected": "選択なし",
+  "Nothing to undo.": "元に戻す操作はありません。", "Nothing to redo.": "やり直す操作はありません。",
+  "Nothing was pasted: the clipboard is empty, or the browser does not let it be read.": "何も貼り付けられませんでした。クリップボードが空か、ブラウザーが読み取りを許可していません。",
   "Control": "コントロール",
   "Rect": "長方形",
   "Unknown": "不明",

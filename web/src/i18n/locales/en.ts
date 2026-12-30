@@ -1809,6 +1809,8 @@ const PLAIN = [
   "No paragraph styles yet.",
   "No character styles yet.",
   "Nothing selected",
+  "Nothing to undo.", "Nothing to redo.",
+  "Nothing was pasted: the clipboard is empty, or the browser does not let it be read.",
   "Control",
   "Rect",
   "Unknown",

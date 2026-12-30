@@ -1952,6 +1952,8 @@ export const zhHans: Record<MessageKey, Message> = {
   "No paragraph styles yet.": "还没有段落样式。",
   "No character styles yet.": "还没有字符样式。",
   "Nothing selected": "未选择",
+  "Nothing to undo.": "没有可撤销的操作。", "Nothing to redo.": "没有可重做的操作。",
+  "Nothing was pasted: the clipboard is empty, or the browser does not let it be read.": "未粘贴任何内容：剪贴板为空，或浏览器不允许读取。",
   "Control": "控制",
   "Rect": "矩形",
   "Unknown": "未知",

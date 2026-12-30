@@ -1952,6 +1952,8 @@ export const de: Record<MessageKey, Message> = {
   "No paragraph styles yet.": "Noch keine Absatzformate.",
   "No character styles yet.": "Noch keine Zeichenformate.",
   "Nothing selected": "Nichts ausgewählt",
+  "Nothing to undo.": "Es gibt nichts rückgängig zu machen.", "Nothing to redo.": "Es gibt nichts zu wiederholen.",
+  "Nothing was pasted: the clipboard is empty, or the browser does not let it be read.": "Nichts eingefügt: Die Zwischenablage ist leer, oder der Browser erlaubt nicht, sie zu lesen.",
   "Control": "Steuerung",
   "Rect": "Rechteck",
   "Unknown": "Unbekannt",

@@ -38,9 +38,9 @@ const MODE_LABEL: Record<EditorMode, MessageKey> = { board: "Board", design: "De
 
 // The commands that act on what is selected. A panel hides the button that cannot act; the palette lists them
 // all, so one that did nothing has to say so: silence reads as a broken command.
-const ACTS_ON_SELECTION = /^(align|arrange):|^text:(bold|italic)$|^edit:(?!undo$|redo$|selectAll$|paste$|delete-page$)/;
+const ACTS_ON_SELECTION = /^(align|arrange):|^zoom:selection$|^select:(parent|children)$|^text:(bold|italic)$|^edit:(?!undo$|redo$|selectAll$|paste$|delete-page$)/;
 // Their effect is not in the document when they return: the clipboard, or an answer from the server.
-const NOT_SEEN_AT_ONCE = new Set(["edit:copy", "edit:cut", "edit:component"]);
+const NOT_SEEN_AT_ONCE = new Set(["edit:copy", "edit:cut", "edit:component", "zoom:selection"]);
 
 // It speaks of one command on one selection: with either changed it would be a lie, so it goes by itself.
 function sayUntilNextChange(notice: string): void {
@@ -63,7 +63,7 @@ function saysWhenIdle(run: () => void, tr: Translator, seenAtOnce: boolean): () 
     run();
     const after = useScene.getState();
     // A command that explained itself (a table cell that stays in its grid) keeps its own words.
-    if (seenAtOnce && after.scene === before.scene && after.notice === before.notice) {
+    if (seenAtOnce && after.scene === before.scene && after.selection === before.selection && after.editingNodeId === before.editingNodeId && after.notice === before.notice) {
       sayUntilNextChange(tr.t("Nothing changed: this command has no effect on the selection."));
     }
   };
@@ -155,8 +155,13 @@ export function buildPaletteActions(o: {
     add("text:columns:1", plain("Remove text columns", "Text"), columns(1));
     for (const c of [2, 3]) add(`text:columns:${c}`, (x) => ({ label: x.t("Set text in {n} columns", { n: c }), group: x.t("Text") }), columns(c));
   }
-  add("edit:undo", plain("Undo", "Edit"), () => useScene.getState().undo(), modKey("Z"));
-  add("edit:redo", plain("Redo", "Edit"), () => useScene.getState().redo(), modKey("Z", true));
+  const undoOr = (can: "canUndo" | "canRedo", act: "undo" | "redo", nothing: MessageKey) => () => {
+    const st = useScene.getState();
+    if (st[can]) st[act]();
+    else sayUntilNextChange(tr.t(nothing));
+  };
+  add("edit:undo", plain("Undo", "Edit"), undoOr("canUndo", "undo", "Nothing to undo."), modKey("Z"));
+  add("edit:redo", plain("Redo", "Edit"), undoOr("canRedo", "redo", "Nothing to redo."), modKey("Z", true));
   // The selection commands, so that someone who does not know the key finds it here, written beside the name.
   add("edit:selectAll", plain("Select all", "Edit"), () => {
     const st = useScene.getState();
@@ -164,7 +169,15 @@ export function buildPaletteActions(o: {
   }, modKey("A"));
   add("edit:copy", plain("Copy", "Edit"), () => { void copySelection(); }, modKey("C"));
   add("edit:cut", plain("Cut", "Edit"), () => { void cutSelection(); }, modKey("X"));
-  add("edit:paste", plain("Paste", "Edit"), () => { void pasteClipboard(); }, modKey("V"));
+  add("edit:paste", plain("Paste", "Edit"), () => {
+    const before = useScene.getState();
+    void pasteClipboard().then((ids) => {
+      const after = useScene.getState();
+      if (ids.length === 0 && after.scene === before.scene && after.notice === before.notice) {
+        sayUntilNextChange(tr.t("Nothing was pasted: the clipboard is empty, or the browser does not let it be read."));
+      }
+    });
+  }, modKey("V"));
   add("edit:duplicate", plain("Duplicate", "Edit"), () => { duplicateSelection(); }, modKey("D"));
   // The keys of the selection, findable by name. Each row presses the key for the user: one path, one behaviour.
   const press = (key: string, init: KeyboardEventInit = {}) => () => { handleSelectionKey(new KeyboardEvent("keydown", { key, ...init }), true); };
