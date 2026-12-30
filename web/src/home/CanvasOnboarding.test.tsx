@@ -216,6 +216,13 @@ describe("CanvasOnboarding in the other verticals", () => {
     for (const n of ["Poster", "Brand sheet"]) expect(screen.getByRole("button", { name: `Apply the ${n} template` })).toBeInTheDocument();
   });
 
+  it("steps aside once a master or a second page is made", () => {
+    const scene = emptyScene("doc-1", "Doc");
+    install({ ...scene, settings: { vertical: "publishing" }, pages: [...scene.pages, { id: "m", name: "A-Master", isMaster: true }] });
+    render(<CanvasOnboarding onDrawScreen={() => {}} client={client()} />);
+    expect(screen.queryByRole("region")).toBeNull();
+  });
+
   it("never shows the screens checklist once there is content", () => {
     const scene = emptyScene("doc-1", "Doc");
     install({ ...scene, settings: { vertical: "publishing" }, nodes: scene.nodes.set("r", { id: "r", parentId: "page1", orderKey: "a0", name: "r", visible: true, opacity: 1, x: 0, y: 0, width: 5, height: 5, rotation: 0, fills: [], strokes: [], kind: "rect", cornerRadius: 0, clipsContent: false }) });

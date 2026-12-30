@@ -138,9 +138,10 @@ function Live({
   // arrives would already make "Draw" done and switch it to the
   // compact one, inviting to close it (or to reload) with the template half applied.
   // The checklist (screens, flows, prototype, code) is the product vertical's journey. A book or a poster
-  // just gets the templates of its kind on an empty document.
+  // just gets the templates of its kind on an empty document. Whoever added a page or a master has started too:
+  // the card sat over the master they had just made.
   const vertical = verticalOf(scene);
-  const mode = busy ? "empty" : vertical !== "product" ? (scene && !prefs.dismissed && scene.nodes.size === 0 ? "empty" : "none") : onboardingMode(scene, prefs.dismissed, steps);
+  const mode = busy ? "empty" : vertical !== "product" ? (scene && !prefs.dismissed && scene.nodes.size === 0 && scene.pages.length <= 1 ? "empty" : "none") : onboardingMode(scene, prefs.dismissed, steps);
 
   // All four steps done: the card has done its job, forever.
   useEffect(() => {
