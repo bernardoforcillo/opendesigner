@@ -105,6 +105,21 @@ interface DisownedOp {
 // doubt is at most as long as the queue that produced it.
 const MAX_DISOWNED = 64;
 
+// The undo steps of what an AGENT did through this editor (a placed image, a generated table: jobs/commands.ts).
+// They are on the stack like any gesture, so the person can undo them; but when the agent goes on and changes its
+// own work they fall without a word: "your earlier changes" would speak of something the person never did.
+const agentWork = new WeakSet<Op>();
+
+/** Runs an agent's command and remembers which undo steps are its own. */
+export async function asAgent<T>(run: () => Promise<T>): Promise<T> {
+  const before = new Set(useScene.getState().undoStack);
+  try {
+    return await run();
+  } finally {
+    for (const entry of useScene.getState().undoStack) if (!before.has(entry)) for (const op of entry) agentWork.add(op);
+  }
+}
+
 // The text accompanying a revocation. It is not an error -- it is the opposite: a
 // change given up for lost was actually saved. It goes through `notice` and not through
 // `lastError` precisely for this reason (the red banner says "not saved and
@@ -529,9 +544,9 @@ function markStale(
   entries: Op[][],
   before: SceneState,
   after: SceneState,
-): boolean {
+): "none" | "agent" | "own" {
   const targets = targetsOf(remote, before);
-  if (targets.length === 0) return false;
+  if (targets.length === 0) return "none";
   // The nodes the remote TAKES AWAY from the document: the named root and its whole
   // cascade (targetsOf expands it on `before`, the only document that knows what
   // the delete took away).
@@ -542,7 +557,7 @@ function markStale(
   // undo step the user silently loses, that is the symmetric defect of
   // the one this check repairs.
   const removed = remote.kind.case === "deleteNode" ? new Set(targets.map((t) => t.id)) : null;
-  let hit = false;
+  let hit: "none" | "agent" | "own" = "none";
   for (const entry of entries) {
     for (const op of entry) {
       if (stale.has(op)) continue;
@@ -561,13 +576,13 @@ function markStale(
       const parent = requiredParent(op);
       if (parent !== null && removed !== null && removed.has(parent)) {
         stale.add(op);
-        hit = true;
+        if (hit !== "own") hit = agentWork.has(op) ? "agent" : "own";
         continue;
       }
       const us = targetsOf(op, after);
       if (us.some((u) => targets.some((t) => conflicts(t, u)))) {
         stale.add(op);
-        hit = true;
+        if (hit !== "own") hit = agentWork.has(op) ? "agent" : "own";
       }
     }
   }
@@ -1316,9 +1331,8 @@ export const useScene = createStore<SceneStore>((set, get) => ({
         // echo is the NORMAL case, and must not pay for the history scan.)
         if (own || st.pending.some((p) => p.opId === op.opId)) return next;
         const entries = allEntries(st.undoStack, st.redoStack, next.history);
-        if (!markStale(op, st.stale, entries, st.confirmed, confirmed)) {
-          return next;
-        }
+        const fell = markStale(op, st.stale, entries, st.confirmed, confirmed);
+        if (fell === "none") return next;
         const undoStack = pruneStale(st.undoStack, st.stale);
         const redoStack = pruneStale(st.redoStack, st.stale);
         // Marked only things that live inside a mark: the entry has already been
@@ -1332,7 +1346,7 @@ export const useScene = createStore<SceneStore>((set, get) => ({
           redoStack,
           canUndo: undoStack.length > 0,
           canRedo: redoStack.length > 0,
-          notice: STALE,
+          ...(fell === "own" ? { notice: STALE } : {}),
         };
       }
       // ROLLBACK REVOCATION. We had given this op up for lost and undone it

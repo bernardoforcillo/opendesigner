@@ -4,6 +4,7 @@ import { useScene } from "@/store/store";
 import { emptyScene } from "@/store/types";
 import type { NodeLite } from "@/store/types";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
+import { makeSetPropsOp } from "@/tools/ops";
 
 const style = { fontFamily: "", fontSize: 16, fontWeight: "", lineHeight: 0, align: "left" as const };
 const text = (id: string, content: string, over: Partial<NodeLite> = {}): NodeLite => ({
@@ -506,5 +507,27 @@ describe("ink, overprint and batch commands", () => {
     const handled = [...main.matchAll(/case "([a-z_]+)":/g)].map((m) => m[1]!).filter((n) => !inner.has(n)).sort();
     const listed = (await cmd({ name: "list_commands" })).data.commands as string[];
     expect([...new Set(handled)]).toEqual(listed);
+  });
+});
+
+describe("an agent that goes on with its own work", () => {
+  const remote = (id: string, x: number) => useScene.getState().apply(makeSetPropsOp(id, { x }, ["x"]));
+  const stack = () => useScene.getState().undoStack.length;
+
+  it("does not tell the person that their changes were lost", async () => {
+    await cmd({ name: "insert_table", rows: 1, cols: 1, x: 0, y: 100, cellWidth: 100, cellHeight: 30 });
+    const made = nodes().filter((n) => n.id !== "t1");
+    expect(made.length).toBeGreaterThan(0);
+    expect(stack()).toBe(1); // the person can undo it
+    for (const n of made) remote(n.id, n.x + 50);
+    expect(stack()).toBe(0);
+    expect(useScene.getState().notice).toBeNull();
+  });
+
+  it("still tells it when the change was the person's", () => {
+    useScene.getState().beginGesture();
+    useScene.getState().endGesture([makeSetPropsOp("t1", { x: 10 }, ["x"])]);
+    remote("t1", 99);
+    expect(useScene.getState().notice).toMatch(/Someone else changed/);
   });
 });

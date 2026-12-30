@@ -1,7 +1,7 @@
 import { errorText } from "@/rpc/errorText";
 import { runDocumentExport, runExport, runPackage, runPreflight, type DocumentExportDeps } from "@/export/exportScene";
 import type { PrintPdfOptions } from "@/export/printPdf";
-import { useScene } from "@/store/store";
+import { asAgent, useScene } from "@/store/store";
 import { runCommand } from "@/jobs/commands";
 
 // EDITOR JOBS: the outputs an agent asks for over MCP that only the editor can make, because they need the text
@@ -108,7 +108,7 @@ export async function executeJob(kind: string, optionsJson: string, deps: Docume
         return { ok: true, text: JSON.stringify({ issues, errors: issues.filter((i) => i.severity === "error").length, warnings: issues.filter((i) => i.severity === "warning").length }) };
       }
       case "command":
-        return await runCommand(o, input && input.data.length > 0 ? new File([input.data as BlobPart], input.name || "file", { type: mimeOf(input.name) }) : null);
+        return await asAgent(() => runCommand(o, input && input.data.length > 0 ? new File([input.data as BlobPart], input.name || "file", { type: mimeOf(input.name) }) : null));
       default:
         return { ok: false, message: `unknown job kind ${kind}` };
     }
