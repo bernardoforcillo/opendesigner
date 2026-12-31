@@ -267,6 +267,7 @@ export const es: Record<MessageKey, Message> = {
   "Export page as PNG": "Exportar la página como PNG",
   "Export page as SVG": "Exportar la página como SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Enviado. Aún no hay ningún agente conectado: la solicitud espera aquí hasta que se una uno.",
+  "There is no room on this page: go to an empty one, or add it, and run the command there.": "No hay espacio en esta página: ve a una vacía, o añádela, y ejecuta el comando allí.",
   "No headings yet: give a paragraph style a heading level (Styles… → Heading level) and use it.": "Aún no hay títulos: asigna un nivel de título a un estilo de párrafo (Estilos… → Nivel de título) y úsalo.",
   "No endnotes yet: write [*the note] in the text where the reference goes.": "Aún no hay notas finales: escribe [*la nota] en el texto donde va la llamada.",
   "No index terms yet: mark a word in the text with [#term].": "Aún no hay términos de índice: marca una palabra en el texto con [#término].",

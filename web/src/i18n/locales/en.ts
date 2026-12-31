@@ -225,6 +225,7 @@ const PLAIN = [
   "circle, oval", "square, box", "triangle, hexagon", "line, curve, path",
   "Export page as SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.",
+  "There is no room on this page: go to an empty one, or add it, and run the command there.",
   "No headings yet: give a paragraph style a heading level (Styles… → Heading level) and use it.",
   "No endnotes yet: write [*the note] in the text where the reference goes.",
   "No index terms yet: mark a word in the text with [#term].",

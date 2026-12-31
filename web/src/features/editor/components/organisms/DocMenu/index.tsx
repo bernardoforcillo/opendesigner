@@ -442,6 +442,8 @@ function generateContents(kind: "toc" | "index" | "endnotes"): void {
       : i18n.t("No index terms yet: mark a word in the text with [#term].") });
     return;
   }
+  // Over a chapter's text neither of the two could be read.
+  if (made.crowded) { useScene.setState({ notice: currentT().t("There is no room on this page: go to an empty one, or add it, and run the command there.") }); return; }
   st.beginGesture();
   st.endGesture(made.ops);
   st.setSelection(made.selection);

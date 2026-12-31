@@ -267,6 +267,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Export page as PNG": "Exportar a página como PNG",
   "Export page as SVG": "Exportar a página como SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.": "Enviado. Nenhum agente está conectado ainda: o pedido aguarda aqui até que um entre.",
+  "There is no room on this page: go to an empty one, or add it, and run the command there.": "Não há espaço nesta página: vá para uma vazia, ou adicione uma, e execute o comando lá.",
   "No headings yet: give a paragraph style a heading level (Styles… → Heading level) and use it.": "Ainda não há títulos: dê um nível de título a um estilo de parágrafo (Estilos… → Nível de título) e use-o.",
   "No endnotes yet: write [*the note] in the text where the reference goes.": "Ainda não há notas de fim: escreva [*a nota] no texto onde vai a chamada.",
   "No index terms yet: mark a word in the text with [#term].": "Ainda não há termos de índice: marque uma palavra no texto com [#termo].",

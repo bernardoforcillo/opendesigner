@@ -70,3 +70,37 @@ describe("index", () => {
     expect(n.text!.paragraphStyles).toEqual(["index-entry", "index-entry"]);
   });
 });
+
+describe("where a new frame lands", () => {
+  const paint = (s: SceneState, n: NodeLite) => ({ ...s, nodes: s.nodes.set(n.id, n) });
+  const cover = () => {
+    const s = book();
+    s.pages[1] = { ...s.pages[1], marginLeft: 0 };
+    const ground = { ...text("ground", "p2", ""), orderKey: "a0", kind: "rect", text: undefined, width: 400, height: 600, fills: [{ r: 0.1, g: 0.2, b: 0.4, a: 1 }] } as NodeLite;
+    return paint(s, ground);
+  };
+  const made = (s: SceneState, kind: "toc" | "index") => {
+    const g = generateContentsOps(s, kind, "p2")!;
+    const next = run(s, g.ops);
+    return { g, next, n: next.nodes.get(g.selection[0])! };
+  };
+
+  it("is below what the page has, inside the paper, in a colour that reads on the background", () => {
+    const { n, g } = made(cover(), "toc"); // the text "a" is at 0..40
+    expect(g.crowded).toBe(false);
+    expect(n.y).toBeGreaterThanOrEqual(40);
+    expect(n.x).toBeGreaterThan(0);
+    expect(n.fills[0]).toMatchObject({ r: 1, g: 1, b: 1 });
+  });
+
+  it("does not put the index over the contents", () => {
+    const first = made(cover(), "toc");
+    const second = made(first.next, "index");
+    expect(second.n.y).toBeGreaterThanOrEqual(first.n.y + first.n.height);
+  });
+
+  it("says when the page is full", () => {
+    const s = paint(book(), { ...text("story", "p2", "words"), width: 400, height: 600 });
+    expect(made(s, "toc").g.crowded).toBe(true);
+  });
+});

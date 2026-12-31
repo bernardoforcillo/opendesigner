@@ -250,7 +250,7 @@ export async function runCommand(o: Record<string, unknown>, file: File | null =
           : "No index terms yet: mark a word in the text with [#term].");
       }
       commit(made.ops);
-      return ok({ lines: made.lines, nodeIds: made.selection });
+      return ok({ lines: made.lines, nodeIds: made.selection, ...(made.crowded ? { message: "The page had no room: the frame lies over what was there. Move it, or put it on an empty page." } : {}) });
     }
     case "insert_table": {
       for (const k of ["x", "y", "cellWidth", "cellHeight"] as const) if (o[k] !== undefined && !isNum(o[k])) return fail(`${k} must be a number`);

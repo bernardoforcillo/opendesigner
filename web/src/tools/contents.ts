@@ -1,10 +1,13 @@
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
+import { newInkColor } from "@/canvas/typingGround";
 import { pageTextArea } from "@/store/docSettings";
+import { contentWorldBounds } from "@/store/groups";
+import { isLeftPage } from "@/store/masters";
 import { orderKeyBetween } from "@/store/orderKey";
 import { pageNumbers } from "@/store/pageNumbers";
 import { endnoteEntries, headingsOf, indexEntries } from "@/store/textTokens";
 import { childrenOf } from "@/store/tree";
-import { toPbNode, type NodeLite, type SceneState, type TextStyleDefLite, type TextStyleLite } from "@/store/types";
+import { toPbNode, type NodeLite, type PageLite, type SceneState, type TextStyleDefLite, type TextStyleLite } from "@/store/types";
 import { makeCreateNodeOp, makeSetPropsOp, makeSetTextOp, makeSetTextStyleDefOp, uuid } from "@/tools/ops";
 
 // TABLE OF CONTENTS and INDEX. Both are GENERATED text, like in a layout tool: a command writes the text into a
@@ -43,7 +46,33 @@ function styleDefs(kind: ContentsKind, width: number, maxLevel: number): TextSty
   }));
 }
 
-export interface Generated { ops: Op[]; selection: string[]; lines: number }
+export interface Generated { ops: Op[]; selection: string[]; lines: number; /** The page had no room for a new frame: it lies over what was there. */ crowded: boolean }
+
+const GAP = 12;
+// A cover has no margins: at the very edge of the paper the first letters are trimmed away.
+const EDGE = 36;
+
+type Area = ReturnType<typeof pageTextArea>;
+function roomOf(scene: SceneState, page: PageLite): Area {
+  const a = pageTextArea(page, isLeftPage(scene, page));
+  if (a.width <= 0 || a.height <= 0 || a.width < page.width! || a.height < page.height!) return a;
+  return { x: EDGE, y: EDGE, width: Math.max(1, a.width - 2 * EDGE), height: Math.max(1, a.height - 2 * EDGE) };
+}
+
+/** The first height in `area` where a box `height` tall lies over nothing, or null. A page without a size has no bottom. */
+function freeTop(scene: SceneState, pageId: string, area: Area, width: number, height: number): number | null {
+  const taken = childrenOf(scene, pageId).filter((n) => n.visible).flatMap((n) => {
+    const b = contentWorldBounds(scene, n);
+    if (!b || b.x >= area.x + width || b.x + b.width <= area.x) return [];
+    // What fills the whole page is its background.
+    const ground = n.kind !== "text" && area.height > 0 && b.x <= area.x && b.y <= area.y && b.x + b.width >= area.x + width && b.y + b.height >= area.y + area.height;
+    return ground ? [] : [b];
+  }).sort((a, b) => a.y - b.y);
+  let y = area.y;
+  for (const b of taken) if (b.y < y + height && b.y + b.height > y) y = b.y + b.height + GAP;
+  if (area.height > 0 && y + height > area.y + area.height && taken.length > 0) return null; // longer than an empty page: it goes there all the same
+  return y;
+}
 
 /**
  * The ops that write the contents or the index of the document into its frame -- created on page `pageId` when
@@ -71,7 +100,7 @@ export function generateContentsOps(scene: SceneState, kind: ContentsKind, pageI
 
   const existing = contentsNode(scene, kind);
   const page = scene.pages.find((p) => p.id === pageId) ?? scene.pages[0];
-  const area = existing ? null : pageTextArea(page);
+  const area = existing ? null : roomOf(scene, page);
   const width = existing ? existing.width : area && area.width > 0 ? area.width : 400;
   const ops: Op[] = styleDefs(kind, width, maxLevel).map(makeSetTextStyleDefOp);
   const content = lines.join("\n");
@@ -79,14 +108,16 @@ export function generateContentsOps(scene: SceneState, kind: ContentsKind, pageI
   if (existing) {
     ops.push(makeSetTextOp(existing.id, content, existing.text!.style, { paragraphStyles: styles, runs: [] }));
     if (Math.abs(existing.height - height) > 0.5) ops.push(makeSetPropsOp(existing.id, { height }, ["height"]));
-    return { ops, selection: [existing.id], lines: lines.length };
+    return { ops, selection: [existing.id], lines: lines.length, crowded: false };
   }
   const top = childrenOf(scene, page.id).at(-1)?.orderKey ?? null;
+  const free = area ? freeTop(scene, page.id, area, width, height) : null;
+  const at = { id: uuid(), parentId: page.id, orderKey: orderKeyBetween(top, null), x: area?.x ?? 0, y: free ?? area?.y ?? 0, width, height };
   const node: NodeLite = {
-    id: uuid(), parentId: page.id, orderKey: orderKeyBetween(top, null), name: kind === "toc" ? "Contents" : kind === "endnotes" ? "Endnotes" : "Index", visible: true, opacity: 1,
-    x: area?.x ?? 0, y: area?.y ?? 0, width, height, rotation: 0, fills: [{ r: 0, g: 0, b: 0, a: 1 }], strokes: [], kind: "text", cornerRadius: 0, clipsContent: false,
+    ...at, name: kind === "toc" ? "Contents" : kind === "endnotes" ? "Endnotes" : "Index", visible: true, opacity: 1,
+    rotation: 0, fills: [newInkColor(scene, at)], strokes: [], kind: "text", cornerRadius: 0, clipsContent: false,
     meta: { [META_CONTENTS]: kind }, text: { content, style: BASE, paragraphStyles: styles },
   };
   ops.push(makeCreateNodeOp(toPbNode(node)));
-  return { ops, selection: [node.id], lines: lines.length };
+  return { ops, selection: [node.id], lines: lines.length, crowded: free === null };
 }
