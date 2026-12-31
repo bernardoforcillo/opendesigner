@@ -1,6 +1,8 @@
-import { useContext, type ReactNode } from "react";
+import { useContext, useRef, type ReactNode } from "react";
 import { useT } from "@/i18n";
+import { useFreeTyping } from "@/shared/hooks/freeTyping";
 import { leaveOnEnterOrEscape } from "@/shared/hooks/leaveField";
+import { parseColor } from "@/svg/color";
 import { ColorField as AriaColorField, ColorFieldStateContext, Input, Label } from "react-aria-components";
 import type { Color } from "react-aria-components";
 import type { FillLite } from "@/store/types";
@@ -100,14 +102,29 @@ export interface ColorFieldProps {
   placeholder?: string;
 }
 
+/**
+ * What is typed or pasted in the field, as "#RRGGBB"; null when it is not a colour. Any way CSS writes one will do
+ * ("rgb(1, 2, 3)", "red", spaces around it), and one or two digits are repeated, as other editors do: "F" is white.
+ * An opacity in it is left out: the field changes the tint alone (see RgbLite).
+ */
+export function readColor(typed: string): string | null {
+  const s = typed.trim();
+  const digits = /^#?([\da-f]{1,8})$/i.exec(s)?.[1];
+  const c = parseColor(digits === undefined ? s : `#${digits.length <= 2 ? digits.repeat(6 / digits.length) : digits}`);
+  return c && s !== "" && s.toLowerCase() !== "transparent" ? rgbToHex(c) : null;
+}
+
 // The field's <Input>. Enter commits through react-aria's own handler
 // (useColorField, `Enter: commit`): an older release only committed on blur and
 // this component added its own Enter handler to cover it. Both fired on the newer
 // release -- two identical ops for every Enter -- so ours is gone.
 function HexInput({ hex, placeholder }: { hex: string | null; placeholder?: string }) {
+  const ref = useRef<HTMLInputElement>(null);
   const state = useContext(ColorFieldStateContext);
+  useFreeTyping(ref, { allows: () => true, read: readColor, setText: (text) => state?.setInputValue(text) });
   return (
     <Input
+      ref={ref}
       placeholder={placeholder}
       onKeyDown={(e) => leaveOnEnterOrEscape(e, () => state?.setInputValue(hex ?? ""))}
       className="h-full w-full min-w-0 bg-transparent px-2 text-[13px] uppercase tabular-nums text-fg outline-none placeholder:normal-case placeholder:text-fg-subtle focus-visible:shadow-none!"

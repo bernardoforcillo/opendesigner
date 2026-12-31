@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { flushSync } from "react-dom";
 import { useT } from "@/i18n";
 import { calc, isCalc } from "@/shared/calc";
+import { useFreeTyping } from "@/shared/hooks/freeTyping";
 import { leaveOnEnterOrEscape } from "@/shared/hooks/leaveField";
 import { NumberField as AriaNumberField, NumberFieldStateContext, I18nProvider, Label, Input } from "react-aria-components";
 
@@ -107,37 +107,16 @@ function ValueInput({ value, placeholder, tight, autoFocus }: { value: number; p
     ref.current?.select();
   }, [autoFocus]);
   const state = useContext(NumberFieldStateContext);
-  const live = useRef(state);
-  live.current = state;
-  // The library takes one number, written the English way: it dropped the signs of "100+20", which became 10020, and
-  // read the comma of "12,5" as a thousands separator, which became 125. So a sum may be typed, and when the field is
-  // confirmed its text becomes the number it stands for, just before the library reads it. Native listeners on the
-  // way down (capture): the library's own sit on the input.
-  useEffect(() => {
-    const input = ref.current, box = input?.parentElement;
-    if (!input || !box) return;
-    const typing = (e: Event) => {
-      const data = (e as InputEvent).data;
-      if (data == null ? isCalc(input.value) : isCalc(data)) e.stopPropagation();
-    };
-    const typed = () => { if (isCalc(input.value)) flushSync(() => live.current?.setInputValue(input.value)); };
-    const settle = (e: Event) => {
-      if (e.target !== input || (e.type === "keydown" && (e as KeyboardEvent).key !== "Enter")) return;
-      const plain = /^-?\d*\.?\d*$/.test(input.value);
-      const n = plain ? null : calc(input.value);
-      if (n !== null) flushSync(() => live.current?.setInputValue(written.format(n)));
-    };
-    box.addEventListener("beforeinput", typing, true);
-    box.addEventListener("input", typed, true);
-    box.addEventListener("keydown", settle, true);
-    box.addEventListener("focusout", settle, true);
-    return () => {
-      box.removeEventListener("beforeinput", typing, true);
-      box.removeEventListener("input", typed, true);
-      box.removeEventListener("keydown", settle, true);
-      box.removeEventListener("focusout", settle, true);
-    };
-  }, []);
+  // A sum may be typed, and the comma is the decimal one: the library drops the signs of the first and reads the
+  // second as a thousands separator, which made 125 of "12,5".
+  useFreeTyping(ref, {
+    allows: isCalc,
+    read: (typed) => {
+      const n = /^-?\d*\.?\d*$/.test(typed) ? null : calc(typed);
+      return n === null ? null : written.format(n);
+    },
+    setText: (text) => state?.setInputValue(text),
+  });
   return (
     <Input
       ref={ref}
