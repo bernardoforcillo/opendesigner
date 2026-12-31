@@ -32,7 +32,7 @@ func (d *tdoc) node(id, name string, meta ...string) *tdoc {
 	for i := 0; i+1 < len(meta); i += 2 {
 		m[meta[i]] = meta[i+1]
 	}
-	d.Nodes[id] = &opendesignerv1.Node{Id: id, Name: name, Meta: m}
+	d.Nodes[id] = &opendesignerv1.Node{Id: id, Name: name, Visible: true, Meta: m}
 	return d
 }
 

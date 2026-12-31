@@ -174,11 +174,16 @@ func writeAction(b *strings.Builder, doc *opendesignerv1.Document, t *opendesign
 
 	clickLike := trig == "" || trig == "click" || trig == "submit"
 	loc := ""
+	// A hidden element is not in the page: the generated code puts a button with the label in its place.
+	el := t.GetElementId()
+	if isHidden(doc, el) {
+		el = ""
+	}
 	switch {
-	case t.GetElementId() != "" && nodeMeta(doc, t.GetElementId(), MetaTestID) != "":
-		loc = fmt.Sprintf("page.getByTestId(%s)", tsString(nodeMeta(doc, t.GetElementId(), MetaTestID)))
-	case t.GetElementId() != "" && nodeMeta(doc, t.GetElementId(), MetaTestText) != "":
-		loc = fmt.Sprintf("page.getByText(%s)", tsString(nodeMeta(doc, t.GetElementId(), MetaTestText)))
+	case el != "" && nodeMeta(doc, el, MetaTestID) != "":
+		loc = fmt.Sprintf("page.getByTestId(%s)", tsString(nodeMeta(doc, el, MetaTestID)))
+	case el != "" && nodeMeta(doc, el, MetaTestText) != "":
+		loc = fmt.Sprintf("page.getByText(%s)", tsString(nodeMeta(doc, el, MetaTestText)))
 	case t.GetLabel() != "" && clickLike:
 		loc = fmt.Sprintf("page.getByRole('button', { name: %s })", tsString(t.GetLabel()))
 	case t.GetLabel() != "":
@@ -200,6 +205,23 @@ func writeAction(b *strings.Builder, doc *opendesignerv1.Document, t *opendesign
 	fmt.Fprintf(b, "    // TODO: %s\n", msg)
 	fmt.Fprintf(b, "    await expect(%s).toBeVisible();\n", loc)
 	return msg
+}
+
+// isHidden: the node, or one that holds it, is hidden by itself or with its layer.
+func isHidden(doc *opendesignerv1.Document, id string) bool {
+	seen := map[string]bool{}
+	for n := doc.GetNodes()[id]; n != nil && !seen[n.GetId()]; n = doc.GetNodes()[n.GetParentId()] {
+		seen[n.GetId()] = true
+		if !n.GetVisible() {
+			return true
+		}
+		for _, l := range doc.GetLayers() {
+			if l.GetHidden() && l.GetId() == n.GetLayerId() {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 var jsRegexSpecial = regexp.MustCompile(`[.*+?^${}()|\[\]\\/]`)

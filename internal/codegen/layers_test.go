@@ -6,6 +6,7 @@ import (
 
 	opendesignerv1 "github.com/bernardoforcillo/opendesigner/gen/opendesigner/v1"
 	"github.com/bernardoforcillo/opendesigner/internal/codegen"
+	"github.com/bernardoforcillo/opendesigner/internal/codegen/samples"
 )
 
 func TestWhatAHiddenLayerHoldsIsNotInTheCode(t *testing.T) {
@@ -34,5 +35,46 @@ func TestWhatAHiddenLayerHoldsIsNotInTheCode(t *testing.T) {
 	}
 	if !doc.Nodes["t"].GetVisible() {
 		t.Error("the document itself was changed")
+	}
+}
+
+// The test of a button that is not in the code must look for what the code puts in its place.
+func TestThePlaywrightTestOfAHiddenButtonClicksItsStandIn(t *testing.T) {
+	files := func(change func(*opendesignerv1.Document, *opendesignerv1.Node)) (app, spec string) {
+		doc := samples.Shop()
+		btn := doc.Nodes["loginBtn"]
+		btn.Meta = map[string]string{"test.id": "sign-in"}
+		for _, tr := range doc.Transitions {
+			if tr.ElementId == "loginBtn" {
+				tr.Label = "Enter now"
+			}
+		}
+		change(doc, btn)
+		for _, f := range gen(t, doc, codegen.TargetReact, nil).Files {
+			if strings.HasSuffix(f.Path, ".spec.ts") {
+				spec += string(f.Content)
+			} else {
+				app += string(f.Content)
+			}
+		}
+		return app, spec
+	}
+	if _, spec := files(func(*opendesignerv1.Document, *opendesignerv1.Node) {}); !strings.Contains(spec, `getByTestId("sign-in").click()`) {
+		t.Error("a button that is seen is found by its test id")
+	}
+	for name, hide := range map[string]func(*opendesignerv1.Document, *opendesignerv1.Node){
+		"by itself": func(_ *opendesignerv1.Document, n *opendesignerv1.Node) { n.Visible = false },
+		"with its layer": func(d *opendesignerv1.Document, n *opendesignerv1.Node) {
+			d.Layers = []*opendesignerv1.Layer{{Id: "l", Name: "Drafts", Hidden: true}}
+			n.LayerId = "l"
+		},
+	} {
+		app, spec := files(hide)
+		if strings.Contains(spec, "sign-in") || !strings.Contains(spec, `getByRole('button', { name: "Enter now" }).click()`) {
+			t.Errorf("%s: the test looks for a button that is not there", name)
+		}
+		if !strings.Contains(app, ">Enter now</button>") {
+			t.Errorf("%s: the code has no button in its place", name)
+		}
 	}
 }
