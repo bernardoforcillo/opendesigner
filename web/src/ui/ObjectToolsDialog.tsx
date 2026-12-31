@@ -105,7 +105,7 @@ function Form({ onDone }: { onDone: () => void }) {
           {([["fill", "Fill frame"], ["fit", "Fit content"], ["tile", "Tile"], ["frame-to-content", "Frame to content"], ["frame-to-children", "Frame to children"], ["fit-in-parent", "Fit in parent"]] as [FitMode, string][]).map(([m, label]) => (
             <Button key={m} onPress={() => {
               const id = selection()[0];
-              const ops = id ? fitOps(scene(), id, m) : t("Select a node first.");
+              const ops = id ? fitOps(scene(), id, m) : t("Select a layer first.");
               if (typeof ops !== "string") run(ops);
               reply(ops, t("Done."));
             }}>{tx(label)}</Button>

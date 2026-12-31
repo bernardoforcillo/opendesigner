@@ -93,7 +93,7 @@ function Form({ target }: { target: Target }) {
         <label key={s.id} className="flex flex-col gap-1">
           {fxParamLabel(s.label, tx)}
           <input type="file" aria-label={fxParamLabel(s.label, tx)} accept={s.file} disabled={busy} className="text-[12px]" onChange={(e) => void pickFile(s.id, e.target.files?.[0])} />
-          <span role="status" className="text-[11px] text-fg-subtle">{note !== "" ? note : (values[s.id] ?? "") !== "" ? t("A file is attached.") : t("No file yet: the node is drawn without the effect.")}</span>
+          <span role="status" className="text-[11px] text-fg-subtle">{note !== "" ? note : (values[s.id] ?? "") !== "" ? t("A file is attached.") : t("No file yet: the layer is drawn without the effect.")}</span>
         </label>
       ) : (
         <label key={s.id} className="flex flex-col gap-1">
