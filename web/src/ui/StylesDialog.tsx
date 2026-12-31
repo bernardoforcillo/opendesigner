@@ -252,7 +252,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                         <select aria-label={t("Alignment")} className={cls.select} value={cur.style.align} onChange={(e) => patchStyle({ align: e.target.value as TextStyleLite["align"] })}>
                           <option value="left">{t("Left (or inherit)")}</option>
                           <option value="center">{t("Center")}</option>
-                          <option value="right">{t("Right")}</option>
+                          <option value="right">{t("Right|text align")}</option>
                           <option value="justify">{t("Justify")}</option>
                         </select>
                       </div>

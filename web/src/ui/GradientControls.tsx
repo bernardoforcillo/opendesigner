@@ -111,7 +111,7 @@ export function GradientControls({
             value={fill.image.mode}
             onChange={(e) => run((ids) => imagePaintOps(ids, lookup, { mode: e.target.value as "fill" | "fit" | "tile" }, target))}
           >
-            <option value="fill">{t("Fill")}</option>
+            <option value="fill">{t("Fill|image")}</option>
             <option value="fit">{t("Fit")}</option>
             <option value="tile">{t("Tile")}</option>
           </select>

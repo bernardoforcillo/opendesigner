@@ -327,9 +327,9 @@ const FONT_WEIGHTS: readonly SegOption<string>[] = [
 ];
 
 const ALIGNMENTS: readonly SegOption<TextAlignLite>[] = [
-  { value: "left", label: "Left", icon: "textLeft" },
+  { value: "left", label: "Left|text align", icon: "textLeft" },
   { value: "center", label: "Center", icon: "textCenter" },
-  { value: "right", label: "Right", icon: "textRight" },
+  { value: "right", label: "Right|text align", icon: "textRight" },
   { value: "justify", label: "Justify", icon: "textJustify" },
 ];
 

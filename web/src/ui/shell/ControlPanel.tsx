@@ -24,7 +24,7 @@ const FIELDS = [...POSITION_FIELDS, ...SIZE_FIELDS];
 const SELECT_CLS = "h-7 min-w-0 rounded-md border border-line bg-surface px-1.5 text-[12px] text-fg outline-none focus-visible:shadow-[var(--ring)] disabled:opacity-50";
 const ALIGNS: readonly TextAlignLite[] = ["left", "center", "right", "justify"];
 // The option labels and the kind names are catalog keys (the English text): the view translates them at render.
-export const ALIGN_LABELS: Record<TextAlignLite, MessageKey> = { left: "Left", center: "Center", right: "Right", justify: "Justify" };
+export const ALIGN_LABELS: Record<TextAlignLite, MessageKey> = { left: "Left|text align", center: "Center", right: "Right|text align", justify: "Justify" };
 export const KIND_LABELS: Record<NodeLite["kind"], MessageKey> = {
   rect: "Rect", ellipse: "Ellipse", text: "Text", image: "Image", vector: "Vector", unknown: "Unknown",
   group: "Group", frame: "Frame", instance: "Instance", polygon: "Polygon", star: "Star",
