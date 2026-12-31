@@ -416,6 +416,19 @@ export interface FrameResize {
   rotation: number;
 }
 
+// A corner dragged onto the opposite one left a box of 0 × 0: nothing drawn, and nothing to grab it by. A side stops
+// at 1 on the way through (a thinner one keeps its size), on whichever side of the anchor it is. An axis with no
+// extent, such as a line's, stays without. With the ratio kept it is the longer side that stops, and the other follows.
+const MIN_SIDE = 1;
+function keepSize(t: ResizeTransform, keepAspect = false): ResizeTransform {
+  const longer = Math.max(t.startW, t.startH);
+  const at = (signed: number, start: number) => {
+    const least = keepAspect && longer > MIN_SIDE ? (start * MIN_SIDE) / longer : Math.min(MIN_SIDE, start);
+    return Math.abs(signed) < least ? signOf(signed) * least : signed;
+  };
+  return { ...t, signedW: at(t.signedW, t.startW), signedH: at(t.signedH, t.startH) };
+}
+
 export function resizeFrame(
   f: SelectionFrame,
   h: HandleId,
@@ -424,7 +437,7 @@ export function resizeFrame(
   opts?: { keepAspect?: boolean },
 ): FrameResize {
   const d = rotateVector({ x: dxWorld, y: dyWorld }, -f.rotation);
-  const transform = resizeTransform(f.bounds, h, d.x, d.y, opts);
+  const transform = keepSize(resizeTransform(f.bounds, h, d.x, d.y, opts), opts?.keepAspect);
   const c = centerOf(f.bounds);
   const after = centerOf(transformBounds(f.bounds, transform));
   const dc = { x: c.x - after.x, y: c.y - after.y };

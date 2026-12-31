@@ -616,3 +616,18 @@ describe("a frame of instances alone", () => {
     expect(hitTestFrame({ ...frame, fixedSize: true }, cam, 308, 208)).toEqual({ kind: "rotate", corner: "se" });
   });
 });
+
+describe("a handle dragged onto the opposite side", () => {
+  const size = (box: Parameters<typeof applyFrameResize>[0], dx: number, dy: number, keepAspect = false) => {
+    const out = applyFrameResize(box, resizeFrame({ bounds: box, rotation: 0 }, "se", dx, dy, { keepAspect }));
+    return [out.width, out.height];
+  };
+  it("leaves something to see and to grab", () => {
+    const box = { x: 0, y: 0, width: 100, height: 50 };
+    expect(size(box, -100, -50)).toEqual([1, 1]);
+    expect(size(box, -100, -50, true)).toEqual([1, 0.5]);
+    expect(size(box, -130, -20)).toEqual([30, 30]); // past it, it flips as before
+    expect(size({ ...box, height: 0.5 }, 0, -0.5)).toEqual([100, 0.5]); // a hairline is not made thicker
+    expect(size({ ...box, height: 0 }, 10, 0)).toEqual([110, 0]); // nor is a line given a height
+  });
+});
