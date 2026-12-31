@@ -935,4 +935,24 @@ describe("the contents in the PDF", () => {
     expect(all).toContain("Shown");
     expect(all).not.toContain("SECRETWORD");
   });
+
+  it("the flowing text has the words of a component's copies and of its variables, and not those of a hidden layer", async () => {
+    const s = threePages(
+      node({ id: "box", parentId: "page1", kind: "frame", x: 0, y: 0, width: 100, height: 50 }), words("in", "box", "Welcome"),
+      node({ id: "copy", parentId: "p2", kind: "instance", x: 0, y: 0, width: 100, height: 50, instance: { componentId: "c", overrides: [{ masterNodeId: "in", text: "Goodbye" }] } }),
+      words("bound", "p3", "old words", { bindings: { text: "v" } }), words("draft", "p3", "SECRETWORD", { layerId: "l" }),
+    );
+    s.components = { c: { id: "c", name: "C", rootNodeId: "box" } } as unknown as SceneState["components"];
+    s.collections = { k: { id: "k", name: "K", modes: [{ id: "m", name: "M" }] } } as unknown as SceneState["collections"];
+    s.variables = { v: { id: "v", name: "V", collectionId: "k", type: "string", values: { m: "new words" } } } as unknown as SceneState["variables"];
+    s.layers = [{ id: "l", name: "Drafts", hidden: true }];
+    install(s);
+    const d = fakeDeps2();
+    expect(await runDocumentExport("html-text", d)).toBe(true);
+    const html = await d.saved[0].blob.text();
+    expect(html).toContain("Welcome");
+    expect(html).toContain("Goodbye");
+    expect(html).toContain("new words");
+    expect(html).not.toMatch(/old words|SECRETWORD/);
+  });
 });

@@ -105,6 +105,15 @@ export const fontItems = (fonts: readonly WebFont[], sheet = true): string =>
 
 const fileOf = (i: number) => `page-${String(i + 1).padStart(3, "0")}.xhtml`;
 
+// What a reader's own menus and voice call the parts of the book: in the language of the book, not of who made it.
+const PARTS: Record<string, { contents: string; start: string }> = {
+  en: { contents: "Contents", start: "Start of content" }, it: { contents: "Sommario", start: "Inizio del testo" },
+  fr: { contents: "Table des matières", start: "Début du texte" }, de: { contents: "Inhalt", start: "Textbeginn" },
+  es: { contents: "Índice", start: "Inicio del texto" }, pt: { contents: "Sumário", start: "Início do texto" },
+  ja: { contents: "目次", start: "本文の始まり" }, zh: { contents: "目录", start: "正文开始" },
+};
+export const bookParts = (lang: string) => PARTS[lang.toLowerCase().split("-")[0]!] ?? PARTS.en!;
+
 const SR_ONLY = ".sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}";
 
 function textLayer(p: EpubPage): string {
@@ -153,7 +162,7 @@ export function buildEpub(pages: readonly EpubPage[], meta: EpubMeta, fonts: rea
   entries.push({
     name: "OEBPS/nav.xhtml",
     data: bytes(
-      `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${xmlEscape(lang)}"><head><meta charset="utf-8"/><title>${title}</title></head><body><nav epub:type="toc" role="doc-toc"><ol>${toc}</ol></nav><nav epub:type="landmarks" hidden=""><ol><li><a epub:type="bodymatter" href="${fileOf(0)}">Start of content</a></li></ol></nav></body></html>`,
+      `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${xmlEscape(lang)}"><head><meta charset="utf-8"/><title>${title}</title></head><body><nav epub:type="toc" role="doc-toc"><ol>${toc}</ol></nav><nav epub:type="landmarks" hidden=""><ol><li><a epub:type="bodymatter" href="${fileOf(0)}">${bookParts(lang).start}</a></li></ol></nav></body></html>`,
     ),
   });
 

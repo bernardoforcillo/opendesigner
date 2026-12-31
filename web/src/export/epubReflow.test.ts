@@ -339,4 +339,9 @@ describe("what is hidden, and the order", () => {
     const html = buildReflowHtml(s, { title: "T" }, new Map());
     expect(html.indexOf("FIRST")).toBeLessThan(html.indexOf("SECOND"));
   });
+  it("names the parts of the book in its language", () => {
+    expect(buildReflowHtml(book(), { title: "T", language: "it-IT" }, new Map())).toContain('aria-label="Sommario"');
+    expect(unzip(buildReflowEpub(book(), { title: "T", language: "pt-BR" }, new Map())).get("OEBPS/nav.xhtml")).toContain("Início do texto");
+    expect(buildReflowHtml(book(), { title: "T", language: "fi" }, new Map())).toContain('aria-label="Contents"');
+  });
 });

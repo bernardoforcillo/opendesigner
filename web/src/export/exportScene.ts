@@ -1,5 +1,6 @@
 import { errorText } from "@/rpc/errorText";
-import { fileScene } from "@/export/expand";
+import { expandInstances, fileScene } from "@/export/expand";
+import { writtenScene } from "@/store/variables";
 import { documentLanguage } from "@/store/documentLanguage";
 import { useScene } from "@/store/store";
 import { fontString } from "@/renderer/text";
@@ -568,9 +569,11 @@ async function writeDocument(format: DocumentExportFormat, deps: DocumentExportD
 
     if (format === "epub-reflow" || format === "html-text") {
       // Stories flow as text: the RAW scene is read (footnote markers are still in the content), images by hash.
+      // With what the copies of components show and what the variables say: the reader sees those words too.
+      const written = writtenScene(expandInstances(raw));
       const load = deps.loadAssetDataUrl ?? fetchAssetDataUrl;
       const images = new Map<string, ReflowImage>();
-      await Promise.all(imageHashes([...raw.nodes.values()]).map(async (hash) => {
+      await Promise.all(imageHashes([...written.nodes.values()]).map(async (hash) => {
         try {
           const uri = await load(raw.id, hash);
           const d = uri === null ? null : dataUrlBytes(uri);
@@ -580,11 +583,11 @@ async function writeDocument(format: DocumentExportFormat, deps: DocumentExportD
       // The app's own font stays out: this text is set by its reader, who has one to read with.
       const fonts = await loadWebFonts(raw, scene.nodes.values(), { loadAssetDataUrl: load });
       if (format === "html-text") {
-        const html = buildReflowHtml(raw, { title: scene.name || FALLBACK_NAME, language: documentLanguage(scene), book: scene.settings?.book }, images, fonts);
+        const html = buildReflowHtml(written, { title: scene.name || FALLBACK_NAME, language: documentLanguage(scene), book: scene.settings?.book }, images, fonts);
         (deps.download ?? downloadBlob)(new Blob([html], { type: "text/html" }), documentFileName(scene.name, "html").replace(/\.html$/, "-text.html"));
         return true;
       }
-      const data = buildReflowEpub(raw, { title: scene.name || FALLBACK_NAME, language: documentLanguage(scene), identifier: `urn:opendesigner:${scene.id}`, modified: (deps.now?.() ?? new Date()).toISOString(), book: scene.settings?.book }, images, fonts);
+      const data = buildReflowEpub(written, { title: scene.name || FALLBACK_NAME, language: documentLanguage(scene), identifier: `urn:opendesigner:${scene.id}`, modified: (deps.now?.() ?? new Date()).toISOString(), book: scene.settings?.book }, images, fonts);
       (deps.download ?? downloadBlob)(new Blob([data as BlobPart], { type: EPUB_MIME }), documentFileName(scene.name, "epub").replace(/\.epub$/, "-reflow.epub"));
       return true;
     }

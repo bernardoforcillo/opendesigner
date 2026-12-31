@@ -10,7 +10,7 @@ import { worldTransformOf } from "@/canvas/transform";
 import { anchorTarget, destinationsOf, isShown, isTextShown, textNodesInReadingOrder, tokensOf, visibleText } from "@/store/textTokens";
 import { formatPageNumber, pageNumbers } from "@/store/pageNumbers";
 import { zipStore, type ZipEntry } from "@/export/zip";
-import { accessibilityMeta, opfMetadata, xmlEscape, type EpubMeta, fontItems } from "@/export/epub";
+import { bookParts, accessibilityMeta, opfMetadata, xmlEscape, type EpubMeta, fontItems } from "@/export/epub";
 
 // EPUB 3, REFLOWABLE: the document's stories in reading order as real text -- headings, paragraphs,
 // character styling, footnotes as notes, images -- with the paragraph and character styles turned into
@@ -402,7 +402,7 @@ export function buildReflowEpub(scene: SceneState, meta: EpubMeta, images: Reado
   });
   const ol = (list: Nav[]): string => `<ol>${list.map((n) => `<li><a href="${n.href}">${xmlEscape(n.text)}</a>${n.kids.length ? ol(n.kids) : ""}</li>`).join("")}</ol>`;
   const title = xmlEscape(meta.title);
-  entries.push({ name: "OEBPS/nav.xhtml", data: bytes(`<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${xmlEscape(lang)}"><head><meta charset="utf-8"/><title>${title}</title></head><body><nav epub:type="toc" role="doc-toc">${ol(roots)}</nav><nav epub:type="landmarks" hidden=""><ol><li><a epub:type="bodymatter" href="${fileOf(0)}">Start of content</a></li></ol></nav></body></html>`) });
+  entries.push({ name: "OEBPS/nav.xhtml", data: bytes(`<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${xmlEscape(lang)}"><head><meta charset="utf-8"/><title>${title}</title></head><body><nav epub:type="toc" role="doc-toc">${ol(roots)}</nav><nav epub:type="landmarks" hidden=""><ol><li><a epub:type="bodymatter" href="${fileOf(0)}">${bookParts(lang).start}</a></li></ol></nav></body></html>`) });
 
   const manifest = [
     `<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>`, `<item id="css" href="style.css" media-type="text/css"/>`,
@@ -442,7 +442,7 @@ export function buildReflowHtml(scene: SceneState, meta: EpubMeta, images: Reado
     for (const h of items) toc.push(`<li class="l${Math.min(h.level, 6)}"><a href="${h.href}">${xmlEscape(h.text)}</a></li>`);
     return `<section role="doc-chapter" id="ch${i + 1}">\n${body}\n${foot}\n</section>`;
   });
-  const nav = toc.length > 1 ? `<nav role="doc-toc" aria-label="Contents"><ol>${toc.join("")}</ol></nav>\n` : "";
+  const nav = toc.length > 1 ? `<nav role="doc-toc" aria-label="${bookParts(lang).contents}"><ol>${toc.join("")}</ol></nav>\n` : "";
   const style = [...(fonts.length > 0 ? [fontFaceCss(fonts, fontDataUri)] : []), ...css, "main{max-width:42em;margin:0 auto;padding:1.5em 1em}nav ol{list-style:none;padding:0}nav li.l2{margin-left:1em}nav li.l3{margin-left:2em}"].join("\n");
   return `<!DOCTYPE html>\n<html lang="${xmlEscape(lang)}"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${xmlEscape(meta.title)}</title><style>\n${style}\n</style></head><body><main>\n<h1 class="doc-title">${xmlEscape(meta.title)}</h1>\n${nav}${sections.join("\n")}\n</main></body></html>\n`;
 }

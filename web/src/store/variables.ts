@@ -380,6 +380,20 @@ export function seenScene(raw: SceneState): SceneState {
   return made;
 }
 
+/**
+ * `raw` with what its variables decide about the WORDS -- a text's content, and whether something is seen -- and nothing
+ * else: for a file that sets the text on its own and reads the markers in it (export/epubReflow.ts).
+ */
+export function writtenScene(raw: SceneState): SceneState {
+  let edit: ReturnType<SceneState["nodes"]["edit"]> | null = null;
+  for (const n of raw.nodes.values()) {
+    if (!n.bindings?.visible && !n.bindings?.text) continue;
+    const { visible, text } = resolveBindings(raw, n);
+    if (visible !== n.visible || text?.content !== n.text?.content) (edit ??= raw.nodes.edit()).set(n.id, { ...n, visible, ...(n.text ? { text: { ...n.text, content: text!.content } } : {}) });
+  }
+  return edit ? { ...raw, nodes: edit.done() } : raw;
+}
+
 function resolveBase(raw: SceneState): SceneState {
   // Master pages' copies first (so the passes below also see them), then live boolean groups (store/booleans.ts), then connectors (store/connectors.ts), then the
   // variables over the result.

@@ -194,15 +194,17 @@ function pageIdOf(scene: SceneState, n: NodeLite, pageIds: ReadonlySet<string>):
   return null;
 }
 
-/** Is `n` seen: neither it nor what holds it is hidden. */
-export function isShown(scene: Pick<SceneState, "nodes">, n: NodeLite): boolean {
+/** Is `n` seen: neither it nor what holds it is hidden, by itself or with its layer. */
+export function isShown(scene: Pick<SceneState, "nodes" | "layers">, n: NodeLite): boolean {
   let cur: NodeLite | undefined = n;
-  for (let i = 0; cur && i < 1000; i++) { if (!cur.visible) return false; cur = scene.nodes.get(cur.parentId); }
+  for (let i = 0; cur && i < 1000; i++) { if (!cur.visible || (cur.layerId && isLayerHidden(scene, cur.layerId))) return false; cur = scene.nodes.get(cur.parentId); }
   return true;
 }
 
+const isLayerHidden = (scene: Pick<SceneState, "layers">, id: string) => scene.layers.some((l) => l.id === id && l.hidden === true);
+
 /** Is any of the text of `n` seen: a story that flows on is in all its frames, and one of them is enough. */
-export function isTextShown(scene: Pick<SceneState, "nodes">, n: NodeLite): boolean {
+export function isTextShown(scene: Pick<SceneState, "nodes" | "layers">, n: NodeLite): boolean {
   const met = new Set<string>();
   for (let cur: NodeLite | undefined = n; cur && !met.has(cur.id); cur = scene.nodes.get(cur.meta?.["text.next"] ?? "")) {
     if (isShown(scene, cur)) return true;
