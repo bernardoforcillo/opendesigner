@@ -48,6 +48,8 @@ export interface ExportRegion {
   // (the only renderer that exists) instead of rewriting a second one: passing it
   // the whole scene would also draw the unselected nodes.
   scene: SceneState;
+  // The page they hang from: the renderer draws one page, and left to itself the FIRST of the document. Null: an empty sheet.
+  pageId: string | null;
 }
 
 // The rectangle a node occupies IN THE FILE: everything it paints, or the file crops it. That is the model's box (for
@@ -155,6 +157,7 @@ export function exportRegion(
     scope,
     nodes: nodes.map(withHairline).flatMap(partsOf),
     bounds,
+    pageId: walked[0]?.tree.parentId ?? null,
     // With the groups: they paint nothing, but without them what they hold hangs from nowhere, and is not drawn.
     scene: { ...scene, nodes: NodeMap.from(walked.filter((w) => kept.has(w.flat.id) || w.flat.kind === "group").map((w) => [w.tree.id, w.tree] as const)) },
   };

@@ -121,7 +121,7 @@ export function renderRegionToCanvas(
     ctx,
     region.scene,
     { x: -bounds.x * scale, y: -bounds.y * scale, zoom: scale },
-    { dpr: 1, images },
+    { dpr: 1, images, currentPageId: region.pageId },
   );
   return canvas;
 }

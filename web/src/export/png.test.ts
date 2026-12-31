@@ -199,6 +199,17 @@ describe("renderRegionToCanvas", () => {
     expect(canvas.width).toBe(10);
   });
 
+  it("draws what is on a page other than the first: it came out empty", () => {
+    vi.stubGlobal("Path2D", FakePath2D);
+    const scene = sceneWith(node({ id: "first" }), node({ id: "second", parentId: "page2" }));
+    scene.pages = [{ id: "page1", name: "1" }, { id: "page2", name: "2" }] as SceneState["pages"];
+    for (const picked of ["second", "first"]) {
+      const { canvas, rec } = fakeCanvas();
+      renderRegionToCanvas(exportRegion(scene, [picked], "selection", measure)!, 1, () => canvas);
+      expect([picked, rec.fills]).toEqual([picked, 1]);
+    }
+  });
+
   it("reuses the real renderer: a text node goes through drawText", () => {
     const scene = sceneWith(node({
       id: "t", kind: "text", x: 0, y: 0, width: 100, height: 40,
