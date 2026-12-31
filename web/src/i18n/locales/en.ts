@@ -231,6 +231,7 @@ const PLAIN = [
   "Not carried over: {list}.",
   "The .fig import failed: {message}",
   "Importing {name}…",
+  "The PDF is password protected.", "The server did not answer: try again.", "the file is not a PDF, or it is damaged", "this is not a .fig file, or it is damaged", "the file is too large", "the file has nothing to import",
   "The PDF import failed: {message}",
   "Nothing to export: select something, or export the whole page.",
   "Nothing to export: the page is empty.",

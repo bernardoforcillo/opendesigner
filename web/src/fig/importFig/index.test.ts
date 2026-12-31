@@ -20,7 +20,9 @@ describe("importFigFile", () => {
 
   it("explains a file the server cannot read, and a server that does not answer", async () => {
     const bad = { importFig: vi.fn().mockRejectedValue(new ConnectError("figimport: this is not a Figma canvas", Code.InvalidArgument)) };
-    expect(await importFigFile(file, bad, vi.fn())).toMatchObject({ ok: false, message: expect.stringContaining("this is not a Figma canvas") });
+    expect(await importFigFile(file, bad, vi.fn())).toMatchObject({ ok: false, message: expect.stringContaining("this is not a Figma canvas"), notice: "this is not a .fig file, or it is damaged" });
+    const big = { importFig: vi.fn().mockRejectedValue(new ConnectError("figimport: the file expands too much", Code.InvalidArgument)) };
+    expect(await importFigFile(file, big, vi.fn())).toMatchObject({ ok: false, notice: "the file is too large" });
     const down = { importFig: vi.fn().mockRejectedValue(new Error("network")) };
     expect(await importFigFile(file, down, vi.fn())).toMatchObject({ ok: false, message: expect.stringContaining("did not answer") });
   });

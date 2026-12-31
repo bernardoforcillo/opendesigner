@@ -66,6 +66,7 @@ describe("importPdfFile", () => {
     const r = await importPdfFile(pdf(), deps);
     expect(r.ok).toBe(false);
     expect(r.message).toContain("Invalid PDF structure");
+    expect(r.notice).toBe("the file is not a PDF, or it is damaged");
     expect(useScene.getState().scene!.pages.length).toBe(before);
   });
 

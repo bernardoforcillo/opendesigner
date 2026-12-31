@@ -118,7 +118,7 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
               const r = await importFigFile(f);
               // The banner the SVG import uses: what came across, or why nothing did, and what was left out.
               const left = r.warnings.length > 0 ? " " + t("Not carried over: {list}.", { list: limitList(currentT(), r.warnings) }) : "";
-              useScene.setState({ notice: r.ok ? `${r.notice ?? r.message}${left}` : t("The .fig import failed: {message}", { message: tx(r.message) }) });
+              useScene.setState({ notice: r.ok ? `${r.notice ?? r.message}${left}` : t("The .fig import failed: {message}", { message: r.notice ?? tx(r.message) }) });
             });
           }
           else if (k === "import-pdf" || k === "import-pdf-image") {
@@ -126,7 +126,7 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
               if (!f) return;
               useScene.setState({ notice: t("Importing {name}…", { name: f.name }) });
               const r = await importPdfFile(f, undefined, k === "import-pdf" ? "editable" : "image");
-              useScene.setState({ notice: r.ok ? r.notice ?? r.message : t("The PDF import failed: {message}", { message: tx(r.message) }) });
+              useScene.setState({ notice: r.ok ? r.notice ?? r.message : t("The PDF import failed: {message}", { message: r.notice ?? tx(r.message) }) });
             });
           }
           else if (k === "import-idml" || k === "place-document") {

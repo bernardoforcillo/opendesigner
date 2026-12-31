@@ -361,7 +361,10 @@ export async function importPdfFile(
     return { ok: true, message: `Imported ${count} ${count === 1 ? "page" : "pages"} from ${file.name}.${tail}${fb}${nt}`, notice, pages: count };
   } catch (e) {
     const reason = e instanceof Error ? e.message : String(e);
-    return { ok: false, message: /password/i.test(reason) ? "The PDF is password protected." : `Could not read the PDF: ${reason}`, pages: 0 };
+    if (/password/i.test(reason)) return { ok: false, message: "The PDF is password protected.", pages: 0 };
+    // The reader's own words ("Invalid PDF structure") are for an agent; a person is told what to check.
+    const notice = /invalid pdf|missing pdf/i.test(reason) ? currentT().t("the file is not a PDF, or it is damaged") : undefined;
+    return { ok: false, message: `Could not read the PDF: ${reason}`, notice, pages: 0 };
   } finally {
     renderer?.destroy();
   }

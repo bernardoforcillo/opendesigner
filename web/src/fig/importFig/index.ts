@@ -18,7 +18,7 @@ import { viewportCenter } from "@/tools/svgImport";
 
 export interface FigImportResult {
   ok: boolean;
-  /** On success, `message` in the language of the interface (for the banner). */
+  /** `message` for a person, in the language of the interface (for the banner). */
   notice?: string;
   /** What to tell the person: what came across, or why nothing did. */
   message: string;
@@ -66,10 +66,22 @@ export async function importFigFile(
     const ce = ConnectError.from(e);
     return {
       ok: false,
+      notice: ce.code === Code.InvalidArgument ? whyUnread(ce.rawMessage) : undefined,
       message: ce.code === Code.InvalidArgument ? ce.rawMessage.replace(/^figimport:\s*/, "") : "The server did not answer: try again.",
       warnings: [],
     };
   }
+}
+
+/**
+ * The server's reason in ordinary words, in the interface's language: it speaks of headers, chunks and schemas, which
+ * only an agent can use (`message` keeps them).
+ */
+function whyUnread(reason: string): string {
+  const { t } = currentT();
+  if (/too large|too much|too many/.test(reason)) return t("the file is too large");
+  if (/no nodes|no document|no page/.test(reason)) return t("the file has nothing to import");
+  return t("this is not a .fig file, or it is damaged");
 }
 
 /** The file picker for ".fig" files. */
