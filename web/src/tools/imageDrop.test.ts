@@ -350,3 +350,28 @@ describe("placeImages", () => {
     expect(nodes()).toEqual([]);
   });
 });
+
+describe("a picture larger than the screen it lands on", () => {
+  const screen = { id: "phone", kind: "frame", parentId: "page1", name: "Phone", visible: true, opacity: 1, x: 100, y: 50, width: 390, height: 844, rotation: 0, orderKey: "a0", fills: [], strokes: [], cornerRadius: 0, clipsContent: true };
+  beforeEach(() => {
+    installScene();
+    const scene = useScene.getState().scene!;
+    useScene.getState().setScene({ ...scene, nodes: scene.nodes.set("phone", { ...screen, parentId: scene.pages[0].id } as never) });
+  });
+  const drop = async (size: { width: number; height: number }, x: number, y: number) => {
+    const [id] = await dropImages([fakeFile("a.png", "image/png")], { x, y }, deps({ measure: async () => size }));
+    return useScene.getState().scene!.nodes.get(id)!;
+  };
+
+  it("is as wide as the screen, with its shape kept and nothing cut off", async () => {
+    expect(await drop({ width: 1000, height: 500 }, 120, 200)).toMatchObject({ parentId: "phone", x: 0, width: 390, height: 195 });
+  });
+
+  it("keeps its size and its place when it fits", async () => {
+    expect(await drop({ width: 200, height: 100 }, 200, 150)).toMatchObject({ parentId: "phone", x: 0, y: 50, width: 200, height: 100 });
+  });
+
+  it("keeps the usual size beside the screens", async () => {
+    expect(await drop({ width: 1000, height: 500 }, 2000, 200)).toMatchObject({ width: 512, height: 256 });
+  });
+});

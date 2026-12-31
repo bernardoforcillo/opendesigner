@@ -3,6 +3,7 @@ import { create } from "@bufbuild/protobuf";
 import { NodeSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
+import type { SceneState } from "@/store/types";
 import { nextOrderKey, orderKeyBetween } from "@/store/orderKey";
 import { uploadAsset, type AssetRef } from "@/rpc/assets";
 import { makeCreateNodeOp, uuid } from "@/tools/ops";
@@ -104,6 +105,26 @@ export function dropBox(size: NaturalSize, point: { x: number; y: number }) {
   const width = size.width * scale;
   const height = size.height * scale;
   return { x: Math.round(point.x - width / 2), y: Math.round(point.y - height / 2), width, height };
+}
+
+/**
+ * Where a picture lands: the screen under the point, or the page. On a screen it is never larger than the screen
+ * (a 512 px picture on a 393 px phone stuck out on both sides, cut off, to be shrunk by hand each time); one that
+ * had to shrink is also kept whole inside. A picture that fits stays centred on the point.
+ */
+function landing(scene: SceneState, pageId: string, size: NaturalSize, point: { x: number; y: number }) {
+  const box = dropBox(size, point);
+  const target = drawTarget(scene, pageId, point, box);
+  const screen = target.parentId === pageId ? undefined : scene.nodes.get(target.parentId);
+  const scale = screen ? Math.min(screen.width / box.width, screen.height / box.height) : 1;
+  if (!screen || !(scale > 0 && scale < 1)) return { ...box, ...target };
+  const width = box.width * scale, height = box.height * scale;
+  const within = (at: number, side: number, room: number) => Math.round(Math.min(Math.max(at, 0), room - side));
+  return {
+    parentId: target.parentId, width, height,
+    x: within(target.x + (box.width - width) / 2, width, screen.width),
+    y: within(target.y + (box.height - height) / 2, height, screen.height),
+  };
 }
 
 /** The files of a drag. Empty when there are none (text, link, …). */
@@ -216,24 +237,24 @@ export async function dropImages(
   // with a hole; the name goes with `index`, because it is the file that carries it.
   ok.forEach(({ ref, size, index }, i) => {
     const id = uuid();
-    const box = dropBox(size, { x: point.x + i * STACK_OFFSET, y: point.y + i * STACK_OFFSET });
     // Dropped on a screen, the image belongs to it (tools/drawParent.ts); elsewhere, to the CURRENT page (it
     // used to be the first page, whichever one was on screen).
-    const target = drawTarget(scene, store.currentPageId ?? scene.pages[0]?.id ?? "", point, box);
+    const at = landing(scene, store.currentPageId ?? scene.pages[0]?.id ?? "", size, { x: point.x + i * STACK_OFFSET, y: point.y + i * STACK_OFFSET });
     ops.push(
       makeCreateNodeOp(
         create(NodeSchema, {
           id,
-          parentId: target.parentId,
+          parentId: at.parentId,
           orderKey: key,
           // The file name as the layer name: it is how the user
           // recognizes the image in the panel, and it costs nothing.
           name: files[index]?.name ?? "Image",
           visible: true,
           opacity: 1,
-          ...box,
-          x: target.x,
-          y: target.y,
+          x: at.x,
+          y: at.y,
+          width: at.width,
+          height: at.height,
           // The HASH, not the bytes: it is the invariant of the whole path.
           shape: { case: "image", value: { assetHash: ref.hash, originalName: files[index]?.name ?? "", pixelWidth: size.width, pixelHeight: size.height } },
         }),
