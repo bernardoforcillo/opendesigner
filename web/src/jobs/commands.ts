@@ -27,7 +27,7 @@ import { makeCreateNodeOp, makeSetVectorPathOp, uuid } from "@/tools/ops";
 import { findItem, loadLibrary, removeItem, saveItem } from "@/store/objectLibrary";
 import { changeObjectsOps, clipWithShapeOps, exportSnippet, findObjects, fitOps, gapOps, placeSnippetOps, qrOps, releaseClipOps, stepRepeatOps, type FitMode, type ObjectChange, type ObjectQuery } from "@/tools/objectTools";
 import { QR_LEVELS, type QrLevel } from "@/tools/qrcode";
-import { PlaceError, flowAcrossPagesOps, parseDelimited, parseDocx, parseRtf, parseXlsx, placeTableAcrossPagesOps, placeTableOps, placeTextOps } from "@/tools/placeDocument";
+import { PlaceError, flowAcrossPagesOps, placeChaptersOps, parseDelimited, parseDocx, parseRtf, parseXlsx, placeTableAcrossPagesOps, placeTableOps, placeTextOps } from "@/tools/placeDocument";
 import { IdmlError, idmlOps, parseIdml } from "@/export/idml";
 import { convertSpotsOps, inkReport, mergeSpotsOps, overprintOps, type OverprintMode } from "@/tools/inks";
 import { applyTableStyleOps } from "@/tools/tableOps";
@@ -202,10 +202,13 @@ async function runFileCommand(o: Record<string, unknown>, file: File): Promise<J
             picture.node = { id: uuid(), assetHash: hash };
           } catch { left++; }
         }
-        const made = placeTextOps(scene, paragraphs, page, point.x, point.y, isNum(o.width) ? o.width : area && area.width > 0 ? area.width : 400, area && area.height > 0 ? area.height * 0.9 : undefined);
+        // On a sheet the text fills the text area and runs on, page after page, each chapter from a page of its own
+        // where the file begins it on one (see placeChaptersOps).
+        const chapters = area !== null && area.width > 0 && !isNum(o.width);
+        const made = chapters ? placeChaptersOps(scene, paragraphs, page, area)
+          : placeTextOps(scene, paragraphs, page, point.x, point.y, isNum(o.width) ? o.width : 400, area && area.height > 0 ? area.height * 0.9 : undefined);
         if (typeof made === "string") return fail(made);
-        // On a sheet the text fills the text area and runs on, page after page (see flowAcrossPagesOps).
-        const flow = area ? flowAcrossPagesOps(scene, made, page) : { ops: [], pages: 0 };
+        const flow = area && !("pages" in made) ? flowAcrossPagesOps(scene, made, page) : { ops: [], pages: "pages" in made ? made.pages : 0 };
         commit([...made.ops, ...flow.ops]);
         return ok({ nodeId: made.nodeId, kind: "text", paragraphs: made.paragraphs, pagesAdded: flow.pages, ...(left > 0 ? { imagesLeftOut: left } : {}), ...(made.tablesAsLines > 0 ? { tablesAsLines: made.tablesAsLines } : {}), message: ext === "docx" ? "Text, headings, lists, notes, images and tables were placed; fonts and colours of the file were not carried over." : "Text, headings, lists and notes (bold, italic) were placed, a table as lines of text; images, fonts and colours of the file were not carried over." });
       } catch (e) {

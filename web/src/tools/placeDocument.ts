@@ -5,13 +5,13 @@ import { openZip, readZipText } from "@/export/zipRead";
 import { applyOp } from "@/store/applyOp";
 import { orderKeyBetween } from "@/store/orderKey";
 import { childrenOf } from "@/store/tree";
-import { toPbNode, type NodeLite, type NumberStyle, type SceneState, type TextStyleDefLite, type TextStyleLite } from "@/store/types";
-import { makeCreateNodeOp, makeCreatePageWithMasterOp, makeSetPropsOp, makeSetTextOp, makeSetTextStyleDefOp, uuid } from "@/tools/ops";
+import { toPbNode, type NodeLite, type NumberStyle, type SceneState, type TextStyleDefLite, type TextStyleLite, type PageLite } from "@/store/types";
+import { makeCreateNodeOp, makeCreatePageWithMasterOp, makeMovePageOp, makeSetPropsOp, makeSetTextOp, makeSetTextStyleDefOp, uuid } from "@/tools/ops";
 import { withMeta } from "@/flow/meta";
 import { formatPageNumber } from "@/store/pageNumbers";
 import { pageTextArea, setupOf } from "@/store/docSettings";
 import { isLeftPage } from "@/store/masters";
-import { META_NEXT, chainFrom, headOf } from "@/store/threads";
+import { META_NEXT, chainFrom, chainsOf, headOf } from "@/store/threads";
 import { resolveScene } from "@/store/variables";
 import { MAX_TABLE_SIDE, cellTextNeed, createTableOps, lettersWidth, mergeCellsOps, readTable, resizeTableOps } from "@/tools/tableOps";
 
@@ -19,7 +19,7 @@ import { MAX_TABLE_SIDE, cellTextNeed, createTableOps, lettersWidth, mergeCellsO
 // the table of contents sees them) and whose bold/italic runs carry character styles. An Excel sheet becomes a table. What is NOT
 // carried over: images inside RTF files (a table's rows become lines, cells a tab apart), fonts and colours, page layout, formulas (Excel gives the cached values).
 
-export interface PlacedParagraph { text: string; level: number; runs: { start: number; end: number; bold: boolean; italic: boolean }[]; list?: PlacedListItem; /** When the file does not set it to the left. */ align?: "center" | "right" | "justify"; /** What stands at each PICTURE of the text, in order. */ pictures?: PlacedPicture[]; /** A table, in place of the text. */ table?: PlacedTable; /** The first line of a table that stays lines of text. */ wasTable?: boolean }
+export interface PlacedParagraph { text: string; level: number; runs: { start: number; end: number; bold: boolean; italic: boolean }[]; list?: PlacedListItem; /** When the file does not set it to the left. */ align?: "center" | "right" | "justify"; /** The file begins a new page here. */ newPage?: boolean; /** What stands at each PICTURE of the text, in order. */ pictures?: PlacedPicture[]; /** A table, in place of the text. */ table?: PlacedTable; /** The first line of a table that stays lines of text. */ wasTable?: boolean }
 
 /** A table of a Word file. `lines`: its rows as lines of text, the cells a tab apart, for when it cannot be a table. */
 export interface PlacedTable { rows: PlacedParagraph[][]; merged: { r0: number; c0: number; r1: number; c1: number }[]; head: number; lines: PlacedParagraph[] }
@@ -166,6 +166,7 @@ interface DocxStyles {
   /** The heading level (1..3) of a paragraph, 0 for text. */
   level: (pPr: Element | undefined) => number;
   align: (pPr: Element | undefined) => PlacedParagraph["align"];
+  newPage: (pPr: Element | undefined) => boolean;
   /** Whether a run is bold ("b") or italic ("i") by its character style. */
   run: (rPr: Element | undefined, what: "b" | "i") => boolean;
 }
@@ -216,6 +217,10 @@ async function readStyles(zip: ReturnType<typeof openZip>): Promise<DocxStyles> 
       for (const at of [pPr, ...chain(styleOf(pPr) ?? normal).map((s) => s.pPr), defaults]) { const v = val(at && W(at, "jc")[0]); if (v !== null) return ALIGNS[v]; }
       return undefined;
     },
+    newPage: (pPr) => {
+      for (const at of [pPr, ...chain(styleOf(pPr) ?? normal).map((s) => s.pPr)]) { const e = at && W(at, "pageBreakBefore")[0]; if (e) return isOn(e); }
+      return false;
+    },
     run: (rPr, what) => {
       for (const at of [rPr, ...chain(val(rPr && W(rPr, "rStyle")[0])).map((s) => s.rPr)]) { const e = at && W(at, what)[0]; if (e) return isOn(e); }
       return false;
@@ -249,18 +254,27 @@ export async function parseDocx(bytes: Uint8Array, missed: () => void = () => {}
   if (!body) throw new PlaceError("the document has no body");
   const listOf = await listReader(zip), styles = await readStyles(zip), parts: DocxParts = { styles, notes: await readNotes(zip, styles), pictures: await readPictures(zip), missed };
   const out: PlacedParagraph[] = [];
+  // A break at the end of a paragraph, or the end of a section, is one before what follows.
+  let turned = false;
   const walk = (parent: Element) => {
     for (const el of parent.children) {
       if (el.localName === "p") {
-        const made = paragraphOf(el, parts);
+        const { breaks, ...made } = paragraphOf(el, parts);
+        const pPr = W(el, "pPr")[0], section = pPr && W(pPr, "sectPr")[0];
+        // The paragraph Ctrl+Enter leaves behind holds the break and nothing else.
+        if (breaks.before && made.text.trim() === "") { turned = true; continue; }
+        if (turned || breaks.before || styles.newPage(pPr)) made.newPage = true;
+        turned = breaks.after || (section !== undefined && val(W(section, "type")[0]) !== "continuous");
         // A numbered heading stays a heading: its number is not carried over.
         const list = made.level === 0 && made.text.trim() !== "" ? listOf(el) : undefined;
         out.push(list ? { ...made, list } : made);
         if (out.length > MAX_PARAGRAPHS) throw new PlaceError("the document has too many paragraphs");
       } else if (el.localName === "tbl") {
         const table = tableOf(el, parts, (p) => listOf(p) !== undefined);
+        const from = out.length;
         if (table.rows.length > 0) out.push({ text: "", level: 0, runs: [], table });
         else out.push(...table.lines);
+        if (turned && out[from]) { out[from].newPage = true; turned = false; }
       } else if (el.localName === "sdt" || el.localName === "sdtContent") walk(el);
     }
   };
@@ -333,12 +347,13 @@ function tableOf(tbl: Element, parts: DocxParts, isItem: (p: Element) => boolean
 /** What holds runs inside a paragraph: links, fields, content controls, and text added or moved here with tracked changes (what they delete stays out). */
 const RUN_HOLDERS = new Set(["hyperlink", "smartTag", "ins", "moveTo", "fldSimple", "sdt", "sdtContent"]);
 
-function paragraphOf(p: Element, parts?: DocxParts, styles = parts?.styles): PlacedParagraph {
+function paragraphOf(p: Element, parts?: DocxParts, styles = parts?.styles): PlacedParagraph & { breaks: { before: boolean; after: boolean } } {
   const pPr = W(p, "pPr")[0];
   const level = styles?.level(pPr) ?? 0, align = styles?.align(pPr);
   let text = "";
   const runs: PlacedParagraph["runs"] = [];
   const pictures: PlacedPicture[] = [];
+  const breaks = { before: false, after: false };
   const addRuns = (parent: Element) => {
     for (const r of parent.children) {
       if (RUN_HOLDERS.has(r.localName)) { addRuns(r); continue; }
@@ -353,7 +368,9 @@ function paragraphOf(p: Element, parts?: DocxParts, styles = parts?.styles): Pla
           if (picture) { text += PICTURE; pictures.push(picture); } else parts.missed();
         }
         else if (c.localName === "noBreakHyphen") text += "‑";
-        else if (c.localName === "t") text += c.textContent ?? "";
+        else if (c.localName === "t") { text += c.textContent ?? ""; if (c.textContent) breaks.after = false; }
+        // Between two words of a paragraph it is a space: only what stands before or after the text turns the page.
+        else if (c.localName === "br" && attr(c, "type") === "page") { if (text.trim() === "") breaks.before = true; else { breaks.after = true; text += " "; } }
         else if (c.localName === "tab") text += "\t";
         else if (c.localName === "br" || c.localName === "cr") text += "\n";
       }
@@ -362,7 +379,7 @@ function paragraphOf(p: Element, parts?: DocxParts, styles = parts?.styles): Pla
     }
   };
   addRuns(p);
-  return { text: text.replace(/\n/g, " "), level, runs, ...(align ? { align } : {}), ...(pictures.length > 0 ? { pictures } : {}) };
+  return { breaks, text: text.replace(/\n/g, " "), level, runs, ...(align ? { align } : {}), ...(pictures.length > 0 ? { pictures } : {}) };
 }
 
 /**
@@ -387,6 +404,7 @@ export function parseRtf(text: string): PlacedParagraph[] {
   // What \pard sets back: the outline level, and the list the paragraph is in.
   let level = 0, ls = "", depth = 0;
   let align: PlacedParagraph["align"];
+  let newPage = false;
   // The mark written beside a list item, in a group of its own: kept out of the text.
   let marking = false, mark = "";
   // A note is a group where its reference is: its text goes into the marker, not into the paragraph.
@@ -401,6 +419,7 @@ export function parseRtf(text: string): PlacedParagraph[] {
     closeRun();
     cur.level = level;
     if (align) cur.align = align;
+    if (newPage && cur.text.trim() !== "") { cur.newPage = true; newPage = false; }
     // A heading is bold by its style: the file says so again on its words.
     if (level > 0) cur.runs = cur.runs.map((r) => (r.start === 0 && r.end === cur.text.length ? { ...r, bold: false } : r)).filter((r) => r.bold || r.italic);
     const list = level === 0 && cur.text.trim() !== "" ? rtfListItem(mark, depth, ls) : undefined;
@@ -433,6 +452,7 @@ export function parseRtf(text: string): PlacedParagraph[] {
       else if (word === "par") { if (noting) put(" "); else if (!skip) endPara(); }
       else if (word === "line") put(" ");
       else if (word === "tab") put("\t");
+      else if ((word === "page" || word === "pagebb") && !skip) { if (word === "page" && cur.text.trim() !== "") endPara(); newPage = true; }
       else if (word === "b" || word === "i") { closeRun(); if (word === "b") bold = arg !== 0; else italic = arg !== 0; }
       else if (word === "plain") { closeRun(); bold = italic = false; }
       else if (word === "pard") { level = 0; ls = ""; depth = 0; align = undefined; }
@@ -618,7 +638,7 @@ function listStyles(paragraphs: readonly PlacedParagraph[]): { of: (p: PlacedPar
 export interface PlacedText { ops: Op[]; nodeId: string; paragraphs: number; estimatedHeight: number; /** Tables that came in as lines of text. */ tablesAsLines: number; }
 
 /** One text frame with the paragraphs, sized to an estimated height (a long text may overflow: thread more frames). */
-export function placeTextOps(scene: SceneState, read: readonly PlacedParagraph[], parentId: string, x: number, y: number, width: number, maxPicture = width * 1.5): PlacedText | string {
+export function placeTextOps(scene: SceneState, read: readonly PlacedParagraph[], parentId: string, x: number, y: number, width: number, maxPicture = width * 1.5, whole = read): PlacedText | string {
   if (read.length === 0) return "there is no text to place";
   if (!(width >= 20) || !Number.isFinite(x) || !Number.isFinite(y)) return "width must be at least 20 and x, y numbers";
   const font = scene.textStyles[PLACED_STYLES.body]?.style.fontFamily ?? bookFont(scene);
@@ -627,8 +647,9 @@ export function placeTextOps(scene: SceneState, read: readonly PlacedParagraph[]
   const styles: string[] = [];
   const runs: { start: number; end: number; styleId: string }[] = [];
   const lists = listStyles(paragraphs);
-  const plain = paragraphs.filter((p) => p.level === 0 && !p.list && !below.has(p) && p.text.trim() !== "");
-  const usual = [usualAlign(plain, ["left", "justify"]), ...[1, 2, 3].map((n) => usualAlign(paragraphs.filter((p) => p.level === n), ["left", "center", "right", "justify"]))];
+  // Of the `whole` file, of which this may be one chapter: the first is often a title page, all centred.
+  const plain = whole.filter((p) => p.level === 0 && !p.list && !p.table && p.text.trim() !== "");
+  const usual = [usualAlign(plain, ["left", "justify"]), ...[1, 2, 3].map((n) => usualAlign(whole.filter((p) => p.level === n), ["left", "center", "right", "justify"]))];
   const aligned = new Map<string, TextStyleDefLite>();
   const bodyStyle = (p: PlacedParagraph) => {
     const align = p.align ?? "left";
@@ -762,7 +783,7 @@ export const MAX_FLOW_PAGES = 400;
 
 /**
  * A placed text on a page that has a sheet, made to FILL THE TEXT AREA AND RUN ON: the frame takes the height of
- * the page's text area, and while text is left over a new page with the same setup is added at the end, with a
+ * the page's text area, and while text is left over a new page with the same setup is added after it, with a
  * frame on its text area that the previous one flows into (store/threads.ts). Without this a chapter placed in a
  * book ran off the bottom of the first sheet in one very tall frame. Returns the ops to add and how many pages.
  */
@@ -777,8 +798,82 @@ export function flowAcrossPagesOps(scene: SceneState, placed: PlacedText, pageId
 }
 
 /**
+ * The ops of a page set up as `like`, right after the page `after`: at the end of the book when that is the last one.
+ * A text already running across that point is not cut in two: the page comes after the last one it reaches.
+ */
+function pageAfterOps(scene: SceneState, after: string, like: PageLite): { id: string; ops: Op[] } {
+  const id = uuid();
+  let at = scene.pages.findIndex((p) => p.id === after);
+  if (scene.pages.slice(at + 1).some((p) => !p.isMaster)) {
+    const place = new Map(scene.pages.map((p, i) => [p.id, i]));
+    const spans = chainsOf(scene).map((c) => c.map((f) => place.get(f.parentId) ?? -1).filter((i) => i >= 0)).filter((c) => c.length > 1).map((c) => ({ from: Math.min(...c), to: Math.max(...c) }));
+    for (let across; (across = spans.find((c) => c.from <= at && c.to > at)); ) at = across.to;
+  }
+  const make = makeCreatePageWithMasterOp(id, `Page ${scene.pages.filter((p) => !p.isMaster).length + 1}`, { ...setupOf(like), masterId: like.isMaster ? undefined : like.masterId, leftMasterId: like.isMaster ? undefined : like.leftMasterId });
+  return { id, ops: scene.pages.slice(at + 1).some((p) => !p.isMaster) ? [make, makeMovePageOp(id, at + 1)] : [make] };
+}
+
+/**
+ * The pages after those added in the middle of a book may have changed side. A text that sat on its page's text area
+ * goes to where that is now: the inside margin of a right-hand page is on the left, of a left-hand one on the right.
+ */
+function reseatOps(before: SceneState, after: SceneState): Op[] {
+  return before.pages.flatMap((page) => {
+    if (page.isMaster || (page.width ?? 0) <= 0) return [];
+    const was = pageTextArea(page, isLeftPage(before, page)), is = pageTextArea(page, isLeftPage(after, page));
+    return childrenOf(before, page.id).filter((n) => n.kind === "text" && !n.fromMaster && Math.abs(n.x - was.x) < 0.01 && Math.abs(n.width - was.width) < 0.01 && after.nodes.get(n.id)?.x !== is.x)
+      .map((n) => makeSetPropsOp(n.id, { x: is.x }, ["x"]));
+  });
+}
+
+/** Past so many the breaks are not chapters: the file is placed as one text. */
+const MAX_CHAPTERS = 120;
+
+/**
+ * A FILE THAT TURNS THE PAGE ITSELF, before each chapter: every part is a text of its own, begun on a new page and run
+ * on over as many as it needs. As one text a chapter began wherever the one before it ended.
+ */
+export function placeChaptersOps(scene: SceneState, read: readonly PlacedParagraph[], pageId: string, area: { x: number; y: number; width: number; height: number }): (PlacedText & { pages: number; chapters: number }) | string {
+  const page = scene.pages.find((p) => p.id === pageId);
+  const parts: PlacedParagraph[][] = [[]];
+  const blank = (p: PlacedParagraph) => p.text.trim() === "" && !p.table;
+  for (const p of read) {
+    const part = parts.at(-1)!;
+    if (p.newPage && part.some((q) => !blank(q))) {
+      while (blank(part.at(-1)!)) part.pop();
+      parts.push([p]);
+    } else part.push(p);
+  }
+  const chapters = page && parts.length <= MAX_CHAPTERS ? parts : [[...read]];
+  let s = scene, first: PlacedText | null = null, pages = 0, tablesAsLines = 0, last = pageId;
+  const ops: Op[] = [];
+  const add = (more: readonly Op[]) => { ops.push(...more); s = more.reduce(applyOp, s); };
+  for (const [i, part] of chapters.entries()) {
+    let target = pageId, at = area;
+    if (i > 0) {
+      const fresh = pageAfterOps(s, last, page!);
+      target = fresh.id;
+      add(fresh.ops);
+      const made = s.pages.find((p) => p.id === target)!;
+      at = pageTextArea(made, isLeftPage(s, made));
+      pages++;
+    }
+    const placed = placeTextOps(s, part, target, at.x, at.y, at.width, at.height > 0 ? at.height * 0.9 : undefined, read);
+    if (typeof placed === "string") return placed;
+    const flow = flowAcrossPagesOps(s, placed, target);
+    add([...placed.ops, ...flow.ops]);
+    pages += flow.pages;
+    last = s.nodes.get(chainFrom(s, s.nodes.get(placed.nodeId)!).at(-1)!.id)!.parentId;
+    tablesAsLines += placed.tablesAsLines;
+    first ??= placed;
+  }
+  if (chapters.length > 1) ops.push(...reseatOps(scene, s));
+  return { ...first!, ops, paragraphs: read.length, tablesAsLines, pages, chapters: chapters.length };
+}
+
+/**
  * The text left over after frame `fromId` (the last of its story, on a page that has a sheet) given PAGES TO RUN ON:
- * while text is left over a page with that page's setup is added at the end, with a frame on its text area that
+ * while text is left over a page with that page's setup is added after it, with a frame on its text area that
  * the previous one flows into. `guess`: how many pages to try first. Pages the text does not reach are not added.
  */
 export function runOnOps(scene: SceneState, fromId: string, guess = 1): { ops: Op[]; pages: number } {
@@ -789,15 +884,15 @@ export function runOnOps(scene: SceneState, fromId: string, guess = 1): { ops: O
   const groups: { id: string; ops: Op[] }[] = [];
   let prev = from.id;
   const add = () => {
-    const newPage = uuid(), frame = uuid();
-    const count = s.pages.filter((p) => !p.isMaster).length;
-    const ops: Op[] = [makeCreatePageWithMasterOp(newPage, `Page ${count + 1}`, { ...setupOf(page), masterId: page.isMaster ? undefined : page.masterId, leftMasterId: page.isMaster ? undefined : page.leftMasterId })];
-    s = applyOp(s, ops[0]!);
+    const frame = uuid();
+    const { id: newPage, ops } = pageAfterOps(s, s.nodes.get(prev)!.parentId, page);
+    const turned = ops.length;
+    s = ops.reduce(applyOp, s);
     const made = s.pages.find((p) => p.id === newPage)!;
     const area = pageTextArea(made, isLeftPage(s, made));
     const node: NodeLite = { ...from, id: frame, parentId: newPage, orderKey: orderKeyBetween(null, null), meta: undefined, x: area.x, y: area.y, width: area.width, height: area.height, text: { content: "", style: from.text!.style } };
     ops.push(makeCreateNodeOp(toPbNode(node)), makeSetPropsOp(prev, { meta: withMeta(s.nodes.get(prev)!, META_NEXT, frame) }, ["meta"]));
-    s = ops.slice(1).reduce(applyOp, s);
+    s = ops.slice(turned).reduce(applyOp, s);
     groups.push({ id: frame, ops });
     prev = frame;
   };
@@ -820,7 +915,8 @@ export function runOnOps(scene: SceneState, fromId: string, guess = 1): { ops: O
   }
   // Pages the text did not reach are not added.
   while (groups.length > 0 && (now.flowed.nodes.get(groups[groups.length - 1]!.id)?.text?.content ?? "").trim() === "") groups.pop();
-  return { ops: groups.flatMap((g) => g.ops), pages: groups.length };
+  const ops = groups.flatMap((g) => g.ops);
+  return { ops: ops.some((op) => op.kind.case === "movePage") ? [...ops, ...reseatOps(scene, ops.reduce(applyOp, scene))] : ops, pages: groups.length };
 }
 
 /** The smallest text a table is given to keep its words whole. */

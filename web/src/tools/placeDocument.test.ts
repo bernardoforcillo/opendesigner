@@ -6,9 +6,9 @@ import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { applyOp } from "@/store/applyOp";
 import { emptyScene } from "@/store/types";
 import { headingsOf } from "@/store/textTokens";
-import { parseDelimited, parseDocx, parseRtf, parseXlsx, placeTableAcrossPagesOps, placeTableOps, placeTextOps, runOnOps, PlaceError, type PlacedText } from "@/tools/placeDocument";
+import { placeChaptersOps, parseDelimited, parseDocx, parseRtf, parseXlsx, placeTableAcrossPagesOps, placeTableOps, placeTextOps, runOnOps, PlaceError, type PlacedText } from "@/tools/placeDocument";
 import { zipStore } from "@/export/zip";
-import { setThreadMeasure } from "@/store/threads";
+import { META_NEXT, setThreadMeasure } from "@/store/threads";
 import { resolveScene } from "@/store/variables";
 import type { NodeLite, SceneState } from "@/store/types";
 import { readTable, spanOf } from "@/tools/tableOps";
@@ -83,6 +83,26 @@ describe("the styles of a Word file", () => {
     const body = s.textStyles["placed-body"]!;
     const again = place({ ...s, textStyles: { ...s.textStyles, "placed-body": { ...body, style: { ...body.style, align: "left" } } } });
     expect(again.rich.text!.rich!.paragraphs.map((x) => x.style.align)).toEqual(["center", "left", "center", "left", "right", "left"]);
+  });
+  it("turn the page where the file does: a break, a style, the end of a section", async () => {
+    const styles = `<w:style w:type="paragraph" w:styleId="Capitolo"><w:name w:val="heading 1"/><w:pPr><w:pageBreakBefore/></w:pPr></w:style>`;
+    const br = '<w:r><w:br w:type="page"/></w:r>';
+    const read = await parseDocx(docx(p("Uno", style("Capitolo")) + p("a") + p("Due", style("Capitolo")) + p("b") + `<w:p>${br}</w:p>` + p("Tre") + p("c").replace("</w:p>", `${br}</w:p>`) + p("Quattro")
+      + p("d", "<w:sectPr/>") + p("Cinque") + p("e", '<w:sectPr><w:type w:val="continuous"/></w:sectPr>') + p("f"), styles));
+    expect(read.map((x) => (x.newPage ? "/" : "") + x.text.trim())).toEqual(["/Uno", "a", "/Due", "b", "/Tre", "c", "/Quattro", "d", "/Cinque", "e", "f"]);
+    expect(parseRtf("{\\rtf1 \\pard uno\\par \\page due\\par tre\\page\\par quattro\\par}").map((x) => (x.newPage ? "/" : "") + x.text)).toEqual(["uno", "/due", "tre", "", "/quattro"]);
+
+    let scene = emptyScene("d", "d");
+    scene.pages = scene.pages.map((x) => ({ ...x, width: 220, height: 200, marginLeft: 10, marginRight: 10, marginTop: 10, marginBottom: 10 }));
+    setThreadMeasure(() => (t) => t.length * 5);
+    try {
+      const made = placeChaptersOps(scene, read, scene.pages[0]!.id, { x: 10, y: 10, width: 200, height: 180 });
+      if (typeof made === "string") throw new Error(made);
+      expect(made).toMatchObject({ pages: 4, chapters: 5 });
+      scene = resolveScene(made.ops.reduce(applyOp, scene));
+      const onPage = scene.pages.map((pg) => [...scene.nodes.values()].filter((n) => n.parentId === pg.id).map((n) => n.text!.content.replace(/\s+/g, " ").trim()));
+      expect(onPage).toEqual([["Uno a"], ["Due b"], ["Tre c"], ["Quattro d"], ["Cinque e f"]]);
+    } finally { setThreadMeasure(null); }
   });
   it("RTF says it on the paragraph", () => {
     expect(parseRtf("{\\rtf1 \\pard\\qj uno\\par \\pard\\qc due\\par \\pard tre\\par}").map((x) => x.align)).toEqual(["justify", "center", undefined]);
@@ -302,6 +322,31 @@ describe("run on over new pages", () => {
         }
       });
       expect(alone).toEqual([]);
+    } finally { setThreadMeasure(null); }
+  });
+
+  it("in the middle of a book the pages come right after, and the ones that change side keep their margins", () => {
+    setThreadMeasure(() => (t) => t.length * 10);
+    try {
+      let scene = emptyScene("doc-1", "Untitled");
+      scene.settings = { vertical: "publishing", facingPages: true };
+      const sheet = { width: 150, height: 60, marginLeft: 30, marginRight: 20, marginTop: 10, marginBottom: 10 };
+      const first = scene.pages[0]!;
+      scene.pages = [{ ...first, ...sheet }, { ...first, ...sheet, id: "p2", name: "Two" }, { ...first, ...sheet, id: "p3", name: "Three" }];
+      const text = (id: string, parentId: string, x: number, content: string): NodeLite => ({
+        id, parentId, orderKey: id, name: id, visible: true, opacity: 1, x, y: 10, width: 100, height: 40, rotation: 0, fills: [], strokes: [], kind: "text", cornerRadius: 0, clipsContent: false,
+        text: { content, style: { fontFamily: "", fontSize: 16, fontWeight: "", lineHeight: 1.25, align: "left" } },
+      });
+      // "a" is a chapter on page 1 that has grown: 4 lines, 2 a page. "b" and "c" fill their pages; "note" does not.
+      for (const n of [text("a", first.id, 30, "word000000 word000001 word000002 word000003"), text("b", "p2", 20, "two"), text("c", "p3", 30, "three"), { ...text("note", "p3", 5, "n"), width: 20 }]) scene.nodes = scene.nodes.set(n.id, n);
+      const { ops, pages } = runOnOps(scene, "a");
+      expect(pages).toBe(1);
+      const after = ops.reduce(applyOp, scene);
+      expect(after.pages.map((p) => p.name)).toEqual(["Page 1", "Page 4", "Two", "Three"].map((n, i) => (i === 0 ? first.name : n)));
+      expect(["b", "c", "note"].map((id) => after.nodes.get(id)!.x)).toEqual([30, 20, 5]);
+      // Another text already runs from page 1 to page 2: the new page does not come between its two.
+      const other = { ...scene, nodes: scene.nodes.set("x", { ...text("x", first.id, 0, "x"), meta: { [META_NEXT]: "b" } }) };
+      expect(runOnOps(other, "a").ops.reduce(applyOp, other).pages.map((p) => p.name)).toEqual([first.name, "Two", "Page 4", "Three"]);
     } finally { setThreadMeasure(null); }
   });
 
