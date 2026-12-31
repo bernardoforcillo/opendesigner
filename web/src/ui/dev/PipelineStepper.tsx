@@ -47,7 +47,7 @@ function StepButton({ step, index, active, onPress }: { step: PipelineStep; inde
         aria-current={active ? "step" : undefined}
         data-done={step.done}
         data-step={step.id}
-        className={`flex h-7 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium outline-none transition-colors ` +
+        className={`flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-[13px] font-medium outline-none transition-colors ` +
           `focus-visible:shadow-[var(--ring)] hover:bg-surface-3 ${tone} ${active ? "bg-surface-3" : ""}`}
       >
         <span
@@ -76,7 +76,7 @@ export function PipelineStepper() {
   });
   const hasFlow = !!scene && Object.keys(scene.flows).length > 0;
   return (
-    <nav aria-label={t("Pipeline")} className="flex items-center gap-0.5">
+    <nav aria-label={t("Pipeline")} className="flex shrink-0 items-center gap-0.5">
       {steps.map((s, i) => (
         <span key={s.id} className="flex items-center gap-0.5">
           {i > 0 && <Icon name="chevronRight" size={12} className="text-fg-subtle" />}
