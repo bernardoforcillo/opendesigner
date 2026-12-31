@@ -267,6 +267,9 @@ describe("PrototypePlayer", () => {
     render(<PrototypePlayer onClose={onClose} />);
     fireEvent.keyDown(window, { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(1);
+    // Ctrl+K would put the commands over the prototype, Ctrl+Z would undo behind it.
+    expect(fireEvent.keyDown(window, { key: "k", ctrlKey: true })).toBe(false);
+    expect(fireEvent.keyDown(window, { key: "z", metaKey: true })).toBe(true);
     expect(other).not.toHaveBeenCalled();
     window.removeEventListener("keydown", other);
     fireEvent.click(screen.getByRole("button", { name: "Close the prototype" }));

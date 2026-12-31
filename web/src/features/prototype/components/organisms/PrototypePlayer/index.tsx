@@ -140,6 +140,13 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
   // listener (toolManager, selectTool) must react to an Esc that belongs to the prototype.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Nor do the editor's shortcuts: Ctrl+K opened the commands over the prototype, and Ctrl+Z undid a change on
+      // the page nobody could see. The browser keeps its own (copy, zoom), but for its search, which finds nothing here.
+      if (e.ctrlKey || e.metaKey) {
+        if (/^[kf/]$/i.test(e.key)) e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
       if (e.key !== "Escape") return;
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -224,8 +231,11 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
   // The screen being shown is the path's last entry: keep it in view. After a few steps it was off the right
   // edge, and the path showed only where the person had been.
   useEffect(() => {
-    const el = pathStrip.ref.current;
-    if (el) el.scrollLeft = el.scrollWidth;
+    const toEnd = () => { const el = pathStrip.ref.current; if (el) el.scrollLeft = el.scrollWidth; };
+    toEnd();
+    // A phone turned upright, a window made narrower: the strip keeps its start, not its end.
+    window.addEventListener("resize", toEnd);
+    return () => window.removeEventListener("resize", toEnd);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state?.screenId, state?.history?.length]);
 
