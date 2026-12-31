@@ -146,9 +146,9 @@ function TimelineBody() {
       )}
 
       {!collapsed && (
-        <div className="flex min-h-0 flex-1">
+        <div className="flex min-h-0 flex-1 max-sm:flex-col">
           <ClipList />
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <Transport clip={clip} />
             {clip ? (
               <>
@@ -158,7 +158,7 @@ function TimelineBody() {
                 </div>
               </>
             ) : (
-              <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto">
+              <div className="relative flex min-h-0 flex-1 items-center-safe justify-center overflow-auto">
                 <EmptyState
                   icon="sparkle"
                   title={t("Animate something: select a layer and press + Property")}

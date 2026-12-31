@@ -10,6 +10,7 @@ import { canWrite, useAccess } from "@/rpc/access";
 import { EffectTextDialog } from "@/ui/timeline/EffectTextDialog";
 import { AddEffectMenu, AddPropertyMenu, PresetMenu } from "@/ui/timeline/menus";
 import { useT } from "@/i18n";
+import { useScrollFade } from "@/shared/hooks/useScrollFade";
 
 // THE TRANSPORT: play/pause, stop, loop, speed, the current time, Record,
 // the two actions that bring a layer into an animation (+ Property, Preset) and the
@@ -25,9 +26,12 @@ export function Transport({ clip }: { clip: ClipLite | null }) {
   const playhead = useTimeline((s) => s.playhead);
   const tl = () => useTimeline.getState();
   const has = clip !== null;
+  const strip = useScrollFade<HTMLDivElement>([writable, has]);
 
   return (
-    <div role="toolbar" aria-label={t("Transport")} className="flex shrink-0 flex-wrap items-center gap-x-1 gap-y-1 border-b border-line px-2 py-1">
+    <div role="toolbar" aria-label={t("Transport")} className="flex shrink-0 items-start gap-1 border-b border-line px-2 py-1">
+      {/* On a phone one line that scrolls sideways: wrapped, the buttons took the whole panel. The way out stays in sight. */}
+      <div ref={strip.ref} style={strip.style} className="flex min-w-0 flex-1 flex-wrap items-center gap-1 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0">
       <AnimIconButton icon="chevronDown" label={t("Collapse the timeline")} size={24} onPress={() => tl().setCollapsed(true)} />
       <span className="mx-0.5 h-5 w-px bg-line" />
       <AnimIconButton icon="skipStart" label={t("Go to start")} isDisabled={!has} onPress={() => tl().setPlayhead(0)} />
@@ -76,8 +80,9 @@ export function Transport({ clip }: { clip: ClipLite | null }) {
       <EffectTextDialog />
       <PresetMenu />
       </>}
+      </div>
 
-      <div className="ml-auto flex items-center gap-0.5">
+      <div className="flex shrink-0 items-center gap-0.5">
         {clip && writable && <ClipSettingsButton clip={clip} />}
         <AnimIconButton icon="x" label={t("Close the timeline")} shortcut="M" onPress={() => tl().setOpen(false)} />
       </div>

@@ -28,7 +28,7 @@ export function ClipList() {
   const open = (id: string) => useTimeline.getState().openClip(id);
 
   return (
-    <section aria-label={t("Clip")} className="flex h-full w-52 shrink-0 flex-col border-r border-line">
+    <section aria-label={t("Clip")} className="flex h-full w-52 shrink-0 flex-col border-r border-line max-sm:h-auto max-sm:max-h-24 max-sm:w-full max-sm:border-r-0 max-sm:border-b">
       <header className="flex h-8 shrink-0 items-center gap-1 pl-3 pr-1.5">
         <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">{t("Clip")}</h3>
         <span className="text-[11px] tabular-nums text-fg-subtle">{total}</span>
