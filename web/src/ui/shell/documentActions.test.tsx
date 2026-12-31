@@ -149,6 +149,8 @@ describe("useDocumentActions", () => {
     expect(rankActions(all, "footnotes")[0].id).toBe("menu:endnotes");
     // "csv" is in Data merge's own name: the name wins, and the search word adds nothing twice. A .csv is placed as a table too.
     expect(rankActions(all, "csv").map((a) => a.id)).toEqual(["menu:data-merge", "menu:place-document"]);
+    // The word itself beats a name with a longer one: "Import PDF as pictures".
+    expect(rankActions(all, "picture")[0].id).toBe("menu:place-image");
     // A verb and an article in front of the thing: nobody types only "table".
     const filler = "add, insert, create, change, the, a";
     expect(rankActions(all, "change the margins")).toEqual([]);

@@ -69,6 +69,7 @@ export function rankActions(actions: readonly PaletteAction[], query: string, li
 function ranked(actions: readonly PaletteAction[], query: string, limit?: number): PaletteAction[] {
   const q = fold(query.trim());
   if (q === "") return actions.slice(0, limit ?? actions.length);
+  const whole = (a: PaletteAction) => ([a.label, a.alt?.label].some((l) => l !== undefined && ` ${fold(l).split(/[^\p{L}\p{N}]+/u).join(" ")} `.includes(` ${q} `)) ? 0 : 1);
   const scored: { a: PaletteAction; tier: number; i: number }[] = [];
   actions.forEach((a, i) => {
     const shown = tierOf(a.label, a.group, q);
@@ -81,11 +82,12 @@ function ranked(actions: readonly PaletteAction[], query: string, limit?: number
     const byWord = inName && terms.includes(q) ? 1.5 : named >= 0 ? named : terms.some((w) => w.startsWith(q) || w.includes(` ${q}`)) ? 4 : -1;
     // Last: several words typed loosely ("object tools" for "Tools for objects", "pdf print"). Each must begin a
     // word of the command's texts, in any order -- people remember the words, not the phrase.
-    const tier = byWord >= 0 ? byWord : everyWordBegins(q, [a.label, a.group, a.alt?.label, a.alt?.group, a.also]) ? 5 : -1;
+    // Nor is a name that only has a longer word there: "picture" is the command that places one, not "Import PDF as pictures".
+    const longer = byWord === 1 && whole(a) === 1;
+    const tier = longer ? 1.6 : byWord >= 0 ? byWord : everyWordBegins(q, [a.label, a.group, a.alt?.label, a.alt?.group, a.also]) ? 5 : -1;
     if (tier >= 0) scored.push({ a, tier, i });
   });
   // Within a tier the word itself comes before a longer one: "component" is "Create component", not "Show Components".
-  const whole = (a: PaletteAction) => ([a.label, a.alt?.label].some((l) => l !== undefined && ` ${fold(l).split(/[^\p{L}\p{N}]+/u).join(" ")} `.includes(` ${q} `)) ? 0 : 1);
   scored.sort((x, y) => x.tier - y.tier || whole(x.a) - whole(y.a) || x.a.label.length - y.a.label.length || x.i - y.i);
   return scored.slice(0, limit ?? MAX_RESULTS).map((s) => s.a);
 }

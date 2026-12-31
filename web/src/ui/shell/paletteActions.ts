@@ -85,8 +85,8 @@ export function buildPaletteActions(o: {
   };
   const plain = (label: MessageKey, group: MessageKey) => (x: Translator) => ({ label: x.t(label), group: x.t(group) });
   for (const t of o.tools) add(`tool:${t.id}`, (x) => ({ label: x.tx(t.label), group: x.t("Tools") }), () => o.chooseTool(t.id), TOOL_KEYS[t.id]);
-  // Shapes people ask for by another name: there is no line tool, a line is drawn with the pen.
-  const TOOL_ALSO: Partial<Record<ToolId, MessageKey>> = { ellipse: "circle, oval", rect: "square, box", polygon: "triangle, hexagon", pen: "line, curve, path" };
+  // What people ask for by another name: there is no line tool, a line is drawn with the pen.
+  const TOOL_ALSO: Partial<Record<ToolId, MessageKey>> = { text: "write, type, text box", ellipse: "circle, oval", rect: "square, box", polygon: "triangle, hexagon", pen: "line, curve, path" };
   for (const a of out) {
     const also = TOOL_ALSO[a.id.slice(5) as ToolId];
     if (also) a.also = [...new Set([tr.t(also), EN.t(also)])].join(", ");
@@ -237,9 +237,9 @@ export function buildPaletteActions(o: {
   const OTHER_NAMES: Record<string, MessageKey> = {
     "align:hcenter": "align horizontal centers, align center", "align:middle": "align vertical centers, align middle",
     "align:distribute-h": "distribute horizontal spacing, space evenly", "align:distribute-v": "distribute vertical spacing, space evenly",
-    "zoom:100": "actual size", "zoom:fit": "fit page, fit window", "tool:select": "move tool, pointer",
+    "zoom:100": "actual size", "zoom:fit": "fit page, fit window, fit to screen", "tool:select": "move tool, pointer",
     "select:parent": "select parent", "select:children": "select child", "select:none": "select none",
-    "edit:frame": "wrap in frame", "edit:delete": "remove, clear", "arrange:front": "move to front", "arrange:back": "move to back",
+    "edit:shadow": "Drop shadow", "edit:frame": "wrap in frame", "edit:delete": "remove, clear", "arrange:front": "move to front", "arrange:back": "move to back",
     "edit:add-page": "add page, insert page",
     "edit:union": "boolean, merge shapes",
   };
@@ -254,7 +254,7 @@ export function buildPaletteActions(o: {
     void import("@/export/exportScene").then((m) => m.runExport({ format, scope: "page", scale: 1 }));
   };
   add("export-page:png", plain("Export page as PNG", "Export"), exportPage("png"));
-  out[out.length - 1]!.also = [...new Set([tr.t("export image, save as image"), EN.t("export image, save as image")])].join(", ");
+  out[out.length - 1]!.also = [...new Set([tr.t("export image, page as image"), EN.t("export image, page as image")])].join(", ");
   add("export-page:svg", plain("Export page as SVG", "Export"), exportPage("svg"));
   for (const a of out) if (ACTS_ON_SELECTION.test(a.id)) a.run = saysWhenIdle(a.run, tr, !NOT_SEEN_AT_ONCE.has(a.id));
   return out;
