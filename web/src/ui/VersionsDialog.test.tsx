@@ -88,6 +88,29 @@ describe("VersionsDialog — merging a branch back", () => {
     expect(screen.queryByRole("region", { name: "Merge back" })).toBeNull();
   });
 
+  it("asks again which side wins a conflict every time it opens", async () => {
+    client.getBranchOrigin.mockResolvedValue(origin);
+    client.reviewMerge.mockResolvedValue({ sourceName: "Main", warnings: [], changes: [{ entity: "node", id: "n1", name: "Title", kind: "changed", paths: ["x"], conflict: true, conflictPaths: ["x"] }] });
+    const dialog = (isOpen: boolean) => <VersionsDialog isOpen={isOpen} onOpenChange={() => {}} />;
+    const { rerender } = render(dialog(true));
+    fireEvent.click(await screen.findByRole("button", { name: "Review changes" }));
+    fireEvent.click(await screen.findByRole("checkbox"));
+    expect(screen.getByRole("checkbox")).toBeChecked();
+    rerender(dialog(false));
+    rerender(dialog(true));
+    fireEvent.click(await screen.findByRole("button", { name: "Review changes" }));
+    expect(await screen.findByRole("checkbox")).not.toBeChecked();
+  });
+
+  it("opening the original closes the dialog, which stayed over it", async () => {
+    client.getBranchOrigin.mockResolvedValue(origin);
+    const onOpenChange = vi.fn();
+    render(<VersionsDialog isOpen onOpenChange={onOpenChange} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Open the original" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(navigate).toHaveBeenCalledWith("/doc/22222222-2222-2222-2222-222222222222");
+  });
+
   it("reviews the changes, flags conflicts, and merges into the original", async () => {
     client.getBranchOrigin.mockResolvedValue(origin);
     client.reviewMerge.mockResolvedValue({

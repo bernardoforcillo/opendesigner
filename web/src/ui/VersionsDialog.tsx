@@ -16,7 +16,7 @@ import { docClient } from "@/rpc/client";
 import { useScene } from "@/store/store";
 import { useAppNavigate } from "@/home/nav";
 import { pathForDoc } from "@/home/route";
-import { Button, cls, EmptyState } from "@/ui/ds";
+import { Button, cls, EmptyState, IconButton } from "@/ui/ds";
 
 // THE VERSIONS DIALOG (document menu → Versions…): named, frozen copies of the document.
 // A version is never edited; "Open as copy" branches it into a NEW document (with the
@@ -34,10 +34,10 @@ export function VersionsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
   const [versions, setVersions] = useState<VersionInfo[] | null>(null);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
-  // The version whose "×" was pressed and is waiting for a yes. A version is the copy someone made to be able
-  // to go back, and deleting it is for good: one stray click on a small "×" must not be enough.
+  // The version whose bin was pressed and is waiting for a yes. A version is the copy someone made to be able
+  // to go back, and deleting it is for good: one stray click must not be enough.
   const [deleting, setDeleting] = useState<string | null>(null);
-  // The "×" that was pressed is gone once the question shows: the keyboard is put on Cancel, the safe answer.
+  // The bin that was pressed is gone once the question shows: the keyboard is put on Cancel, the safe answer.
   useEffect(() => {
     if (deleting) document.querySelector<HTMLElement>("[data-confirm-delete] button")?.focus();
   }, [deleting]);
@@ -63,6 +63,7 @@ export function VersionsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
     setError(null);
     setReview(null);
     setMerged(null);
+    setPreferBranch(false); // chosen for one merge: left ticked, it would overwrite the original at the next one
     void refresh();
     if (docId !== "") {
       docClient.getBranchOrigin(create(GetBranchOriginRequestSchema, { docId })).then(setOrigin, () => setOrigin(null));
@@ -151,10 +152,7 @@ export function VersionsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
                     <span className="block text-[11px] text-fg-subtle">{when(v.createdAt)}</span>
                   </span>
                   <Button isDisabled={busy} onPress={() => void branch(v)} aria-label={t("Open {name} as a copy", { name: v.name })}>{t("Open as copy")}</Button>
-                  <button
-                    type="button" aria-label={t("Delete version {name}", { name: v.name })} disabled={busy}
-                    className="text-fg-subtle hover:text-danger" onClick={() => setDeleting(v.id)}
-                  >×</button>
+                  <IconButton icon="trash" size={24} label={t("Delete version {name}", { name: v.name })} isDisabled={busy} onPress={() => setDeleting(v.id)} />
                 </li>
               ))}
             </ul>
@@ -170,7 +168,7 @@ export function VersionsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
               {origin.sourceExists && (
                 <div className="flex items-center gap-2">
                   <Button isDisabled={busy} onPress={() => void reviewMerge()}>{t("Review changes")}</Button>
-                  {origin.sourceExists && <Button isDisabled={busy} onPress={() => navigate(pathForDoc(origin.sourceDocId))}>{t("Open the original")}</Button>}
+                  {origin.sourceExists && <Button isDisabled={busy} onPress={() => { onOpenChange(false); navigate(pathForDoc(origin.sourceDocId)); }}>{t("Open the original")}</Button>}
                 </div>
               )}
               {merged && <p role="status" className="text-ok">{merged}</p>}
