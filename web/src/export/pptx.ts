@@ -1,18 +1,14 @@
-import { pointsPerUnit } from "@/store/docSettings";
-import { rotatedAabb } from "@/canvas/transform";
-import { unionBounds, type Bounds } from "@/canvas/geometry";
-import { topLevelScreens } from "@/flow/screens";
 import { linkAround, META_ALT } from "@/store/webLink";
 import type { MessageKey } from "@/i18n";
-import { simpleNodes } from "@/export/region";
+import { sheetsOf } from "@/export/sheets";
 import { anchorPoint, inHandlePoint, outHandlePoint } from "@/store/vectorGeometry";
-import type { ArrowHeadLite, FillLite, NodeLite, PageLite, SceneState, TextStyleLite } from "@/store/types";
+import type { ArrowHeadLite, FillLite, NodeLite, SceneState, TextStyleLite } from "@/store/types";
 import { isBold, isSmallCapsStyle, listGap, scriptOf, textParagraphs } from "@/export/textRuns";
 import { xmlEscape } from "@/export/epub";
 import { imageSizeOf } from "@/svg/importSvg";
 import { zipStore, type ZipEntry } from "@/export/zip";
 
-// PPTX (PowerPoint, OOXML): one slide per page, in the page's own size; on a page without one, a slide per screen (`slidesOf`). What is written: rectangles (with rounded corners) and
+// PPTX (PowerPoint, OOXML): one slide per page, in the page's own size; on a page without one, a slide per screen (`sheetsOf`). What is written: rectangles (with rounded corners) and
 // the backgrounds of frames, ellipses, vectors, stars, polygons and arcs (as custom geometry), arrowheads, text boxes (a paragraph per line of the story with its lists and spacing, and
 // each run's font, size, weight, italic, colour and decorations), and PNG/JPEG images, also as the fill of a shape; solid and two-stop linear gradient fills, strokes, opacity and rotation. What is NOT: other
 // image types, effects (shadows, blurs), masks, auto layout, master pages (their content is drawn on each slide), and fonts are named, not embedded. Checked by reading the file back with python-pptx and by
@@ -175,49 +171,13 @@ const THEME = `${XML}<a:theme xmlns:a="http://schemas.openxmlformats.org/drawing
 
 export interface PptxResult { bytes: Uint8Array; slides: number; skipped: MessageKey[] }
 
-interface Slide { name: string; nodes: NodeLite[]; x: number; y: number; width: number; height: number; points: number; screen?: boolean }
-
-const middle = (n: NodeLite) => ({ x: n.x + n.width / 2, y: n.y + n.height / 2 });
-
-// The screens as one reads them: row by row, and in a row from the left.
-function inReadingOrder(screens: readonly NodeLite[]): NodeLite[] {
-  const rows: { top: number; height: number; screens: NodeLite[] }[] = [];
-  for (const s of [...screens].sort((a, b) => a.y - b.y)) {
-    const row = rows.at(-1);
-    if (row && s.y < row.top + row.height / 2) row.screens.push(s);
-    else rows.push({ top: s.y, height: s.height, screens: [s] });
-  }
-  return rows.flatMap((r) => r.screens.sort((a, b) => a.x - b.x));
-}
-
-// What a page becomes. A sheet is a slide. On a canvas without a size each screen is one, with what lies on it, and what is
-// beside the screens (all of it, when there are none) goes together on a last one.
-function slidesOf(scene: SceneState, page: PageLite, skipped: Set<MessageKey>): Slide[] {
-  const nodes = simpleNodes(scene, page.id, skipped), points = pointsPerUnit(page);
-  if (points === 1) return [{ name: page.name, nodes, x: 0, y: 0, width: page.width!, height: page.height!, points }];
-  const screens = inReadingOrder(topLevelScreens(scene, page.id).filter((s) => s.visible));
-  const of = new Map<string, NodeLite[]>(screens.map((s) => [s.id, []]));
-  const loose: NodeLite[] = [];
-  for (const n of nodes) {
-    let root = n.id;
-    while (!of.has(root) && scene.nodes.has(root)) root = scene.nodes.get(root)!.parentId;
-    const c = middle(n);
-    const under = of.has(root) ? root : [...screens].reverse().find((s) => c.x >= s.x && c.x <= s.x + s.width && c.y >= s.y && c.y <= s.y + s.height)?.id;
-    (under === undefined ? loose : of.get(under)!).push(n);
-  }
-  const slides = screens.map((s): Slide => ({ name: s.name || page.name, nodes: of.get(s.id)!, x: s.x, y: s.y, width: s.width, height: s.height, points, screen: true }));
-  const b: Bounds | null = unionBounds(loose.map((n) => rotatedAabb(n, n.rotation)));
-  if (b) slides.push({ name: page.name, nodes: loose, x: b.x, y: b.y, width: Math.max(1, b.width), height: Math.max(1, b.height), points });
-  return slides;
-}
-
 /** The deck. `images` holds the bytes of each image asset by hash. A document with nothing in it has one slide of `fallback` size, in pixels. */
 export function buildPptx(scene: SceneState, images: ReadonlyMap<string, PptxImage>, title: string, fallback = { width: 960, height: 540 }): PptxResult | null {
   const pages = scene.pages.filter((p) => !p.isMaster);
   if (pages.length === 0) return null;
   const media = new Map<string, { name: string; img: PptxImage }>();
   const skipped = new Set<MessageKey>();
-  const slides = pages.flatMap((page) => slidesOf(scene, page, skipped));
+  const slides = pages.flatMap((page) => sheetsOf(scene, page, skipped));
   if (slides.length === 0) slides.push({ name: pages[0]!.name, nodes: [], x: 0, y: 0, ...fallback, points: 0.75 });
   // A deck has one size: the sheet it begins with, or the one every screen fits in. A slide of another size is put in its
   // middle, smaller when it has to be.

@@ -1,7 +1,6 @@
-import { pointsPerUnit } from "@/store/docSettings";
 import { stretchOf } from "@/renderer/text";
 import type { MessageKey } from "@/i18n";
-import { simpleNodes } from "@/export/region";
+import { sheetsOf, type Sheet } from "@/export/sheets";
 import { anchorPoint, inHandlePoint, outHandlePoint } from "@/store/vectorGeometry";
 import { orderKeyBetween } from "@/store/orderKey";
 import { toPbNode, type AnchorLite, FillLite, NodeLite, SceneState, SubPathLite, TextStyleLite } from "@/store/types";
@@ -76,12 +75,15 @@ export function buildIdml(scene: SceneState, title: string, fallback = { width: 
     const k = photo.mode === "fit" ? Math.min(rx, ry) : Math.max(rx, ry);
     return placed(img, "", n.name, size.width, size.height, k * unit, k * unit, ((n.width - size.width * k) / 2) * unit, ((n.height - size.height * k) / 2) * unit);
   };
-  pages.forEach((page, pi) => {
-    unit = pointsPerUnit(page);
-    const W = page.width || fallback.width, H = page.height || fallback.height;
+  const sheets: Sheet[] = pages.flatMap((page) => sheetsOf(scene, page, skipped));
+  if (sheets.length === 0) sheets.push({ name: pages[0]!.name, nodes: [], x: 0, y: 0, ...fallback, points: 0.75 });
+  sheets.forEach((sheet, pi) => {
+    unit = sheet.points;
+    const W = sheet.width, H = sheet.height;
     const spreadId = nextId(), pageId = nextId();
     let items = "";
-    for (const n of simpleNodes(scene, page.id, skipped)) {
+    for (const at of sheet.nodes) {
+      const n = { ...at, x: at.x - sheet.x, y: at.y - sheet.y };
       // Spread coordinates are in points with the origin at the middle of the (single-page) spread.
       // The matrix turns around the item's own corner and the document around its centre: the corner goes where the turn takes it.
       const rot = n.rotation ? (n.rotation * Math.PI) / 180 : 0;
@@ -155,7 +157,7 @@ export function buildIdml(scene: SceneState, title: string, fallback = { width: 
     }
     spreads.push({
       name: `Spreads/Spread_${spreadId}.xml`,
-      data: enc.encode(`${XML}<idPkg:Spread ${IDPKG} DOMVersion="8.0"><Spread Self="${spreadId}" PageCount="1" BindingLocation="0" AllowPageShuffle="true" ShowMasterItems="true" ItemTransform="1 0 0 1 0 0"><Page Self="${pageId}" Name="${pi + 1}" AppliedMaster="n" GeometricBounds="0 0 ${f(H * unit)} ${f(W * unit)}" ItemTransform="1 0 0 1 ${f((-W * unit) / 2)} ${f((-H * unit) / 2)}" MasterPageTransform="1 0 0 1 0 0" OverrideList="" TabOrder="" AppliedTrapPreset="n"><Properties><Descriptor type="list"><ListItem type="string">${xmlEscape(page.name)}</ListItem></Descriptor></Properties></Page>${items}</Spread></idPkg:Spread>`),
+      data: enc.encode(`${XML}<idPkg:Spread ${IDPKG} DOMVersion="8.0"><Spread Self="${spreadId}" PageCount="1" BindingLocation="0" AllowPageShuffle="true" ShowMasterItems="true" ItemTransform="1 0 0 1 0 0"><Page Self="${pageId}" Name="${pi + 1}" AppliedMaster="n" GeometricBounds="0 0 ${f(H * unit)} ${f(W * unit)}" ItemTransform="1 0 0 1 ${f((-W * unit) / 2)} ${f((-H * unit) / 2)}" MasterPageTransform="1 0 0 1 0 0" OverrideList="" TabOrder="" AppliedTrapPreset="n"><Properties><Descriptor type="list"><ListItem type="string">${xmlEscape(sheet.name)}</ListItem></Descriptor></Properties></Page>${items}</Spread></idPkg:Spread>`),
     });
   });
 
@@ -163,9 +165,8 @@ export function buildIdml(scene: SceneState, title: string, fallback = { width: 
   const graphic = `${XML}<idPkg:Graphic ${IDPKG} DOMVersion="8.0"><Color Self="Color/Black" Model="Process" Space="CMYK" ColorValue="0 0 0 100" Name="Black"/><Color Self="Color/Paper" Model="Process" Space="CMYK" ColorValue="0 0 0 0" Name="Paper"/>${swatches}<Swatch Self="Swatch/None" Name="None"/></idPkg:Graphic>`;
   const styleList = [...pstyles].map(([, name]) => `<ParagraphStyle Self="ParagraphStyle/${xmlEscape(name)}" Name="${xmlEscape(name)}"/>`).join("");
   const styles = `${XML}<idPkg:Styles ${IDPKG} DOMVersion="8.0"><RootCharacterStyleGroup Self="rcsg"><CharacterStyle Self="CharacterStyle/$ID/[No character style]" Name="$ID/[No character style]"/></RootCharacterStyleGroup><RootParagraphStyleGroup Self="rpsg"><ParagraphStyle Self="ParagraphStyle/$ID/NormalParagraphStyle" Name="$ID/NormalParagraphStyle"/>${styleList}</RootParagraphStyleGroup></idPkg:Styles>`;
-  const first = pages[0]!;
-  unit = pointsPerUnit(first);
-  const prefs = `${XML}<idPkg:Preferences ${IDPKG} DOMVersion="8.0"><DocumentPreference PageHeight="${f((first.height || fallback.height) * unit)}" PageWidth="${f((first.width || fallback.width) * unit)}" PagesPerDocument="${pages.length}" FacingPages="false" DocumentBleedTopOffset="0" DocumentBleedBottomOffset="0" DocumentBleedInsideOrLeftOffset="0" DocumentBleedOutsideOrRightOffset="0"/></idPkg:Preferences>`;
+  const first = sheets[0]!;
+  const prefs = `${XML}<idPkg:Preferences ${IDPKG} DOMVersion="8.0"><DocumentPreference PageHeight="${f(first.height * first.points)}" PageWidth="${f(first.width * first.points)}" PagesPerDocument="${sheets.length}" FacingPages="false" DocumentBleedTopOffset="0" DocumentBleedBottomOffset="0" DocumentBleedInsideOrLeftOffset="0" DocumentBleedOutsideOrRightOffset="0"/></idPkg:Preferences>`;
   const designmap = `${XML}<Document ${IDPKG} DOMVersion="8.0" Self="d" StoryList="${stories.map((s) => /Story_(\w+)\.xml/.exec(s.name)![1]).join(" ")}" Name="${xmlEscape(title)}"><idPkg:Graphic src="Resources/Graphic.xml"/><idPkg:Fonts src="Resources/Fonts.xml"/><idPkg:Styles src="Resources/Styles.xml"/><idPkg:Preferences src="Resources/Preferences.xml"/>${spreads.map((s) => `<idPkg:Spread src="${s.name}"/>`).join("")}${stories.map((s) => `<idPkg:Story src="${s.name}"/>`).join("")}</Document>`;
   const entries: ZipEntry[] = [
     { name: "mimetype", data: enc.encode("application/vnd.adobe.indesign-idml-package") },
@@ -178,7 +179,7 @@ export function buildIdml(scene: SceneState, title: string, fallback = { width: 
     ...spreads,
     ...stories,
   ];
-  return { bytes: zipStore(entries), pages: pages.length, skipped: [...skipped] };
+  return { bytes: zipStore(entries), pages: sheets.length, skipped: [...skipped] };
 }
 
 // --- import -----------------------------------------------------------------------------------------------------------------

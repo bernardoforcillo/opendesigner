@@ -51,6 +51,21 @@ describe("IDML", () => {
     expect(await read("Stories/")).toContain('PointSize="24"');
   });
 
+  it("makes a page of each screen of a canvas, as large as the screen", async () => {
+    let s = emptyScene("d", "Flow");
+    for (const n of [
+      base({ id: "two", kind: "frame", name: "Two", x: 500, y: 0, width: 200, height: 400 }),
+      base({ id: "one", orderKey: "a1", kind: "frame", name: "One", x: 0, y: 0, width: 400, height: 800 }),
+      base({ id: "box", orderKey: "a0", parentId: "two", name: "Box", x: 20, y: 40, width: 100, height: 60 }),
+    ]) s = { ...s, nodes: s.nodes.set(n.id, n) };
+    const out = buildIdml(s, "t")!;
+    expect(out.pages).toBe(2);
+    const { pages } = await parseIdml(out.bytes);
+    // In points: a pixel is 0.75.
+    expect(pages.map((p) => [p.name, p.width, p.height])).toEqual([["One", 300, 600], ["Two", 150, 300]]);
+    expect(pages[1]!.items.find((i) => i.name === "Box")).toMatchObject({ x: 15, y: 30, width: 75, height: 45 });
+  });
+
   it("turns an imported file into pages and nodes of the document", async () => {
     const { pages } = await parseIdml(buildIdml(scene(), "Doc")!.bytes);
     const made = idmlOps(emptyScene("n", "n"), pages);
