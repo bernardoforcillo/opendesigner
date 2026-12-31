@@ -4,6 +4,8 @@ import { NodeSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
 import type { SceneState } from "@/store/types";
+import { pageTextArea } from "@/store/docSettings";
+import { isLeftPage } from "@/store/masters";
 import { contentWorldBounds } from "@/store/groups";
 import { nextOrderKey, orderKeyBetween } from "@/store/orderKey";
 import { uploadAsset, type AssetRef } from "@/rpc/assets";
@@ -112,19 +114,23 @@ export function dropBox(size: NaturalSize, point: { x: number; y: number }) {
  * Where a picture lands: the screen under the point, or the page. On a screen it is never larger than the screen
  * (a 512 px picture on a 393 px phone stuck out on both sides, cut off, to be shrunk by hand each time); one that
  * had to shrink is also kept whole inside. A picture that fits stays centred on the point.
+ * A page with a size is the same thing: a picture dropped on the sheet is no larger than the room between its margins.
  */
 function landing(scene: SceneState, pageId: string, size: NaturalSize, point: { x: number; y: number }) {
   const box = dropBox(size, point);
   const target = drawTarget(scene, pageId, point, box);
   const screen = target.parentId === pageId ? undefined : scene.nodes.get(target.parentId);
-  const scale = screen ? Math.min(screen.width / box.width, screen.height / box.height) : 1;
-  if (!screen || !(scale > 0 && scale < 1)) return { ...box, ...target };
+  const page = scene.pages.find((p) => p.id === pageId);
+  const onSheet = !!page?.width && !!page.height && point.x >= 0 && point.y >= 0 && point.x <= page.width && point.y <= page.height;
+  const room = screen ? { x: 0, y: 0, width: screen.width, height: screen.height } : onSheet ? pageTextArea(page, isLeftPage(scene, page)) : null;
+  const scale = room ? Math.min(room.width / box.width, room.height / box.height) : 1;
+  if (!room || !(scale > 0 && scale < 1)) return { ...box, ...target };
   const width = box.width * scale, height = box.height * scale;
-  const within = (at: number, side: number, room: number) => Math.round(Math.min(Math.max(at, 0), room - side));
+  const within = (at: number, side: number, from: number, length: number) => Math.round(Math.min(Math.max(at, from), from + length - side));
   return {
     parentId: target.parentId, width, height,
-    x: within(target.x + (box.width - width) / 2, width, screen.width),
-    y: within(target.y + (box.height - height) / 2, height, screen.height),
+    x: within(target.x + (box.width - width) / 2, width, room.x, room.width),
+    y: within(target.y + (box.height - height) / 2, height, room.y, room.height),
   };
 }
 

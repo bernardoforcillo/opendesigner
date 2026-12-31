@@ -381,4 +381,13 @@ describe("a picture larger than the screen it lands on", () => {
   it("keeps the usual size beside the screens", async () => {
     expect(await drop({ width: 1000, height: 500 }, 2000, 200)).toMatchObject({ width: 512, height: 256 });
   });
+
+  it("stays between the margins of a sheet, and is left as it is beside it", async () => {
+    installScene();
+    const scene = useScene.getState().scene!;
+    useScene.getState().setScene({ ...scene, pages: scene.pages.map((p) => ({ ...p, width: 432, height: 648, marginLeft: 54, marginRight: 54, marginTop: 54, marginBottom: 54 })) });
+    expect(await drop({ width: 1000, height: 500 }, 216, 324)).toMatchObject({ x: 54, y: 243, width: 324, height: 162 });
+    expect(await drop({ width: 200, height: 100 }, 60, 60)).toMatchObject({ x: -40, y: 10, width: 200, height: 100 });
+    expect(await drop({ width: 1000, height: 500 }, 900, 324)).toMatchObject({ width: 512, height: 256 });
+  });
 });
