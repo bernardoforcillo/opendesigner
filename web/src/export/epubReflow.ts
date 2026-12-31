@@ -4,6 +4,8 @@ import { fontDataUri, fontFaceCss, fontFile, type WebFont } from "@/export/webFo
 import { readTable, spanOf, tableIdOf } from "@/tools/tableOps";
 import type { NodeLite, NumberStyle, SceneState, TextStyleLite } from "@/store/types";
 import { flattenStyle, paragraphStyleIdOf, type FlatStyle } from "@/store/richText";
+import { resolveScene } from "@/store/variables";
+import { META_CONTENTS, contentsTargets, contentsTitle } from "@/tools/contents";
 import { anchorTarget, destinationsOf, textNodesInReadingOrder, tokensOf, visibleText } from "@/store/textTokens";
 import { formatPageNumber, pageNumbers } from "@/store/pageNumbers";
 import { zipStore, type ZipEntry } from "@/export/zip";
@@ -16,7 +18,8 @@ import { accessibilityMeta, opfMetadata, xmlEscape, type EpubMeta, fontItems } f
 //
 // Reading order is the order of the pages, then top-to-bottom, left-to-right on a page; threaded frames
 // count as one story (its first frame); a level-1 heading starts a new chapter file.
-// What does not carry over: tables (their cell text reads in place), text on a path, wrapped-text
+// The contents, the index and the references written by the editor become links; their page numbers go.
+// What does not carry over: text on a path, wrapped-text
 // geometry, tabs and leaders, drop caps, OpenType features.
 
 const enc = new TextEncoder();
@@ -72,9 +75,21 @@ export interface Reflow {
   notes: { id: string; num: number; text: string }[][];
   css: string[];
   assetFiles: Map<string, { href: string; mime: string }>;
+  /** Where a link to `GOTO + name` leads: the chapter and the id in it. A name not here was never written. */
+  targets: Map<string, { chapter: number; id: string }>;
   /** Of each image, also those in the middle of a line, whether it has a description. */
   described: boolean[];
 }
+
+// A link inside the book, written before the chapter it leads to is known: each writer turns it into its own address.
+const GOTO = "opendesigner-goto:";
+const goTo = (name: string, html: string) => `<a href="${GOTO}${xmlEscape(name)}">${html}</a>`;
+/** The links inside the book as `addressOf` tells them; the words alone where a link leads nowhere. */
+const settleLinks = (html: string, targets: Reflow["targets"], addressOf: (t: { chapter: number; id: string }) => string) =>
+  !html.includes(GOTO) ? html : html.replace(/<a href="opendesigner-goto:([^"]*)">([\s\S]*?)<\/a>/g, (_, name: string, inner: string) => {
+    const t = targets.get(name);
+    return t ? `<a href="${addressOf(t)}">${inner}</a>` : inner;
+  });
 
 /** `html` as a link, around the links already in it (a footnote's number, a picture's own): one cannot hold another. */
 const linked = (html: string, link: string | null) =>
@@ -158,7 +173,19 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
   // Text keeps the order textNodesInReadingOrder gave it; images slot in by position on their page.
   items.sort((a, b) => a.page - b.page || a.n.y - b.n.y || a.n.x - b.n.x);
 
-  const dests = destinationsOf(scene);
+  // The page a reference prints is the one its anchor is drawn on, as in the document.
+  const dests = destinationsOf({ ...scene, placed: resolveScene(scene).placed });
+  const targets: Reflow["targets"] = new Map();
+  /** An empty mark to lead to, in the chapter being written. */
+  const markAt = (name: string): string => {
+    if (targets.has(name)) return "";
+    const id = `m${targets.size + 1}`;
+    targets.set(name, { chapter: Math.max(0, chapters.length - 1), id });
+    return `<span id="${id}"></span>`;
+  };
+  // The marks of the index: how many times each term was met.
+  const termCount = new Map<string, number>();
+  const generated: { block: Block; line: string; kind: string; level: number }[] = [];
   const labels = pageNumbers(scene.pages);
   const assetFiles = new Map<string, { href: string; mime: string }>();
   const chapters: Chapter[] = [];
@@ -217,6 +244,10 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
     }
     const t = visibleText(scene, n.text!);
     const content = t.content.replace(/\r\n?/g, "\n");
+    // CONTENTS, INDEX AND ENDNOTES written by the editor. Page numbers mean nothing where the reader has no pages:
+    // the lines become links (below). The endnotes are already written with the notes of their chapter.
+    const made = n.meta?.[META_CONTENTS];
+    if (made === "endnotes") continue;
     const tokens = tokensOf(content);
     const link = linkAround(scene.nodes, n);
     let ps = 0;
@@ -231,7 +262,7 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
       const level = flat?.outlineLevel ?? 0;
       // Walk the paragraph's characters, applying character-style runs and turning footnote tokens into notes.
       let html = "", plain = "", current = "";
-      const figs: Fig[] = [], tables: Tbl[] = [];
+      const figs: Fig[] = [], tables: Tbl[] = [], marks: string[] = [];
       const close = () => { if (current) html += "</span>"; current = ""; };
       const styleAt = (i: number) => { let id = ""; for (const r of t.runs ?? []) if (i >= r.start && i < r.end) id = r.styleId; return id; };
       for (let i = start; i < start + para.length;) {
@@ -241,7 +272,13 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
           if (tok.kind === "xref") {
             const d = dests.get(tok.text);
             const shown = !d ? "??" : tok.format === "text" ? d.paragraph : labels.get(d.pageId)?.label ?? "??";
-            html += xmlEscape(shown); plain += shown;
+            html += d ? goTo(`a:${tok.text}`, xmlEscape(shown)) : xmlEscape(shown); plain += shown;
+          }
+          if (tok.kind === "dest") marks.push(`a:${tok.text}`);
+          if (tok.kind === "index") {
+            const term = tok.text.split(":").map((x) => x.trim()).filter((x) => x !== "").slice(0, 4).join(":");
+            const k = (termCount.get(term) ?? 0) + 1;
+            if (term) { termCount.set(term, k); marks.push(`i:${term}:${k}`); }
           }
           if (tok.kind === "footnote" || tok.kind === "endnote") {
             const num = ++footnoteCount;
@@ -274,6 +311,7 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
       }
       close();
       if (plain.trim() === "" && html === "" && tables.length === 0) return;
+      if (made) plain = contentsTitle(para), html = xmlEscape(plain);
       const onlyFigs = figs.length > 0 && plain.trim() === "" && !/<sup>/.test(html);
       html = linked(html, link);
       // Counted as the editor does (store/richText.ts): the paragraphs of one numbered style, one after the other.
@@ -288,11 +326,29 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
       if (tables.length > 0 && plain.trim() === "" && html === "") { ch.blocks.push(...tables); return; }
       // A line that is only its images is a figure.
       if (onlyFigs) { ch.blocks.push(...figs, ...tables); return; }
+      // Set at the start of the paragraph, once its chapter is known: a reader shows the paragraph anyway.
+      html = marks.map(markAt).join("") + html;
       const c = styleId ? cls("p", whole ? `${styleId}@text` : styleId, cssOf(flat!.style, flat!, base)) : "";
       if (level > 0) ch.headings.push({ level, text: plain.trim(), id: `h${++headingCount}` });
-      ch.blocks.push({ kind: "p", level, cls: c, html, text: plain, ...(flat?.listKind ? { list: flat.listKind === "bullet" ? "ul" as const : "ol" as const } : {}), ...(level > 0 ? { hid: `h${headingCount}` } : {}) });
+      const block: Block = { kind: "p", level, cls: c, html, text: plain, ...(flat?.listKind ? { list: flat.listKind === "bullet" ? "ul" as const : "ol" as const } : {}), ...(level > 0 ? { hid: `h${headingCount}` } : {}) };
+      ch.blocks.push(block);
+      if (made) generated.push({ block, line: para, kind: made, level: Number(/-(\d)$/.exec(t.paragraphStyles?.[pi] ?? "")?.[1] ?? 1) });
       ch.blocks.push(...tables);
     });
+  }
+  const headings = chapters.flatMap((ch, chapter) => ch.headings.map((h) => ({ ...h, chapter })));
+  const listed = generated.filter((g) => g.kind === "toc");
+  for (const [i, at] of contentsTargets(listed.map((g) => g.line), headings).entries()) {
+    if (at === null) continue;
+    targets.set(headings[at]!.id, { chapter: headings[at]!.chapter, id: headings[at]!.id });
+    listed[i]!.block.html = goTo(headings[at]!.id, listed[i]!.block.html);
+  }
+  // An entry of the index leads to each place its term is marked, counted where the page numbers were.
+  const path: string[] = [];
+  for (const { block, level } of generated.filter((g) => g.kind === "index")) {
+    path.splice(level - 1, path.length, block.text);
+    const term = path.join(":"), count = termCount.get(term) ?? 0;
+    if (count > 0) block.html += ` ${Array.from({ length: count }, (_, k) => goTo(`i:${term}:${k + 1}`, String(k + 1))).join(", ")}`;
   }
   // A table continued over pages (a long sheet placed on a page) is one table again: the reader has no pages.
   for (const ch of chapters) {
@@ -305,13 +361,13 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
     }, []);
   }
   if (chapters.length === 0) throw new NothingToFlowError();
-  return { chapters, notes, css, assetFiles, described };
+  return { chapters, notes, css, assetFiles, described, targets };
 }
 
 /** The EPUB, ready to download. `images` holds the bytes of each image asset by hash. */
 export function buildReflowEpub(scene: SceneState, meta: EpubMeta, images: ReadonlyMap<string, ReflowImage>, fonts: readonly WebFont[] = []): Uint8Array {
   const lang = languageTag(meta.language ?? meta.book?.language ?? "en");
-  const { chapters, notes, css, assetFiles, described } = collectReflow(scene, images, true);
+  const { chapters, notes, css, assetFiles, described, targets } = collectReflow(scene, images, true);
   const fileOf = (i: number) => `chapter-${String(i + 1).padStart(3, "0")}.xhtml`;
   const entries: ZipEntry[] = [
     { name: "mimetype", data: bytes("application/epub+zip") },
@@ -320,7 +376,7 @@ export function buildReflowEpub(scene: SceneState, meta: EpubMeta, images: Reado
     ...fonts.map((f, i) => ({ name: `OEBPS/${fontFile(f, i)}`, data: f.bytes })),
   ];
   chapters.forEach((ch, i) => {
-    const body = blocksHtml(ch.blocks, (href) => href, (h) => h);
+    const body = blocksHtml(ch.blocks, (href) => href, (h) => settleLinks(h, targets, (t) => `${t.chapter === i ? "" : fileOf(t.chapter)}#${t.id}`));
     const foot = notes[i]!.map((x) => `<aside epub:type="footnote" role="doc-footnote" class="note" id="${x.id}"><p><a href="#r${x.num}">${x.num}</a> ${xmlEscape(x.text)}</p></aside>`).join("\n");
     entries.push({
       name: `OEBPS/${fileOf(i)}`,
@@ -364,7 +420,7 @@ export function buildReflowEpub(scene: SceneState, meta: EpubMeta, images: Reado
  */
 export function buildReflowHtml(scene: SceneState, meta: EpubMeta, images: ReadonlyMap<string, ReflowImage>, fonts: readonly WebFont[] = []): string {
   const lang = languageTag(meta.language ?? meta.book?.language ?? "en");
-  const { chapters, notes, css, assetFiles } = collectReflow(scene, images);
+  const { chapters, notes, css, assetFiles, targets } = collectReflow(scene, images);
   const uri = new Map<string, string>();
   for (const [hash, f] of assetFiles) {
     const img = images.get(hash)!;
@@ -372,7 +428,7 @@ export function buildReflowHtml(scene: SceneState, meta: EpubMeta, images: Reado
     for (let i = 0; i < img.bytes.length; i += 0x8000) bin += String.fromCharCode(...img.bytes.subarray(i, i + 0x8000));
     uri.set(f.href, `data:${img.mime};base64,${btoa(bin)}`);
   }
-  const plainHtml = (h: string) => h.replace(/ epub:type="[^"]*"/g, "").replace(/(<img src=")(images\/[^"]+)/g, (_, tag: string, href: string) => tag + (uri.get(href) ?? ""));
+  const plainHtml = (h: string) => settleLinks(h, targets, (t) => `#${t.id}`).replace(/ epub:type="[^"]*"/g, "").replace(/(<img src=")(images\/[^"]+)/g, (_, tag: string, href: string) => tag + (uri.get(href) ?? ""));
   const toc: string[] = [];
   const sections = chapters.map((ch, i) => {
     const body = blocksHtml(ch.blocks, (href) => uri.get(href) ?? "", plainHtml);

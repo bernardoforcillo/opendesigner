@@ -5,7 +5,7 @@ import { emptyScene, type NodeLite, type SceneState, type TextStyleLite } from "
 import { setThreadMeasure } from "@/store/threads";
 import { preflightContents } from "@/export/preflight";
 import { makeMovePageOp } from "@/tools/ops";
-import { contentsNode, generateContentsOps, outdatedContents } from "@/tools/contents";
+import { contentsNode, contentsTargets, generateContentsOps, outdatedContents } from "@/tools/contents";
 
 const STYLE: TextStyleLite = { fontFamily: "", fontSize: 12, fontWeight: "", lineHeight: 1.2, align: "left" };
 const text = (id: string, parentId: string, content: string, paragraphStyles?: string[], y = 0): NodeLite => ({
@@ -164,5 +164,12 @@ describe("a story that runs over several pages", () => {
   it("one written for the first level only is not out of date for that", () => {
     const s = book();
     expect(outdatedContents(run(s, generateContentsOps(s, "toc", "front", 1)!.ops))).toEqual([]);
+  });
+});
+
+describe("contentsTargets", () => {
+  it("tells headings of the same name apart by their order, and leaves out what names none", () => {
+    const headings = ["Intro", "Notes", "Two", "Notes"].map((t) => ({ text: t }));
+    expect(contentsTargets(["Intro\t1", "Notes\t2", "Two\t3", "Notes\t4", "Colophon", ""], headings)).toEqual([0, 1, 2, 3, null, null]);
   });
 });

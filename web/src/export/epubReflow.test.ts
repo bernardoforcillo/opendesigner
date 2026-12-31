@@ -148,7 +148,7 @@ describe("long-document tokens in the reflowable book", () => {
     const files = unzip(buildReflowEpub(s, { title: "Book" }, new Map()));
     const c = files.get("OEBPS/chapter-001.xhtml")!;
     expect(c).toContain("Intro Start here");
-    expect(c).toContain("See Intro Start here on page 1. Done");
+    expect(c).toContain('See <a href="#m1">Intro Start here</a> on page <a href="#m1">1</a>. Done');
     expect(c).not.toContain("web only");
     expect(c).not.toContain("todo");
     expect(c).toContain('epub:type="noteref"');
@@ -273,5 +273,39 @@ describe("links", () => {
     const p = /<p>.*today.*<\/p>/.exec(html)![0];
     expect(p).toContain('<a href="https://x.com/?a=1&amp;b=2">See the site</a><a role="doc-noteref"');
     expect(p).toContain('<a href="https://x.com/?a=1&amp;b=2"> today</a>');
+  });
+});
+
+describe("contents, index and references where there are no pages", () => {
+  const guide = (): SceneState => {
+    const s = book();
+    const set = (n: NodeLite) => { s.nodes = s.nodes.set(n.id, n); };
+    set(text("b", 0, "", { text: { content: "Chapter Two\nMore[#Sea:Boats] & more[=end]\nNotes\nand boats[#Sea:Boats][*A source]", style, paragraphStyles: ["h1", "body", "h2", "body"] } }, "p2"));
+    set(text("c", 200, "", { text: { content: "See page [>end] or [>gone]", style, paragraphStyles: ["body"] } }));
+    set(text("toc", 300, "", { meta: { "contents.kind": "toc" }, text: { content: "Chapter One\t1\nChapter Two\t2\nNotes\t2\nBy hand\t9", style, paragraphStyles: ["contents-1", "contents-1", "contents-2", "contents-1"] } }));
+    set(text("index", 400, "", { meta: { "contents.kind": "index" }, text: { content: "Sea\nBoats\t2", style, paragraphStyles: ["index-entry", "index-entry-2"] } }));
+    set(text("ends", 500, "", { meta: { "contents.kind": "endnotes" }, text: { content: "1. A source", style } }));
+    return s;
+  };
+  it("EPUB: the lines are links without page numbers, and every link leads to something", () => {
+    const files = unzip(buildReflowEpub(guide(), { title: "Book" }, new Map()));
+    const one = files.get("OEBPS/chapter-001.xhtml")!, two = files.get("OEBPS/chapter-002.xhtml")!;
+    expect(one).toContain('<a href="#h1">Chapter One</a>');
+    expect(one).toContain('<a href="chapter-002.xhtml#h3">Chapter Two</a>');
+    expect(one).toContain('<a href="chapter-002.xhtml#h4">Notes</a>');
+    // A line somebody wrote stays, and leads nowhere.
+    expect(one).toMatch(/>By hand<\/p>/);
+    expect(one).toMatch(/>Boats <a href="chapter-002.xhtml#(\w+)">1<\/a>, <a href="chapter-002.xhtml#(\w+)">2<\/a><\/p>/);
+    expect(one).toMatch(/See page <a href="chapter-002.xhtml#\w+">2<\/a> or \?\?/);
+    // The endnotes are with their chapter: not a second time.
+    expect([one, two].join("").split("A source")).toHaveLength(2);
+    for (const page of [one, two]) for (const [, file, id] of page.matchAll(/href="([\w.-]*)#(\w+)"/g)) expect(file ? files.get(`OEBPS/${file}`)! : page).toContain(`id="${id}"`);
+    expect([one, two].join("")).not.toContain("goto:");
+  });
+  it("HTML: the same, in one file", () => {
+    const html = buildReflowHtml(guide(), { title: "Book" }, new Map());
+    expect(html).toContain('<a href="#h3">Chapter Two</a></p>');
+    for (const [, id] of html.matchAll(/href="#(\w+)"/g)) expect(html).toContain(`id="${id}"`);
+    expect(html).not.toContain("goto:");
   });
 });

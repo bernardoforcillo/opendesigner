@@ -102,6 +102,22 @@ function freeTop(scene: SceneState, pageId: string, area: Area, width: number, h
   return y;
 }
 
+/** A line of the contents without its page number. */
+export const contentsTitle = (line: string) => line.replace(/\t[^\t]*$/, "").trim();
+
+/** For each line of the contents the heading it lists (its place in `headings`), null for one that names none: two "Notes" are told apart by their order. */
+export function contentsTargets(lines: readonly string[], headings: readonly { text: string }[]): (number | null)[] {
+  let next = 0;
+  return lines.map((line) => {
+    const title = contentsTitle(line);
+    let i = title === "" ? -1 : headings.findIndex((h, k) => k >= next && h.text === title);
+    if (i < 0 && title !== "") i = headings.findIndex((h) => h.text === title);
+    if (i < 0) return null;
+    next = i + 1;
+    return i;
+  });
+}
+
 /** The lines the contents, the index or the endnotes have as the document stands, and the style of each. */
 function linesOf(scene: SceneState, kind: ContentsKind, maxLevel: number, headings = kind === "toc" ? headingsOf(scene, pageAtOf(scene, () => resolveScene(scene))) : []): { lines: string[]; styles: string[] } {
   const labels = pageNumbers(scene.pages);
