@@ -37,14 +37,15 @@ function tierOf(labelText: string, group: string, q: string): number {
 function everyWordBegins(q: string, texts: readonly (string | undefined)[]): boolean {
   const asked = q.split(/\s+/).filter(Boolean);
   if (asked.length < 2) return false;
-  const words = fold(texts.filter(Boolean).join(" ")).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  // A hyphen stays in its word: with "post-it" cut in two, "do it" found the whiteboard ("Document", "it").
+  const words = fold(texts.filter(Boolean).join(" ")).split(/[^\p{L}\p{N}-]+/u).filter(Boolean);
   // The last letter of a longer word may differ: "oggetto" finds "oggetti", "tools" finds "tool".
   return asked.every((w) => words.some((x) => x.startsWith(w) || (w.length >= 5 && x.startsWith(w.slice(0, -1)))));
 }
 
 /**
  * The actions that match `query`, best first: a label that starts with it, then one with a word that does,
- * then one that contains it, then one whose group does; shorter labels first within a tier. An empty query
+ * then one that contains it, then one whose group does; within a tier a label with the whole word, then the shorter. An empty query
  * lists everything in the order given, the document's commands at the end included; a search gives at most 60. The label and group on screen (the user's language) are
  * tried first; an action that carries its English text in `alt` is found by that too, in the same tiers.
  * Then an action whose `also` has a term, or a word of one, that starts with the query (a term typed whole
@@ -69,6 +70,8 @@ export function rankActions(actions: readonly PaletteAction[], query: string, li
     const tier = byWord >= 0 ? byWord : everyWordBegins(q, [a.label, a.group, a.alt?.label, a.alt?.group, a.also]) ? 5 : -1;
     if (tier >= 0) scored.push({ a, tier, i });
   });
-  scored.sort((x, y) => x.tier - y.tier || x.a.label.length - y.a.label.length || x.i - y.i);
+  // Within a tier the word itself comes before a longer one: "component" is "Create component", not "Show Components".
+  const whole = (a: PaletteAction) => ([a.label, a.alt?.label].some((l) => l !== undefined && ` ${fold(l).split(/[^\p{L}\p{N}]+/u).join(" ")} `.includes(` ${q} `)) ? 0 : 1);
+  scored.sort((x, y) => x.tier - y.tier || whole(x.a) - whole(y.a) || x.a.label.length - y.a.label.length || x.i - y.i);
   return scored.slice(0, limit ?? MAX_RESULTS).map((s) => s.a);
 }

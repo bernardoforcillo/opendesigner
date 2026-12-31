@@ -5,7 +5,7 @@ import { useFlowUi, type EditorMode } from "@/store/flowUi";
 import { useScene } from "@/store/store";
 import { useSpreadView } from "@/store/spread";
 import { showDockTab, type DockTab } from "@/store/dock";
-import { usePanels } from "@/ui/shell/panels";
+import { showLeftTab, usePanels, type LeftTab } from "@/ui/shell/panels";
 import { toggleTimeline } from "@/ui/timeline/shortcuts";
 import { TOOL_KEYS } from "@/ui/shell/ToolDock";
 import type { ToolId } from "@/tools/types";
@@ -94,7 +94,7 @@ export function buildPaletteActions(o: {
   // tool or only an agent, "connect" and "link" only an agent.
   // The ordinary words are catalog keys, searched in the user's language and in English; the names of the
   // targets are the same everywhere.
-  const MODE_ALSO: Partial<Record<EditorMode, [MessageKey, string]>> = { flows: ["connect, link, transition, route", ""], dev: ["code, download, handoff", "inspect, zip, react, html, swiftui, compose"] };
+  const MODE_ALSO: Partial<Record<EditorMode, [MessageKey, string]>> = { board: ["whiteboard, vote, timer", ""], flows: ["connect, link, transition, route", ""], dev: ["code, download, handoff", "inspect, zip, react, html, swiftui, compose"] };
   for (const a of out) {
     const also = a.id.startsWith("mode:") ? MODE_ALSO[a.id.slice(5) as EditorMode] : undefined;
     if (also) a.also = [...new Set([tr.t(also[0]), EN.t(also[0]), also[1]].filter(Boolean))].join(", ");
@@ -130,6 +130,17 @@ export function buildPaletteActions(o: {
     // No word led to it: "animation", "timeline" or "motion" only found an agent.
     add("view:animation", plain("Animation", "View"), toggleTimeline, "M");
     out[out.length - 1]!.also = [...new Set([tr, EN].map((x) => x.t("timeline, motion, keyframe, fade")))].join(", ");
+  }
+  if (!o.publishing) {
+    const tabs: [LeftTab, MessageKey][] = [["layers", "Layers"], ["components", "Components"], ["comments", "Comments"]];
+    for (const [tab, label] of tabs) add(`rail:${tab}`, (x) => ({ label: x.t("Show {panel}", { panel: x.t(label) }), group: x.t("Panels") }), () => {
+      // Flows and Develop have a left panel of their own: the tabs are in the drawing's.
+      const { mode, setMode } = useFlowUi.getState();
+      if (mode === "flows" || mode === "dev") setMode("design");
+      showLeftTab(tab);
+    });
+    const assets = out.find((a) => a.id === "rail:components");
+    if (assets) assets.also = [...new Set([tr, EN].map((x) => x.t("assets, library, symbols, variants")))].join(", ");
   }
   if (o.publishing) {
     add("view:spread", plain("Show or hide spreads", "View"), () => useSpreadView.getState().setOn(!useSpreadView.getState().on));

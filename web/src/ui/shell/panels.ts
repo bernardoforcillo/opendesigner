@@ -31,10 +31,22 @@ function save(s: { left: boolean; right: boolean }) {
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* no storage */ }
 }
 
+/** The tabs of the left rail. ("pages" is where a publication starts: it has no rail, its dock is on the right.) */
+export type LeftTab = "layers" | "pages" | "components" | "comments";
+
+/** Brings a tab of the left rail to the front, opening the panel if it is closed. */
+export function showLeftTab(tab: LeftTab): void {
+  usePanels.getState().setLeftTab(tab);
+  if (!usePanels.getState().left) usePanels.getState().toggle("left");
+}
+
 export const usePanels = create<{
   left: boolean; right: boolean; toggle: (side: "left" | "right") => void;
+  leftTab: LeftTab; setLeftTab: (tab: LeftTab) => void;
 }>((set, get) => ({
   ...read(),
+  leftTab: "layers",
+  setLeftTab: (leftTab) => set({ leftTab }),
   toggle: (side) => {
     const next = { left: get().left, right: get().right, [side]: !get()[side] };
     // On a tight window the two panels together are wider than the window itself (a phone laid the whole editor

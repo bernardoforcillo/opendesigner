@@ -5,6 +5,8 @@ vi.mock("@/export/exportScene", () => ({ runExport }));
 
 import { rankActions } from "@/store/actions";
 import { translator } from "@/i18n";
+import { useFlowUi } from "@/store/flowUi";
+import { usePanels } from "@/ui/shell/panels";
 import { buildPaletteActions } from "@/ui/shell/paletteActions";
 
 const base = { tools: [], chooseTool: () => {}, modes: ["design" as const], publishing: false };
@@ -82,5 +84,28 @@ describe("the palette's selection keys", () => {
     expect(useScene.getState().selection).toEqual(["f"]);
     list.find((a) => a.id === "select:children")!.run();
     expect(useScene.getState().selection).toEqual(["t"]);
+  });
+});
+
+describe("the palette's left panel", () => {
+  it("brings Components or Comments forward, opening the panel if it is closed", () => {
+    if (usePanels.getState().left) usePanels.getState().toggle("left");
+    const [row] = rankActions(buildPaletteActions(base, translator("it")), "componenti");
+    expect(row).toMatchObject({ id: "rail:components", label: "Mostra Componenti" });
+    row.run();
+    expect(usePanels.getState()).toMatchObject({ left: true, leftTab: "components" });
+    rankActions(buildPaletteActions(base), "comments")[0].run();
+    expect(usePanels.getState().leftTab).toBe("comments");
+  });
+
+  it("goes back to the drawing from a mode with a left panel of its own", () => {
+    useFlowUi.getState().setMode("dev");
+    buildPaletteActions({ ...base, modes: ["design", "dev"] }).find((a) => a.id === "rail:layers")!.run();
+    expect(useFlowUi.getState().mode).toBe("design");
+  });
+
+  it("is found by the words of other tools, and is not offered where the dock is on the right", () => {
+    expect(rankActions(buildPaletteActions(base), "assets").map((a) => a.id)).toContain("rail:components");
+    expect(buildPaletteActions({ ...base, publishing: true }).some((a) => a.id.startsWith("rail:"))).toBe(false);
   });
 });

@@ -27,7 +27,7 @@ import { StylesPanel } from "@/ui/shell/StylesPanel";
 import { PreflightPanel } from "@/ui/shell/PreflightPanel";
 import { useDock, type DockTab } from "@/store/dock";
 import { ISLAND_CLS, TopBar } from "@/ui/shell/TopBar";
-import { usePanels } from "@/ui/shell/panels";
+import { showLeftTab, usePanels, type LeftTab } from "@/ui/shell/panels";
 import { SyncClient } from "@/rpc/syncClient";
 import { JobsClient } from "@/rpc/jobs";
 import { PresenceClient } from "@/rpc/presence";
@@ -223,7 +223,10 @@ export function App() {
   const [nickname, setNickname] = useState(loadNickname);
   // The left panel's tab. The comment tool brings Comments to the front (revealRequested), and
   // opens the left panel if it was closed.
-  const [leftTab, setLeftTab] = useState("layers");
+  const leftTab = usePanels((p) => p.leftTab);
+  const setLeftTab = usePanels((p) => p.setLeftTab);
+  // It is shared so that the palette can bring a tab forward, but each document starts from its layers.
+  useEffect(() => () => usePanels.getState().setLeftTab("layers"), []);
   // The Publishing workspace has no left panel: its dock (Properties, Pages, Layers, Comments) is on the right.
   useZoomShortcuts();
   useSettleFieldOnPress();
@@ -232,9 +235,8 @@ export function App() {
   const reveal = useCommentsUi((c) => c.revealRequested);
   useEffect(() => {
     if (reveal === 0) return;
-    setLeftTab("comments");
     setDockTab("comments");
-    if (!usePanels.getState().left) usePanels.getState().toggle("left");
+    showLeftTab("comments");
   }, [reveal]);
   const nicknameRef = useRef(nickname);
   const presenceRef = useRef<PresenceClient | null>(null);
@@ -774,8 +776,8 @@ export function App() {
   }, [vertical, mode]);
   // A publication opens on its pages; another kind of document has no Pages tab to stay on.
   useEffect(() => {
-    if (vertical === "publishing") setLeftTab((t) => (t === "layers" ? "pages" : t));
-    else setLeftTab((t) => (t === "pages" ? "layers" : t));
+    const { leftTab: tab, setLeftTab: set } = usePanels.getState();
+    if (vertical === "publishing") { if (tab === "layers") set("pages"); } else if (tab === "pages") set("layers");
   }, [vertical]);
 
   // Leaving Flows brings the tool back to "Select" if it was "Connect"; entering
@@ -893,7 +895,7 @@ export function App() {
             {/* THE FIGMA-STYLE LEFT SIDE: an icon rail (File, Assets, Comments, Variables) and, beside it, the
                 panel of the one chosen -- Pages above Layers under File. The rail is the tab list, so the tabs
                 keep their names ("Layers", "Components", "Comments"). */}
-            <Tabs orientation="vertical" className="flex min-h-0 min-w-0 flex-1" selectedKey={leftTab} onSelectionChange={(k) => setLeftTab(String(k))}>
+            <Tabs orientation="vertical" className="flex min-h-0 min-w-0 flex-1" selectedKey={leftTab} onSelectionChange={(k) => setLeftTab(k as LeftTab)}>
               <div className="flex w-12 shrink-0 flex-col items-center gap-1 border-r border-line py-2">
               <TabList aria-label={t("Panel")} className="flex flex-col items-center gap-1">
                 {([["layers", "Layers", "layers"], ["components", "Components", "components"], ["comments", "Comments", "comment"]] as const).map(([id, label, icon]) => (

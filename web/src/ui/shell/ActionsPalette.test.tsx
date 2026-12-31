@@ -409,7 +409,7 @@ describe("the palette for a link that cannot edit", () => {
     for (const publishing of [false, true]) {
       const ids = buildPaletteActions({ tools: [], chooseTool: () => {}, modes: ["design", "flows", "dev"], publishing }).map((a) => a.id);
       const offered = ids.filter((id) => offeredTo("view", id));
-      expect(offered.filter((id) => !/^(mode|zoom|panel|view|dock|select|export-page|flow):/.test(id)).sort()).toEqual(["edit:copy", "edit:selectAll"]);
+      expect(offered.filter((id) => !/^(mode|zoom|panel|rail|view|dock|select|export-page|flow):/.test(id)).sort()).toEqual(["edit:copy", "edit:selectAll"]);
       expect(ids.filter((id) => !offeredTo("edit", id))).toEqual([]);
     }
   });
