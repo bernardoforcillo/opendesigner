@@ -1,4 +1,4 @@
-import { deletePage } from "@/tools/pageEdits";
+import { addPage, deletePage, duplicatePage } from "@/tools/pageEdits";
 import { runZoom } from "@/canvas/zoomCommands";
 import type { PaletteAction } from "@/store/actions";
 import { useFlowUi, type EditorMode } from "@/store/flowUi";
@@ -38,7 +38,7 @@ const MODE_LABEL: Record<EditorMode, MessageKey> = { board: "Board", design: "De
 
 // The commands that act on what is selected. A panel hides the button that cannot act; the palette lists them
 // all, so one that did nothing has to say so: silence reads as a broken command.
-const ACTS_ON_SELECTION = /^(align|arrange):|^zoom:selection$|^select:(parent|children)$|^text:(bold|italic)$|^edit:(?!undo$|redo$|selectAll$|paste$|delete-page$)/;
+const ACTS_ON_SELECTION = /^(align|arrange):|^zoom:selection$|^select:(parent|children)$|^text:(bold|italic)$|^edit:(?!undo$|redo$|selectAll$|paste$|(add|duplicate|delete)-page$)/;
 // Their effect is not in the document when they return: the clipboard, or an answer from the server.
 const NOT_SEEN_AT_ONCE = new Set(["edit:copy", "edit:cut", "edit:component", "zoom:selection"]);
 
@@ -114,6 +114,8 @@ export function buildPaletteActions(o: {
     out[out.length - 1]!.also = [...new Set([tr, EN].flatMap((x) => [x.t("Present"), x.t("play, preview")]))].join(", ");
   }
   // "edit:": like every command that changes the drawing, not offered to a reader nor in Develop.
+  add("edit:add-page", plain("New page", "Edit"), () => addPage());
+  add("edit:duplicate-page", plain("Duplicate page", "Edit"), duplicatePage);
   add("edit:delete-page", plain("Delete page", "Edit"), () => {
     if (!deletePage(useScene.getState().currentPageId)) useScene.setState({ notice: tr.t("This is the only page: it stays.") });
   });
@@ -213,6 +215,7 @@ export function buildPaletteActions(o: {
     "zoom:100": "actual size", "zoom:fit": "fit page, fit window", "tool:select": "move tool, pointer",
     "select:parent": "select parent", "select:children": "select child", "select:none": "select none",
     "edit:frame": "wrap in frame", "edit:delete": "remove, clear", "arrange:front": "move to front", "arrange:back": "move to back",
+    "edit:add-page": "add page, insert page",
     "edit:union": "boolean, merge shapes",
   };
   for (const a of out) {

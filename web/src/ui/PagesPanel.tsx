@@ -2,16 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/i18n";
 import { Button, cls } from "@/ui/ds";
 import { PageRenameField } from "@/shared/components/molecules/PageRenameField";
-import { canDeletePage, deletePage, mastersFor, renamePage, setPageMaster } from "@/tools/pageEdits";
+import { addPage, canDeletePage, deletePage, duplicatePage, mastersFor, renamePage, setPageMaster } from "@/tools/pageEdits";
 import { useScene } from "@/store/store";
 import { canWrite, useAccess } from "@/rpc/access";
 import { contentWorldBounds } from "@/store/groups";
 import { resolveScene } from "@/store/variables";
-import { makeCreatePageWithMasterOp, uuid } from "@/tools/ops";
-import { duplicatePageOps, movePageBy } from "@/tools/pageOps";
+import { movePageBy } from "@/tools/pageOps";
 import { PAGE_NUMBER_TOKEN } from "@/store/masters";
 import { isRightPage, pageNumbers } from "@/store/pageNumbers";
-import { setupOf } from "@/store/docSettings";
 import type { FillLite, NodeLite, PageLite } from "@/store/types";
 import { PageSetupDialog } from "@/ui/PageSetupDialog";
 
@@ -104,23 +102,6 @@ export function PagesPanel() {
     store.beginGesture();
     store.endGesture(ops);
   }
-  function add(master: boolean) {
-    const id = uuid();
-    const letter = String.fromCharCode(65 + (masters.length % 26));
-    submit(
-      makeCreatePageWithMasterOp(id, master ? `${letter}-Master` : `Page ${normal.length + 1}`, {
-        ...setupOf(current), ...(master ? { isMaster: true } : current && !current.isMaster && current.masterId ? { masterId: current.masterId } : {}),
-      }),
-    );
-    useScene.getState().setCurrentPage(id);
-  }
-
-  function duplicate() {
-    if (!current) return;
-    const id = uuid();
-    submit(...duplicatePageOps(scene!, current.id, id));
-    useScene.getState().setCurrentPage(id);
-  }
   function move(delta: number) {
     if (current) submit(...movePageBy(pages, current.id, delta));
   }
@@ -209,10 +190,10 @@ export function PagesPanel() {
         </div>
       )}
       {writable && <div className="flex shrink-0 flex-wrap gap-1.5 border-t border-line p-2">
-        <Button icon="plus" onPress={() => add(false)}>{t("Page")}</Button>
-        <Button icon="plus" onPress={() => add(true)}>{t("Master")}</Button>
+        <Button icon="plus" onPress={() => addPage(false)}>{t("Page")}</Button>
+        <Button icon="plus" onPress={() => addPage(true)}>{t("Master")}</Button>
         <Button icon="page" onPress={() => setSetupOpen(true)}>{t("Setup…")}</Button>
-        <Button onPress={duplicate} isDisabled={!current}>{t("Duplicate")}</Button>
+        <Button onPress={duplicatePage} isDisabled={!current}>{t("Duplicate")}</Button>
         <Button aria-label={t("Move page earlier")} onPress={() => move(-1)} isDisabled={!current || movePageBy(pages, current.id, -1).length === 0}>{t("Earlier")}</Button>
         <Button aria-label={t("Move page later")} onPress={() => move(1)} isDisabled={!current || movePageBy(pages, current.id, 1).length === 0}>{t("Later")}</Button>
         <Button aria-label={t("Delete page")} onPress={() => deletePage(current?.id)} isDisabled={!canDeletePage(pages, current?.id)}>{t("Delete")}</Button>

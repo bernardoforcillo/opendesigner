@@ -637,6 +637,8 @@ export const fr: Record<MessageKey, Message> = {
   "Add a master page": "Ajouter une maquette",
   "New page": "Nouvelle page",
   "Delete page": "Supprimer la page",
+  "Duplicate page": "Dupliquer la page",
+  "add page, insert page": "ajouter une page, insérer une page",
   "Rename {name}": "Renommer {name}",
   "Master page: its content is drawn behind the pages that apply it. Use {token} in a text for the page number.": "Maquette : son contenu est dessiné derrière les pages qui l’appliquent. Utilisez {token} dans un texte pour le numéro de page.",
   "Properties": "Propriétés",

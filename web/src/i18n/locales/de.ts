@@ -636,6 +636,8 @@ export const de: Record<MessageKey, Message> = {
   "Add a master page": "Musterseite hinzufügen",
   "New page": "Neue Seite",
   "Delete page": "Seite löschen",
+  "Duplicate page": "Seite duplizieren",
+  "add page, insert page": "Seite hinzufügen, Seite einfügen",
   "Rename {name}": "{name} umbenennen",
   "Master page: its content is drawn behind the pages that apply it. Use {token} in a text for the page number.": "Musterseite: Ihr Inhalt wird hinter den Seiten gezeichnet, die sie verwenden. Verwenden Sie {token} in einem Text für die Seitenzahl.",
   "Properties": "Eigenschaften",

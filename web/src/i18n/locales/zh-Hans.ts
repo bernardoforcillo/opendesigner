@@ -636,6 +636,8 @@ export const zhHans: Record<MessageKey, Message> = {
   "Add a master page": "添加母版页面",
   "New page": "新建页面",
   "Delete page": "删除页面",
+  "Duplicate page": "复制页面",
+  "add page, insert page": "添加页面, 插入页面",
   "Rename {name}": "重命名 {name}",
   "Master page: its content is drawn behind the pages that apply it. Use {token} in a text for the page number.": "母版页面：其内容绘制在应用它的页面后方。在文本中使用 {token} 表示页码。",
   "Properties": "属性",

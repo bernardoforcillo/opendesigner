@@ -636,6 +636,8 @@ export const ptBR: Record<MessageKey, Message> = {
   "Add a master page": "Adicionar uma página mestra",
   "New page": "Nova página",
   "Delete page": "Excluir página",
+  "Duplicate page": "Duplicar página",
+  "add page, insert page": "adicionar página, inserir página",
   "Rename {name}": "Renomear {name}",
   "Master page: its content is drawn behind the pages that apply it. Use {token} in a text for the page number.": "Página mestra: seu conteúdo é desenhado atrás das páginas que a aplicam. Use {token} em um texto para o número da página.",
   "Properties": "Propriedades",

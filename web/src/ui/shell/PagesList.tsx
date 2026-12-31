@@ -3,9 +3,7 @@ import { useT } from "@/i18n";
 import { IconButton } from "@/ui/ds";
 import { useScene } from "@/store/store";
 import { canWrite, useAccess } from "@/rpc/access";
-import { makeCreatePageWithMasterOp, uuid } from "@/tools/ops";
-import { canDeletePage, deletePage, renamePage } from "@/tools/pageEdits";
-import { setupOf } from "@/store/docSettings";
+import { addPage, canDeletePage, deletePage, renamePage } from "@/tools/pageEdits";
 import { PageRenameField } from "@/shared/components/molecules/PageRenameField";
 
 // THE PAGES LIST (Figma-style workspace, left panel): the document's pages as a list above the layers, the
@@ -22,16 +20,6 @@ export function PagesList() {
   const pages = scene.pages.filter((p) => !p.isMaster);
   const current = pages.find((p) => p.id === currentPageId) ?? pages[0];
 
-  function submit(...ops: Parameters<ReturnType<typeof useScene.getState>["endGesture"]>[0]) {
-    const store = useScene.getState();
-    store.beginGesture();
-    store.endGesture(ops);
-  }
-  function add() {
-    const id = uuid();
-    submit(makeCreatePageWithMasterOp(id, `Page ${pages.length + 1}`, { ...setupOf(current), masterId: current && !current.isMaster ? current.masterId : undefined }));
-    useScene.getState().setCurrentPage(id);
-  }
   function commit(id: string, raw: string) {
     setRenaming(null);
     renamePage(id, raw);
@@ -41,7 +29,7 @@ export function PagesList() {
     <section aria-label={t("Pages")} className="flex max-h-48 shrink-0 flex-col border-b border-line">
       <div className="flex h-9 items-center gap-1 pl-3 pr-1.5">
         <h3 className="flex-1 text-[12px] font-semibold text-fg">{t("Pages")}</h3>
-        {writable && <IconButton icon="plus" label={t("Add a page")} size={24} onPress={add} />}
+        {writable && <IconButton icon="plus" label={t("Add a page")} size={24} onPress={() => addPage()} />}
       </div>
       <ul className="min-h-0 overflow-y-auto px-1.5 pb-1.5">
         {pages.map((p) => {

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
 import { emptyScene, type NodeLite } from "@/store/types";
-import { canDeletePage, deletePage, mastersFor, renamePage, setPageMaster } from "@/tools/pageEdits";
+import { addPage, canDeletePage, deletePage, duplicatePage, mastersFor, renamePage, setPageMaster } from "@/tools/pageEdits";
 
 class FakeSync {
   submit(op: Op) {
@@ -68,5 +68,23 @@ describe("page edits", () => {
     expect(by("a")).toEqual(["m", "n"]);
     expect(by("m")).toEqual([]);
     expect(by("n")).toEqual(["m"]);
+  });
+
+  it("a new page is like the one on screen, masters included; a copy goes after its page; one undo step each", () => {
+    const shown = () => pages().find((p) => p.id === st().currentPageId)!;
+    st().setScene({ ...st().scene!, pages: pages().map((p) => (p.id === "b" ? { ...p, width: 300, height: 400, leftMasterId: "n" } : p)) });
+    st().setCurrentPage("b");
+    addPage();
+    expect(shown()).toMatchObject({ name: "Page 3", width: 300, height: 400, masterId: "m", leftMasterId: "n" });
+    st().undo();
+    expect(pages()).toHaveLength(4);
+    st().setCurrentPage("a");
+    duplicatePage();
+    expect(pages()[1]).toEqual(shown());
+    expect(shown().name).toBe("One copy");
+    expect(st().undoStack).toHaveLength(1);
+    addPage(true);
+    expect(shown()).toMatchObject({ name: "C-Master", isMaster: true });
+    expect(shown().masterId).toBeFalsy();
   });
 });

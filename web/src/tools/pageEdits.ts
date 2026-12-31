@@ -6,8 +6,9 @@ import type { PageLite } from "@/store/types";
 import { keepCopiesOps, noteKeptCopies } from "@/tools/keepCopies";
 import { keepStoryOps } from "@/tools/keepStory";
 import { anchoredGone, keepAnchoredOps } from "@/tools/anchoredCopies";
-import { makeDeleteOp, makeDeletePageOp, makeRenamePageOp, makeUpdatePageOp } from "@/tools/ops";
-import { detachMasterOps } from "@/tools/pageOps";
+import { setupOf } from "@/store/docSettings";
+import { makeCreatePageWithMasterOp, makeDeleteOp, makeDeletePageOp, makeRenamePageOp, makeUpdatePageOp, uuid } from "@/tools/ops";
+import { detachMasterOps, duplicatePageOps } from "@/tools/pageOps";
 
 // WHAT CAN BE DONE TO A PAGE, for every list of pages (the pages above the layers, the Pages panel of a book, the
 // command palette). One gesture each, so one undo step each.
@@ -46,6 +47,31 @@ export function deletePage(id: string | null | undefined): boolean {
   submit([...kept.ops, ...keepStoryOps(scene, roots), ...keepAnchoredOps(scene, id), ...anchoredGone(scene, roots).map(makeDeleteOp), ...detach, makeDeletePageOp(id)]);
   noteKeptCopies(kept.copies);
   return true;
+}
+
+/** Adds a page like the one on screen (its size, margins and masters), or a master, and shows it. */
+export function addPage(master = false): void {
+  const store = useScene.getState();
+  const scene = store.scene;
+  if (!scene || store.gesture) return;
+  const like = scene.pages.find((p) => p.id === store.currentPageId) ?? scene.pages[0];
+  const count = scene.pages.filter((p) => !!p.isMaster === master).length;
+  const id = uuid();
+  submit([makeCreatePageWithMasterOp(id, master ? `${String.fromCharCode(65 + (count % 26))}-Master` : `Page ${count + 1}`, {
+    ...setupOf(like), ...(master ? { isMaster: true } : like && !like.isMaster ? { masterId: like.masterId, leftMasterId: like.leftMasterId } : {}),
+  })]);
+  store.setCurrentPage(id);
+}
+
+/** Copies the page on screen with all that is on it, puts the copy after it and shows it. */
+export function duplicatePage(): void {
+  const store = useScene.getState();
+  const scene = store.scene;
+  const page = scene?.pages.find((p) => p.id === store.currentPageId) ?? scene?.pages[0];
+  if (!scene || !page || store.gesture) return;
+  const id = uuid();
+  submit(duplicatePageOps(scene, page.id, id));
+  store.setCurrentPage(id);
 }
 
 /** Nothing is sent for an empty name or the same one. */

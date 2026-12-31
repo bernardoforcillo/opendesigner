@@ -636,6 +636,8 @@ export const ja: Record<MessageKey, Message> = {
   "Add a master page": "マスターページを追加",
   "New page": "新しいページ",
   "Delete page": "ページを削除",
+  "Duplicate page": "ページを複製",
+  "add page, insert page": "ページを追加, ページを挿入",
   "Rename {name}": "{name} の名前を変更",
   "Master page: its content is drawn behind the pages that apply it. Use {token} in a text for the page number.": "マスターページ: その内容は、適用しているページの背面に描画されます。テキストに {token} と書くとページ番号になります。",
   "Properties": "プロパティ",

@@ -580,6 +580,8 @@ const PLAIN = [
   "Add a master page",
   "New page",
   "Delete page",
+  "Duplicate page",
+  "add page, insert page",
   "Rename {name}",
   "Master page: its content is drawn behind the pages that apply it. Use {token} in a text for the page number.",
   "Properties",
