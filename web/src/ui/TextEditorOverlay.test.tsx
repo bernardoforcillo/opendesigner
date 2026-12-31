@@ -163,6 +163,17 @@ describe("positioning", () => {
     } finally { tall.mockRestore(); }
   });
 
+  it("the first words on a note take the place of its stand-in", () => {
+    const scene = emptyScene("d", "d");
+    const base = { orderKey: "a", visible: true, opacity: 1, rotation: 0, fills: [], strokes: [], cornerRadius: 0, clipsContent: false };
+    scene.nodes = scene.nodes.set("t", { ...base, id: "t", parentId: "page1", name: "Sticky text", kind: "text", x: 12, y: 12, width: 136, height: 136,
+      text: { content: "Note", style: { fontFamily: "", fontSize: 16, fontWeight: "", lineHeight: 0, align: "left" } } });
+    useScene.getState().setScene(scene);
+    act(() => { useScene.getState().beginTextEditing("t"); });
+    render(<TextEditorOverlay nodeId="t" />);
+    expect([field().selectionStart, field().selectionEnd]).toEqual([0, 4]);
+  });
+
   it("a sticky note grows with its words", () => {
     const scene = emptyScene("d", "d");
     const base = { orderKey: "a", visible: true, opacity: 1, rotation: 0, fills: [], strokes: [], cornerRadius: 0, clipsContent: false };

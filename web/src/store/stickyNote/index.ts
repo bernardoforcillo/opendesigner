@@ -34,6 +34,14 @@ export function isBoardText(scene: SceneState, n: NodeLite): boolean {
   return isStickyText(n) || (n.kind === "text" && n.name in WRITTEN && childrenOf(scene, n.parentId).some((c) => belongs(n, c)));
 }
 
+// What the server writes where words are missing (internal/board/board.go).
+const STAND_INS = new Set(["Note", "Idea", "Task", "Main idea"]);
+
+/** Whether a board object still holds the stand-in it was born with, which the first words typed replace. */
+export function isUnwritten(scene: SceneState, n: NodeLite): boolean {
+  return STAND_INS.has(n.text?.content ?? "") && isBoardText(scene, n);
+}
+
 /** The text to write in when `id`, a board object's box or its text, is double-clicked; null when it is neither. */
 export function boardTextOf(scene: SceneState, id: string): string | null {
   const n = scene.nodes.at(id);

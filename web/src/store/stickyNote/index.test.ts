@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { growInBoard, isBoardText, labelOf, singleNote, boardTextOf } from "@/store/stickyNote";
+import { growInBoard, isBoardText, isUnwritten, labelOf, singleNote, boardTextOf } from "@/store/stickyNote";
 import { emptyScene, type NodeLite, type SceneState } from "@/store/types";
 
 const node = (id: string, parentId: string, name: string, kind: NodeLite["kind"], x: number, y: number, width: number, height: number, content?: string): NodeLite => ({
@@ -31,6 +31,11 @@ describe("sticky notes", () => {
     expect(singleNote(two, "g")).toBeNull();
     expect(labelOf(two, "g")).toBe("Kanban");
     expect(labelOf(one, "gone")).toBe("gone");
+  });
+
+  it("knows a note nobody has written on yet", () => {
+    const s = sceneOf(...note("1", "g", 0, "Note"), ...note("2", "g", 180, "Notes of today"), node("t", "g", "Title", "text", 0, 300, 90, 20, "Note"));
+    expect(["1t", "2t", "t"].map((id) => isUnwritten(s, s.nodes.at(id)!))).toEqual([true, false, false]);
   });
 
   it("cards, branches and steps are written in like a note, a column only on its title", () => {

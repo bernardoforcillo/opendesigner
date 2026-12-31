@@ -1,4 +1,4 @@
-import { isBoardText } from "@/store/stickyNote";
+import { isBoardText, isUnwritten } from "@/store/stickyNote";
 import { uuid } from "@/shared/uuid";
 import { canWrite, mayChange, useAccess } from "@/rpc/access";
 import { create as createStore } from "zustand";
@@ -1776,7 +1776,10 @@ export const useScene = createStore<SceneStore>((set, get) => ({
     const current = get().editingNodeId;
     if (current === id) return;
     if (current !== null) get().endTextEditing();
-    set({ editingNodeId: id, editingFrameId: requested, editingWhole: whole });
+    const scene = get().scene, node = scene?.nodes.at(id);
+    // Words typed on a new note went after its "Note".
+    const standIn = !!scene && !!node && isUnwritten(scene, node);
+    set({ editingNodeId: id, editingFrameId: requested, editingWhole: whole || standIn });
   },
 
   // Exits editing and, if the node was a text left empty, deletes it.
