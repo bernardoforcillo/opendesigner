@@ -2,6 +2,7 @@ import { deleteTransitionOp, submit } from "@/flow/commands";
 import { flowLayout, hitArrow, labelCentres, LABEL_HIT, type Arrow } from "@/flow/layout";
 import { resolveFlow, useFlowUi } from "@/store/flowUi";
 import { useScene } from "@/store/store";
+import { usingFinger } from "@/selection/finger";
 import type { Tool, ToolContext } from "@/tools/types";
 
 // ARROW SELECTION. In Flows mode a click on the canvas FIRST looks for an
@@ -14,6 +15,7 @@ import type { Tool, ToolContext } from "@/tools/types";
 
 // Grab margin around the stroke, in SCREEN px (constant at every zoom).
 const ARROW_HIT_PX = 6;
+const FINGER_ARROW_HIT_PX = 14;
 
 /** The arrow under the WORLD point (x, y), among the visible ones of the current flow. */
 export function pickArrow(ctx: ToolContext, x: number, y: number): Arrow | null {
@@ -23,7 +25,7 @@ export function pickArrow(ctx: ToolContext, x: number, y: number): Arrow | null 
   const flow = resolveFlow(scene, ui.currentFlowId);
   const z = ctx.getCamera().zoom || 1;
   return hitArrow(
-    flowLayout(scene), x, y, ARROW_HIT_PX / z, { w: LABEL_HIT.w / z, h: LABEL_HIT.h / z },
+    flowLayout(scene), x, y, (usingFinger() ? FINGER_ARROW_HIT_PX : ARROW_HIT_PX) / z, { w: LABEL_HIT.w / z, h: LABEL_HIT.h / z },
     (a) => ui.showAllFlows || a.flowId === flow?.id,
     labelCentres(flowLayout(scene), z, flow?.id),
   );

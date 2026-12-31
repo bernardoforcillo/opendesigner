@@ -102,6 +102,17 @@ function swallowsSpace(target: EventTarget | null): boolean {
 const MOUSE_LEFT = 0;
 const MOUSE_MIDDLE = 1;
 
+/** How far a finger may wander (SCREEN px) and still be a tap. */
+export const FINGER_SLOP_PX = 8;
+
+/** The release `up`, at the place where the finger had landed. */
+function landedAt(up: PointerEvent, down: PointerEvent): PointerEvent {
+  if (up.clientX === down.clientX && up.clientY === down.clientY) return up;
+  const { shiftKey, altKey, ctrlKey, metaKey, pointerId, pointerType, button, buttons } = up;
+  const at = { clientX: down.clientX, clientY: down.clientY, shiftKey, altKey, ctrlKey, metaKey, pointerId, pointerType, button, buttons };
+  return typeof PointerEvent === "function" ? new PointerEvent("pointerup", at) : ({ ...up, ...at } as PointerEvent);
+}
+
 // Connects the canvas events to the active tool. The active tool is read by
 // getActive on every event (not captured once), so the toolbar can
 // change it without re-attaching the listeners.
@@ -179,6 +190,16 @@ export function attachTools(ctx: ToolContext, getActive: () => Tool): () => void
   // What was selected before the first finger landed: that finger may have picked the object under it, which a
   // two-finger gesture never meant to.
   let selectionBefore: string[] | null = null;
+  // A TAP IS NEVER STILL. Until the finger has gone FINGER_SLOP_PX from where it landed, the tool is not told that it
+  // moved, and a finger lifted before that is lifted where it landed: selecting a layer moved it by a few px, and a
+  // tap with the text or the rectangle tool drew a speck instead of the default size.
+  let resting: PointerEvent | null = null;
+  const stillResting = (e: PointerEvent): boolean => {
+    if (!resting || e.pointerId !== resting.pointerId) return false;
+    if (Math.hypot(e.clientX - resting.clientX, e.clientY - resting.clientY) < FINGER_SLOP_PX) return true;
+    resting = null;
+    return false;
+  };
   const pinchState = () => {
     const [a, b] = [...touches.values()];
     return { cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
@@ -218,7 +239,8 @@ export function attachTools(ctx: ToolContext, getActive: () => Tool): () => void
 
   const onPointerDown = (e: PointerEvent) => {
     notePointer(e.pointerType);
-    if (trackTouch(e, "down")) return;
+    if (trackTouch(e, "down")) { resting = null; return; }
+    resting = e.pointerType === "touch" ? e : null;
     if (e.button === MOUSE_MIDDLE) {
       e.preventDefault(); // no browser autoscroll
       middlePan = true;
@@ -240,14 +262,15 @@ export function attachTools(ctx: ToolContext, getActive: () => Tool): () => void
 
   const onPointerMove = (e: PointerEvent) => {
     notePointer(e.pointerType);
-    if (trackTouch(e, "move")) return;
+    if (trackTouch(e, "move") || stillResting(e)) return;
     active().onPointerMove?.(e, ctx);
   };
 
   const onPointerUp = (e: PointerEvent) => {
     if (trackTouch(e, "up")) return;
     const tool = active();
-    tool.onPointerUp?.(e, ctx);
+    tool.onPointerUp?.(stillResting(e) ? landedAt(e, resting!) : e, ctx);
+    resting = null;
     release();
     if (middlePan) {
       middlePan = false;

@@ -553,6 +553,24 @@ describe("two fingers on a touch screen", () => {
     detach();
   });
 
+  it("a tap that trembles is a tap: no move, and a release where the finger landed", () => {
+    const { canvas, ctx } = setup();
+    const detach = attachTools(ctx, getActive);
+    canvas.dispatch("pointerdown", touch(1, 110, 220));
+    canvas.dispatch("pointermove", touch(1, 114, 223));
+    canvas.dispatch("pointerup", touch(1, 114, 223));
+    expect(active.onPointerMove).not.toHaveBeenCalled();
+    expect(vi.mocked(active.onPointerUp!).mock.calls[0][0]).toMatchObject({ clientX: 110, clientY: 220 });
+    // Past the threshold it is a drag, all the way: coming back near the start does not undo it.
+    canvas.dispatch("pointerdown", touch(2, 110, 220));
+    canvas.dispatch("pointermove", touch(2, 130, 220));
+    canvas.dispatch("pointermove", touch(2, 112, 220));
+    canvas.dispatch("pointerup", touch(2, 112, 220));
+    expect(active.onPointerMove).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(active.onPointerUp!).mock.calls[1][0]).toMatchObject({ clientX: 112 });
+    detach();
+  });
+
   it("a mouse is not counted as a finger", () => {
     const { canvas, ctx, camera } = setup();
     const detach = attachTools(ctx, getActive);
