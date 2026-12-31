@@ -17,6 +17,7 @@ import { screenName } from "@/flow/screens";
 import { layerDisplayName } from "@/store/layerName";
 import { subtreeOf } from "@/store/tree";
 import { expandInstances } from "@/export/expand";
+import { isShown } from "@/store/textTokens";
 import { linkOf } from "@/store/webLink";
 import { Badge, Icon, IconButton } from "@/ui/ds";
 import { AnyIcon, FlowIcon, FlowIconButton } from "@/ui/ds/flow-parts";
@@ -336,6 +337,9 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
   for (const o of options) {
     if (o.superseded) continue; // the other branch of an if / else on this hotspot applies instead
     const el = o.transition.elementId !== "" ? scene.nodes.at(o.transition.elementId) : undefined;
+    // What is not on the screen, by itself or by a variable, is not there to be clicked.
+    const drawn = el && live?.nodes.at(el.id);
+    if (live && drawn && !isShown(live, drawn)) continue;
     if (el && cam) {
       const b = worldBoundsOfNode(scene, el);
       hotspots.push({ o, box: { ...b, x: b.x + hotShift.x, y: b.y + hotShift.y } });

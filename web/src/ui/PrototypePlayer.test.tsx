@@ -528,6 +528,21 @@ describe("web links", () => {
     }
   });
 
+  it("has nothing to click where the button is hidden, by itself or by a variable", () => {
+    install(withMeta("btn", {}, { visible: false }));
+    render(<PrototypePlayer onClose={() => {}} />);
+    expect(screen.queryByRole("button", { name: "Log in" })).toBeNull();
+    const bound = withMeta("btn", {}, { bindings: { visible: "v" } });
+    const shown = (on: boolean) => ({
+      ...bound, collections: { k: { id: "k", name: "K", modes: [{ id: "m", name: "M" }] } },
+      variables: { v: { id: "v", collectionId: "k", name: "open", type: "boolean" as const, values: { m: on } } },
+    });
+    act(() => install(shown(true)));
+    expect(screen.getByRole("button", { name: "Log in" })).toBeInTheDocument();
+    act(() => install(shown(false)));
+    expect(screen.queryByRole("button", { name: "Log in" })).toBeNull();
+  });
+
   it("opens a link that is inside a component, from its copies", () => {
     const s = withMeta("btn", { "link.url": "x.com" });
     const b = s.nodes.get("B")!;
