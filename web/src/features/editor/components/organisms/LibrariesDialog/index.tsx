@@ -3,9 +3,10 @@ import { errorText } from "@/rpc/errorText";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { create } from "@bufbuild/protobuf";
 import {
-  GetLibraryRequestSchema, ImportFromLibraryRequestSchema, LibraryItemKind, LibraryItemSchema, ListDocumentsRequestSchema,
+  CreateVersionRequestSchema, GetLibraryRequestSchema, ImportFromLibraryRequestSchema, LibraryItemKind, LibraryItemSchema, ListDocumentsRequestSchema,
   SetLibraryRequestSchema,
 } from "@/gen/opendesigner/v1/opendesigner_pb";
+import type { SceneState } from "@/store/types";
 import type { DocInfo, ImportFromLibraryResponse, LibraryItem } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { currentT, useT } from "@/i18n";
 import { docClient } from "@/rpc/client";
@@ -14,8 +15,9 @@ import { Button, cls } from "@/ui/ds";
 
 // THE LIBRARIES DIALOG (document menu → Libraries…): publish this document as a shared library, and
 // import components, styles and variables from another document that is one. An import copies the
-// items (and what they need) into this document as ordinary edits: editable, undoable, shared with
-// everyone in the document.
+// items (and what they need) into this document as ordinary edits: editable, shared with everyone in the
+// document. The edits come from the server, so Undo here does not take them back: when an import may
+// replace a style or a collection of this document, a version of it is saved first.
 
 const KINDS: { kind: LibraryItemKind; label: "Components" | "Text styles" | "Paint styles" | "Effect styles" | "Object styles" | "Variable collections" }[] = [
   { kind: LibraryItemKind.COMPONENT, label: "Components" },
@@ -26,11 +28,27 @@ const KINDS: { kind: LibraryItemKind; label: "Components" | "Text styles" | "Pai
   { kind: LibraryItemKind.COLLECTION, label: "Variable collections" },
 ];
 
+/** Is this item of a library in the document already (imported before)? Items keep their ids. */
+function isHere(scene: SceneState | null, i: LibraryItem): boolean {
+  if (!scene) return false;
+  switch (i.kind) {
+    case LibraryItemKind.COMPONENT: return i.id in scene.components;
+    case LibraryItemKind.TEXT_STYLE: return i.id in scene.textStyles;
+    case LibraryItemKind.PAINT_STYLE: return i.id in scene.paintStyles;
+    case LibraryItemKind.EFFECT_STYLE: return i.id in scene.effectStyles;
+    case LibraryItemKind.OBJECT_STYLE: return i.id in scene.objectStyles;
+    case LibraryItemKind.COLLECTION: return i.id in scene.collections;
+    default: return false;
+  }
+}
+
 const keyOf = (i: LibraryItem) => `${i.kind}:${i.id}`;
 
 export function LibrariesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   const { t, tn } = useT();
   const docId = useScene((s) => s.scene?.id ?? "");
+  const scene = useScene((s) => s.scene);
+  const [saved, setSaved] = useState("");
   const [docs, setDocs] = useState<DocInfo[]>([]);
   const [libraryId, setLibraryId] = useState("");
   const [items, setItems] = useState<LibraryItem[]>([]);
@@ -91,6 +109,13 @@ export function LibrariesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
 
   const doImport = () => guard(async () => {
     const chosen = items.filter((i) => picked.has(keyOf(i))).map((i) => create(LibraryItemSchema, { kind: i.kind, id: i.id }));
+    setResult(null);
+    // Any style or collection of the library that is here can be replaced, picked or brought along by a component.
+    const now = useScene.getState().scene;
+    const replaces = items.some((i) => i.kind !== LibraryItemKind.COMPONENT && isHere(now, i));
+    const name = replaces ? t("Before importing from {name}", { name: libraries.find((d) => d.id === libraryId)?.name ?? "" }).trim().slice(0, 120) : "";
+    if (replaces) await docClient.createVersion(create(CreateVersionRequestSchema, { docId, name }));
+    setSaved(name);
     setResult(await docClient.importFromLibrary(create(ImportFromLibraryRequestSchema, { docId, libraryDocId: libraryId, items: chosen })));
     setPicked(new Set());
   });
@@ -131,6 +156,11 @@ export function LibrariesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
                         <label key={keyOf(i)} className="flex items-center gap-2 rounded px-1 py-0.5 hover:bg-surface-2">
                           <input type="checkbox" checked={picked.has(keyOf(i))} onChange={() => toggle(i)} />
                           <span className="min-w-0 flex-1 truncate">{i.name || i.id}</span>
+                          {isHere(scene, i) && (
+                            <span className="shrink-0 text-[11px] text-fg-subtle">
+                              {i.kind === LibraryItemKind.COMPONENT ? t("already here: stays as it is") : t("already here: importing replaces it")}
+                            </span>
+                          )}
                         </label>
                       ))}
                     </fieldset>
@@ -145,6 +175,7 @@ export function LibrariesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
               <div role="status" className="text-ok">
                 <p>{tn("Imported {n} items.", result.imported.length)}</p>
                 {result.skipped.length > 0 && <p className="text-fg-subtle">{tn("{n} components were already in the document and were left as they are.", result.skipped.length)}</p>}
+                {saved !== "" && <p className="text-fg-subtle">{t("The document as it was is in its versions, as “{name}”.", { name: saved })}</p>}
               </div>
             )}
           </section>

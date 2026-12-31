@@ -9,6 +9,7 @@ const client = vi.hoisted(() => ({
   setLibrary: vi.fn(),
   getLibrary: vi.fn(),
   importFromLibrary: vi.fn(),
+  createVersion: vi.fn(),
 }));
 vi.mock("@/rpc/client", () => ({ docClient: client }));
 
@@ -72,6 +73,36 @@ describe("LibrariesDialog", () => {
     expect(req.items.map((i: { id: string; kind: number }) => [i.kind, i.id])).toEqual([[LibraryItemKind.COMPONENT, "c1"]]);
     expect(await screen.findByText("Imported 2 items.")).toBeInTheDocument();
     expect(screen.getByText("1 component was already in the document and was left as it is.")).toBeInTheDocument();
+  });
+
+  it("says what importing does to what is already here, and saves a version before replacing any of it", async () => {
+    const scene = emptyScene("doc-1", "App");
+    useScene.getState().setScene({ ...scene, textStyles: { t1: {} as never }, components: { c1: {} as never } });
+    client.createVersion.mockResolvedValue({});
+    render(<LibrariesDialog isOpen onOpenChange={() => {}} />);
+    expect(await screen.findByRole("checkbox", { name: /Body.*importing replaces it/ })).toBeInTheDocument();
+    // a component is kept, but it can bring the style along
+    await userEvent.click(screen.getByRole("checkbox", { name: /Button.*stays as it is/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Import selected" }));
+    expect(client.createVersion).toHaveBeenCalledWith(expect.objectContaining({ docId: "doc-1", name: "Before importing from Design kit" }));
+    expect(client.createVersion.mock.invocationCallOrder[0]).toBeLessThan(client.importFromLibrary.mock.invocationCallOrder[0]);
+    expect(await screen.findByText(/as “Before importing from Design kit”/)).toBeInTheDocument();
+  });
+
+  it("saves no version when nothing here can be replaced, and does not import when it cannot save one", async () => {
+    render(<LibrariesDialog isOpen onOpenChange={() => {}} />);
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Body" }));
+    await userEvent.click(screen.getByRole("button", { name: "Import selected" }));
+    expect(client.importFromLibrary).toHaveBeenCalledTimes(1);
+    expect(client.createVersion).not.toHaveBeenCalled();
+    cleanup();
+    useScene.getState().setScene({ ...emptyScene("doc-1", "App"), textStyles: { t1: {} as never } });
+    client.createVersion.mockRejectedValueOnce(new Error("disk full"));
+    render(<LibrariesDialog isOpen onOpenChange={() => {}} />);
+    await userEvent.click(await screen.findByRole("checkbox", { name: /Body/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Import selected" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(client.importFromLibrary).toHaveBeenCalledTimes(1);
   });
 
   it("shows the error of a failed import", async () => {

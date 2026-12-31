@@ -12,7 +12,10 @@ variables it needs from it. Code: `internal/library` (planning), `internal/serve
 - **What a library offers** (`GetLibrary`): its components, text / paint / effect / object styles and
   variable collections. A component set is offered through its members.
 - **Importing copies.** `ImportFromLibrary` turns the chosen items into ordinary ops on the importing
-  document, so the copy is editable, undoable, versioned and shared with every collaborator. There is
+  document, so the copy is editable, versioned and shared with every collaborator. They are nobody's own edits, so
+  Undo in the editor does not take them back: when the import may replace a style or a collection the
+  document already has, the dialog first saves a version, "Before importing from …", and it marks
+  each item that is already there. There is
   no live link back to the library; a later change in the library comes in by importing again.
   It needs edit access to the importing document and view access to the library.
 
