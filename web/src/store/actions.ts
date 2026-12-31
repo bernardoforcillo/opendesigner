@@ -61,7 +61,18 @@ export function rankActions(actions: readonly PaletteAction[], query: string, li
   const drop = new Set(fold(filler).split(/,\s*/));
   const asked = fold(query.trim()).split(/[\s'’]+/).filter(Boolean);
   const rest = asked.filter((w) => !drop.has(w));
-  if (rest.length === 0 || rest.length === asked.length) return found;
+  if (rest.length === asked.length) {
+    // Japanese and Chinese write no spaces: the verb is the beginning or the end of the word itself ("画像を挿入").
+    const words = [...drop].filter((w) => /^[\u3040-\u30ff\u4e00-\u9fff]+$/u.test(w)).sort((x, y) => y.length - x.length);
+    let left = asked.join(" ");
+    for (let cut: string | undefined = ""; cut !== undefined;) {
+      cut = words.find((w) => left.length > w.length && (left.startsWith(w) || left.endsWith(w)));
+      if (cut !== undefined) left = left.startsWith(cut) ? left.slice(cut.length) : left.slice(0, -cut.length);
+    }
+    if (left === asked.join(" ")) return found;
+    rest.splice(0, rest.length, left);
+  }
+  if (rest.length === 0) return found;
   // Not Home: "create a home" is a screen somebody wants made, and one Enter would have left the document.
   return ranked(actions, rest.join(" "), limit).filter((a) => a.id !== "doc:home");
 }

@@ -196,6 +196,10 @@ const PLAIN = [
   "connect the screens",
   "two columns, three columns",
   "lock, unlock, do not print",
+  "hide, make invisible",
+  "enlarge, magnify",
+  "italics, slanted",
+  "shade, cast a shadow",
   "docx, xlsx, csv, import a document, manuscript, spreadsheet", "toc, chapters, summary", "footnotes, notes",
   // Words people type for a command that its name does not contain: searched by the palette, never shown.
   "search, replace",

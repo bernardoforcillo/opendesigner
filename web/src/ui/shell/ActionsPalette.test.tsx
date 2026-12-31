@@ -100,6 +100,17 @@ describe("buildPaletteActions", () => {
     expect(rankActions(actions, "paste")[0]?.id).toBe("edit:paste");
   });
 
+  it("leaves the verb out in the languages that write no spaces", () => {
+    const ja = [act1("img", "画像を配置…"), act1("doc:home", "ホーム")];
+    const verbs = "追加, 挿入, 表示, を, add";
+    expect(rankActions(ja, "画像を挿入")).toEqual([]);
+    expect(rankActions(ja, "画像を挿入", undefined, verbs).map((x) => x.id)).toEqual(["img"]);
+    expect(rankActions([act1("t", "文本")], "添加文本", undefined, "添加, 更改").map((x) => x.id)).toEqual(["t"]);
+    // Only a verb, or more than a command asks for: the request to the agent.
+    expect(rankActions(ja, "挿入", undefined, verbs)).toEqual([]);
+    expect(rankActions(ja, "赤いボタンを追加", undefined, verbs)).toEqual([]);
+  });
+
   it("finds a shape by its everyday name, and offers to create a component", () => {
     const tools = [{ id: "rect", label: "Rectangle" }, { id: "ellipse", label: "Ellipse" }, { id: "polygon", label: "Polygon" }, { id: "pen", label: "Pen" }] as const;
     const en = buildPaletteActions({ ...base, tools, publishing: false });

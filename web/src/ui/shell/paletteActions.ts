@@ -234,18 +234,18 @@ export function buildPaletteActions(o: {
   add("edit:outline", plain("Outline stroke", "Edit"), runOutlineStroke);
   add("select:none", plain("Deselect", "Edit"), press("Escape"), "Esc");
   // The names other design tools give to what is called something else here.
-  const OTHER_NAMES: Record<string, MessageKey> = {
+  const OTHER_NAMES: Record<string, MessageKey | readonly MessageKey[]> = {
     "align:hcenter": "align horizontal centers, align center", "align:middle": "align vertical centers, align middle",
     "align:distribute-h": "distribute horizontal spacing, space evenly", "align:distribute-v": "distribute vertical spacing, space evenly",
     "zoom:100": "actual size", "zoom:fit": "fit page, fit window, fit to screen", "tool:select": "move tool, pointer",
     "select:parent": "select parent", "select:children": "select child", "select:none": "select none",
-    "edit:shadow": "Drop shadow", "edit:frame": "wrap in frame", "edit:delete": "remove, clear", "arrange:front": "move to front", "arrange:back": "move to back",
+    "edit:shadow": ["Drop shadow", "shade, cast a shadow"], "edit:hide": "hide, make invisible", "text:italic": "italics, slanted", "zoom:in": "enlarge, magnify", "edit:frame": "wrap in frame", "edit:delete": "remove, clear", "arrange:front": "move to front", "arrange:back": "move to back",
     "edit:add-page": "add page, insert page",
     "edit:union": "boolean, merge shapes",
   };
   for (const a of out) {
-    const also = OTHER_NAMES[a.id];
-    if (also) a.also = [...new Set([tr.t(also), EN.t(also)])].join(", ");
+    const also = [OTHER_NAMES[a.id] ?? []].flat();
+    if (also.length > 0) a.also = [...new Set([tr, EN].flatMap((x) => also.map((k) => x.t(k))))].join(", ");
   }
   // Export, so that "png" or "pdf" typed here finds the command instead of becoming a request to an agent.
   // PDF and the other whole-document formats are the document's own actions (ui/shell/documentActions.ts).
