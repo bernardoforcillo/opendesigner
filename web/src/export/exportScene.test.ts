@@ -1,3 +1,4 @@
+import { inflateRawSync } from "node:zlib";
 import { useLanguage } from "@/i18n";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { runExport, exportFileName, selectionName, downloadBlob } from "@/export/exportScene";
@@ -40,6 +41,18 @@ async function openPdf(blob: Blob) {
 }
 const textOf = async (doc: Awaited<ReturnType<typeof openPdf>>, page: number) =>
   (await (await doc.getPage(page)).getTextContent()).items.map((i) => ("str" in i ? i.str : "")).join("");
+
+/** All the text a file holds, a package's files opened. */
+async function unpacked(blob: Blob, pdf: boolean): Promise<string> {
+  if (pdf) return textOf(await openPdf(blob), 1);
+  const bytes = Buffer.from(await blob.arrayBuffer());
+  let all = bytes.toString("latin1");
+  for (let at = bytes.indexOf("PK\x03\x04"); at >= 0; at = bytes.indexOf("PK\x03\x04", at + 4)) {
+    const from = at + 30 + bytes.readUInt16LE(at + 26) + bytes.readUInt16LE(at + 28), size = bytes.readUInt32LE(at + 18);
+    if (bytes.readUInt16LE(at + 8) === 8) all += inflateRawSync(bytes.subarray(from, from + size)).toString("latin1");
+  }
+  return all;
+}
 
 function install(scene: SceneState | null, selection: string[] = []): void {
   useScene.setState({ scene, selection, gesture: null, notice: null, camera: { x: 0, y: 0, zoom: 1 } });
@@ -824,6 +837,18 @@ describe("runPackage", () => {
     expect(utf8).toContain("photo.png → Links/photo.png");
   });
 
+  it("packs only the pictures the PDF has, not one that is hidden or does not print", async () => {
+    const image = (id: string, over: Partial<NodeLite> = {}) => node({ id, parentId: "page1", kind: "image", image: { assetHash: `h-${id}`, originalName: `${id}.png` }, ...over });
+    const s = sceneWith("Job", image("seen"), image("hidden", { visible: false }), image("proof", { layerId: "np" }), image("draft", { layerId: "off" }));
+    s.layers = [{ id: "np", name: "Notes", noPrint: true }, { id: "off", name: "Drafts", hidden: true }];
+    install(s);
+    const saved: Blob[] = [];
+    await runPackage({ measure: (t) => t.length * 10, download: (b) => { saved.push(b); }, loadAssetDataUrl: async () => "data:application/octet-stream;base64,AQID" });
+    const raw = await unpacked(saved[0]!, false);
+    expect(raw).toContain("Links/seen.png");
+    expect(raw).not.toMatch(/(hidden|proof|draft)\.png/);
+  });
+
   it("says what could not be packed", async () => {
     install(sceneWith("P", node({ id: "a", parentId: "page1", width: 100, height: 50 }), node({ id: "im", parentId: "page1", kind: "image", y: 60, image: { assetHash: "gone" } } as Partial<NodeLite> & { id: string })));
     const saved: unknown[] = [];
@@ -924,14 +949,7 @@ describe("the contents in the PDF", () => {
     install(s);
     const d = fakeDeps2();
     expect(await runDocumentExport(format, d)).toBe(true);
-    const bytes = Buffer.from(await d.saved[0].blob.arrayBuffer());
-    const { inflateRawSync } = await import("node:zlib");
-    let all = bytes.toString("latin1");
-    for (let at = bytes.indexOf("PK\x03\x04"); at >= 0; at = bytes.indexOf("PK\x03\x04", at + 4)) {
-      const from = at + 30 + bytes.readUInt16LE(at + 26) + bytes.readUInt16LE(at + 28), size = bytes.readUInt32LE(at + 18);
-      if (bytes.readUInt16LE(at + 8) === 8) all += inflateRawSync(bytes.subarray(from, from + size)).toString("latin1");
-    }
-    if (format === "pdf") all = await textOf(await openPdf(d.saved[0].blob), 1);
+    const all = await unpacked(d.saved[0].blob, format === "pdf");
     expect(all).toContain("Shown");
     expect(all).not.toContain("SECRETWORD");
   });
@@ -954,5 +972,16 @@ describe("the contents in the PDF", () => {
     expect(html).toContain("Goodbye");
     expect(html).toContain("new words");
     expect(html).not.toMatch(/old words|SECRETWORD/);
+  });
+
+  it.each(["pdf", "epub", "pptx", "idml", "html-text", "epub-reflow", "html"] as const)("%s: editorial notes and hidden conditional text are not in the file", async (format) => {
+    const s = threePages(words("a", "page1", "Shown[!NOTEWORD][?Web]CONDWORD[/?]"), words("b", "p2", "b"), words("c", "p3", "c"));
+    s.settings = { conditions: [{ name: "Web", visible: false }] };
+    install(s);
+    const d = fakeDeps2();
+    expect(await runDocumentExport(format as never, d)).toBe(true);
+    const all = await unpacked(d.saved[0].blob, format === "pdf");
+    expect(all).toContain("Shown");
+    expect(all).not.toMatch(/NOTEWORD|CONDWORD/);
   });
 });

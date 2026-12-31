@@ -1,4 +1,5 @@
 import type { SceneState } from "@/store/types";
+import { isShown } from "@/store/textTokens";
 import { sfntKind } from "@/pdf/sfnt";
 import { dataUrlBytes } from "@/pdf/write/pdfImages";
 import type { PdfReport } from "@/pdf/write/pdfDocument";
@@ -60,7 +61,10 @@ export async function buildPackage(input: PackageInput, deps: PackageDeps): Prom
   const linkNames = new Set<string>();
   const linkLines: string[] = [];
   const seen = new Set<string>();
+  // Only the pictures the PDF has: one hidden, or on a layer that does not print, may not be meant for who prints.
+  const unprinted = new Set(scene.layers.filter((l) => l.noPrint).map((l) => l.id));
   for (const n of scene.nodes.values()) {
+    if (!isShown(scene, n) || (n.layerId && unprinted.has(n.layerId))) continue;
     const hash = n.kind === "image" ? n.image?.assetHash : n.fills[0]?.image?.assetHash;
     if (!hash || seen.has(hash)) continue;
     seen.add(hash);
