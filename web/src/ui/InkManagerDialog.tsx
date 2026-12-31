@@ -17,7 +17,7 @@ function run(ops: Ops) {
   store.endGesture(ops);
 }
 
-function Form() {
+function Form({ onDone }: { onDone: () => void }) {
   const { t, tn, tx } = useT();
   const scene = useScene((s) => s.scene)!;
   const selection = useScene((s) => s.selection);
@@ -77,6 +77,7 @@ function Form() {
           ))}
         </div>
       </section>
+      <div className="flex justify-end"><Button onPress={onDone}>{t("Done")}</Button></div>
     </Dialog>
   );
 }
@@ -87,10 +88,7 @@ export function InkManagerDialog({ isOpen, onOpenChange }: { isOpen: boolean; on
   return (
     <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <Modal className="max-h-[90vh] w-full max-w-[560px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
-        <div className="flex flex-col gap-3">
-          <Form />
-          <div className="flex justify-end"><Button onPress={() => onOpenChange(false)}>Done</Button></div>
-        </div>
+        <Form onDone={() => onOpenChange(false)} />
       </Modal>
     </ModalOverlay>
   );
