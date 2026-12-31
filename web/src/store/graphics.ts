@@ -146,9 +146,10 @@ export function deriveLayers(scene: SceneState): SceneState {
   const changed: string[] = [];
   for (const n of scene.nodes.values()) {
     if (!n.layerId) continue;
-    const hide = hidden.has(n.layerId) && n.visible, lock = locked.has(n.layerId);
+    // A variable does not bring back what its layer hides.
+    const hide = hidden.has(n.layerId) && (n.visible || !!n.bindings?.visible), lock = locked.has(n.layerId);
     if (!hide && !lock) continue;
-    (edit ??= scene.nodes.edit()).set(n.id, { ...n, ...(hide ? { visible: false } : {}), ...(lock ? { locked: true } : {}) });
+    (edit ??= scene.nodes.edit()).set(n.id, { ...n, ...(hide ? { visible: false, ...(n.bindings?.visible ? { bindings: Object.fromEntries(Object.entries(n.bindings).filter(([k]) => k !== "visible")) } : {}) } : {}), ...(lock ? { locked: true } : {}) });
     changed.push(n.id);
   }
   if (!edit) { derived.set(scene, scene); return scene; }

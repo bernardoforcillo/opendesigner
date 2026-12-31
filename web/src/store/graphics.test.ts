@@ -121,6 +121,11 @@ describe("layers", () => {
     expect(s.nodes.get("a")!.visible).toBe(true);
     expect(deriveLayers(scene([rect("a")]))).toBeDefined();
   });
+  it("a variable does not bring back what a hidden layer holds", () => {
+    const s = scene([rect("a", { layerId: "h", visible: false, bindings: { visible: "v", opacity: "o" } })], { layers: layers({ id: "h", name: "Hidden", hidden: true }) });
+    expect(deriveLayers(s).nodes.get("a")).toMatchObject({ visible: false, bindings: { opacity: "o" } });
+    expect(deriveLayers(s).nodes.get("a")!.bindings).not.toHaveProperty("visible");
+  });
   it("a locked object is drawn but not picked", () => {
     const s = scene([rect("a", { layerId: "k" })], { layers: layers({ id: "k", name: "Locked", locked: true }) });
     expect(hitTest(resolveScene(s), 50, 50, 1, "page1")).toBeNull();
