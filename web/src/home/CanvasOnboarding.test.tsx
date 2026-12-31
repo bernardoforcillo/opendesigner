@@ -132,6 +132,12 @@ describe("CanvasOnboarding", () => {
     expect(screen.getByRole("region", { name: "Getting started" }).className).toContain("@max-[220px]:hidden");
   });
 
+  it("the first card steps aside too when the canvas is a strip", () => {
+    install({ ...emptyScene("d", "d") });
+    render(<CanvasOnboarding onDrawScreen={() => {}} onConnect={() => {}} client={client()} />);
+    expect(screen.getByRole("region", { name: "Where do you want to start?" }).parentElement!.className).toContain("@max-[220px]:hidden");
+  });
+
   it("with the Connect tool in hand it says what to do with it, instead of offering the tool again", () => {
     install(baseScene());
     const { rerender } = render(<CanvasOnboarding onDrawScreen={() => {}} onConnect={() => {}} client={client()} />);

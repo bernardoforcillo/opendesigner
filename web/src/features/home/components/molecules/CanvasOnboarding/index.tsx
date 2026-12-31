@@ -236,7 +236,8 @@ function EmptyCard({
   const choices = templatesFor(vertical).filter((t) => !t.id.startsWith("blank"));
   const product = vertical === "product";
   return (
-    <div className="absolute inset-0 flex items-center justify-center p-4">
+    // Next to a panel opened on a phone the canvas is a strip, and the card was one word a line: it comes back with the room.
+    <div className="absolute inset-0 flex items-center justify-center p-4 @max-[220px]:hidden">
       <section
         aria-label={t("Where do you want to start?")}
         className="pointer-events-auto relative w-full max-w-[460px] rounded-2xl glass p-5 text-fg"
@@ -276,12 +277,12 @@ function EmptyCard({
         </RacButton>
         )}
 
-        {product && <ol aria-label={t("Steps")} className="mt-4 flex items-center justify-between gap-1 border-t border-line pt-3.5">
+        {product && <ol aria-label={t("Steps")} className="mt-4 flex flex-wrap items-center justify-between gap-x-1 gap-y-2 border-t border-line pt-3.5 @max-[430px]:grid @max-[430px]:grid-cols-2">
           {steps.map((s, i) => (
             <li key={s.id} data-done={s.done} className="flex items-center gap-1.5 text-[12px] text-fg-muted">
               <Check done={s.done} n={i + 1} />
               <span className={s.done ? "text-fg-subtle line-through" : ""}>{tx(s.label)}</span>
-              {i < steps.length - 1 && <Icon name="chevronRight" size={10} className="ml-0.5 text-fg-subtle" />}
+              {i < steps.length - 1 && <Icon name="chevronRight" size={10} className="ml-0.5 text-fg-subtle @max-[430px]:hidden" />}
             </li>
           ))}
         </ol>}
