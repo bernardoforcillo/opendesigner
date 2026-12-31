@@ -31,7 +31,7 @@ export function LayersDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
           {scene.layers.length === 0 && <p className="text-fg-subtle">{t("No layers yet.")}</p>}
           <ul aria-label={t("Layers")} className="flex flex-col gap-1.5">
             {scene.layers.map((l) => (
-              <li key={l.id} className="grid grid-cols-[1fr_auto] items-center gap-2 rounded-md border border-line p-1.5">
+              <li key={l.id} className="grid grid-cols-[1fr_auto] items-start gap-2 rounded-md border border-line p-1.5">
                 <div className="flex min-w-0 flex-col gap-1">
                   <NameField label={t("Name of {name}", { name: l.name })} name={l.name} onRename={(name) => run(updateLayerOps(scene, l.id, { name }))} />
                   <div className="flex flex-wrap items-center gap-3 text-[12px]">

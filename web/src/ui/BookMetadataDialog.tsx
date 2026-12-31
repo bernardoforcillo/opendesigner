@@ -133,7 +133,7 @@ function Form({ onClose }: { onClose: () => void }) {
 
       <span className={cls.label}>{t("Prices")}</span>
       {(b.prices ?? []).map((p, i) => (
-        <div key={i} className="grid grid-cols-[150px_1fr_80px_auto] items-center gap-1.5">
+        <div key={i} className="grid grid-cols-[minmax(150px,max-content)_1fr_80px_auto] items-center gap-1.5">
           <select aria-label={t("Price type {n}", { n: i + 1 })} className={cls.select} value={p.priceType}
             onChange={(e) => set("prices", (b.prices ?? []).map((x, k) => (k === i ? { ...x, priceType: e.target.value } : x)))}>
             <option value="02">{t("Recommended, incl. tax")}</option>
