@@ -248,3 +248,18 @@ describe("the app's own font", () => {
     expect(weights.filter((w) => !["400", "500", "600", "700"].includes(w))).toEqual([]);
   });
 });
+
+describe("a sheet with a bleed", () => {
+  it.each([...PUBLISHING_TEMPLATES, ...DESIGN_TEMPLATES].map((t) => [t.id, t] as const))("%s has no ground that stops at the edge of the paper", (_id, t) => {
+    const scene = apply(t);
+    for (const page of scene.pages.filter((p) => p.bleed)) {
+      const b = page.bleed!, W = page.width!, H = page.height!;
+      for (const n of [...scene.nodes.values()].filter((x) => x.parentId === page.id && x.kind === "rect")) {
+        // An edge on the trim has to go on to the end of the bleed.
+        expect([n.x, n.y].filter((v) => v <= 0 && v !== -b), n.name).toEqual([]);
+        if (n.x + n.width >= W) expect(n.x + n.width, n.name).toBe(W + b);
+        if (n.y + n.height >= H) expect(n.y + n.height, n.name).toBe(H + b);
+      }
+    }
+  });
+});

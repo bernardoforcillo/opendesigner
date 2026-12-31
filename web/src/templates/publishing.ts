@@ -59,6 +59,11 @@ export class Pager {
   rect(page: PageLite, x: number, y: number, w: number, h: number, fill: string, name = "Shape"): NodeLite {
     return this.b.add({ id: this.newId(), parentId: page.id, name, kind: "rect", x, y, width: w, height: h, fills: [hexFill(fill)] });
   }
+  /** A ground of the whole sheet, or of its first `h`, as far as the bleed: one that stopped at the trim could leave a white edge. */
+  ground(page: PageLite, fill: string, name: string, h?: number): NodeLite {
+    const b = page.bleed ?? 0;
+    return this.rect(page, -b, -b, (page.width ?? 0) + 2 * b, h === undefined ? (page.height ?? 0) + 2 * b : h + b, fill, name);
+  }
   /** Links `frames` in reading order: the first one's text flows through the others. */
   thread(frames: NodeLite[]): void {
     for (let i = 0; i + 1 < frames.length; i++) frames[i].meta = { ...(frames[i].meta ?? {}), [META_NEXT]: frames[i + 1].id };
@@ -122,7 +127,7 @@ export function buildBook(pageId: string, newId: IdGen): PublishingBuilt {
   const pg2 = p.page({ name: "Chapter 1, second page", masterId: master.id, ...sheet });
   const pg3 = p.page({ name: "Chapter 1, third page", masterId: master.id, ...sheet });
 
-  p.rect(cover, 0, 0, W, H, "#1f3a5f", "Cover background");
+  p.ground(cover, "#1f3a5f", "Cover background");
   p.rect(cover, 54, 300, 60, 4, "#e9b44c", "Rule");
   p.text(cover, "The Title of the Book", 54, 130, 324, 150, { family: SERIF, size: 44, weight: "700", color: "#ffffff", name: "Title", lineHeight: 1.1 });
   p.text(cover, "A subtitle that says what it is about", 54, 320, 324, 60, { family: SERIF, size: 18, color: "#d9e2ef", name: "Subtitle" });
@@ -162,8 +167,8 @@ export function buildMagazine(pageId: string, newId: IdGen): PublishingBuilt {
   const a1 = p.page({ name: "Article 1", masterId: master.id, ...sheet });
   const a2 = p.page({ name: "Article 2", masterId: master.id, ...sheet });
 
-  p.rect(cover, 0, 0, W, H, "#f2ede4", "Cover background");
-  p.rect(cover, 0, 0, W, 300, "#c8452d", "Masthead block");
+  p.ground(cover, "#f2ede4", "Cover background");
+  p.ground(cover, "#c8452d", "Masthead block", 300);
   p.text(cover, "MAGAZINE", 42, 80, 511, 120, { family: SANS, size: 92, weight: "700", color: "#ffffff", name: "Masthead", letterSpacing: -2 });
   p.text(cover, "The issue about everything that flows", 42, 340, 400, 100, { family: SERIF, size: 34, weight: "700", name: "Cover line", lineHeight: 1.15 });
   p.text(cover, "Issue 01 · Autumn", 42, 780, 300, 20, { family: SANS, size: 10, weight: "600", color: MUTED, name: "Issue", letterSpacing: 2 });

@@ -15,7 +15,7 @@ export function buildPoster(pageId: string, newId: IdGen): PublishingBuilt {
   const p = new Pager(pageId, newId);
   const page = p.page({ name: "Poster", width: W, height: H, bleed: 9, marginTop: 48, marginBottom: 48, marginLeft: 48, marginRight: 48 });
 
-  p.rect(page, 0, 0, W, H, "#f4ecdd", "Background");
+  p.ground(page, "#f4ecdd", "Background");
   const sun = p.b.add({ id: newId(), parentId: page.id, name: "Circle", kind: "ellipse", x: 120, y: 300, width: 600, height: 600, fills: [hexFill("#e8553d")] });
   void sun;
   p.rect(page, 48, 960, W - 96, 6, "#1d1d1b", "Rule");

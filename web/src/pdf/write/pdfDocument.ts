@@ -105,7 +105,7 @@ function box(b: Bounds, media: Bounds, PT: number): string {
   return `[${num(x0)} ${num(y0)} ${num(x1)} ${num(y1)}]`;
 }
 
-/** Crop marks at the trim corners, in registration colour (every plate), plus a slug line naming the file. */
+/** Crop marks at the trim corners, in registration colour (every plate), plus a slug line naming the file, clear of the mark beside it. */
 function marksContent(spec: PdfPageSpec, label: string, font: { res: string; encode(t: string): string }): string {
   const { trim, bleed } = spec;
   const off = bleed + MARK_OFFSET, len = MARK_LENGTH;
@@ -116,7 +116,7 @@ function marksContent(spec: PdfPageSpec, label: string, font: { res: string; enc
       out += `${num(cx)} ${num(cy + sy * off)} m ${num(cx)} ${num(cy + sy * (off + len))} l S\n`;
     }
   }
-  out += `0 0 0 1 k\nBT ${pdfName(font.res)} 6 Tf 1 0 0 -1 ${num(trim.x)} ${num(trim.y + trim.height + bleed + MARK_OFFSET + 8)} Tm ${font.encode(label)} Tj ET\nQ\n`;
+  out += `0 0 0 1 k\nBT ${pdfName(font.res)} 6 Tf 1 0 0 -1 ${num(trim.x + 4)} ${num(trim.y + trim.height + bleed + MARK_OFFSET + 8)} Tm ${font.encode(label)} Tj ET\nQ\n`;
   return out;
 }
 
