@@ -528,7 +528,7 @@ describe("web links", () => {
     }
   });
 
-  it("has nothing to click where the button is hidden, by itself or by a variable", () => {
+  it("has nothing to click where the button is hidden, by itself, by a variable or with its layer", () => {
     install(withMeta("btn", {}, { visible: false }));
     render(<PrototypePlayer onClose={() => {}} />);
     expect(screen.queryByRole("button", { name: "Log in" })).toBeNull();
@@ -540,6 +540,8 @@ describe("web links", () => {
     act(() => install(shown(true)));
     expect(screen.getByRole("button", { name: "Log in" })).toBeInTheDocument();
     act(() => install(shown(false)));
+    expect(screen.queryByRole("button", { name: "Log in" })).toBeNull();
+    act(() => install({ ...withMeta("btn", {}, { layerId: "l" }), layers: [{ id: "l", name: "Drafts", hidden: true }] as never }));
     expect(screen.queryByRole("button", { name: "Log in" })).toBeNull();
   });
 
