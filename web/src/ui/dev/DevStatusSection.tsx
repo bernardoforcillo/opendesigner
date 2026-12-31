@@ -189,18 +189,18 @@ export function DevStatusSection() {
             onChange={(e) => setNote(e.target.value)}
             className={`${cls.input} mb-1.5 font-sans`}
           />
-          <div className="flex gap-1.5">
+          {/* One under the other where the two labels do not fit side by side: the second went past the panel's edge. */}
+          <div className="flex flex-wrap gap-1.5">
             <Button
               variant="primary"
-              // As tall as its label needs: in German, Italian, Spanish and Portuguese it takes two lines,
-              // which a fixed height cut top and bottom.
-              className="!h-auto min-h-7 flex-1 py-1 text-[12px] leading-tight"
+              // As tall as its label needs: a fixed height cut a label of two lines top and bottom.
+              className="!h-auto min-h-7 !shrink grow py-1 text-[12px] leading-tight"
               onPress={() => { submit(markReadyOps(frameId, note, loadNickname())); setNote(""); }}
             >
               {ready ? t("Mark ready again") : t("Mark ready for dev")}
             </Button>
             {ready && (
-              <Button className="h-7 text-[12px]" onPress={() => submit(unmarkOps(scene, frameId))}>{t("Unmark")}</Button>
+              <Button className="h-7 grow text-[12px]" onPress={() => submit(unmarkOps(scene, frameId))}>{t("Unmark")}</Button>
             )}
           </div>
           </>}
