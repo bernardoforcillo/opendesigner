@@ -20,7 +20,7 @@ import { runCommand } from "@/jobs/commands";
 import { runDocumentExport } from "@/export/exportScene";
 import { DiagramDialog } from "@/ui/DiagramDialog";
 import { VariablesDialog } from "@/ui/VariablesDialog";
-import { useMenuCommand, useBookMetadataDialog, useFindDialog, useFontsDialog, usePageSetupDialog, useShareDialog, useStylesDialog, useVariablesDialog, useVersionsDialog } from "@/store/dialogs";
+import { useMenuCommand, useBookMetadataDialog, useFindDialog, useFontsDialog, useLibrariesDialog, usePageSetupDialog, useShareDialog, useStylesDialog, useVariablesDialog, useVersionsDialog } from "@/store/dialogs";
 import { FontsDialog } from "@/ui/FontsDialog";
 import { StylesDialog } from "@/ui/StylesDialog";
 import { PageSetupDialog } from "@/ui/PageSetupDialog";
@@ -38,6 +38,7 @@ import { InkManagerDialog } from "@/ui/InkManagerDialog";
 import { InsertTableDialog } from "@/ui/InsertTableDialog";
 import { generateContentsOps } from "@/tools/contents";
 import { VersionsDialog } from "@/ui/VersionsDialog";
+import { LibrariesDialog } from "@features/editor/components/organisms/LibrariesDialog";
 import { PluginsDialog } from "@/ui/PluginsDialog";
 import { ShareDialog } from "@/ui/ShareDialog";
 import { BoardDialog } from "@/ui/BoardDialog";
@@ -78,6 +79,8 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
   const setPageSetupOpen = usePageSetupDialog((x) => x.setOpen);
   const versionsOpen = useVersionsDialog((s) => s.open);
   const setVersionsOpen = useVersionsDialog((s) => s.setOpen);
+  const librariesOpen = useLibrariesDialog((s) => s.open);
+  const setLibrariesOpen = useLibrariesDialog((s) => s.setOpen);
   const [pluginsOpen, setPluginsOpen] = useState(false);
   const shareOpen = useShareDialog((s) => s.open);
   const setShareOpen = useShareDialog((s) => s.setOpen);
@@ -171,6 +174,7 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
           else if (k === "table") setTableOpen(true);
           else if (k === "contents" || k === "index" || k === "endnotes") generateContents(k === "contents" ? "toc" : k === "index" ? "index" : "endnotes");
           else if (k === "versions") setVersionsOpen(true);
+          else if (k === "libraries") setLibrariesOpen(true);
           else if (k === "plugins") setPluginsOpen(true);
           else if (k === "share") setShareOpen(true);
           else if (k === "board") setBoardOpen(true);
@@ -357,6 +361,9 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
               <MenuItem id="versions" className={ITEM}>
                 <Icon name="page" size={14} /> {t("Versions…")}
               </MenuItem>
+              <MenuItem id="libraries" className={ITEM}>
+                <Icon name="components" size={14} /> {t("Libraries…")}
+              </MenuItem>
               <MenuItem id="share" className={ITEM}>
                 <Icon name="share" size={14} /> {t("Share…")}
               </MenuItem>
@@ -419,6 +426,7 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
     <StylesDialog isOpen={stylesOpen} onOpenChange={setStylesOpen} />
     <PageSetupDialog isOpen={pageSetupOpen} onOpenChange={setPageSetupOpen} />
     <VersionsDialog isOpen={versionsOpen} onOpenChange={setVersionsOpen} />
+    <LibrariesDialog isOpen={librariesOpen} onOpenChange={setLibrariesOpen} />
     <PluginsDialog isOpen={pluginsOpen} onOpenChange={setPluginsOpen} />
     <ShareDialog isOpen={shareOpen} onOpenChange={setShareOpen} />
     <BoardDialog isOpen={boardOpen} onOpenChange={setBoardOpen} />
@@ -469,8 +477,8 @@ export const EDIT_ONLY: readonly string[] = [
   "place-image", "import-svg", "import-fig", "import-pdf", "import-pdf-image", "import-idml", "place-document", "page-setup", "diagram",
   "board", "variables", "fonts", "styles", "swatches", "object-styles", "layers", "ink-manager", "object-tools",
   "long-document", "book-metadata", "data-merge", "table", "contents", "index", "endnotes", "plugins",
-  // Saving a version and branching from one both need the edit role.
-  "versions",
+  // Saving a version and branching from one both need the edit role, and so does importing from a library.
+  "versions", "libraries",
 ];
 
 const ITEM =

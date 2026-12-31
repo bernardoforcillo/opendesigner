@@ -20,6 +20,7 @@ const dialog = () => create<{ open: boolean; setOpen: (open: boolean) => void }>
   setOpen: (open) => set({ open }),
 }));
 export const useVersionsDialog = dialog();
+export const useLibrariesDialog = dialog();
 export const useFontsDialog = dialog();
 /** The Styles dialog; `edit` opens it on the style a text already has. */
 export const useStylesDialog = create<{ open: boolean; styleId: string | null; setOpen: (open: boolean) => void; edit: (styleId: string) => void }>((set) => ({

@@ -48,13 +48,14 @@ describe("useDocumentActions", () => {
   });
 
   it("reaches version history, fonts and styles, which only the menu could open before", async () => {
-    const { useFontsDialog, useStylesDialog, useVersionsDialog } = await import("@/store/dialogs");
+    const { useFontsDialog, useLibrariesDialog, useStylesDialog, useVersionsDialog } = await import("@/store/dialogs");
     const a = get();
-    for (const d of [useVersionsDialog, useFontsDialog, useStylesDialog]) d.getState().setOpen(false);
+    for (const d of [useVersionsDialog, useLibrariesDialog, useFontsDialog, useStylesDialog]) d.getState().setOpen(false);
     a["doc:versions"].run();
+    a["doc:libraries"].run();
     a["doc:fonts"].run();
     a["doc:styles"].run();
-    for (const d of [useVersionsDialog, useFontsDialog, useStylesDialog]) {
+    for (const d of [useVersionsDialog, useLibrariesDialog, useFontsDialog, useStylesDialog]) {
       expect(d.getState().open).toBe(true);
       d.getState().setOpen(false);
     }
@@ -135,7 +136,7 @@ describe("useDocumentActions", () => {
     expect(rankActions(all, "margins")[0].id).toBe("doc:page-setup");
     // "toc" and "footnotes" used to find only an agent in a book.
     // The commonest words of any program, for commands that go by another name here.
-    for (const [q, id] of [["open", "doc:home"], ["close", "doc:home"], ["invite", "doc:share"], ["save", "doc:versions"], ["download", "export:pdf"]]) expect(rankActions(all, q)[0]?.id, q).toBe(id);
+    for (const [q, id] of [["open", "doc:home"], ["close", "doc:home"], ["invite", "doc:share"], ["save", "doc:versions"], ["library", "doc:libraries"], ["design kit", "doc:libraries"], ["download", "export:pdf"]]) expect(rankActions(all, q)[0]?.id, q).toBe(id);
     expect(rankActions(all, "print")[0].id).toBe("menu:export-pdf-bleed"); // a book has a PDF made for the press
     useScene.getState().setScene({ ...emptyScene("d", "d"), settings: { vertical: "design" } });
     expect(rankActions(Object.values(get()), "print")[0].id).toBe("export:pdf");

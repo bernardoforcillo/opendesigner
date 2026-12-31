@@ -7,7 +7,7 @@ import userEvent from "@testing-library/user-event";
 const renameDocument = vi.fn(async (_r: { docId: string; name: string }) => ({}));
 const navigate = vi.fn();
 vi.mock("@/home/nav", () => ({ useAppNavigate: () => navigate }));
-vi.mock("@/rpc/client", () => ({ docClient: { renameDocument: (r: { docId: string; name: string }) => renameDocument(r) } }));
+vi.mock("@/rpc/client", () => ({ docClient: { renameDocument: (r: { docId: string; name: string }) => renameDocument(r), listDocuments: async () => ({ docs: [] }) } }));
 
 import { DocMenu, renameOpenDocument } from "@/ui/shell/DocMenu";
 import { DocName, useDocNameEditing } from "@/ui/shell/DocName";
@@ -61,6 +61,15 @@ describe("DocMenu", () => {
     expect(useMenuCommand.getState().id).toBeNull();
   });
 
+  it("opens the libraries, which no entry led to for months", async () => {
+    render(<DocMenu onNewDocument={() => {}} />);
+    await userEvent.click(screen.getByRole("button", { name: "Document menu" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Libraries…" }));
+    expect(await screen.findByRole("dialog", { name: "Libraries" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("'New document' calls the editor's handler", async () => {
     const onNew = vi.fn();
     render(<DocMenu onNewDocument={onNew} />);
@@ -87,7 +96,7 @@ describe("DocMenu", () => {
       // Nor anything else that changes the document; what a viewer can use stays.
       expect(screen.queryByText("Document type")).not.toBeInTheDocument();
       expect(screen.getByText("Theme")).toBeInTheDocument();
-      for (const name of [/Import SVG/, /Diagram/, /Variables/, /Insert table/, /Object tools/, /Versions/]) expect(screen.getByRole("menuitem", { name })).toHaveAttribute("aria-disabled", "true");
+      for (const name of [/Import SVG/, /Diagram/, /Variables/, /Insert table/, /Object tools/, /Versions/, /Libraries/]) expect(screen.getByRole("menuitem", { name })).toHaveAttribute("aria-disabled", "true");
       // No "…": it downloads at once, the print entry is the one that opens a window.
       for (const name of [/Export all pages as PDF$/, /Share/, /Find and change/]) expect(screen.getByRole("menuitem", { name })).not.toHaveAttribute("aria-disabled");
     } finally {

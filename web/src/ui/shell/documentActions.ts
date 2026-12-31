@@ -5,7 +5,7 @@ import { useAppNavigate } from "@/home/nav";
 import { HOME_TEMPLATES_PATH } from "@/home/route";
 import { runDocumentExport } from "@/export/exportScene";
 import type { PaletteAction } from "@/store/actions";
-import { useMenuCommand, useBookMetadataDialog, useFindDialog, useFontsDialog, usePageSetupDialog, useShareDialog, useStylesDialog, useVariablesDialog, useVersionsDialog } from "@/store/dialogs";
+import { useMenuCommand, useBookMetadataDialog, useFindDialog, useFontsDialog, useLibrariesDialog, usePageSetupDialog, useShareDialog, useStylesDialog, useVariablesDialog, useVersionsDialog } from "@/store/dialogs";
 import { useViewPrefs } from "@/store/viewPrefs";
 import { useScene } from "@/store/store";
 import { hasSheet, verticalOf } from "@/store/docSettings";
@@ -26,6 +26,7 @@ const ALSO: Record<string, MessageKey | readonly MessageKey[]> = {
   "doc:page-setup": ["page size, margins, bleed", "guides, baseline grid", "page numbers, sections", "orientation, landscape, portrait"],
   "doc:book-metadata": ["isbn, publisher, author", "title, subtitle, series, edition"],
   "doc:versions": ["history, restore", "save", "branch, merge back"],
+  "doc:libraries": "shared library, design kit, import components",
   "doc:styles": "Text styles",
   "doc:variables": "tokens, themes, design system",
   "doc:fonts": "font, typeface, upload a font",
@@ -117,6 +118,7 @@ export function useDocumentActions(): PaletteAction[] {
       // Shown where the document menu shows it: the palette must not offer what the vertical leaves out.
       ...(menuShows(vertical, "variables") ? [act("doc:variables", "Variables…", "Document", () => useVariablesDialog.getState().setOpen(true))] : []),
       act("doc:versions", "Versions…", "Document", () => useVersionsDialog.getState().setOpen(true)),
+      act("doc:libraries", "Libraries…", "Document", () => useLibrariesDialog.getState().setOpen(true)),
       act("doc:fonts", "Fonts…", "Document", () => useFontsDialog.getState().setOpen(true)),
       act("doc:styles", "Styles (paragraph, character)…", "Document", () => useStylesDialog.getState().setOpen(true)),
       act("doc:find", "Find and change…", "Document", () => useFindDialog.getState().setOpen(true)),
