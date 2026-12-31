@@ -3,6 +3,7 @@ import { useT } from "@/i18n";
 import { formatDate } from "@/i18n/format";
 import { useScene } from "@/store/store";
 import { annotationsInside, categoryColor, readyFrames } from "@/store/devMode";
+import { canWrite, useAccess } from "@/rpc/access";
 import { screenOf } from "@/flow/screens";
 import { useFlowUi } from "@/store/flowUi";
 import { Badge, cls } from "@/ui/ds";
@@ -30,6 +31,7 @@ export function ReadyListSection() {
   const selection = useScene((s) => s.selection);
   const ready = useMemo(() => (scene ? readyFrames(scene) : []), [scene]);
   const { t, tn } = useT();
+  const writable = canWrite(useAccess((s) => s.role));
   if (!scene) return null;
   return (
     <section className="border-t border-line pb-2" aria-label={t("Ready for dev")} data-testid="ready-list">
@@ -39,7 +41,7 @@ export function ReadyListSection() {
         <Badge tone={ready.length > 0 ? "ok" : "neutral"}>{ready.length}</Badge>
       </div>
       {ready.length === 0 && (
-        <p className="px-3 text-[12px] text-fg-subtle">{t("No frame is marked yet. Select one and use Mark ready for dev in Ship.")}</p>
+        <p className="px-3 text-[12px] text-fg-subtle">{writable ? t("No frame is marked yet. Select one and use Mark ready for dev in Ship.") : t("No frame is marked ready for dev yet.")}</p>
       )}
       <ul>
         {ready.map((r) => {

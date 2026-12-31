@@ -405,6 +405,23 @@ describe("+ Property and presets", () => {
     expect(screen.queryByText(/turn on Record first/)).toBeNull();
   });
 
+  it("invites nobody who can only look to animate", () => {
+    useAccess.setState({ role: "view" });
+    try {
+      install({ ...baseScene(), clips: { k: clip({ tracks: [] }) } });
+      tl().setOpen(true);
+      tl().openClip("k");
+      render(<TimelinePanel />);
+      expect(screen.getByText("Nothing moves in this clip yet.")).toBeInTheDocument();
+      act(() => install({ ...baseScene(), clips: {} }));
+      expect(screen.getByText("No animations in this document yet.")).toBeInTheDocument();
+      expect(screen.queryByText(/Animate something/)).toBeNull();
+      expect(screen.queryByRole("button", { name: "Create a clip" })).toBeNull();
+    } finally {
+      act(() => useAccess.setState({ role: null }));
+    }
+  });
+
   it("+ Effect shows the effect at once, + Property leaves the layer as it is", () => {
     tl().openClip("k");
     addPropertyTracks(sc(), ["btn"], "scale");

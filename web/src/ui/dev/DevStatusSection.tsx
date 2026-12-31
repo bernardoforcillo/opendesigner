@@ -5,6 +5,7 @@ import { useScene } from "@/store/store";
 import { loadNickname } from "@/store/presence";
 import { ANNOTATION_CATEGORIES, annotationsOf, categoryColor, categoryLabel, MAX_ANNOTATION_RUNES, MAX_READY_NOTE_RUNES, readyOfScene, CATEGORY_INK } from "@/store/devMode";
 import { submit } from "@/flow/commands";
+import { canWrite, useAccess } from "@/rpc/access";
 import {
   annotateOps, deleteAnnotationOps, devFrameOf, groupChanges, markReadyOps, propertyMessage, unmarkOps, useReadyComparison,
 } from "@/dev/devStatus";
@@ -77,6 +78,7 @@ function Annotations({ nodeId }: { nodeId: string }) {
   const [category, setCategory] = useState<string>("note");
   const [text, setText] = useState("");
   const { t, tx, lang } = useT();
+  const writable = canWrite(useAccess((s) => s.role));
   if (!scene) return null;
   // A category inside a sentence: lower case, except in German, where nouns keep their capital.
   const inSentence = (label: string) => (lang === "de" ? label : label.toLocaleLowerCase(lang));
@@ -99,18 +101,19 @@ function Annotations({ nodeId }: { nodeId: string }) {
               <p className="text-[11px] font-medium capitalize text-fg-subtle">{tx(categoryLabel(a.category))}{a.author ? ` · ${a.author}` : ""}</p>
               <p className="whitespace-pre-wrap break-words text-[12px] leading-snug text-fg">{a.text}</p>
             </div>
-            <button
+            {writable && <button
               type="button"
               aria-label={t("Delete the {category} annotation", { category: inSentence(tx(categoryLabel(a.category))) })}
               onClick={() => submit(deleteAnnotationOps(scene, a.id))}
               className="rounded px-1 text-[12px] text-fg-subtle opacity-0 [@media(hover:none)]:opacity-100 outline-none hover:text-danger focus-visible:opacity-100 focus-visible:shadow-[var(--ring)] group-hover:opacity-100"
             >
               ×
-            </button>
+            </button>}
           </li>
         ))}
-        {list.length === 0 && <li className="text-[12px] text-fg-subtle">{t("Nothing yet. Tell the developer what the picture does not.")}</li>}
+        {list.length === 0 && <li className="text-[12px] text-fg-subtle">{writable ? t("Nothing yet. Tell the developer what the picture does not.") : t("No annotations on this layer.")}</li>}
       </ul>
+      {writable && <>
       <div role="radiogroup" aria-label={t("Category")} className="mb-1.5 flex flex-wrap gap-1">
         {ANNOTATION_CATEGORIES.map((c) => (
           <button
@@ -138,6 +141,7 @@ function Annotations({ nodeId }: { nodeId: string }) {
         className={`${cls.input} h-auto py-1.5 font-sans`}
       />
       <Button className="mt-1.5 h-6 w-full text-[12px]" isDisabled={text.trim() === ""} onPress={add}>{t("Add annotation")}</Button>
+      </>}
     </div>
   );
 }
@@ -147,11 +151,13 @@ export function DevStatusSection() {
   const selection = useScene((s) => s.selection);
   const [note, setNote] = useState("");
   const { t } = useT();
+  // A link that cannot edit reads the status and the annotations: nothing here to mark or write with.
+  const writable = canWrite(useAccess((s) => s.role));
   if (!scene || selection.length === 0) {
     return (
       <section className="border-b border-line p-3" aria-label={t("Dev status")} data-testid="dev-status">
         <h3 className={`${cls.sectionTitle} mb-1`}>{t("Dev status")}</h3>
-        <p className="text-[12px] text-fg-subtle">{t("Select a frame to mark it ready for dev, or any layer to annotate it.")}</p>
+        <p className="text-[12px] text-fg-subtle">{writable ? t("Select a frame to mark it ready for dev, or any layer to annotate it.") : t("Select a frame to see whether it is ready for dev, or any layer to read its annotations.")}</p>
       </section>
     );
   }
@@ -174,6 +180,7 @@ export function DevStatusSection() {
               {ready.markedBy ? t("Marked {when} by {name}", { when: when(ready.markedAt), name: ready.markedBy }) : t("Marked {when}", { when: when(ready.markedAt) })}{ready.note ? `: ${ready.note}` : ""}
             </p>
           ) : null}
+          {writable && <>
           <input
             aria-label={t("Note for the developer")}
             value={note}
@@ -196,6 +203,7 @@ export function DevStatusSection() {
               <Button className="h-7 text-[12px]" onPress={() => submit(unmarkOps(scene, frameId))}>{t("Unmark")}</Button>
             )}
           </div>
+          </>}
           {ready && <Changes frameId={frameId} markedAt={ready.markedAt} />}
         </div>
       ) : (

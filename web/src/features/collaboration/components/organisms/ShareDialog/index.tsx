@@ -5,7 +5,7 @@ import { formatDate } from "@/i18n/format";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import type { AccessLink, GetAccessResponse } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { docClient } from "@/rpc/client";
-import { setActiveDoc, shareUrl, storeToken, useAccess, type Role } from "@/rpc/access";
+import { canComment, canWrite, setActiveDoc, shareUrl, storeToken, useAccess, type Role } from "@/rpc/access";
 import { useScene } from "@/store/store";
 import { Button, cls } from "@/ui/ds";
 
@@ -91,10 +91,8 @@ export function ShareDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
   };
 
   const owner = access?.enabled === true && access.role === "owner";
-  // Three sentences carry one word in bold, so each is cut at its placeholder. The role is the link's stored
-  // identifier (view, comment, edit) and is shown as written.
+  // Two sentences carry one word in bold, so each is cut at its placeholder.
   const [openBefore, openAfter = ""] = t("This document is {state}: anyone who can reach this server can read and edit it (fine on a trusted network). Protect it to reach it only through share links, each one view-only, comment-only, edit or owner.").split("{state}");
-  const [roleBefore, roleAfter = ""] = t("You have {role} access to this protected document through your link.").split("{role}");
   const [protectedBefore, protectedAfter = ""] = t("This document is {state}. Only these links reach it. A link is shown once, when it is made; revoke it to cut it off at once. This browser holds the owner link.").split("{state}");
   return (
     <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
@@ -117,7 +115,10 @@ export function ShareDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
               </div>
             </>
           ) : !owner ? (
-            <p>{roleBefore}<strong>{access.role}</strong>{roleAfter}</p>
+            <>
+              <p>{canWrite(access.role as Role) ? t("This document is protected. Your link lets you change it. Its owner makes the links.") : canComment(access.role as Role) ? t("This document is protected. Your link lets you look at it and comment, not change it.") : t("This document is protected. Your link lets you look at it, not change it.")}</p>
+              <p className="text-fg-subtle">{t("To invite someone else, ask the document's owner for a link.")}</p>
+            </>
           ) : (
             <>
               <p className="text-fg-subtle">

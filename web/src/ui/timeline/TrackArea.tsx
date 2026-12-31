@@ -230,8 +230,8 @@ export function TrackArea({ clip }: { clip: ClipLite }) {
           <div className="sticky left-0" style={{ width: viewW || undefined }}>
             <EmptyState
               icon="sparkle"
-              title={i18n.t("Animate something: select a layer and press + Property")}
-              hint={i18n.t("Or start from a preset: Fade in, Slide up, Pop, Spin, Pulse, Draw.")}
+              title={writable ? i18n.t("Animate something: select a layer and press + Property") : i18n.t("Nothing moves in this clip yet.")}
+              hint={writable ? i18n.t("Or start from a preset: Fade in, Slide up, Pop, Spin, Pulse, Draw.") : undefined}
             />
           </div>
         ) : (

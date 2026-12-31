@@ -64,7 +64,8 @@ describe("ShareDialog", () => {
   it("someone with a lesser link only sees what they have; a refusal is shown", async () => {
     client.getAccess.mockResolvedValue({ enabled: true, role: "view", links: [] });
     render(<ShareDialog isOpen onOpenChange={() => {}} />);
-    expect(await screen.findByText(/access to this protected document/)).toBeInTheDocument();
+    expect(await screen.findByText(/lets you look at it, not change it/)).toBeInTheDocument();
+    expect(screen.getByText(/ask the document's owner/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Create link" })).toBeNull();
     cleanup();
     client.getAccess.mockResolvedValue({ enabled: false, role: "open", links: [] });

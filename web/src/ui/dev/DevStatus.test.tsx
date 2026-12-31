@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
+import { useAccess } from "@/rpc/access";
 import { useScene } from "@/store/store";
 import { useFlowUi } from "@/store/flowUi";
 import { baseScene } from "@/flow/testSupport";
@@ -39,6 +40,22 @@ afterEach(() => {
 const select = (...ids: string[]) => act(() => useScene.getState().setSelection(ids));
 
 describe("DevStatusSection: ready for dev", () => {
+  it("a view-only link reads the status and the annotations, and is offered nothing to mark or write", () => {
+    useAccess.setState({ role: "view" });
+    try {
+      render(<><DevStatusSection /><ReadyListSection /></>);
+      expect(screen.getByText(/see whether it is ready for dev/)).toBeInTheDocument();
+      expect(screen.getByText("No frame is marked ready for dev yet.")).toBeInTheDocument();
+      select("A");
+      const panel = within(screen.getByTestId("dev-status"));
+      expect(panel.getByText("Not marked")).toBeInTheDocument();
+      expect(panel.getByText("No annotations on this layer.")).toBeInTheDocument();
+      expect([...panel.queryAllByRole("button"), ...panel.queryAllByRole("textbox"), ...panel.queryAllByRole("radio")]).toEqual([]);
+    } finally {
+      act(() => useAccess.setState({ role: null }));
+    }
+  });
+
   it("asks for a selection first", () => {
     render(<DevStatusSection />);
     expect(screen.getByText(/Select a frame to mark it ready/)).toBeInTheDocument();

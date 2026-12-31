@@ -169,11 +169,11 @@ function TimelineBody() {
               <div className="relative flex min-h-0 flex-1 items-center-safe justify-center overflow-auto">
                 <EmptyState
                   icon="sparkle"
-                  title={t("Animate something: select a layer and press + Property")}
-                  hint={t("Or create an empty clip, or start from a preset (Fade in, Slide up, Pop...).")}
-                  action={
+                  title={writable ? t("Animate something: select a layer and press + Property") : Object.keys(scene?.clips ?? {}).length > 0 ? t("Choose a clip in the list to play it.") : t("No animations in this document yet.")}
+                  hint={writable ? t("Or create an empty clip, or start from a preset (Fade in, Slide up, Pop...).") : undefined}
+                  action={writable &&
                     <Button variant="primary" icon="plus" onPress={() => scene && createClip(scene, useScene.getState().selection)}>
-                      Create a clip
+                      {t("Create a clip")}
                     </Button>
                   }
                 />
