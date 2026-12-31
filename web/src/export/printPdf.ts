@@ -1,7 +1,7 @@
 import { documentLanguage } from "@/store/documentLanguage";
 import { pointsPerUnit } from "@/store/docSettings";
 import { linkOf } from "@/store/webLink";
-import { drawnStyles, mainFamily, placeTextLines } from "@/renderer/text";
+import { drawnStyles, mainFamily, placeTextLines, type PlacedLine } from "@/renderer/text";
 import { outlineLevelOf } from "@/store/richText";
 import type { FontLite, NodeLite, PageLite, SceneState } from "@/store/types";
 import type { Bounds } from "@/canvas/geometry";
@@ -12,6 +12,11 @@ import { dataUrlBytes, prepareImage, type PreparedImage, type Rasterize } from "
 import type { MeasureText } from "@/renderer/text";
 import { loadStoredProfile, type LoadedProfile } from "@/color/profileAsset";
 import { contributorNames } from "@/export/onix";
+import { applyTransform, centerOf, rotateAround, rotatedCorners, worldTransformOf } from "@/canvas/transform";
+import { solid, wordBoxes } from "@/export/wordBoxes";
+import { isVertical } from "@/renderer/textIntl";
+import { undividedOf } from "@/store/columns";
+import { chainFrom } from "@/store/threads";
 import { META_CONTENTS, contentsTargets, contentsTitle } from "@/tools/contents";
 import { readTable, spanOf } from "@/tools/tableOps";
 import type { ExportRegion } from "@/export/region";
@@ -228,7 +233,7 @@ export async function buildDocumentPdf(
       if (!sized) trim = probe!.bounds;
       regions.push(region);
       nodes.push(...region.nodes.map((n) => shift(n, x + creepDx)));
-      offsetOf.set(p.id, x);
+      offsetOf.set(p.id, x + creepDx);
       pageIndex.set(p.id, specs.length);
       x += p.width ?? 0;
     }
@@ -250,7 +255,7 @@ export async function buildDocumentPdf(
   const outline: PdfOutlineItem[] = opts.interactive === false ? [] : headingsOf(scene).flatMap((h) => {
     const page = pageIndex.get(h.pageId);
     const n = scene.nodes.get(h.nodeId);
-    return page === undefined || !n ? [] : [{ title: h.text, level: h.level, page, top: n.y }];
+    return page === undefined || !n ? [] : [{ title: h.text, level: h.level, page, top: onPage(scene, n, n).y }];
   });
 
   const { bytes, report } = await buildPdf({
@@ -286,6 +291,14 @@ function headingLevelOf(scene: SceneState, n: NodeLite, para: number): number {
   return outlineLevelOf(scene.textStyles, n, n.text?.paragraphStyles?.[para]);
 }
 
+/** A box in the space `n` is placed in (its parent's), where it is on the page: a node in a screen or a group is told from there. */
+function onPage(scene: SceneState, n: NodeLite, box: Bounds): Bounds {
+  const parent = worldTransformOf(scene, n.parentId), c = centerOf(n);
+  const at = rotatedCorners(box, 0).map((p) => rotateAround(p, c, n.rotation)).map((p) => applyTransform(parent, p.x, p.y));
+  const x = Math.min(...at.map((p) => p.x)), y = Math.min(...at.map((p) => p.y));
+  return { x, y, width: Math.max(...at.map((p) => p.x)) - x, height: Math.max(...at.map((p) => p.y)) - y };
+}
+
 /** Link annotations: URLs from a node's `link.url`, and prototype transitions from an element to another page. */
 function addInteractivity(scene: SceneState, specs: PdfPageSpec[], pageIndex: Map<string, number>, offsetOf: Map<string, number>, measure: MeasureText): void {
   const pageOf = (id: string): string | null => {
@@ -295,35 +308,70 @@ function addInteractivity(scene: SceneState, specs: PdfPageSpec[], pageIndex: Ma
     return null;
   };
   const labelOf = (n: NodeLite) => (n.text ? visibleText(scene, n.text).content.trim() : n.meta?.["alt"]) || n.name;
-  const rect = (n: NodeLite, dx: number): Bounds => ({ x: n.x + dx, y: n.y, width: n.width, height: n.height });
-  const add = (page: number, link: PdfLink) => { const s = specs[page]; if (s) s.links = [...(s.links ?? []), link]; };
+  const shown = (n: NodeLite) => { for (let c: NodeLite | undefined = n, i = 0; c && i < 64; c = scene.nodes.get(c.parentId), i++) if (!c.visible) return false; return true; };
+  /** `box`, in the space `n` is placed in, as a link on the page `n` is drawn on. */
+  const link = (n: NodeLite, box: Bounds, to: Pick<PdfLink, "url" | "page" | "label">) => {
+    const pid = pageOf(n.id), page = pid ? pageIndex.get(pid) : undefined;
+    const spec = page === undefined ? undefined : specs[page];
+    if (!spec || !shown(n)) return;
+    const b = onPage(scene, n, box);
+    spec.links = [...(spec.links ?? []), { rect: { ...b, x: b.x + (offsetOf.get(pid!) ?? 0) }, ...to, nodeId: n.id }];
+  };
   for (const n of scene.nodes.values()) {
     const url = linkOf(n);
-    const pid = url ? pageOf(n.id) : null;
-    if (url && pid && pageIndex.has(pid)) add(pageIndex.get(pid)!, { rect: rect(n, offsetOf.get(pid) ?? 0), url, label: labelOf(n), nodeId: n.id });
+    if (url) link(n, undividedOf(n), { url, label: labelOf(n) });
   }
-  // Each line of the contents leads to the page of its heading.
+  // WORDS THAT LEAD SOMEWHERE: the lines of the contents, the page numbers of the index, the references in the text.
+  const linkWords = (n: NodeLite, from: number, to: number, pageId: string, label: string) => {
+    const page = pageIndex.get(pageId);
+    if (page === undefined || !n.text || isVertical(n.text.style) || n.text.onPath) return;
+    for (const box of wordBoxes(linesOf(n), n.text.style, from, to, measure)) link(n, box, { page, label });
+  };
+  const laid = new Map<string, PlacedLine[]>();
+  const linesOf = (n: NodeLite) => {
+    let lines = laid.get(n.id);
+    if (!lines) laid.set(n.id, (lines = placeTextLines((s) => measure(s, n.text!.style), n, (st) => (s) => measure(s, st))));
+    return lines;
+  };
   const headings = headingsOf(scene);
-  for (const n of scene.nodes.values()) {
-    if (n.meta?.[META_CONTENTS] !== "toc" || !n.text || !n.visible) continue;
-    const pid = pageOf(n.id), from = pid ? pageIndex.get(pid) : undefined;
-    if (from === undefined) continue;
-    const titles = n.text.content.split("\n");
-    const lines = placeTextLines((s) => measure(s, n.text!.style), n, (st) => (s) => measure(s, st));
-    for (const [i, at] of contentsTargets(titles, headings).entries()) {
-      const page = at === null ? undefined : pageIndex.get(headings[at]!.pageId);
-      const own = lines.filter((l) => (l.para ?? 0) === i);
-      if (page === undefined || own.length === 0) continue;
-      const size = n.text.rich?.paragraphs[i]?.style.fontSize || n.text.style.fontSize || 14;
-      const top = own[0]!.y - size, bottom = own.at(-1)!.y + size * 0.3;
-      add(from, { rect: { x: n.x + (offsetOf.get(pid!) ?? 0), y: top, width: n.width, height: bottom - top }, page, label: contentsTitle(titles[i]!), nodeId: n.id });
+  const pageOfLabel = new Map<string, string | null>(); // null: two pages are numbered so, and which is meant is not known
+  for (const [id, { label }] of pageNumbers(scene.pages)) pageOfLabel.set(label, pageOfLabel.has(label) ? null : id);
+  for (const head of scene.nodes.values()) {
+    const kind = head.meta?.[META_CONTENTS];
+    if (!head.text || (kind !== "toc" && kind !== "index")) continue;
+    // Every line, over the columns and the frames the text goes on in.
+    const lines = chainFrom(scene, head).flatMap((n) => {
+      let at = 0;
+      return (n.text?.content ?? "").split("\n").map((line) => { const from = at; at += solid(line); return { n, line, from }; });
+    });
+    if (kind === "toc") {
+      for (const [i, at] of contentsTargets(lines.map((l) => l.line), headings).entries()) {
+        const { n, line, from } = lines[i]!;
+        if (at !== null) linkWords(n, from, from + solid(line), headings[at]!.pageId, contentsTitle(line));
+      }
+    } else for (const { n, line, from } of lines) {
+      const tab = line.lastIndexOf("\t");
+      if (tab < 0) continue;
+      for (const m of line.slice(tab + 1).matchAll(/[^,\s][^,]*/g)) {
+        const label = m[0].trim(), to = pageOfLabel.get(label), at = from + solid(line.slice(0, tab + 1 + m.index));
+        if (to) linkWords(n, at, at + solid(label), to, `${line.slice(0, tab).trim()}, ${label}`);
+      }
+    }
+  }
+  for (const ref of scene.references ?? []) {
+    const node = scene.nodes.get(ref.nodeId);
+    if (!node) continue;
+    let from = solid(ref.content.slice(0, ref.at)), to = from + solid(ref.content.slice(ref.at, ref.end));
+    for (const n of chainFrom(scene, node)) {
+      const holds = solid(n.text?.content ?? "");
+      if (to > 0 && from < holds) linkWords(n, Math.max(0, from), Math.min(to, holds), ref.pageId, ref.content.slice(ref.at, ref.end));
+      from -= holds; to -= holds;
     }
   }
   for (const t of Object.values(scene.transitions)) {
     const el = t.elementId ? scene.nodes.get(t.elementId) : undefined;
-    const from = el ? pageOf(el.id) : null;
     const to = pageOf(t.toId) ?? (scene.pages.some((p) => p.id === t.toId) ? t.toId : null);
-    if (el && from && to && pageIndex.has(from) && pageIndex.has(to)) add(pageIndex.get(from)!, { rect: rect(el, offsetOf.get(from) ?? 0), page: pageIndex.get(to)!, label: labelOf(el), nodeId: el.id });
+    if (el && to && pageIndex.has(to)) link(el, undividedOf(el), { page: pageIndex.get(to)!, label: labelOf(el) });
   }
 }
 

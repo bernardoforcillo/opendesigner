@@ -856,4 +856,53 @@ describe("the contents in the PDF", () => {
     expect(one![0]).toBeGreaterThan(36); expect(one![1]).toBeLessThan(55);
     expect(two![0]! - one![0]!).toBeCloseTo(12, 0);
   });
+
+  const style = { fontFamily: "", fontSize: 10, fontWeight: "", lineHeight: 1.2, align: "left" as const };
+  const linksOf = async (s: SceneState, page: number) => {
+    install(s);
+    const d = fakeDeps2();
+    expect(await runDocumentExport("pdf", d)).toBe(true);
+    const doc = await openPdf(d.saved[0].blob);
+    const found = (await (await doc.getPage(page)).getAnnotations()).filter((a: { subtype: string }) => a.subtype === "Link");
+    return Promise.all(found.map(async (l: { dest?: [never]; url?: string; rect: number[] }) => ({
+      to: l.dest ? (await doc.getPageIndex(l.dest[0])) + 1 : l.url, x: Math.round(l.rect[0]!), right: Math.round(l.rect[2]!), top: Math.round(400 - l.rect[3]!),
+    })));
+  };
+  const threePages = (...nodes: NodeLite[]) => {
+    const s = sceneWith("Book", ...nodes);
+    s.pages = ["page1", "p2", "p3"].map((id) => ({ id, name: id, width: 300, height: 400 }));
+    return s;
+  };
+  const words = (id: string, parentId: string, content: string, more: Partial<NodeLite> = {}) =>
+    node({ id, parentId, kind: "text", x: 20, y: 40, width: 200, height: 60, text: { content, style }, ...more });
+
+  it("each number of the index leads to its page, also in the second column", async () => {
+    const index = words("index", "page1", "Boats\t2, 3\nSea\t3", { width: 270, height: 14, meta: { "contents.kind": "index", "text.columns": "2" } });
+    const links = await linksOf(threePages(index, words("a", "p2", "a"), words("b", "p3", "b")), 1);
+    expect(links.map((l) => l.to)).toEqual([2, 3, 3]);
+    expect(links[0]!.right).toBeLessThanOrEqual(links[1]!.x);
+    expect(links[2]!.x).toBeGreaterThan(150);
+  });
+
+  it("a reference leads to its anchor from the frame it falls in", async () => {
+    const s = threePages(
+      words("a", "page1", "one two three four[^a note] see page [>here] end", { width: 60, height: 26, meta: { "text.next": "a2" } }),
+      words("a2", "page1", "", { x: 100, width: 190, height: 26 }),
+      words("b", "p3", "Here[=here]"), words("c", "p2", "c"),
+    );
+    const [link, ...more] = await linksOf(s, 1);
+    expect(more).toEqual([]);
+    expect(link!.to).toBe(3);
+    expect(link!.x).toBeGreaterThan(100);
+    expect(link!.right - link!.x).toBeLessThan(15);
+  });
+
+  it("a link inside a screen is where it is drawn, and a hidden one is not there", async () => {
+    const link = { meta: { "link.url": "https://example.com/" }, x: 10, y: 10, width: 50, height: 20 };
+    const s = threePages(
+      node({ id: "screen", parentId: "page1", kind: "frame", x: 100, y: 200, width: 150, height: 100 }),
+      node({ id: "button", parentId: "screen", ...link }), node({ id: "off", parentId: "screen", ...link, visible: false }),
+    );
+    expect(await linksOf(s, 1)).toEqual([{ to: "https://example.com/", x: 110, right: 160, top: 210 }]);
+  });
 });

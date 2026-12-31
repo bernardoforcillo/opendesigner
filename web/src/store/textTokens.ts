@@ -323,6 +323,8 @@ export function deriveTextTokens(scene: SceneState): SceneState {
   const notes = new Map<string, { label: string; node: NodeLite }[]>();
   const hidden = hiddenConditions(scene);
   const reference = referenceText(scene, hidden);
+  const dests = destinationsOf(scene, hidden);
+  const references: NonNullable<SceneState["references"]> = [];
   let counter = 0, endCounter = 0;
   for (const { node, pageId } of textNodesInReadingOrder(scene)) {
     if (!hasTokens(node.text!.content)) continue;
@@ -331,6 +333,7 @@ export function deriveTextTokens(scene: SceneState): SceneState {
     const flows = node.meta?.["text.next"] !== undefined || node.meta?.["text.columns"] !== undefined;
     const footnotes: { at: number; label: string }[] = [];
     const shown = hideConditions(node.text!, hidden);
+    const refs: { at: number; end: number; pageId: string }[] = [];
     const text = rewriteTokens(shown, (tok, _i, offset) => {
       switch (tok.kind) {
         case "index": case "dest": case "note": case "cond": case "endcond": return "";
@@ -340,7 +343,11 @@ export function deriveTextTokens(scene: SceneState): SceneState {
           inline.push({ at: offset, id: target.id });
           return OBJECT_CHAR;
         }
-        case "xref": return reference(tok);
+        case "xref": {
+          const said = reference(tok), to = dests.get(tok.text);
+          if (to) refs.push({ at: offset, end: offset + said.length, pageId: to.pageId });
+          return said;
+        }
         case "endnote":
           endCounter++;
           return superscript(endCounter);
@@ -351,6 +358,7 @@ export function deriveTextTokens(scene: SceneState): SceneState {
           return superscript(counter);
       }
     });
+    for (const r of refs) references.push({ nodeId: node.id, content: text.content, ...r });
     const out = shown === node.text ? [] : tokensOf(node.text!.content)
       .flatMap((k) => (k.kind === "anchor" ? [anchorTarget(scene, k.text, node.id)?.id ?? ""] : [])).filter((id) => id !== "" && !inline.some((o) => o.id === id));
     edit.set(node.id, { ...node, text: { ...text, ...(out.length > 0 ? { hiddenObjects: out } : {}), ...(inline.length > 0 ? { inlineObjects: inline } : {}), ...(footnotes.length > 0 ? { footnotes } : {}) } });
@@ -359,7 +367,7 @@ export function deriveTextTokens(scene: SceneState): SceneState {
   for (const [pageId, list] of notes) {
     for (const n of footNodes(scene, pageId, list.map((f) => f.label), list[0].node)) { edit.set(n.id, n); changed.push(n.id); }
   }
-  const out: SceneState = { ...scene, nodes: edit.done() };
+  const out: SceneState = { ...scene, nodes: edit.done(), ...(references.length > 0 ? { references } : {}) };
   recordDelta(out, scene, changed);
   derived.set(scene, out);
   return out;

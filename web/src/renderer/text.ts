@@ -389,6 +389,8 @@ export interface PlacedSegment {
   pieces?: PlacedPiece[];
   // A list marker: drawn like text, but belongs to no run (it is not part of the line's text).
   marker?: boolean;
+  /** Not in the text: the dots that fill a tab, the hyphen of a broken word. */
+  added?: boolean;
   /** `y` (instead of the line's baseline) and `angle` (radians, around (x, y)) are set for glyphs placed along a path. */
   y?: number; angle?: number; inline?: { id: string; height: number };
 }
@@ -1370,17 +1372,18 @@ function placeRichLines(measureFor: MeasureFor, n: NodeLite, layout: RichLayout)
         // A tab: its leader repeated to fill it, or nothing.
         const lw = f.leader ? m(f.leader) : 0;
         const fill = f.leader && lw > 0 ? f.leader.repeat(Math.max(0, Math.floor(f.w / lw))) : "";
-        body.push({ text: fill, x, width: f.w, style: f.style });
+        body.push({ text: fill, x, width: f.w, style: f.style, added: true });
         x += f.w;
       } else if (l.justify) {
         // Justified: the words and the (widened) spaces are pieces of their own.
+        const added = f.synthetic ? { added: true } : {};
         f.text.split(" ").forEach((part, i) => {
           if (i > 0) { const sw = m(" ") + l.justify!; body.push({ text: " ", x, width: sw, style: f.style }); x += sw; }
-          if (part !== "") { const w = m(part); body.push({ text: part, x, width: w, style: f.style }); x += w; }
+          if (part !== "") { const w = m(part); body.push({ text: part, x, width: w, style: f.style, ...added }); x += w; }
         });
       } else {
         const w = styledMeasure(m, f.style)(f.text);
-        const seg: PlacedSegment = { text: f.text, x, width: w, style: f.style };
+        const seg: PlacedSegment = { text: f.text, x, width: w, style: f.style, ...(f.synthetic ? { added: true } : {}) };
         if (needsRuns(f.style)) {
           // Small caps and scripts: runs at another size, on a shifted baseline.
           const h = hscaleOf(f.style);

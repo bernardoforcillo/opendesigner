@@ -653,6 +653,9 @@ export interface SceneState {
   dev?: DevLite;
   // Only in the scene as it is drawn: where the words of the stories fell (store/storyPages).
   placed?: Placed;
+  // Only in the scene as it is drawn: the references ([>name]) of each text, where they are in `content` (its text as
+  // drawn, whole: a story is cut into its frames later), and the page each speaks of (store/textTokens.ts).
+  references?: { nodeId: string; content: string; at: number; end: number; pageId: string }[];
   // Only in scenes derived from playback (animation/pose.ts): see AnimInfo.
   anim?: AnimInfo;
   // M4 — components indexed by id (componentId -> master). It is part of the
