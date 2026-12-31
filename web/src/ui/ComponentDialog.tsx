@@ -78,7 +78,7 @@ function Body({ scene, componentId, selection, onClose }: {
             <NameField key={set.id} label={t("Set name")} className={`${cls.input} max-w-60`} name={set.name} onRename={(name) => run([makeSetComponentSetOp({ ...set, name })])} />
             {set.axes.map((a) => (
               <div key={a.name} className="flex flex-col gap-1">
-              <div className="grid grid-cols-[6rem_1fr_auto] items-center gap-2">
+              <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-2 sm:grid-cols-[6rem_1fr_auto]">
                 <input key={a.name} aria-label={t("Rename {name} axis", { name: a.name })} className={cls.input} defaultValue={a.name}
                   onBlur={(e) => {
                     if (e.target.value.trim() === a.name) { e.target.value = a.name; return; }
@@ -95,7 +95,8 @@ function Body({ scene, componentId, selection, onClose }: {
                   }}>
                   {a.options.map((o) => <option key={o} value={o}>{o}</option>)}
                 </select>
-                <span className="flex items-center gap-1">
+                {/* On a phone a new option gets its own line: beside it, the variant's own choice shrank to an arrow. */}
+                <span className="col-start-2 flex items-center gap-1 sm:col-start-auto">
                   <input aria-label={t("New {name} option", { name: a.name })} className={`${cls.input} !w-36`} placeholder={t("New option")} value={newOption[a.name] ?? ""}
                     onChange={(e) => setNewOption({ ...newOption, [a.name]: e.target.value })} />
                   <Button aria-label={t("Add {name} option", { name: a.name })} onPress={() => {
@@ -119,9 +120,9 @@ function Body({ scene, componentId, selection, onClose }: {
               </div>
               </div>
             ))}
-            <div className="flex items-center gap-2">
-              <input aria-label={t("New axis name")} className={`${cls.input} !w-44`} placeholder={t("New axis")} value={newAxis} onChange={(e) => setNewAxis(e.target.value)} />
-              <input aria-label={t("First option of the new axis")} className={`${cls.input} !w-44`} placeholder={t("First option")} value={newAxisOption} onChange={(e) => setNewAxisOption(e.target.value)} />
+            <div className="flex flex-wrap items-center gap-2">
+              <input aria-label={t("New axis name")} className={`${cls.input} !w-36 sm:!w-44`} placeholder={t("New axis")} value={newAxis} onChange={(e) => setNewAxis(e.target.value)} />
+              <input aria-label={t("First option of the new axis")} className={`${cls.input} !w-36 sm:!w-44`} placeholder={t("First option")} value={newAxisOption} onChange={(e) => setNewAxisOption(e.target.value)} />
               <Button onPress={() => {
                 const ops = addAxisOps(scene, set.id, newAxis, newAxisOption);
                 setNote(ops.length === 0 ? t("give the axis a name and a first option") : null);
@@ -149,7 +150,7 @@ function Body({ scene, componentId, selection, onClose }: {
         <h3 className={cls.sectionTitle}>{t("Properties")}</h3>
         {(comp.properties ?? []).length === 0 && <span className="text-fg-subtle">{t("No properties yet.")}</span>}
         {(comp.properties ?? []).map((p) => (
-          <div key={p.name} className="grid grid-cols-[8rem_5rem_1fr_auto] items-center gap-2">
+          <div key={p.name} className="grid grid-cols-[minmax(0,1fr)_5rem_minmax(0,1fr)_auto] sm:grid-cols-[8rem_5rem_1fr_auto] items-center gap-2">
             <span className="truncate">{p.name}</span>
             <span className="text-fg-subtle">{p.type === "number" ? tx(p.attribute ?? "") : tx(p.type)} · {p.targetNodeIds.length}</span>
             {p.type === "boolean" ? (
@@ -188,7 +189,7 @@ function Body({ scene, componentId, selection, onClose }: {
             )}
           </div>
         ))}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <input aria-label={t("Property name")} className={`${cls.input} !w-52`} placeholder={t("Property name")} value={propName} onChange={(e) => setPropName(e.target.value)} />
           <select aria-label={t("Property type")} className={`${cls.select} !w-auto max-w-56`} value={propType} onChange={(e) => setPropType(e.target.value as ComponentPropertyLite["type"])}>
             <option value="boolean">{t("Show / hide")}</option><option value="text">{t("Text")}</option>
