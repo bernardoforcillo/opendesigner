@@ -1725,7 +1725,7 @@ export const fr: Record<MessageKey, Message> = {
   "Easing": "Accélération",
   "Ease in-out": "Ease in-out",
   "Delay": "Délai",
-  "None (the whole screen)": "Aucun (tout l’écran)",
+  "The whole screen": "Tout l’écran",
   "Delete transition": "Supprimer la transition",
   // Flow panel: problems and paths
   "Problems": "Problèmes",

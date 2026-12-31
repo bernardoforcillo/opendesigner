@@ -1724,7 +1724,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Easing": "缓动",
   "Ease in-out": "缓入缓出",
   "Delay": "延迟",
-  "None (the whole screen)": "无（整个界面）",
+  "The whole screen": "整个界面",
   "Delete transition": "删除转场",
   // Flow panel: problems and paths
   "Problems": "问题",

@@ -1724,7 +1724,7 @@ export const ja: Record<MessageKey, Message> = {
   "Easing": "イージング",
   "Ease in-out": "イーズイン・アウト",
   "Delay": "遅延",
-  "None (the whole screen)": "なし（画面全体）",
+  "The whole screen": "画面全体",
   "Delete transition": "トランジションを削除",
   // Flow panel: problems and paths
   "Problems": "問題",

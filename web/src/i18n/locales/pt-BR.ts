@@ -1724,7 +1724,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Easing": "Suavização",
   "Ease in-out": "Ease in-out",
   "Delay": "Atraso",
-  "None (the whole screen)": "Nenhum (a tela inteira)",
+  "The whole screen": "A tela inteira",
   "Delete transition": "Excluir transição",
   // Flow panel: problems and paths
   "Problems": "Problemas",

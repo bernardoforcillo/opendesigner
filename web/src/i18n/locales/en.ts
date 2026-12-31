@@ -1566,7 +1566,7 @@ const PLAIN = [
   "Easing",
   "Ease in-out",
   "Delay",
-  "None (the whole screen)",
+  "The whole screen",
   "Delete transition",
   // Flow panel: problems and paths
   "Problems",

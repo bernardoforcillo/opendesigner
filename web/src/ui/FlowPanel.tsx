@@ -216,7 +216,7 @@ function TransitionEditor({ scene, t }: { scene: SceneState; t: TransitionLite }
           onChange={(e) => commit("elementId", e.target.value)}
           className={cls.select}
         >
-          <option value="">{tt("None (the whole screen)")}</option>
+          <option value="">{tt("The whole screen")}</option>
           {elements.map((n) => (
             <option key={n.id} value={n.id}>{layerDisplayName(n)}</option>
           ))}
