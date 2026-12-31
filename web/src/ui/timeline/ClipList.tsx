@@ -70,10 +70,10 @@ export function ClipList() {
                   <Icon name="play" size={10} className="shrink-0" />
                   <span className="truncate">{c.name.trim() !== "" ? c.name : t("Unnamed")}</span>
                 </span>
-                <span className="flex items-center gap-1.5 pl-[18px] text-[11px] text-fg-subtle">
-                  <Badge tone={c.trigger === "loop" ? "flow" : "neutral"}>{tx(TRIGGER_LABELS[c.trigger || "manual"] ?? c.trigger)}</Badge>
-                  <span className="tabular-nums">{formatTime(c.duration)}</span>
-                  <span className="tabular-nums">{tn("{n} tracks", c.tracks.length)}</span>
+                <span className="flex w-full items-center gap-1.5 pl-[18px] text-[11px] text-fg-subtle">
+                  <Badge tone={c.trigger === "loop" ? "flow" : "neutral"} className="min-w-0"><span className="truncate">{tx(TRIGGER_LABELS[c.trigger || "manual"] ?? c.trigger)}</span></Badge>
+                  <span className="shrink-0 tabular-nums">{formatTime(c.duration)}</span>
+                  <span className="shrink-0 tabular-nums">{tn("{n} tracks", c.tracks.length)}</span>
                 </span>
               </RacButton>
               {current && scene && writable && (
