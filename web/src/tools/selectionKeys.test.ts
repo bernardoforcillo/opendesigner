@@ -299,4 +299,36 @@ describe("handleSelectionKey", () => {
     expect(at("a")).toEqual([10, 20]);
     tab.remove();
   });
+
+  it("a plain button just clicked leaves the arrows and Escape to the canvas; a list's item, or after Tab, it keeps them", () => {
+    const box = document.body.appendChild(document.createElement("div"));
+    const button = box.appendChild(document.createElement("button"));
+    const press = (k: string) => {
+      let taken: boolean | null = null;
+      button.addEventListener("keydown", (e) => { taken = handleSelectionKey(e, true); }, { once: true });
+      button.dispatchEvent(key(k, { bubbles: true }));
+      finishNudge();
+      return taken;
+    };
+    const click = () => { button.dispatchEvent(new Event("pointerdown", { bubbles: true })); button.focus(); };
+    try {
+      install([node("a")], ["a"]);
+      click();
+      expect(press("ArrowRight")).toBe(true);
+      expect(at("a")).toEqual([11, 20]);
+      expect(press("Enter")).toBe(false);
+      expect(press("Escape")).toBe(true);
+      expect(useScene.getState().selection).toEqual([]);
+
+      useScene.getState().setSelection(["a"]);
+      box.setAttribute("role", "tablist");
+      click();
+      expect(press("ArrowRight")).toBe(false);
+      box.removeAttribute("role");
+      click();
+      button.dispatchEvent(key("Tab", { bubbles: true }));
+      expect(press("ArrowRight")).toBe(false);
+      expect(at("a")).toEqual([11, 20]);
+    } finally { box.remove(); }
+  });
 });

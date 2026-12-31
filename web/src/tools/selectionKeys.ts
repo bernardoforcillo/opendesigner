@@ -120,6 +120,28 @@ function onCanvas(e: KeyboardEvent): boolean {
   return el === null || el === document.body || el.tagName === "CANVAS" || document.activeElement === document.body;
 }
 
+// The controls where the arrows move from one item to the next, or Escape closes something.
+const OWN_KEYS = "[role=tablist],[role=toolbar],[role=tree],[role=treegrid],[role=grid],[role=listbox],[role=menu],[role=radiogroup],[role=dialog],[role=alertdialog]";
+
+/**
+ * The button last pressed with the pointer, until Tab moves on. Not `:focus-visible`: the browser says a clicked button
+ * shows its focus when the key before the click was a shortcut, which is the usual case here.
+ */
+let clicked: Element | null = null;
+if (typeof window !== "undefined") {
+  window.addEventListener("pointerdown", (e) => { clicked = e.target instanceof Element ? e.target.closest("button") : null; }, true);
+  window.addEventListener("keydown", (e) => { if (e.key === "Tab") clicked = null; }, true);
+}
+
+/**
+ * A plain button of a panel, just CLICKED, has no use for the arrows or Escape: after "Add stroke" they went dead until
+ * a click on the canvas, with nothing to say why. Reached with the keyboard it keeps them, so someone going through
+ * the panel does not move the layers.
+ */
+function onClickedButton(e: KeyboardEvent): boolean {
+  return clicked !== null && e.target === clicked && !e.defaultPrevented && !clicked.closest(OWN_KEYS);
+}
+
 /**
  * Handles one key if it is one of these. true = handled, and the caller stops. `idle` is whether no drag is
  * in progress: a nudge in the middle of a drag would be written into the drag's own gesture.
@@ -131,10 +153,11 @@ export function handleSelectionKey(e: KeyboardEvent, idle: boolean): boolean {
   const scene = store.scene;
   if (!scene) return false;
   const mod = e.ctrlKey || e.metaKey;
-  // A button just clicked has its own use for the arrows, Enter and Escape, not for a shortcut with Ctrl/Cmd. Left to
+  // A control has its own use for the arrows, Enter and Escape, not for a shortcut with Ctrl/Cmd. Left to
   // the browser that one highlights the whole interface (A), opens the history (Shift+H) or leaves the document
   // (Cmd+[ is "back" on a Mac). A list that has a use for it has already taken the key.
-  if (!onCanvas(e) && (!mod || e.defaultPrevented)) return false;
+  const passes = (e.key === "Escape" || e.key in ARROWS) && onClickedButton(e);
+  if (!onCanvas(e) && !passes && (!mod || e.defaultPrevented)) return false;
   if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "a") {
     e.preventDefault(); // the browser would select the text of the whole interface
     if (idle && !store.gesture) store.setSelection(selectAllIds(scene, store.currentPageId, store.selection));
