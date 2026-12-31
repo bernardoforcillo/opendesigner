@@ -115,7 +115,7 @@ export function CanvasOnboarding({
 
   if (!docId || prefs.dismissed) return <div ref={box} className="pointer-events-none absolute inset-0" />;
   return (
-    <div ref={box} className="pointer-events-none absolute inset-0">
+    <div ref={box} className="pointer-events-none absolute inset-0 select-none">
       <Live docId={docId} prefs={prefs} update={update} onDrawScreen={onDrawScreen} onConnect={onConnect} drawing={drawing} connecting={connecting} client={client} refit={fit} />
     </div>
   );
