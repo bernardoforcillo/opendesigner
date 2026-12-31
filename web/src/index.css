@@ -32,3 +32,8 @@
 @font-face { font-family: "Inter"; font-weight: 500; font-style: normal; font-display: swap; src: url("/fonts/Inter-500.ttf") format("truetype"); }
 @font-face { font-family: "Inter"; font-weight: 600; font-style: normal; font-display: swap; src: url("/fonts/Inter-600.ttf") format("truetype"); }
 @font-face { font-family: "Inter"; font-weight: 700; font-style: normal; font-display: swap; src: url("/fonts/Inter-700.ttf") format("truetype"); }
+
+/* The reasons code gives ("that name is already used") are written to follow "Import failed:". Alone in a window they
+   are a sentence. */
+[role="dialog"] p[role="alert"]::first-letter,
+[role="dialog"] p[role="status"]::first-letter { text-transform: uppercase; }
