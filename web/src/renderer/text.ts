@@ -1246,9 +1246,9 @@ function wrapPieces(measureFor: MeasureFor, pieces: Frag[], pr: ParagraphLite, l
   // The first stop beyond x (absolute, from the box's left edge): an explicit one, else the default grid.
   const stopAfter = (x: number) => tabs.find((t) => t.position > x + 0.5) ?? { position: (Math.floor(x / DEFAULT_TAB) + 1) * DEFAULT_TAB, align: undefined, leader: undefined };
 
-  // Asked once, and only by a paragraph with a word to split.
+  // Asked once, only by a paragraph with a word to split, and of its beginning: a book has thousands of them.
   let spoken: string | null | undefined;
-  const language = () => (spoken === undefined ? (spoken = guessLanguage(pieces.map((p) => p.text).join(""))) : spoken);
+  const language = () => (spoken === undefined ? (spoken = guessLanguage(pieces.map((p) => p.text).join("").slice(0, 400))) : spoken);
 
   // The room for `head` + a hyphen on a line with `room` left, and the split that fits (the latest one).
   const hyphenSplit = (w: Word, room: number): { head: Frag[]; tail: Frag[]; hyphen: Frag } | null => {

@@ -38,13 +38,22 @@ export const officeLanguage = (tag: string): string => (COUNTRY[tag] ? `${tag}-$
 /** The language of a text, or null when there is too little of it or it is not clear. */
 export function guessLanguage(text: string): string | null {
   const sample = text.slice(0, SAMPLE);
-  const letters = sample.match(/\p{L}/gu)?.length ?? 0;
-  if (letters < 60) return null;
-  const count = (re: RegExp) => sample.match(re)?.length ?? 0;
-  if (count(/[\p{Script=Hiragana}\p{Script=Katakana}]/gu) > letters * 0.2) return "ja";
-  if (count(/\p{Script=Han}/gu) > letters * 0.6) return "zh";
   const words = sample.toLowerCase().match(/\p{L}+/gu) ?? [];
-  const [first, second] = WORDS.map(([lang, set]) => ({ lang, n: words.filter((w) => set.has(w)).length })).sort((a, b) => b.n - a.n);
+  let letters = 0;
+  for (const w of words) letters += w.length;
+  if (letters < 60) return null;
+  if (/[\u3040-\u9fff]/.test(sample)) {
+    const count = (re: RegExp) => sample.match(re)?.length ?? 0;
+    if (count(/[\p{Script=Hiragana}\p{Script=Katakana}]/gu) > letters * 0.2) return "ja";
+    if (count(/\p{Script=Han}/gu) > letters * 0.6) return "zh";
+  }
+  let first = { lang: "", n: 0 }, second = first;
+  for (const [lang, set] of WORDS) {
+    let n = 0;
+    for (const w of words) if (set.has(w)) n++;
+    if (n > first.n) { second = first; first = { lang, n }; }
+    else if (n > second.n) second = { lang, n };
+  }
   return first.n >= words.length * 0.2 && first.n >= second.n * 1.25 ? first.lang : null;
 }
 
