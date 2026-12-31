@@ -75,6 +75,13 @@ function clampSize(v: number, min: number, max: number): number {
 const clampW = (n: NodeLite, v: number): number => clampSize(v, n.minWidth ?? 0, n.maxWidth ?? 0);
 const clampH = (n: NodeLite, v: number): number => clampSize(v, n.minHeight ?? 0, n.maxHeight ?? 0);
 
+/**
+ * The children of `id` as they are in `nodes`, an edit of `scene`'s own. A layout moves and resizes and never
+ * changes who is whose child, so the list is the scene's, which is indexed: asking it of the edit read the whole
+ * document again for every layer pasted, four seconds for three thousand.
+ */
+const childrenIn = (scene: SceneState, nodes: NodeEditor, id: string): NodeLite[] => childrenOf(scene, id).map((c) => nodes.get(c.id) ?? c);
+
 // Rearranges the children of ONE frame and, if hug, resizes its axes. Mutates
 // `nodes` (a PRIVATE relayout map, already copied) and returns whether it changed
 // anything. Three modes, one set of rules (see layoutFrame in Go): a row/column, the
@@ -101,7 +108,7 @@ function layoutFrame(scene: SceneState, nodes: NodeEditor, id: string, touched?:
   const groupAt = new Map<string, Box>();
   const orig0 = new Map<string, NodeLite>();
   const kids: NodeLite[] = [];
-  for (const c of childrenOf(view, id)) {
+  for (const c of childrenIn(scene, nodes, id)) {
     if (isAbsolute(c)) continue;
     if (participatesIn(view, c)) kids.push(c);
     else if (c.kind === "group" && (c.bindings?.visible ? resolveNode(view, c) : c).visible) {
@@ -447,9 +454,8 @@ export function resizeChildren(scene: SceneState, nodes: NodeEditor, id: string,
   const auto = hasLayout(frame);
   const newW = frame.width, newH = frame.height;
   if (newW === oldW && newH === oldH) return false;
-  const view: SceneState = { ...scene, nodes: nodes.view() };
   let changed = false;
-  for (const c of childrenOf(view, id)) {
+  for (const c of childrenIn(scene, nodes, id)) {
     if (auto && !isAbsolute(c)) continue;
     const free = hasFreeSize(c);
     const [x, width] = constrainAxis(c.constraintX, c.x, c.width, oldW, newW, free);
