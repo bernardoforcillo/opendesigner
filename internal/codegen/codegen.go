@@ -109,6 +109,7 @@ func Generate(doc *opendesignerv1.Document, opts Options, assets AssetSource) (*
 	// meta (flow.PlaywrightTests needs it, it reads `code.route`) without touching
 	// the caller's document.
 	d := proto.Clone(doc).(*opendesignerv1.Document)
+	hideLayers(d)
 
 	out := &Output{}
 	screens := collectScreens(d, opts.FlowID, &out.Warnings)
@@ -192,6 +193,25 @@ func flowTransitions(d *opendesignerv1.Document, flows []string) []*opendesigner
 	}
 	sort.Slice(ts, func(i, j int) bool { return ts[i].GetId() < ts[j].GetId() })
 	return ts
+}
+
+// hideLayers hides, in the copy, what is on a layer that is hidden: it is not on the canvas, and must not be in the code.
+func hideLayers(d *opendesignerv1.Document) {
+	hidden := map[string]bool{}
+	for _, l := range d.GetLayers() {
+		if l.GetHidden() {
+			hidden[l.GetId()] = true
+		}
+	}
+	if len(hidden) == 0 {
+		return
+	}
+	for _, n := range d.GetNodes() {
+		if hidden[n.GetLayerId()] {
+			n.Visible = false
+			delete(n.Bindings, "visible") // a variable does not bring it back
+		}
+	}
 }
 
 // collectScreens: the screens are the top-level children of the pages that
