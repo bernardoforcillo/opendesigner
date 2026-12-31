@@ -33,4 +33,19 @@ describe("InsertTableDialog", () => {
     expect([table.rows.length, table.cols.length]).toEqual([6, 2]);
     expect(useScene.getState().undoStack).toHaveLength(1);
   });
+
+  it("fits between the margins of a page, on the page and not on the fold of a spread", async () => {
+    useScene.setState({ gesture: null, undoStack: [], redoStack: [], pending: [], sync: null, editingNodeId: null });
+    const scene = emptyScene("d", "d");
+    // The view (800 x 600 here) is centred on the page's left edge, as when it is the right-hand one of two.
+    useScene.getState().setScene({ ...scene, pages: [{ id: "page1", name: "One", width: 432, height: 648, marginLeft: 54, marginRight: 54, marginTop: 54, marginBottom: 54 }] });
+    useScene.setState({ currentPageId: "page1", camera: { x: -400, y: 0, zoom: 1 } });
+    cleanup();
+    render(<InsertTableDialog isOpen onOpenChange={() => {}} />);
+    await userEvent.click(screen.getByRole("button", { name: "Insert" }));
+    const table = readTable(useScene.getState().scene!, useScene.getState().selection[0]!)!;
+    expect(table.x).toBe(54);
+    expect(table.cols).toEqual([108, 108, 108]);
+    useScene.setState({ camera: { x: 0, y: 0, zoom: 1 } });
+  });
 });

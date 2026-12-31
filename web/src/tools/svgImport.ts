@@ -72,15 +72,24 @@ export function isSvgFile(file: { name?: string; type?: string }): boolean {
   return file.type === "image/svg+xml" || /\.svg$/i.test(file.name ?? "");
 }
 
-/** The center of the visible part of the canvas, in world coordinates. */
+/**
+ * Where something new goes: the center of the visible part of the canvas, in world coordinates. On a page with a size it
+ * is the center of the part of the PAGE in view: with two facing pages shown, the center of the canvas is the fold between them.
+ */
 export function viewportCenter(): { x: number; y: number } {
-  const cam = useScene.getState().camera;
+  const { camera: cam, scene, currentPageId } = useScene.getState();
   const el = typeof document === "undefined"
     ? null
     : (document.getElementById("overlay") ?? document.querySelector("canvas"));
   const r = el?.getBoundingClientRect();
   const w = r && r.width > 0 ? r.width : 800;
   const h = r && r.height > 0 ? r.height : 600;
+  const page = scene?.pages.find((p) => p.id === currentPageId) ?? scene?.pages[0];
+  if (page?.width && page.height) {
+    const a = screenToWorld(cam, 0, 0), b = screenToWorld(cam, w, h);
+    const x0 = Math.max(a.x, 0), y0 = Math.max(a.y, 0), x1 = Math.min(b.x, page.width), y1 = Math.min(b.y, page.height);
+    if (x1 > x0 && y1 > y0) return { x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
+  }
   return screenToWorld(cam, w / 2, h / 2);
 }
 
