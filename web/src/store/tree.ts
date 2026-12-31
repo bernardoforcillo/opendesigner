@@ -36,12 +36,14 @@ export function childrenOf(scene: SceneState, parentId: string): NodeLite[] {
   const nodes = scene.nodes;
   // An editor's view changes under our feet: nothing about it can be remembered.
   if (!nodes.live) {
-    const index = asked.get(nodes) ?? derived(nodes) ?? (asked.get(nodes) === null ? childIndexOf(scene) : null);
+    const index = asked.get(nodes) ?? derived(nodes) ?? (asked.get(nodes) === null || follows(nodes) ? childIndexOf(scene) : null);
     asked.set(nodes, index);
     if (index) {
       last = { nodes, index };
+      scanned = null;
       return [...(index.get(parentId) ?? [])]; // a copy: callers reverse and splice what they get
     }
+    scanned = nodes;
   }
   return [...nodes.values()].filter((n) => n.parentId === parentId).sort(bySiblingOrder);
 }
@@ -54,6 +56,12 @@ const asked = new WeakMap<SceneState["nodes"], ChildIndex | null>();
 // thousand layers asks about a thousand of them, and scanning (or indexing) each one whole took a second.
 let last: { nodes: SceneState["nodes"]; index: ChildIndex } | null = null;
 const DERIVE_LIMIT = 64;
+// The last map answered by a scan. A gesture is applied more than once, each time from its beginning, far from the
+// document `last` is at: its maps are asked one question each, so none ever earned an index and all were scanned.
+let scanned: SceneState["nodes"] | null = null;
+
+/** Whether `nodes` is a step from the map just scanned: a chain has begun, and an index will serve the rest of it. */
+const follows = (nodes: SceneState["nodes"]): boolean => scanned !== null && nodes.diff(scanned, [], [], DERIVE_LIMIT);
 
 /** The index of `nodes` from the last one, redoing only the parents of what changed; null when too much did. */
 function derived(nodes: SceneState["nodes"]): ChildIndex | null {

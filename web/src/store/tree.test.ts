@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { emptyScene, type NodeLite, type SceneState } from "@/store/types";
 import { childrenOf, documentOrder, subtreeOf, descendantsOf, ancestorsOf, isAncestorOf, isReachableFrom, topmostOf } from "@/store/tree";
 
@@ -56,6 +56,35 @@ describe("childrenOf", () => {
   it("empty list for a parent without children or nonexistent", () => {
     expect(childrenOf(tree(), "d1")).toEqual([]);
     expect(childrenOf(tree(), "ghost")).toEqual([]);
+  });
+});
+
+describe("childrenOf along a gesture", () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  /** `count` layers put one by one into frames of ten, asking each time for the children of the frame, as a paste does. */
+  function paste(from: SceneState, name: string, count: number): SceneState {
+    let s = from;
+    for (let i = 0; i < count; i++) {
+      const parent = `${name}-f${Math.floor(i / 10)}`;
+      s = { ...s, nodes: s.nodes.set(`${name}${i}`, node(`${name}${i}`, parent, `a${String(i).padStart(4, "0")}`)) };
+      expect(childrenOf(s, parent)).toHaveLength((i % 10) + 1);
+    }
+    return s;
+  }
+
+  it("does not read the whole document at every step, not even when it is applied again from the start", () => {
+    const start = tree();
+    paste(start, "a", 300);
+    const reads = vi.spyOn(Object.getPrototypeOf(start.nodes) as SceneState["nodes"], "values");
+    // The same gesture once more: its first document is far from the last one indexed.
+    const again = paste(start, "b", 300);
+    expect(reads.mock.calls.length).toBeLessThanOrEqual(3);
+    reads.mockRestore();
+    // And the answers are those of a plain reading.
+    for (const p of ["g1", "page1", "b-f0", "b-f29", "a-f0"]) {
+      expect(ids(childrenOf(again, p))).toEqual([...again.nodes.values()].filter((n) => n.parentId === p).map((n) => n.id).sort((x, y) => (again.nodes.at(x).orderKey < again.nodes.at(y).orderKey ? -1 : 1)));
+    }
   });
 });
 
