@@ -60,7 +60,7 @@ function FileTree({
   const groups = useMemo(() => groupFiles(files, target), [files, target]);
   const { t, tx } = useT();
   return (
-    <nav aria-label={t("Generated files")} className="relative flex min-h-0 w-52 shrink-0 flex-col overflow-y-auto border-r border-line bg-surface-2 pb-16 pt-1">
+    <nav aria-label={t("Generated files")} className="relative flex min-h-0 w-52 shrink-0 flex-col overflow-y-auto border-r border-line bg-surface-2 pb-16 pt-1 max-sm:h-1/4 max-sm:w-full max-sm:border-b max-sm:border-r-0 max-sm:pb-1">
       {groups.map((g) => (
         <section key={g.id} aria-label={tx(g.label)} className="pb-1">
           <h3 className="flex h-6 items-center gap-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">
@@ -182,7 +182,7 @@ function Preview({ files, path, onNavigate }: { files: readonly CodeFile[]; path
     return () => window.removeEventListener("message", onMsg);
   }, [files, onNavigate]);
   return (
-    <section aria-label={t("Preview")} className="flex min-h-0 min-w-0 flex-1 flex-col border-l border-line bg-canvas">
+    <section aria-label={t("Preview")} className="flex min-h-0 min-w-0 flex-1 flex-col border-l border-line bg-canvas max-sm:border-l-0 max-sm:border-t">
       <div className="flex h-8 shrink-0 items-center gap-2 border-b border-line bg-surface px-3">
         <Icon name="eye" size={13} className="text-fg-subtle" />
         <span className="text-[12px] font-medium text-fg-muted">{t("Preview")}</span>
@@ -319,7 +319,8 @@ export function CodeWorkbench() {
 
       {code.warnings.length > 0 && <Warnings items={code.warnings} />}
 
-      <div className="flex min-h-0 flex-1">
+      {/* On a phone the files go above the code: beside it they took half the screen, and the Copy button was cut. */}
+      <div className="flex min-h-0 flex-1 max-sm:flex-col">
         {noScreens && files.length === 0 ? (
           <div className="flex flex-1 items-center justify-center">
             <EmptyState icon="code" title={t("Nothing to export yet")} hint={t("Draw at least one screen (a frame): the code appears here, and updates as you work.")} />
