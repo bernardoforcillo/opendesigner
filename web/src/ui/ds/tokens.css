@@ -28,7 +28,7 @@
   --line-strong: #c4c9ce;
   --fg: #16181b;
   --fg-muted: #555b62;
-  --fg-subtle: #676d74;
+  --fg-subtle: #636970;
   --accent: #c23d08;
   --accent-hover: #a83507;
   --accent-soft: #fdeee5;
@@ -67,7 +67,7 @@
     --line-strong: #3b3f44;
     --fg: #eceef0;
     --fg-muted: #a3a9b0;
-    --fg-subtle: #8a9097;
+    --fg-subtle: #8f959c;
     --accent: #ff7a3d;
     --accent-hover: #ff9560;
     --accent-soft: #3d2012;
@@ -101,7 +101,7 @@
   --line-strong: #3b3f44;
   --fg: #eceef0;
   --fg-muted: #a3a9b0;
-  --fg-subtle: #8a9097;
+  --fg-subtle: #8f959c;
   --accent: #ff7a3d;
   --accent-hover: #ff9560;
   --accent-soft: #3d2012;
@@ -201,6 +201,8 @@ body {
 /* The surface of anything that floats over the canvas (tool dock, first-run cards). Without backdrop-filter it
    stays nearly opaque, so text never sits on a busy canvas unblurred. */
 @utility glass {
+  /* A dark page behind it takes the faintest grey under 4.5:1: here it is the middle one. */
+  --fg-subtle: var(--fg-muted);
   background: color-mix(in srgb, var(--raised) 92%, transparent);
   box-shadow: var(--glass-edge);
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
