@@ -231,7 +231,14 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
   // The screen being shown is the path's last entry: keep it in view. After a few steps it was off the right
   // edge, and the path showed only where the person had been.
   useEffect(() => {
-    const toEnd = () => { const el = pathStrip.ref.current; if (el) el.scrollLeft = el.scrollWidth; };
+    const toEnd = () => {
+      const el = pathStrip.ref.current;
+      if (!el) return;
+      el.scrollLeft = el.scrollWidth;
+      // A name longer than the strip (a phone) is read from its beginning.
+      const now = el.querySelector<HTMLElement>("[aria-current]");
+      if (now && now.offsetWidth > el.clientWidth) el.scrollLeft += now.getBoundingClientRect().left - el.getBoundingClientRect().left;
+    };
     toEnd();
     // A phone turned upright, a window made narrower: the strip keeps its start, not its end.
     window.addEventListener("resize", toEnd);
@@ -628,7 +635,7 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
                 setPersonalDevice(id);
                 try { localStorage.setItem(DEVICE_KEY, id); } catch { /* no storage */ }
               }}
-              className="h-6 cursor-pointer rounded bg-transparent text-[12px] text-fg outline-none focus-visible:shadow-[var(--ring)]"
+              className="h-6 cursor-pointer rounded bg-transparent text-[12px] text-fg outline-none max-sm:w-16 focus-visible:shadow-[var(--ring)]"
             >
               {DEVICES.map((d) => <option key={d.id} value={d.id}>{translate(d.label)}</option>)}
             </select>
@@ -672,7 +679,7 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
           {showVars && state && (
             <aside
               aria-label={t("Prototype variables")}
-              className="od-rise absolute bottom-0 left-full ml-2 w-60 rounded-xl bg-raised p-3 text-[12px] shadow-pop"
+              className="od-rise absolute bottom-0 left-full ml-2 w-60 max-md:bottom-full max-md:left-auto max-md:right-0 max-md:mb-2 rounded-xl bg-raised p-3 text-[12px] shadow-pop"
             >
               <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">{t("Variables")}</h3>
               {varEntries(state.vars).length === 0 ? (
