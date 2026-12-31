@@ -1,3 +1,4 @@
+import { keptIn, sheetRoom } from "@/tools/sheetRoom";
 import { drawTarget } from "@/tools/drawParent";
 import { create } from "@bufbuild/protobuf";
 import { NodeSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -66,13 +67,17 @@ export function pasteTextAt(text: string, point: { x: number; y: number }): stri
   const scene = store.scene;
   const content = text.replace(/\r\n?/g, "\n").trim();
   if (!scene || store.gesture || content === "") return null;
-  const perLine = Math.max(1, Math.floor(PASTED_TEXT_WIDTH / (DEFAULT_FONT_SIZE * 0.55)));
+  // On a sheet, between its margins: the words were on the fold of a spread, or past the edge of a small page.
+  const pageId = store.currentPageId ?? scene.pages[0]?.id ?? "page1";
+  const room = sheetRoom(scene, pageId);
+  const widest = Math.min(PASTED_TEXT_WIDTH, room?.width ?? PASTED_TEXT_WIDTH);
+  const perLine = Math.max(1, Math.floor(widest / (DEFAULT_FONT_SIZE * 0.55)));
   const longest = Math.max(...content.split("\n").map((l) => l.length));
-  const width = Math.min(PASTED_TEXT_WIDTH, Math.max(MIN_TEXT_WIDTH, Math.ceil(longest * DEFAULT_FONT_SIZE * 0.6)));
+  const width = Math.min(widest, Math.max(MIN_TEXT_WIDTH, Math.ceil(longest * DEFAULT_FONT_SIZE * 0.6)));
   const lines = content.split("\n").reduce((n, l) => n + Math.max(1, Math.ceil(l.length / perLine)), 0);
   const height = lines * DEFAULT_TEXT_HEIGHT;
-  const box = { x: point.x - width / 2, y: point.y - height / 2, width, height };
-  const target = drawTarget(scene, store.currentPageId ?? scene.pages[0]?.id ?? "page1", point, box);
+  const box = { ...keptIn(room, { x: point.x - width / 2, y: point.y - height / 2, width, height }), width, height };
+  const target = drawTarget(scene, pageId, point, box);
   // A second paste in the same view would land exactly on the first and hide it: step aside until the spot is free.
   const taken = (x: number, y: number) => [...scene.nodes.values()].some((n) => n.parentId === target.parentId && n.x === x && n.y === y);
   while (taken(target.x, target.y)) { target.x += PASTE_STEP; target.y += PASTE_STEP; }

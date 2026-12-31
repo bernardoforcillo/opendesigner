@@ -2,26 +2,15 @@ import { useState } from "react";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useScene } from "@/store/store";
-import { pageTextArea } from "@/store/docSettings";
-import { isLeftPage } from "@/store/masters";
+import { keptIn, sheetRoom } from "@/tools/sheetRoom";
 import { MAX_TABLE_SIDE, MIN_CELL, createTableOps, readTable } from "@/tools/tableOps";
 import { viewportCenter } from "@/tools/svgImport";
-import type { SceneState } from "@/store/types";
 import { Button } from "@/ui/ds";
 import { NumberField } from "@/ui/fields/NumberField";
 
 // INSERT TABLE (document menu): rows x columns of equal cells on the page on screen, at the centre of the
 // view, with the first rows as a header. A table is a group of rectangles and texts (tools/tableOps.ts); its
 // rows and columns are edited from the properties panel while it is selected.
-
-/** The room between the margins of a page with a size; null on an unbounded one. */
-function textArea(scene: SceneState | null, pageId: string | null) {
-  const page = scene?.pages.find((p) => p.id === pageId) ?? scene?.pages[0];
-  return scene && page?.width && page.height ? pageTextArea(page, isLeftPage(scene, page)) : null;
-}
-
-/** `at`, moved so that `size` stays inside the room; as it is when it could not. */
-const within = (at: number, size: number, from = 0, room = 0) => (size <= room ? Math.min(Math.max(at, from), from + room - size) : at);
 
 export function InsertTableDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   const { t } = useT();
@@ -30,7 +19,7 @@ export function InsertTableDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
   const [head, setHead] = useState(1);
   // Until somebody gives a width, the table is no wider than the text of the page.
   const [ownW, setOwnW] = useState<number | null>(null);
-  const room = useScene((s) => textArea(s.scene, s.currentPageId)?.width ?? 0);
+  const room = useScene((s) => sheetRoom(s.scene, s.currentPageId)?.width ?? 0);
   const cellW = ownW ?? (room > 0 ? Math.max(MIN_CELL, Math.min(120, Math.floor(room / Math.max(1, cols)))) : 120);
   const [cellH, setCellH] = useState(36);
 
@@ -40,10 +29,9 @@ export function InsertTableDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
     const pageId = st.currentPageId ?? scene?.pages[0]?.id;
     if (!scene || !pageId) return;
     const c = viewportCenter();
-    const area = textArea(scene, pageId);
-    const x = within(c.x - (cols * cellW) / 2, cols * cellW, area?.x, area?.width);
-    const y = within(c.y - (rows * cellH) / 2, rows * cellH, area?.y, area?.height);
-    const made = createTableOps(scene, pageId, Math.round(x), Math.round(y), rows, cols, cellW, cellH, head);
+    const width = cols * cellW, height = rows * cellH;
+    const at = keptIn(sheetRoom(scene, pageId), { x: c.x - width / 2, y: c.y - height / 2, width, height });
+    const made = createTableOps(scene, pageId, Math.round(at.x), Math.round(at.y), rows, cols, cellW, cellH, head);
     if (!made) return;
     st.beginGesture();
     st.endGesture(made.ops);

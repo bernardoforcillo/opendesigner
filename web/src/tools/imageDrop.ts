@@ -4,8 +4,7 @@ import { NodeSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
 import type { SceneState } from "@/store/types";
-import { pageTextArea } from "@/store/docSettings";
-import { isLeftPage } from "@/store/masters";
+import { keptIn, sheetRoom } from "@/tools/sheetRoom";
 import { contentWorldBounds } from "@/store/groups";
 import { nextOrderKey, orderKeyBetween } from "@/store/orderKey";
 import { uploadAsset, type AssetRef } from "@/rpc/assets";
@@ -122,16 +121,12 @@ function landing(scene: SceneState, pageId: string, size: NaturalSize, point: { 
   const screen = target.parentId === pageId ? undefined : scene.nodes.get(target.parentId);
   const page = scene.pages.find((p) => p.id === pageId);
   const onSheet = !!page?.width && !!page.height && point.x >= 0 && point.y >= 0 && point.x <= page.width && point.y <= page.height;
-  const room = screen ? { x: 0, y: 0, width: screen.width, height: screen.height } : onSheet ? pageTextArea(page, isLeftPage(scene, page)) : null;
+  const room = screen ? { x: 0, y: 0, width: screen.width, height: screen.height } : onSheet ? sheetRoom(scene, pageId) : null;
   const scale = room ? Math.min(room.width / box.width, room.height / box.height) : 1;
   if (!room || !(scale > 0 && scale < 1)) return { ...box, ...target };
   const width = box.width * scale, height = box.height * scale;
-  const within = (at: number, side: number, from: number, length: number) => Math.round(Math.min(Math.max(at, from), from + length - side));
-  return {
-    parentId: target.parentId, width, height,
-    x: within(target.x + (box.width - width) / 2, width, room.x, room.width),
-    y: within(target.y + (box.height - height) / 2, height, room.y, room.height),
-  };
+  const at = keptIn(room, { x: target.x + (box.width - width) / 2, y: target.y + (box.height - height) / 2, width, height });
+  return { parentId: target.parentId, width, height, x: Math.round(at.x), y: Math.round(at.y) };
 }
 
 /** The files of a drag. Empty when there are none (text, link, …). */

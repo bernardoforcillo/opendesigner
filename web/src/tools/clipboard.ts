@@ -31,6 +31,7 @@ import { isInDialog, isTypingField } from "@/tools/toolManager";
 import { dropImages, freeCenter } from "@/tools/imageDrop";
 import { pasteTextAt } from "@/tools/textTool";
 import { drawTarget } from "@/tools/drawParent";
+import { keptIn, sheetRoom } from "@/tools/sheetRoom";
 import { placeTableOps } from "@/tools/placeDocument";
 import { MAX_TABLE_SIDE, META_TABLE_SPAN, META_TABLE_TEXT, addRowOps, cellOf, cellTextNeed, resizeTableOps, readTable, removeInOneStep, tableIdOf } from "@/tools/tableOps";
 import { importSvgAt, looksLikeSvg, viewportCenter } from "@/tools/svgImport";
@@ -1045,17 +1046,21 @@ function pasteTableAt(rows: string[][], point: { x: number; y: number }): string
   if (!scene || store.gesture) return null;
   // Centred by the size it really has, not by 110 x 28 px a cell: a column is wider for a long word and a row
   // taller for a text that wraps, and the middle of the guess is then not the middle of the table.
-  const trial = placeTableOps(scene, rows, store.currentPageId ?? scene.pages[0]?.id ?? "page1", 0, 0);
+  // On a sheet the columns share the room between the margins, as those of a placed file do.
+  const pageId = store.currentPageId ?? scene.pages[0]?.id ?? "page1";
+  const room = sheetRoom(scene, pageId);
+  const trial = placeTableOps(scene, rows, pageId, 0, 0, room?.width);
   if (typeof trial === "string") return null;
   const sized = readTable(trial.ops.reduce(applyOp, scene), trial.tableId);
   const sum = (a: readonly number[]) => a.reduce((x, y) => x + y, 0);
   const width = sized ? sum(sized.cols) : rows[0]!.length * 110, height = sized ? sum(sized.rows) : rows.length * 28;
-  const box = { x: Math.round(point.x - width / 2), y: Math.round(point.y - height / 2), width, height };
-  const target = drawTarget(scene, store.currentPageId ?? scene.pages[0]?.id ?? "page1", point, box);
+  const at = keptIn(room, { x: point.x - width / 2, y: point.y - height / 2, width, height });
+  const box = { x: Math.round(at.x), y: Math.round(at.y), width, height };
+  const target = drawTarget(scene, pageId, point, box);
   // Pasted again, it does not land on top of the first.
   const tables = [...scene.nodes.values()].filter((n) => n.kind === "group" && n.parentId === target.parentId).map((n) => readTable(scene, n.id)).filter((t) => t !== null);
   while (tables.some((t) => t.x === target.x && t.y === target.y)) { target.x += PASTE_OFFSET; target.y += PASTE_OFFSET; }
-  const made = placeTableOps(scene, rows, target.parentId, target.x, target.y);
+  const made = placeTableOps(scene, rows, target.parentId, target.x, target.y, room?.width);
   if (typeof made === "string") return null;
   store.endTextEditing();
   store.beginGesture();

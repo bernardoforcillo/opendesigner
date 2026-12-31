@@ -533,6 +533,26 @@ describe("pasteClipboard", () => {
   // selected in the page and Ctrl+C, or a copy in another application).
   // Pasting a previously copied rectangle in its place would be pasting one
   // thing for another, without saying so.
+  it("a wide sheet pasted on a page shares the room between its margins", async () => {
+    const cb = clipboardStub();
+    setClipboard(cb);
+    installScene([]);
+    const scene = useScene.getState().scene!;
+    useScene.getState().setScene({ ...scene, pages: scene.pages.map((p) => ({ ...p, width: 432, height: 648, marginLeft: 54, marginRight: 54, marginTop: 54, marginBottom: 54 })) });
+    cb.readText.mockResolvedValue("Product\tNotes\tAmount\tPrice\tSupplier\nBread\tBaked in a wood oven\t12\t4\tBakery\n");
+    const [id] = await pasteClipboard();
+    const table = readTable(useScene.getState().scene!, id!)!;
+    expect(table.x).toBeGreaterThanOrEqual(54);
+    expect(table.x + table.cols.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(432 - 54);
+    // Smaller letters rather than broken words; a table with room keeps the usual size.
+    const size = (t: typeof table) => t.cells.get("1,0")!.text!.text!.style.fontSize;
+    expect(size(table)).toBeLessThan(14);
+    expect(size(table)).toBeGreaterThanOrEqual(9);
+    cb.readText.mockResolvedValue("Title\tPrice\nBook 1\t10\n");
+    const [small] = await pasteClipboard();
+    expect(size(readTable(useScene.getState().scene!, small!)!)).toBe(14);
+  });
+
   it("cells copied from a sheet are pasted as a table, in one undo", async () => {
     const cb = clipboardStub();
     setClipboard(cb);
