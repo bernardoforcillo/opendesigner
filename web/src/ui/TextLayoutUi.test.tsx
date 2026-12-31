@@ -144,6 +144,11 @@ describe("layout controls", () => {
     expect(readTable(scene(), id)).toMatchObject({ rows: [36, 36, 36], cols: [120, 120, 120] });
     fireEvent.click(screen.getByRole("button", { name: "Delete column" }));
     expect(readTable(scene(), id)!.cols).toHaveLength(2);
+    // The next cell is selected: the table's commands stay, and the last row falls back to the one above.
+    fireEvent.click(screen.getByRole("button", { name: "Delete row" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete row" }));
+    expect(readTable(scene(), id)!.rows).toHaveLength(1);
+    expect(useScene.getState().selection).toEqual([readTable(scene(), id)!.cells.get("0,0")!.text!.id]);
   });
   it("merges the selected cells of a table and splits the merged cell again", () => {
     install([]);

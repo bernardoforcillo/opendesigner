@@ -121,6 +121,18 @@ export function AnchorControls() {
   return null;
 }
 
+/** Deletes a row or a column and selects the cell that took its place, so that the table's commands stay at hand. */
+function deleteAndStay(ops: Ops, tableId: string, r: number, c: number) {
+  run(ops);
+  const store = useScene.getState();
+  const table = store.scene ? readTable(store.scene, tableId) : null;
+  if (!table) return;
+  const row = Math.min(r, table.rows.length - 1), col = Math.min(c, table.cols.length - 1);
+  const cell = table.cells.get(`${row},${col}`);
+  const id = cell?.text?.id ?? cell?.rect?.id;
+  store.setSelection([id ?? tableId]);
+}
+
 export function TableControls() {
   const { t, tn } = useT();
   const scene = useScene((s) => s.scene);
@@ -161,8 +173,8 @@ export function TableControls() {
         <Button className={cls.wraps} isDisabled={!cell} onPress={() => run(addRowOps(scene, tableId, r))}>Row below</Button>
         <Button className={cls.wraps} isDisabled={!cell} onPress={() => run(addColumnOps(scene, tableId, c - 1))}>Column left</Button>
         <Button className={cls.wraps} isDisabled={!cell} onPress={() => run(addColumnOps(scene, tableId, c))}>Column right</Button>
-        <Button className={cls.wraps} variant="danger" isDisabled={!cell || table.rows.length <= 1} onPress={() => run(deleteRowOps(scene, tableId, r))}>Delete row</Button>
-        <Button className={cls.wraps} variant="danger" isDisabled={!cell || table.cols.length <= 1} onPress={() => run(deleteColumnOps(scene, tableId, c))}>Delete column</Button>
+        <Button className={cls.wraps} variant="danger" isDisabled={!cell || table.rows.length <= 1} onPress={() => deleteAndStay(deleteRowOps(scene, tableId, r), tableId, r, c)}>Delete row</Button>
+        <Button className={cls.wraps} variant="danger" isDisabled={!cell || table.cols.length <= 1} onPress={() => deleteAndStay(deleteColumnOps(scene, tableId, c), tableId, r, c)}>Delete column</Button>
       </div>
       {cell && (
         <div className="grid gap-1.5">
