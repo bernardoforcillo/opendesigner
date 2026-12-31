@@ -1017,18 +1017,19 @@ export function App() {
         </div>
         {mode === "design" && !publishing && <TimelinePanel />}
         </main>
-        {/* Six tabs in one row: at 320 px the last one, Comments, fell off the window in German and Portuguese. */}
+        {/* Six tabs in one row: at 320 px the last one, Comments, fell off the window in German and Portuguese.
+            It gives way on a phone, where beside the tools it was wider than the screen and the whole page slid. */}
         {publishing ? (
-          <aside aria-label={t("Dock")} className={`${rightOpen ? "flex" : "hidden"} w-[356px] shrink-0 flex-col overflow-hidden ${ISLAND_CLS}`}>
+          <aside aria-label={t("Dock")} className={`${rightOpen ? "flex" : "hidden"} w-[356px] min-w-64 flex-col overflow-hidden ${ISLAND_CLS}`}>
             <Tabs className="flex min-h-0 flex-1 flex-col" selectedKey={dockTab} onSelectionChange={(k) => setDockTab(String(k) as DockTab)}>
-              <TabList aria-label={t("Dock")} className="flex shrink-0 justify-between border-b border-line px-1 pt-1">
+              <TabList aria-label={t("Dock")} className="flex shrink-0 justify-between overflow-x-auto border-b border-line px-1 pt-1 [scrollbar-width:none]">
                 {([["properties", "Properties"], ["pages", "Pages"], ["layers", "Layers"], ["styles", "Styles"], ["preflight", "Preflight"], ["comments", "Comments"]] as const).map(([id, label]) => (
                   <Tab
                     key={id}
                     id={id}
                     aria-label={t(label)}
                     className={({ isSelected }) =>
-                      `flex h-9 cursor-default items-center border-b-2 px-1 text-[12px] leading-tight font-medium outline-none focus-visible:shadow-[var(--ring)] ` +
+                      `flex h-9 cursor-default items-center border-b-2 px-1 text-[12px] leading-tight max-sm:px-0.5 max-sm:text-[11px] font-medium outline-none focus-visible:shadow-[var(--ring)] ` +
                       (isSelected ? "border-accent text-fg" : "border-transparent text-fg-subtle hover:text-fg")
                     }
                   >
