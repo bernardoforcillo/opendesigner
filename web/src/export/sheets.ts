@@ -7,7 +7,7 @@ import type { NodeLite, PageLite, SceneState } from "@/store/types";
 import type { MessageKey } from "@/i18n";
 
 /** One slide or page of a file: its nodes, the box they are in on the canvas, and the points of a unit there. */
-export interface Sheet { name: string; nodes: NodeLite[]; x: number; y: number; width: number; height: number; points: number; screen?: boolean }
+export interface Sheet { /** The screen it is, or the page. */ id: string; name: string; nodes: NodeLite[]; x: number; y: number; width: number; height: number; points: number; screen?: boolean }
 
 const middle = (n: NodeLite) => ({ x: n.x + n.width / 2, y: n.y + n.height / 2 });
 
@@ -26,7 +26,7 @@ function inReadingOrder(screens: readonly NodeLite[]): NodeLite[] {
 // beside the screens (all of it, when there are none) goes together on a last one.
 export function sheetsOf(scene: SceneState, page: PageLite, skipped: Set<MessageKey>): Sheet[] {
   const nodes = simpleNodes(scene, page.id, skipped), points = pointsPerUnit(page);
-  if (points === 1) return [{ name: page.name, nodes, x: 0, y: 0, width: page.width!, height: page.height!, points }];
+  if (points === 1) return [{ id: page.id, name: page.name, nodes, x: 0, y: 0, width: page.width!, height: page.height!, points }];
   const screens = inReadingOrder(topLevelScreens(scene, page.id).filter((s) => s.visible));
   const of = new Map<string, NodeLite[]>(screens.map((s) => [s.id, []]));
   const loose: NodeLite[] = [];
@@ -37,8 +37,8 @@ export function sheetsOf(scene: SceneState, page: PageLite, skipped: Set<Message
     const under = of.has(root) ? root : [...screens].reverse().find((s) => c.x >= s.x && c.x <= s.x + s.width && c.y >= s.y && c.y <= s.y + s.height)?.id;
     (under === undefined ? loose : of.get(under)!).push(n);
   }
-  const sheets = screens.map((s): Sheet => ({ name: s.name || page.name, nodes: of.get(s.id)!, x: s.x, y: s.y, width: s.width, height: s.height, points, screen: true }));
+  const sheets = screens.map((s): Sheet => ({ id: s.id, name: s.name || page.name, nodes: of.get(s.id)!, x: s.x, y: s.y, width: s.width, height: s.height, points, screen: true }));
   const b: Bounds | null = unionBounds(loose.map((n) => rotatedAabb(n, n.rotation)));
-  if (b) sheets.push({ name: page.name, nodes: loose, x: b.x, y: b.y, width: Math.max(1, b.width), height: Math.max(1, b.height), points });
+  if (b) sheets.push({ id: page.id, name: page.name, nodes: loose, x: b.x, y: b.y, width: Math.max(1, b.width), height: Math.max(1, b.height), points });
   return sheets;
 }

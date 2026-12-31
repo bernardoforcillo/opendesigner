@@ -76,7 +76,7 @@ export function buildIdml(scene: SceneState, title: string, fallback = { width: 
     return placed(img, "", n.name, size.width, size.height, k * unit, k * unit, ((n.width - size.width * k) / 2) * unit, ((n.height - size.height * k) / 2) * unit);
   };
   const sheets: Sheet[] = pages.flatMap((page) => sheetsOf(scene, page, skipped));
-  if (sheets.length === 0) sheets.push({ name: pages[0]!.name, nodes: [], x: 0, y: 0, ...fallback, points: 0.75 });
+  if (sheets.length === 0) sheets.push({ id: pages[0]!.id, name: pages[0]!.name, nodes: [], x: 0, y: 0, ...fallback, points: 0.75 });
   sheets.forEach((sheet, pi) => {
     unit = sheet.points;
     const W = sheet.width, H = sheet.height;

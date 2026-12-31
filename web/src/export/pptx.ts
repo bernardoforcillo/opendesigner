@@ -1,6 +1,7 @@
-import { linkAround, META_ALT } from "@/store/webLink";
+import { linkOf, META_ALT } from "@/store/webLink";
 import type { MessageKey } from "@/i18n";
 import { documentLanguage, guessLanguage, officeLanguage } from "@/store/documentLanguage";
+import { clickTargets } from "@/flow/clickTargets";
 import { sheetsOf } from "@/export/sheets";
 import { anchorPoint, inHandlePoint, outHandlePoint } from "@/store/vectorGeometry";
 import type { ArrowHeadLite, FillLite, NodeLite, SceneState, TextStyleLite } from "@/store/types";
@@ -11,7 +12,7 @@ import { zipStore, type ZipEntry } from "@/export/zip";
 
 // PPTX (PowerPoint, OOXML): one slide per page, in the page's own size; on a page without one, a slide per screen (`sheetsOf`). What is written: rectangles (with rounded corners) and
 // the backgrounds of frames, ellipses, vectors, stars, polygons and arcs (as custom geometry), arrowheads, text boxes (a paragraph per line of the story with its lists and spacing, and
-// each run's font, size, weight, italic, colour and decorations), and PNG/JPEG images, also as the fill of a shape; solid and two-stop linear gradient fills, strokes, opacity and rotation. What is NOT: other
+// each run's font, size, weight, italic, colour and decorations), links to the web and to the slide of another screen, and PNG/JPEG images, also as the fill of a shape; solid and two-stop linear gradient fills, strokes, opacity and rotation. What is NOT: other
 // image types, effects (shadows, blurs), masks, auto layout, master pages (their content is drawn on each slide), and fonts are named, not embedded. Checked by reading the file back with python-pptx and by
 // rendering it with LibreOffice; not opened in PowerPoint itself.
 
@@ -52,7 +53,7 @@ function lineXml(n: NodeLite): string {
 const HEADS = { triangle: "triangle", arrow: "arrow", diamond: "diamond", circle: "oval", square: "diamond" } as const;
 const head = (tag: string, cap: ArrowHeadLite | undefined) => (cap ? `<a:${tag} type="${HEADS[cap]}"/>` : "");
 
-interface Ctx { nodes: SceneState["nodes"]; images: ReadonlyMap<string, PptxImage>; media: Map<string, { name: string; img: PptxImage }>; rels: { id: string; target: string; type: string; external?: boolean }[]; nextId: number; skipped: Set<MessageKey>; lang: string }
+interface Ctx { nodes: SceneState["nodes"]; images: ReadonlyMap<string, PptxImage>; media: Map<string, { name: string; img: PptxImage }>; rels: { id: string; target: string; type: string; external?: boolean }[]; nextId: number; skipped: Set<MessageKey>; lang: string; /** The number of the slide a click on an element leads to. */ goesTo: ReadonlyMap<string, number> }
 
 function geom(n: NodeLite): { xfrm: string; geometry: string } | null {
   const rot = n.rotation ? ` rot="${Math.round((((n.rotation % 360) + 360) % 360) * 60000)}"` : "";
@@ -110,14 +111,24 @@ function photoFill(n: NodeLite, c: Ctx): string | null {
     : `<a:blipFill rotWithShape="1">${blip}<a:srcRect${side(over(w, n.width, w), over(h, n.height, h))}/><a:stretch><a:fillRect/></a:stretch></a:blipFill>`;
 }
 
+// A file has no containers: a layer leads where it says or, failing that, where the nearest one around it does.
+function leadsTo(n: NodeLite, c: Ctx): string | number | null {
+  for (let cur: NodeLite | undefined = n, guard = 0; cur && guard < 64; cur = c.nodes.get(cur.parentId), guard++) {
+    const to = linkOf(cur) ?? c.goesTo.get(cur.id);
+    if (to) return to;
+  }
+  return null;
+}
+
 /** Who a shape is: its name, what it shows (for a screen reader) and where a click on it leads. */
 function identity(n: NodeLite, id: number, c: Ctx): string {
-  const alt = n.meta?.[META_ALT]?.trim(), link = linkAround(c.nodes, n);
+  const alt = n.meta?.[META_ALT]?.trim(), link = leadsTo(n, c);
   const at = `id="${id}" name="${xmlEscape(n.name || `Shape ${id}`)}"${alt ? ` descr="${xmlEscape(alt)}"` : ""}`;
   if (!link) return `<p:cNvPr ${at}/>`;
   const rid = `rId${c.rels.length + 2}`;
-  c.rels.push({ id: rid, target: link, type: "hyperlink", external: true });
-  return `<p:cNvPr ${at}><a:hlinkClick r:id="${rid}"/></p:cNvPr>`;
+  const slide = typeof link === "number";
+  c.rels.push(slide ? { id: rid, target: `slide${link}.xml`, type: "slide" } : { id: rid, target: link, type: "hyperlink", external: true });
+  return `<p:cNvPr ${at}><a:hlinkClick r:id="${rid}"${slide ? ' action="ppaction://hlinksldjump"' : ""}/></p:cNvPr>`;
 }
 
 function shapeXml(n: NodeLite, c: Ctx): string {
@@ -183,7 +194,7 @@ export function buildPptx(scene: SceneState, images: ReadonlyMap<string, PptxIma
   const media = new Map<string, { name: string; img: PptxImage }>();
   const skipped = new Set<MessageKey>();
   const slides = pages.flatMap((page) => sheetsOf(scene, page, skipped));
-  if (slides.length === 0) slides.push({ name: pages[0]!.name, nodes: [], x: 0, y: 0, ...fallback, points: 0.75 });
+  if (slides.length === 0) slides.push({ id: pages[0]!.id, name: pages[0]!.name, nodes: [], x: 0, y: 0, ...fallback, points: 0.75 });
   // A deck has one size: the sheet it begins with, or the one every screen fits in. A slide of another size is put in its
   // middle, smaller when it has to be.
   const first = slides[0]!;
@@ -191,8 +202,15 @@ export function buildPptx(scene: SceneState, images: ReadonlyMap<string, PptxIma
   const deck = { width: Math.max(...like.map((s) => s.width * s.points)), height: Math.max(...like.map((s) => s.height * s.points)) };
   const shrink = Math.min(1, MAX_SIDE / Math.max(deck.width, deck.height));
   const slideFiles: ZipEntry[] = [];
+  const goesTo = new Map<string, number>();
+  for (const [id, t] of clickTargets(scene)) {
+    // The slide of the place it leads to, or of what that is in.
+    let to = -1;
+    for (let at: string | undefined = t.toId, guard = 0; at && to < 0 && guard < 64; at = scene.nodes.get(at)?.parentId, guard++) to = slides.findIndex((x) => x.id === at);
+    if (to >= 0) goesTo.set(id, to + 1);
+  }
   slides.forEach((slide, i) => {
-    const ctx: Ctx = { nodes: scene.nodes, images, media, rels: [{ id: "rId1", target: "../slideLayouts/slideLayout1.xml", type: "slideLayout" }], nextId: 2, skipped, lang };
+    const ctx: Ctx = { nodes: scene.nodes, images, media, rels: [{ id: "rId1", target: "../slideLayouts/slideLayout1.xml", type: "slideLayout" }], nextId: 2, skipped, lang, goesTo };
     const scale = Math.min(slide.points, deck.width / slide.width, deck.height / slide.height);
     const dx = (deck.width / scale - slide.width) / 2 - slide.x, dy = (deck.height / scale - slide.height) / 2 - slide.y;
     unit = scale * shrink;

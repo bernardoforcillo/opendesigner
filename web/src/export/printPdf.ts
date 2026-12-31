@@ -13,6 +13,7 @@ import type { MeasureText } from "@/renderer/text";
 import { loadStoredProfile, type LoadedProfile } from "@/color/profileAsset";
 import { contributorNames } from "@/export/onix";
 import { applyTransform, centerOf, rotateAround, rotatedCorners, worldTransformOf } from "@/canvas/transform";
+import { clickTargets } from "@/flow/clickTargets";
 import { solid, wordBoxes } from "@/export/wordBoxes";
 import { isVertical } from "@/renderer/textIntl";
 import { undividedOf } from "@/store/columns";
@@ -368,8 +369,8 @@ function addInteractivity(scene: SceneState, specs: PdfPageSpec[], pageIndex: Ma
       from -= holds; to -= holds;
     }
   }
-  for (const t of Object.values(scene.transitions)) {
-    const el = t.elementId ? scene.nodes.get(t.elementId) : undefined;
+  for (const [id, t] of clickTargets(scene)) {
+    const el = scene.nodes.get(id);
     const to = pageOf(t.toId) ?? (scene.pages.some((p) => p.id === t.toId) ? t.toId : null);
     if (!el || !to || !pageIndex.has(to)) continue;
     // The screens of an app are all on one page: "go to its page" is staying where one is. The link shows the screen.

@@ -165,4 +165,16 @@ describe("links and alternative text", () => {
     expect(slide).toContain('descr="A cat &amp; a dog"');
     expect(new Set(rels.match(/ Id="[^"]+"/g)).size).toBe(rels.match(/ Id="/g)!.length);
   });
+  it("takes a button of a prototype to the slide of its screen", async () => {
+    const s = emptyScene("d", "App");
+    const screen = (id: string, x: number) => base({ id, name: id, kind: "frame", x, y: 0, width: 300, height: 500 });
+    for (const n of [screen("s1", 0), screen("s2", 400), screen("s3", 800), base({ id: "btn", name: "Button", parentId: "s1", kind: "frame" }), base({ id: "label", name: "Label", parentId: "btn", kind: "rect" })]) s.nodes = s.nodes.set(n.id, n);
+    s.transitions = { t: { id: "t", flowId: "f", fromId: "s1", toId: "s3", elementId: "btn", trigger: "click", label: "", guard: "", effect: "" } };
+    const zip = openZip(buildPptx(s, new Map(), "Deck")!.bytes);
+    const slide = (await readZipText(zip, "ppt/slides/slide1.xml"))!, rels = (await readZipText(zip, "ppt/slides/_rels/slide1.xml.rels"))!;
+    // The button and what is in it, not the screen around them.
+    const ids = [...slide.matchAll(/name="(\w+)"><a:hlinkClick r:id="(rId\d+)" action="ppaction:\/\/hlinksldjump"\/>/g)];
+    expect(ids.map((m) => m[1]).sort()).toEqual(["Button", "Label"]);
+    for (const m of ids) expect(rels).toContain(`<Relationship Id="${m[2]}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slide3.xml"/>`);
+  });
 });
