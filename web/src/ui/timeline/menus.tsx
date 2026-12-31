@@ -123,7 +123,6 @@ export function PresetMenu() {
 }
 
 const CATEGORIES = [...new Set(FX_CATALOG.map((e) => e.category))];
-export const FX_AVAILABLE = FX_CATALOG.filter((e) => hasFx(e.id)).length;
 
 /** "+ Effect": the EffectCraft effects, by category; the ones OpenDesigner can draw first. */
 export function AddEffectMenu() {
@@ -197,7 +196,7 @@ export function AddEffectMenu() {
         </Menu>}
         <Separator className="mx-1 my-1 border-t border-line" />
         <p className="max-w-[240px] px-2 py-1 text-[11px] leading-snug text-fg-subtle">
-          {t("{n} of {total} EffectCraft effects can be drawn here; add more parameters with + Property.", { n: FX_AVAILABLE, total: FX_CATALOG.length })}
+          {t("Effects are seen in the editor only, not in Present or in what you export. Add more parameters with + Property.")}
         </p>
       </Popover>
     </MenuTrigger>

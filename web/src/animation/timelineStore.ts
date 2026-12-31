@@ -293,6 +293,8 @@ export function addPropertyTracks(scene: SceneState, nodeIds: readonly string[],
   if (added === 0 && open) return 0;
   commitClip(clip);
   if (!open) tl.openClip(clip.id);
+  // An effect is asked for to be SEEN: with the clip at rest the canvas stayed as it was until the playhead was moved.
+  if (props.some(isFxTrack)) tl.setPlayhead(useTimeline.getState().playhead);
   return added;
 }
 

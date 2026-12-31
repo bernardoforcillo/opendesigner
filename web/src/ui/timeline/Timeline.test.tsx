@@ -8,8 +8,9 @@ import { ClipSettings } from "@/ui/timeline/ClipSettings";
 import { useLanguage } from "@/i18n";
 import { LABEL_W } from "@/ui/timeline/TrackArea";
 import { useScene } from "@/store/store";
+import { useRenderer } from "@/store/rendererChoice";
 import { useAccess } from "@/rpc/access";
-import { useTimeline } from "@/animation/timelineStore";
+import { addPropertyTracks, useTimeline } from "@/animation/timelineStore";
 import { baseScene } from "@/flow/testSupport";
 import { fxLayerProp } from "@/animation/fx/props";
 import type { ClipLite, SceneState } from "@/store/types";
@@ -402,6 +403,31 @@ describe("+ Property and presets", () => {
     expect(screen.getByText(/turn on Record first/)).toBeInTheDocument();
     act(() => { tl().setPlayhead(1); });
     expect(screen.queryByText(/turn on Record first/)).toBeNull();
+  });
+
+  it("+ Effect shows the effect at once, + Property leaves the layer as it is", () => {
+    tl().openClip("k");
+    addPropertyTracks(sc(), ["btn"], "scale");
+    expect(tl().posed).toBe(false);
+    addPropertyTracks(sc(), ["btn"], "fx.ec.channel.invert.blend");
+    expect(tl().posed).toBe(true);
+  });
+
+  it("says that effects need the GPU renderer, and turns it on; a sound effect needs nothing", async () => {
+    const withTrack = (prop: string) => install({ ...baseScene(), clips: { k: clip({ tracks: [{ nodeId: "btn", prop, keyframes: [{ time: 0, value: 0, easing: "" }] }] }) } });
+    useRenderer.getState().setChoice("cpu");
+    withTrack("fx.ec.audio.reverb.time");
+    tl().openClip("k");
+    render(<TimelinePanel />);
+    expect(screen.queryByText(/GPU renderer/)).toBeNull();
+    act(() => withTrack("fx.ec.blur.gaussian.blurriness"));
+    expect(screen.getByText(/does not show the effects yet/)).toBeInTheDocument();
+    act(() => useRenderer.setState({ choice: "cpu", status: "error", error: "no WebGL" }));
+    expect(screen.getByText(/did not start here/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect([useRenderer.getState().choice, tl().posed]).toEqual(["gpu", true]);
+    expect(screen.queryByText(/GPU renderer/)).toBeNull();
+    act(() => useRenderer.getState().setChoice("cpu"));
   });
 
   it("+ Effect says why a layer elsewhere cannot join a clip that has tracks", async () => {

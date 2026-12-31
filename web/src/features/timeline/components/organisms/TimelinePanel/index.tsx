@@ -12,6 +12,7 @@ import { isTextField } from "@/tools/toolManager";
 import { useT } from "@/i18n";
 import { ClipList } from "@/ui/timeline/ClipList";
 import { KeyframeInspector } from "@/ui/timeline/KeyframeInspector";
+import { EffectsNote } from "@features/timeline/components/molecules/EffectsNote";
 import { TrackArea } from "@/ui/timeline/TrackArea";
 import { Transport } from "@/ui/timeline/Transport";
 
@@ -156,6 +157,7 @@ function TimelineBody() {
                 {t("This changed the layer itself, not its animation. To change the animation, turn on Record first.")}
               </p>
             )}
+            {clip && <EffectsNote clip={clip} />}
             {clip ? (
               <>
                 <div className="flex min-h-0 flex-1">

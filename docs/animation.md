@@ -298,6 +298,8 @@ clamps them to the parameter's range.
   Order: kernels first (innermost), then the node's own effects and the animated image filters, then overlays.
 - Editor: **+ Effect** in the transport adds an effect (its first parameter as a track); **+ Property** then lists the other
   parameters of the effects the node already has.
+- Visible effects are drawn by the **GPU renderer** alone, while the CPU one is the default, and Present and the exports never draw them. With
+  such a track in the clip and the CPU drawing, the panel says so and offers to turn the GPU renderer on (`EffectsNote`).
 - Every effect of the catalog is now drawn or played; some are manual versions of what EffectCraft computes (below).
   Where EffectCraft's version needs data this editor does not have, the ones that are drawn work on the node's own pixels
   instead: the 3D-channel effects take the node's luminance as depth and its colours as IDs, Stroke/Vegas/Stylize follow the
