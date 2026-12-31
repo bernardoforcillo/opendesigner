@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PageCameras, framesAgain, fitPage } from "@/canvas/pageView";
+import { PageCameras, framesAgain, fitPage, untouched } from "@/canvas/pageView";
 import { nodesOf } from "@/store/nodeMap";
 import { emptyScene } from "@/store/types";
 import type { NodeLite } from "@/store/types";
@@ -44,6 +44,15 @@ describe("page cameras", () => {
     expect(cam.y).toBeGreaterThan(0);
     expect(cam.y + 900 * cam.zoom).toBeLessThan(600);
     expect(cam.x + 300 * cam.zoom).toBeCloseTo(400);
+  });
+});
+
+describe("untouched", () => {
+  it("goes by where the view is, not by which object says it", () => {
+    const at = { x: 10, y: 20, zoom: 1.5 };
+    expect(untouched(at, { ...at })).toBe(true);
+    expect(untouched(at, { ...at, x: 11 })).toBe(false);
+    expect(untouched(null, at)).toBe(false);
   });
 });
 

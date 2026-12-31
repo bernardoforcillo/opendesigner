@@ -34,7 +34,7 @@ import { PresenceClient } from "@/rpc/presence";
 import { usePresence, loadNickname } from "@/store/presence";
 import { useIntents, workingOn } from "@/store/intents";
 import type { Camera } from "@/canvas/camera";
-import { framesAgain, PageCameras } from "@/canvas/pageView";
+import { framesAgain, PageCameras, untouched } from "@/canvas/pageView";
 import { captureLinkToken, useAccess, canComment, canWrite, type Role } from "@/rpc/access";
 import { docClient } from "@/rpc/client";
 import { useFacilitation, tally } from "@/store/facilitation";
@@ -495,16 +495,19 @@ export function App() {
     let framed: Camera | null = null;
     let framedScene: SceneState | null = null;
     let framedWidth = 0;
+    // Framed with no page facing it.
+    let framedAlone = false;
     const reframe = () => {
       const st = useScene.getState();
       const c = canvasRef.current;
-      if (!framed || st.camera !== framed || !st.scene || shownPage === null || !c) { framed = null; return; }
+      if (!untouched(framed, st.camera) || !st.scene || shownPage === null || !c) { framed = null; return; }
       const page = st.scene.pages.find((p) => p.id === shownPage);
       if (!framesAgain({ edited: st.scene !== framedScene, widthChanged: c.clientWidth !== framedWidth, sheet: !!(page?.width && page.height) })) return;
       const cam = new PageCameras().restore(st.scene, shownPage, c.clientWidth, c.clientHeight, st.camera, useSpreadView.getState().on ? facingPartner(st.scene, shownPage) : null);
       st.setCamera(cam);
       framed = cam;
       framedWidth = c.clientWidth;
+      framedAlone = !facingPartner(st.scene, shownPage);
     };
     let shownPage = useScene.getState().currentPageId;
     const onPage = () => {
@@ -518,13 +521,16 @@ export function App() {
         const c = canvasRef.current;
         // Within a spread the view stays where it is: the new page's origin is where the facing page was drawn.
         const sp = prev !== null && useSpreadView.getState().on ? facingPartner(st.scene, prev) : null;
-        if (sp && sp.pageId === shownPage) st.setCamera({ ...st.camera, x: st.camera.x + sp.dx * st.camera.zoom });
+        // Unless that spread was not there yet: a page added beside one framed alone fell outside the view.
+        const joined = framedAlone && untouched(framed, st.camera);
+        if (sp && sp.pageId === shownPage && !joined) st.setCamera({ ...st.camera, x: st.camera.x + sp.dx * st.camera.zoom });
         else {
           const cam = pageCameras.restore(st.scene, shownPage, c.clientWidth, c.clientHeight, st.camera, useSpreadView.getState().on ? facingPartner(st.scene, shownPage) : null);
           st.setCamera(cam);
           framed = cam;
           framedScene = st.scene;
           framedWidth = c.clientWidth;
+          framedAlone = !facingPartner(st.scene, shownPage);
         }
       }
     };

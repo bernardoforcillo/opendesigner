@@ -47,6 +47,11 @@ export function framesAgain(o: { edited: boolean; widthChanged: boolean; sheet: 
   return !o.edited || (o.sheet && o.widthChanged);
 }
 
+/** Whether the view is where the editor put it. By its numbers: going through a page's memory makes a new object of them. */
+export function untouched(framed: Camera | null, now: Camera): framed is Camera {
+  return framed !== null && framed.zoom === now.zoom && framed.x === now.x && framed.y === now.y;
+}
+
 /** Per-page camera memory. */
 export class PageCameras {
   private seen = new Map<string, Camera>();
