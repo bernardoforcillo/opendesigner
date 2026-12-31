@@ -1,6 +1,7 @@
 import { cellOf } from "@/tools/tableOps";
 import type { SceneState } from "@/store/types";
 import { undividedOf } from "@/store/columns";
+import { usingFinger } from "@/selection/finger";
 import { type Camera, worldToScreen } from "@/canvas/camera";
 import { type Bounds, unionBounds, worldBoundsToScreen } from "@/canvas/geometry";
 import { cornerHandleOf } from "@/selection/cornerHandle";
@@ -621,7 +622,7 @@ export function drawOverlay(
       // rotateMarkerPositions). Not a little square: that means "drag to
       // resize", and here nothing is resized. The opening faces
       // the box, so the mark "hugs" the corner that rotates.
-      const markers = rotateMarkerPositions(box);
+      const markers = rotateMarkerPositions(box, usingFinger());
       ctx.lineWidth = ROTATE_MARKER_WIDTH;
       ctx.strokeStyle = ACCENT;
       for (const id of CORNER_IDS) {

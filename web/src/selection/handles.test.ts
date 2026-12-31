@@ -361,16 +361,16 @@ describe("rotateMarkerPositions", () => {
   // The invariant that holds the drawing and the hit-test together: if one day one
   // of the constants changes, it breaks HERE -- not in the user's hands, who
   // would see a sign that, when clicked, resizes or does nothing.
-  it("draws only where it grabs: every pixel of every marker is that corner's rotate zone", () => {
+  it.each([false, true])("draws only where it grabs: every pixel of every marker is that corner's rotate zone (finger: %s)", (finger) => {
     const f = { bounds: b, rotation: 0 };
-    const m = rotateMarkerPositions(b); // identity camera: screen === world
+    const m = rotateMarkerPositions(b, finger); // identity camera: screen === world
     for (const id of CORNER_IDS) {
-      expect(hitTestFrame(f, cam, m[id].x, m[id].y)).toEqual({ kind: "rotate", corner: id });
+      expect(hitTestFrame(f, cam, m[id].x, m[id].y, finger)).toEqual({ kind: "rotate", corner: id });
       for (let k = 0; k < 16; k++) {
         const a = (k * Math.PI) / 8;
         const x = m[id].x + Math.cos(a) * ROTATE_MARKER_RADIUS;
         const y = m[id].y + Math.sin(a) * ROTATE_MARKER_RADIUS;
-        expect(hitTestFrame(f, cam, x, y)).toEqual({ kind: "rotate", corner: id });
+        expect(hitTestFrame(f, cam, x, y, finger)).toEqual({ kind: "rotate", corner: id });
       }
     }
   });
@@ -629,5 +629,19 @@ describe("a handle dragged onto the opposite side", () => {
     expect(size(box, -130, -20)).toEqual([30, 30]); // past it, it flips as before
     expect(size({ ...box, height: 0.5 }, 0, -0.5)).toEqual([100, 0.5]); // a hairline is not made thicker
     expect(size({ ...box, height: 0 }, 10, 0)).toEqual([110, 0]); // nor is a line given a height
+  });
+});
+
+describe("handles under a finger", () => {
+  it("resizes where the mouse would already turn the shape", () => {
+    const f = { bounds: b, rotation: 0 };
+    expect(hitTestFrame(f, cam, 309, 209)).toEqual({ kind: "rotate", corner: "se" });
+    expect(hitTestFrame(f, cam, 309, 209, true)).toEqual({ kind: "resize", handle: "se" });
+  });
+  it("leaves the inside of a small box to moving it", () => {
+    const small = { x: 0, y: 0, width: 200, height: 40 };
+    expect(hitTestHandle(small, cam, 100, 8, true)).toBeNull();
+    expect(hitTestHandle(small, cam, 100, -8, true)).toBe("n");
+    expect(hitTestHandle(b, cam, 200, 110, true)).toBe("n");
   });
 });

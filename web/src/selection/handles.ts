@@ -110,14 +110,21 @@ export function handleScreenRects(b: Bounds, cam: Camera): Record<HandleId, Boun
 // SMALL_BOX_PX along an axis, the handles on that axis's two sides grab only OUTSIDE the box.
 export const SMALL_BOX_PX = 24;
 
-export function hitTestHandle(b: Bounds, cam: Camera, sx: number, sy: number): HandleId | null {
+// The same for a FINGER (selection/finger.ts): 28 px across instead of 12, and correspondingly more box before the
+// inside is shared. With the mouse's sizes a finger aiming at a corner landed on the rotation ring and turned the shape.
+export const FINGER_GRAB_PADDING = 10;
+export const FINGER_SMALL_BOX_PX = 72;
+
+export function hitTestHandle(b: Bounds, cam: Camera, sx: number, sy: number, finger = false): HandleId | null {
+  const padding = finger ? FINGER_GRAB_PADDING : HANDLE_GRAB_PADDING;
+  const smallBox = finger ? FINGER_SMALL_BOX_PX : SMALL_BOX_PX;
   const rects = handleScreenRects(b, cam);
   const box = worldBoundsToScreen(b, cam);
   // Strictly inside: the border itself still belongs to the handles.
   const inside = sx > box.x && sx < box.x + box.width && sy > box.y && sy < box.y + box.height;
-  const flat = box.height < SMALL_BOX_PX, thin = box.width < SMALL_BOX_PX;
+  const flat = box.height < smallBox, thin = box.width < smallBox;
   for (const id of HANDLE_IDS) {
-    if (!pointInBounds(inflateBounds(rects[id], HANDLE_GRAB_PADDING), sx, sy)) continue;
+    if (!pointInBounds(inflateBounds(rects[id], padding), sx, sy)) continue;
     const vertical = id.includes("n") || id.includes("s"), horizontal = id.includes("e") || id.includes("w");
     if (inside && ((flat && vertical) || (thin && horizontal))) continue;
     return id;
@@ -158,6 +165,8 @@ export type FrameHit =
 // the RING outside the corner, which is all the rotation occupies (see
 // hitTestFrame). 22 leaves ~5px of ring per side beyond the resize's 12.
 export const ROTATE_GRAB_SIZE = 22;
+/** For a finger: 14 px of ring beyond the resize's 28, with the sign drawn in the middle of it. */
+export const FINGER_ROTATE_GRAB_SIZE = 56;
 
 // CSS has no "rotate" cursor: "grab"/"grabbing" is the closest pair to the
 // gesture (grabbing the corner and turning it) and does not pretend a different operation, as
@@ -211,13 +220,13 @@ function unrotateScreenPoint(f: SelectionFrame, cam: Camera, sx: number, sy: num
 // centered on the corner once everything INSIDE the selection box is removed:
 // you rotate by grabbing just OUTSIDE the corner, and a click inside the
 // shape remains a click on the shape (move) as it has always been.
-export function hitTestFrame(f: SelectionFrame, cam: Camera, sx: number, sy: number): FrameHit | null {
+export function hitTestFrame(f: SelectionFrame, cam: Camera, sx: number, sy: number, finger = false): FrameHit | null {
   const p = unrotateScreenPoint(f, cam, sx, sy);
-  const handle = hitTestHandle(f.bounds, cam, p.x, p.y);
+  const handle = hitTestHandle(f.bounds, cam, p.x, p.y, finger);
   if (handle && !f.fixedSize) return { kind: "resize", handle };
   if (pointInBounds(worldBoundsToScreen(f.bounds, cam), p.x, p.y)) return null;
   const rects = handleScreenRects(f.bounds, cam);
-  const pad = (ROTATE_GRAB_SIZE - HANDLE_SIZE) / 2;
+  const pad = ((finger ? FINGER_ROTATE_GRAB_SIZE : ROTATE_GRAB_SIZE) - HANDLE_SIZE) / 2;
   for (const id of CORNER_IDS) {
     if (pointInBounds(inflateBounds(rects[id], pad), p.x, p.y)) return { kind: "rotate", corner: id };
   }
@@ -258,17 +267,19 @@ export const ROTATE_CORNER_DIRS: Record<CornerId, Point> = {
 // How far the sign sits OUTSIDE the corner, and how big it is (SCREEN px, like
 // HANDLE_SIZE: constant at every zoom).
 export const ROTATE_MARKER_OFFSET = 8;
+export const FINGER_ROTATE_MARKER_OFFSET = 21;
 export const ROTATE_MARKER_RADIUS = 2.5;
 
 // Centers of the 4 signs, for a bbox already in SCREEN space (like handlePositions).
-export function rotateMarkerPositions(b: Bounds): Record<CornerId, Point> {
+export function rotateMarkerPositions(b: Bounds, finger = false): Record<CornerId, Point> {
+  const offset = finger ? FINGER_ROTATE_MARKER_OFFSET : ROTATE_MARKER_OFFSET;
   const corners = handlePositions(b);
   const out = {} as Record<CornerId, Point>;
   for (const id of CORNER_IDS) {
     const d = ROTATE_CORNER_DIRS[id];
     out[id] = {
-      x: corners[id].x + d.x * ROTATE_MARKER_OFFSET,
-      y: corners[id].y + d.y * ROTATE_MARKER_OFFSET,
+      x: corners[id].x + d.x * offset,
+      y: corners[id].y + d.y * offset,
     };
   }
   return out;

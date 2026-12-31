@@ -2,6 +2,7 @@ import { boardTextOf } from "@/store/stickyNote";
 import { hitTest, instanceTextAt, nodesIntersecting } from "@/renderer/canvasRenderer";
 import { canWrite, useAccess } from "@/rpc/access";
 import { normalizeRect, boundsOfNode, type Bounds } from "@/canvas/geometry";
+import { usingFinger } from "@/selection/finger";
 import {
   type Transform,
   invertTransform,
@@ -76,6 +77,8 @@ const DOUBLE_CLICK_MS = 400;
 // release without ceasing to be a double-click. Above the threshold that
 // pointer is just a DRAG: see the comment on pendingTextEdit.
 const DOUBLE_CLICK_SLOP_PX = 3;
+// How far apart the two taps of a finger may land.
+const DOUBLE_TAP_SLOP_PX = 20;
 
 // With Shift held rotation snaps to multiples of 15° (the design
 // editor convention: 15 divides 45, 90 and 360).
@@ -105,7 +108,7 @@ function frameUnderPointer(ctx: ToolContext, world: { x: number; y: number }): F
   if (scene && selection.length > 0 && selection.every((id) => cellOf(scene, id) !== null)) return null;
   const cam = ctx.getCamera();
   const p = worldToScreen(cam, world.x, world.y);
-  return hitTestFrame(frame, cam, p.x, p.y);
+  return hitTestFrame(frame, cam, p.x, p.y, usingFinger());
 }
 
 function frameOfSelection(ctx: ToolContext): SelectionFrame | null {
@@ -725,10 +728,11 @@ export function createSelectTool(): Tool {
       // never opened (a button's label at 39%, say). A second press in the same spot, on the one selected
       // text, with a handle under it, is a double click; no resize is armed, and the text opens on release.
       // (Away from the handles the usual path below decides, on release, as before.)
+      const slop = usingFinger() ? DOUBLE_TAP_SLOP_PX : DOUBLE_CLICK_SLOP_PX;
       if (
         overlay && prevDown && !e.shiftKey && store.selection.length === 1 && store.editingNodeId === null &&
         e.timeStamp - prevDown.time <= DOUBLE_CLICK_MS &&
-        Math.abs(e.clientX - prevDown.x) < DOUBLE_CLICK_SLOP_PX && Math.abs(e.clientY - prevDown.y) < DOUBLE_CLICK_SLOP_PX
+        Math.abs(e.clientX - prevDown.x) < slop && Math.abs(e.clientY - prevDown.y) < slop
       ) {
         const only = scene.nodes.at(store.selection[0]);
         if (only?.kind === "text" && !only.locked && hitTest(scene, world.x, world.y, ctx.getCamera().zoom, store.currentPageId) === only.id) {

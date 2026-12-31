@@ -1,3 +1,4 @@
+import { notePointer } from "@/selection/finger";
 import { useFlowUi } from "@/store/flowUi";
 import { zoomAt } from "@/canvas/camera";
 import { handTool } from "@/tools/handTool";
@@ -216,6 +217,7 @@ export function attachTools(ctx: ToolContext, getActive: () => Tool): () => void
   };
 
   const onPointerDown = (e: PointerEvent) => {
+    notePointer(e.pointerType);
     if (trackTouch(e, "down")) return;
     if (e.button === MOUSE_MIDDLE) {
       e.preventDefault(); // no browser autoscroll
@@ -237,6 +239,7 @@ export function attachTools(ctx: ToolContext, getActive: () => Tool): () => void
   };
 
   const onPointerMove = (e: PointerEvent) => {
+    notePointer(e.pointerType);
     if (trackTouch(e, "move")) return;
     active().onPointerMove?.(e, ctx);
   };
