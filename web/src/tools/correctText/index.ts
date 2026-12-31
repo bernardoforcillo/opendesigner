@@ -39,7 +39,8 @@ function quoteCorrections(line: string, q: Quotes): Correction[] {
     if (c !== '"' && c !== "'") continue;
     const prev = line[i - 1] ?? "", next = line[i + 1] ?? "";
     const free = prev === "" || BEFORE_OPEN.test(prev);
-    const starts = free && next !== "" && !/[\s)\]},.;:!?]/.test(next);
+    // A speech may begin with dots ("...and then?"); any other mark there ends one.
+    const starts = free && next !== "" && (line.startsWith("..", i + 1) || !/[\s)\]},.;:!?]/.test(next));
     const put = (to: string) => out.push({ start: i, end: i + 1, to });
     if (c === '"') {
       if (starts && !(double && /['’]/.test(prev))) { put(q.open); double = true; }

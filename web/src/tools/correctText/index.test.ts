@@ -16,6 +16,10 @@ describe("corrections", () => {
     expect(fix("don't say 'never' to the dogs' owner")).toBe("don’t say ‘never’ to the dogs’ owner");
     expect(fix('a speech\nthat ends here."')).toBe("a speech\nthat ends here.”");
   });
+  it("follows quotes inside quotes, and a speech that begins or ends with dots", () => {
+    expect(fix("\"Mi ha detto 'vattene' e poi 'resta'\", raccontò", "it")).toBe("“Mi ha detto ‘vattene’ e poi ‘resta’”, raccontò");
+    expect(fix('"...e poi?" chiese. "Tu..." "..."', "it")).toBe("“…e poi?” chiese. “Tu…” “…”");
+  });
   it("knows an apostrophe that begins a word", () => {
     expect(fix("negli anni '90 un po' di tutto, l'\"arte\"", "it")).toBe("negli anni ’90 un po’ di tutto, l’“arte”");
   });
