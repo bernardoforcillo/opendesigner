@@ -1,3 +1,4 @@
+import { guessLanguage } from "@/store/documentLanguage";
 import { growInBoard } from "@/store/stickyNote";
 import { droppedAnchorOps } from "@/store/anchored";
 import { verticalOf } from "@/store/docSettings";
@@ -447,8 +448,10 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
       aria-label={t("Text content")}
       data-own-focus
       value={value}
-      // The browser's own spell checker underlines misspellings as you type (it uses the language of the page).
+      // The browser's own spell checker underlines misspellings as you type, and a screen reader reads them out: both by
+      // the language of what is written, where they can tell, not by the one of the editor around it.
       spellCheck
+      lang={guessLanguage(session.current.start) ?? undefined}
       onChange={(e) => change(e.target.value)}
       // Click outside (the pointerdown on the canvas removes focus) and Tab: it
       // commits. It is also the safety net for the cases nobody handles --

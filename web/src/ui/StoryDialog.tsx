@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useScene } from "@/store/store";
 import { chainFrom, headOf } from "@/store/threads";
+import { guessLanguage } from "@/store/documentLanguage";
 import { storyEditOp } from "@/store/storyEdit";
 import { useT } from "@/i18n";
 import { Button } from "@/ui/ds";
@@ -32,7 +33,7 @@ export function StoryDialog({ id, isOpen, onOpenChange }: { id: string; isOpen: 
       <Modal className="w-full max-w-[640px] rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Dialog aria-label={t("Story editor")} className="flex flex-col gap-3 outline-none">
           <h2 className="text-[14px] font-semibold">{t("Story")}{frames > 1 ? ` · ${tn("{n} frames", frames)}` : ""}</h2>
-          <textarea aria-label={t("Story text")} autoFocus spellCheck className="h-[320px] w-full resize-y rounded-md border border-line bg-surface p-2 font-mono text-[12px] leading-5 outline-none focus:border-accent"
+          <textarea aria-label={t("Story text")} autoFocus spellCheck lang={guessLanguage(head.text.content) ?? undefined} className="h-[320px] w-full resize-y rounded-md border border-line bg-surface p-2 font-mono text-[12px] leading-5 outline-none focus:border-accent"
             value={value} onChange={(e) => setDraft(e.target.value)} />
           <p className="text-[11px] text-fg-subtle">{t("Character and paragraph styles stay with the text around your changes.")}</p>
           <div className="flex justify-end gap-2">
