@@ -4,6 +4,7 @@ import { NodeSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
 import type { SceneState } from "@/store/types";
+import { contentWorldBounds } from "@/store/groups";
 import { nextOrderKey, orderKeyBetween } from "@/store/orderKey";
 import { uploadAsset, type AssetRef } from "@/rpc/assets";
 import { makeCreateNodeOp, uuid } from "@/tools/ops";
@@ -275,9 +276,12 @@ export async function dropImages(
 
 /** `at`, or a step aside while something is centred exactly there: the same picture twice would hide the first. */
 export function freeCenter(at: { x: number; y: number }): { x: number; y: number } {
-  const nodes = [...(useScene.getState().scene?.nodes.values() ?? [])];
+  const scene = useScene.getState().scene;
+  // Where things are seen: a group (a QR code) has no box of its own, and what is on a screen counts from its corner.
+  // Not the screens themselves: a picture on one may well be centred on it.
+  const taken = scene ? [...scene.nodes.values()].filter((n) => n.kind !== "frame").map((n) => contentWorldBounds(scene, n)).filter((b) => b !== null) : [];
   let { x, y } = at;
-  while (nodes.some((n) => Math.abs(n.x + n.width / 2 - x) < 0.5 && Math.abs(n.y + n.height / 2 - y) < 0.5)) { x += STACK_OFFSET; y += STACK_OFFSET; }
+  while (taken.some((b) => Math.abs(b.x + b.width / 2 - x) <= 1 && Math.abs(b.y + b.height / 2 - y) <= 1)) { x += STACK_OFFSET; y += STACK_OFFSET; }
   return { x, y };
 }
 

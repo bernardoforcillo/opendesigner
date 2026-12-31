@@ -1,7 +1,7 @@
 import { create, fromJson, toJson } from "@bufbuild/protobuf";
 import { NodeSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
-import { worldAabbOfNode } from "@/canvas/geometry";
+import { unionBounds, worldAabbOfNode } from "@/canvas/geometry";
 import { applyOp } from "@/store/applyOp";
 import { normalizeVector } from "@/store/vectorGeometry";
 import { nextOrderKey, orderKeyBetween } from "@/store/orderKey";
@@ -206,11 +206,13 @@ export function qrOps(scene: SceneState, p: QrParams): { ops: Op[]; groupId: str
   const ops: Op[] = [
     makeCreateNodeOp(create(NodeSchema, { id: groupId, parentId: p.parentId, orderKey: key, name: "QR code", ...base, x: p.x, y: p.y, width: 0, height: 0, fills: [], shape: { case: "group", value: {} } })),
     makeCreateNodeOp(create(NodeSchema, {
-      id: uuid(), parentId: groupId, orderKey: orderKeyBetween(null, null), name: "QR background", ...base, x: p.x, y: p.y, width: size, height: size,
+      id: uuid(), parentId: groupId, orderKey: orderKeyBetween(null, null), name: "QR background", ...base, x: 0, y: 0, width: size, height: size,
       fills: toPbFills([p.light ?? { r: 1, g: 1, b: 1, a: 1 }]), shape: { case: "rect", value: {} },
     })),
   ];
-  const origin = { x: p.x + quiet * unit, y: p.y + quiet * unit };
+  // In the group's space: its x and y already move what it holds (store/groups.ts). Added here too, a code asked for
+  // at (100, 100) stood at (200, 200).
+  const origin = { x: quiet * unit, y: quiet * unit };
   const subpaths = qrRuns(matrix).map((r) => {
     const x0 = origin.x + r.x * unit, y0 = origin.y + r.y * unit, x1 = x0 + r.width * unit, y1 = y0 + unit;
     const a = (x: number, y: number) => ({ x, y, inX: 0, inY: 0, outX: 0, outY: 0 });
@@ -301,8 +303,8 @@ export function exportSnippet(scene: SceneState, ids: readonly string[]): string
   return JSON.stringify({ format: SNIPPET_FORMAT, version: 1, nodes });
 }
 
-/** Places a snippet with its top-left corner at (x, y) on `parentId` (a page or a group). */
-export function placeSnippetOps(scene: SceneState, text: string, x: number, y: number, parentId: string): { ops: Op[]; ids: string[] } | string {
+/** Places a snippet with its top-left corner (its middle, if `centered`) at (x, y) on `parentId` (a page or a group). */
+export function placeSnippetOps(scene: SceneState, text: string, x: number, y: number, parentId: string, centered = false): { ops: Op[]; ids: string[] } | string {
   let payload: { format?: unknown; version?: unknown; nodes?: unknown };
   try { payload = JSON.parse(text); } catch { return "that is not an opendesigner snippet"; }
   if (typeof payload !== "object" || payload === null || payload.format !== SNIPPET_FORMAT) return "that is not an opendesigner snippet";
@@ -313,7 +315,15 @@ export function placeSnippetOps(scene: SceneState, text: string, x: number, y: n
   const ids = new Set(parsed.map((n) => n.id));
   const top = parsed.filter((n) => !ids.has(n.parentId));
   if (top.length === 0) return "that snippet is damaged";
-  const left = Math.min(...top.map((n) => n.x)), up = Math.min(...top.map((n) => n.y));
+  let left = Math.min(...top.map((n) => n.x)), up = Math.min(...top.map((n) => n.y));
+  if (centered) {
+    // A group has no size of its own: what it holds, moved by the group's x and y, says how large it is.
+    const boxes = (n: NodeLite): NodeLite[] => (n.kind === "group"
+      ? parsed.filter((c) => c.parentId === n.id).flatMap(boxes).map((c) => ({ ...c, x: c.x + n.x, y: c.y + n.y }))
+      : [n]);
+    const all = unionBounds(top.flatMap(boxes));
+    if (all) { left = all.x + all.width / 2; up = all.y + all.height / 2; }
+  }
   const nodes = parsed.map((n) => (!ids.has(n.parentId) ? { ...n, parentId, x: n.x - left + x, y: n.y - up + y } : n));
   const made = pasteOps(scene, nodes, 0);
   made.ops = parentFirst(made.ops);

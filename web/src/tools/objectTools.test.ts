@@ -7,6 +7,7 @@ import { emptyScene, toPbFills, type SceneState } from "@/store/types";
 import { childrenOf } from "@/store/tree";
 import { orderKeyBetween } from "@/store/orderKey";
 import { makeCreateNodeOp, uuid } from "@/tools/ops";
+import { worldBoundsOfNode } from "@/canvas/transform";
 import { changeObjectsOps, clipWithShapeOps, exportSnippet, findObjects, fitOps, gapOps, placeSnippetOps, qrOps, releaseClipOps, stepRepeatOps } from "@/tools/objectTools";
 
 const TOP = orderKeyBetween(orderKeyBetween(orderKeyBetween(null, null), null), null);
@@ -131,11 +132,12 @@ describe("QR code", () => {
     const after = run(s, made.ops);
     const kids = childrenOf(after, made.groupId);
     expect(kids.map((k) => k.kind)).toEqual(["rect", "vector"]);
-    expect(kids[0]).toMatchObject({ x: 10, y: 20, width: 100, height: 100 });
+    // Where it is seen, and not only what the nodes say: the group's x and y move what it holds.
+    expect(worldBoundsOfNode(after, kids[0]!)).toMatchObject({ x: 10, y: 20, width: 100, height: 100 });
     // the dark modules stay inside the square, inside the quiet zone
-    const v = kids[1]!;
-    expect(v.x).toBeGreaterThanOrEqual(10);
-    expect(v.x + v.width).toBeLessThanOrEqual(110);
+    const v = worldBoundsOfNode(after, kids[1]!);
+    expect(v.x).toBeGreaterThan(10);
+    expect(v.x + v.width).toBeLessThan(110);
   });
   it("says when the text is too long", () => {
     expect(qrOps(scene3(), { text: "x".repeat(400), x: 0, y: 0, parentId: "page1" })).toMatch(/too long/);

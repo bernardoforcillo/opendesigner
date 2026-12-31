@@ -4,6 +4,10 @@ import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useScene } from "@/store/store";
 import { changeObjectsOps, clipWithShapeOps, exportSnippet, findObjects, fitOps, gapOps, placeSnippetOps, qrOps, releaseClipOps, stepRepeatOps, type FitMode } from "@/tools/objectTools";
+import { drawTarget } from "@/tools/drawParent";
+import { freeCenter } from "@/tools/imageDrop";
+import { viewportCenter } from "@/tools/svgImport";
+import { selectionWorldBounds } from "@/renderer/overlayRenderer";
 import { shownError } from "@/i18n/errors";
 import { QR_LEVELS, qrMatrix, type QrLevel } from "@/tools/qrcode";
 import { Button, cls } from "@/ui/ds";
@@ -26,10 +30,14 @@ const hex = (v: string): { r: number; g: number; b: number; a: number } | null =
   return { r: ((n >> 16) & 255) / 255, g: ((n >> 8) & 255) / 255, b: (n & 255) / 255, a: 1 };
 };
 
-function Form() {
+function Form({ onDone }: { onDone: () => void }) {
   const { t, tn, tx } = useT();
   const [count, setCount] = useState("3");
-  const [dx, setDx] = useState("20");
+  // Beside the original, with some air: 20 whatever the width put the copies on top of each other.
+  const [dx, setDx] = useState(() => {
+    const { scene: s, selection: ids } = useScene.getState();
+    return String(Math.ceil((s && selectionWorldBounds(s, ids)?.width) ?? 0) + 20);
+  });
   const [dy, setDy] = useState("0");
   const [gap, setGap] = useState("12");
   const [axis, setAxis] = useState<"x" | "y">("x");
@@ -138,7 +146,11 @@ function Form() {
           <label className="flex w-20 flex-col">{t("Size")}<input aria-label={t("QR size")} className={cls.input} value={qrSize} onChange={(e) => setQrSize(e.target.value)} /></label>
           <Button isDisabled={qrText === ""} onPress={() => {
             try { qrMatrix(qrText, qrLevel); } catch (e) { return setStatus(shownError(e)); }
-            const made = qrOps(scene(), { text: qrText, level: qrLevel, size: num(qrSize), x: 40, y: 40, parentId: pageId() });
+            // In the middle of what is on screen, and in the screen that is there: it used to land at the page's
+            // corner, out of sight, on top of whatever was there.
+            const size = num(qrSize), at = freeCenter(viewportCenter());
+            const target = drawTarget(scene(), pageId(), at, { x: Math.round(at.x - size / 2), y: Math.round(at.y - size / 2), width: size, height: size });
+            const made = qrOps(scene(), { text: qrText, level: qrLevel, size, x: target.x, y: target.y, parentId: target.parentId });
             if (typeof made !== "string") { run(made.ops); useScene.getState().setSelection([made.groupId]); }
             reply(made, t("QR code added."));
           }}>{t("Add")}</Button>
@@ -186,12 +198,15 @@ function Form() {
             setStatus(text ? t("Snippet made from the selection.") : t("Select something first."));
           }}>{t("From selection")}</Button>
           <Button isDisabled={snippet === ""} onPress={() => {
-            const made = placeSnippetOps(scene(), snippet, 40, 40, pageId());
+            const at = freeCenter(viewportCenter());
+            const made = placeSnippetOps(scene(), snippet, Math.round(at.x), Math.round(at.y), pageId(), true);
             if (typeof made !== "string") { run(made.ops); useScene.getState().setSelection(made.ids); }
             reply(made, t("Snippet placed."));
           }}>{t("Place")}</Button>
         </div>
       </section>
+      {/* Inside the dialog: beside it, a screen reader that stays in the dialog never found the button. */}
+      <div className="flex justify-end"><Button onPress={onDone}>{t("Done")}</Button></div>
     </Dialog>
   );
 }
@@ -202,10 +217,7 @@ export function ObjectToolsDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
   return (
     <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <Modal className="max-h-[90vh] w-full max-w-[620px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
-        <div className="flex flex-col gap-3">
-          <Form />
-          <div className="flex justify-end"><Button onPress={() => onOpenChange(false)}>Done</Button></div>
-        </div>
+        <Form onDone={() => onOpenChange(false)} />
       </Modal>
     </ModalOverlay>
   );
