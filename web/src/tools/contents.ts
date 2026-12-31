@@ -35,7 +35,7 @@ export function contentsNode(scene: SceneState, kind: ContentsKind): NodeLite | 
 }
 
 /** The font most of the document's words are in: "" when that is the default one. */
-function bookFont(scene: SceneState): string {
+export function bookFont(scene: SceneState): string {
   const written = new Map<string, number>();
   for (const n of scene.nodes.values()) {
     const text = n.text;

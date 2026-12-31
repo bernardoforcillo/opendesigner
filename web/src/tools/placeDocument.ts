@@ -1,3 +1,4 @@
+import { bookFont } from "@/tools/contents";
 import { parseTable } from "@/tools/dataMerge";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { openZip, readZipText } from "@/export/zipRead";
@@ -543,11 +544,13 @@ export interface PlacedText { ops: Op[]; nodeId: string; paragraphs: number; est
 export function placeTextOps(scene: SceneState, read: readonly PlacedParagraph[], parentId: string, x: number, y: number, width: number, maxPicture = width * 1.5): PlacedText | string {
   if (read.length === 0) return "there is no text to place";
   if (!(width >= 20) || !Number.isFinite(x) || !Number.isFinite(y)) return "width must be at least 20 and x, y numbers";
-  const { paragraphs, tables, below } = placedTables(scene, read, parentId, x, y, width, maxPicture);
+  const font = scene.textStyles[PLACED_STYLES.body]?.style.fontFamily ?? bookFont(scene);
+  const { paragraphs, tables, below } = placedTables(scene, read, parentId, x, y, width, maxPicture, font);
   let content = "";
   const styles: string[] = [];
   const runs: { start: number; end: number; styleId: string }[] = [];
   const lists = listStyles(paragraphs);
+  const base = { ...BODY, fontFamily: font };
   const pictures: PlacedPicture[] = [];
   paragraphs.forEach((p, i) => {
     const at = content.length;
@@ -565,9 +568,9 @@ export function placeTextOps(scene: SceneState, read: readonly PlacedParagraph[]
     // A place in the paragraph as it was read, in the text with its markers.
     const moved = (pos: number) => marks.reduce((n, m) => (m.at < pos ? n + m.text.length - 1 : n), pos);
     content += (i > 0 ? "\n" : "") + (item?.prefix ?? "") + (below.has(p) ? `[@${below.get(p)!.id.slice(0, 8)}]` : text);
-    const base = (i > 0 ? at + 1 : at) + (item?.prefix.length ?? 0);
+    const from = (i > 0 ? at + 1 : at) + (item?.prefix.length ?? 0);
     styles.push(p.level > 0 ? PLACED_STYLES.h(p.level) : item ? item.styleId : PLACED_STYLES.body);
-    for (const r of p.runs) if (moved(r.end) > moved(r.start)) runs.push({ start: base + moved(r.start), end: base + moved(r.end), styleId: r.bold && r.italic ? PLACED_STYLES.boldItalic : r.bold ? PLACED_STYLES.bold : PLACED_STYLES.italic });
+    for (const r of p.runs) if (moved(r.end) > moved(r.start)) runs.push({ start: from + moved(r.start), end: from + moved(r.end), styleId: r.bold && r.italic ? PLACED_STYLES.boldItalic : r.bold ? PLACED_STYLES.bold : PLACED_STYLES.italic });
   });
   const perLine = Math.max(8, Math.floor(width / (BODY.fontSize * 0.5)));
   const lines = paragraphs.reduce((n, p) => n + Math.max(1, Math.ceil(p.text.length / perLine)), 0);
@@ -582,7 +585,7 @@ export function placeTextOps(scene: SceneState, read: readonly PlacedParagraph[]
   const node: NodeLite = {
     id: uuid(), parentId, orderKey: orderKeyBetween(top, above[0]?.orderKey ?? null), name: said ?? "Text", visible: true, opacity: 1, x, y, width, height, rotation: 0,
     fills: [{ r: 0, g: 0, b: 0, a: 1 }], strokes: [], kind: "text", cornerRadius: 0, clipsContent: false,
-    text: { content: "", style: BODY },
+    text: { content: "", style: base },
   };
   // Before the text that names them, so that it is laid out with their boxes from the start.
   const key = (() => { let last = above.at(-1)?.orderKey ?? node.orderKey; return () => (last = orderKeyBetween(last, null)); })();
@@ -591,8 +594,10 @@ export function placeTextOps(scene: SceneState, read: readonly PlacedParagraph[]
     image: { assetHash: q.node!.assetHash, originalName: q.name }, ...(q.alt ? { meta: { alt: q.alt } } : {}),
   })));
   // A style already there stays as somebody made it: a second chapter put the first back in the font it came in with.
-  const styleOps = [...styleDefs(), ...lists.defs].filter((d) => !scene.textStyles[d.id]).map(makeSetTextStyleDefOp);
-  const ops: Op[] = [...styleOps, ...tables, ...images, makeCreateNodeOp(toPbNode(node)), makeSetTextOp(node.id, content, BODY, { paragraphStyles: styles, runs })];
+  // The others are born in the font of what is written already: a chapter in the default one stood out in its own book.
+  const styleOps = [...styleDefs(), ...lists.defs].filter((d) => !scene.textStyles[d.id])
+    .map((d) => makeSetTextStyleDefOp(d.kind === "character" ? d : { ...d, style: { ...d.style, fontFamily: font } }));
+  const ops: Op[] = [...styleOps, ...tables, ...images, makeCreateNodeOp(toPbNode(node)), makeSetTextOp(node.id, content, base, { paragraphStyles: styles, runs })];
   return { ops, nodeId: node.id, paragraphs: paragraphs.length, estimatedHeight: height, tablesAsLines: paragraphs.filter((p) => p.wasTable).length };
 }
 
@@ -603,7 +608,7 @@ const MAX_PLACED_CELLS = 6000;
  * The tables among `read`, made and each given a paragraph of its own to be anchored in (`below`). One taller than
  * `tallest` is cut between rows, with its header again: an object in a line does not break over two pages.
  */
-function placedTables(scene: SceneState, read: readonly PlacedParagraph[], parentId: string, x: number, y: number, width: number, tallest: number) {
+function placedTables(scene: SceneState, read: readonly PlacedParagraph[], parentId: string, x: number, y: number, width: number, tallest: number, font: string) {
   const tables: Op[] = [], paragraphs: PlacedParagraph[] = [];
   const below = new Map<PlacedParagraph, { id: string; height: number }>();
   let cur = scene, cells = 0;
@@ -612,7 +617,7 @@ function placedTables(scene: SceneState, read: readonly PlacedParagraph[], paren
     const { rows, merged, head, lines } = p.table;
     const values = rows.map((row) => row.map((c) => c.text));
     cells += rows.length * (rows[0]?.length ?? 0);
-    const look = { size: BODY.fontSize, head };
+    const look = { size: BODY.fontSize, head, font };
     const make = (from: SceneState, which: readonly number[], first: number) => placeTableOps(from, which.map((r) => values[r]!), parentId, x, y, width, values, { ...look, head: first });
     // Measured in slices (a table has 100 rows at most), each row with the columns of the whole.
     const heights: number[] = [];
@@ -736,9 +741,9 @@ const askedWidth = (ems: number, size: number, pad: number) => Math.min(220, Mat
 /**
  * A table with the rows of a sheet (the first row is the header). `fit`: the width it may take (a page's text
  * area) -- the columns share it when the usual 110 each would not fit: a sheet of 8 columns ran off the sheet.
- * `look`: the size of the text, and how many rows are the header.
+ * `look`: the font and the size of the text, and how many rows are the header.
  */
-export function placeTableOps(scene: SceneState, rows: readonly (readonly string[])[], parentId: string, x: number, y: number, fit?: number, sizeBy: readonly (readonly string[])[] = rows, look: { size?: number; head?: number } = {}): { ops: Op[]; tableId: string; rows: number; columns: number } | string {
+export function placeTableOps(scene: SceneState, rows: readonly (readonly string[])[], parentId: string, x: number, y: number, fit?: number, sizeBy: readonly (readonly string[])[] = rows, look: { size?: number; head?: number; font?: string } = {}): { ops: Op[]; tableId: string; rows: number; columns: number } | string {
   const cols = Math.max(...sizeBy.map((r) => r.length), ...rows.map((r) => r.length));
   if (rows.length === 0 || cols === 0) return "the sheet is empty";
   const colWidth = fit && fit > 0 ? Math.min(110, Math.max(36, Math.floor(fit / cols))) : 110;
@@ -766,7 +771,7 @@ export function placeTableOps(scene: SceneState, rows: readonly (readonly string
   // A resized table is resized whole, its empty cells too: what is typed there later is like the rest.
   for (let r = 0; r < rows.length; r++) for (let c = 0; c < cols; c++) {
     const cell = t.cells.get(`${r},${c}`)?.text, value = rows[r]![c] ?? "";
-    if (cell && (value !== "" || resized)) ops.push(makeSetTextOp(cell.id, value, resized ? { ...cell.text!.style, fontSize: size } : cell.text!.style));
+    if (cell && (value !== "" || resized)) ops.push(makeSetTextOp(cell.id, value, resized ? { ...cell.text!.style, fontSize: size, ...(look.font ? { fontFamily: look.font } : {}) } : cell.text!.style));
   }
   // ROWS AS TALL AS THEIR TEXT. A value longer than its cell wraps, and the row kept its 28: the second line was
   // cut off (a date in a narrow column, any sentence). Each row grows to the lines its fullest cell needs, by an

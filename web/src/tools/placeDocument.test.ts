@@ -43,6 +43,15 @@ describe("place Word", () => {
 });
 
 describe("placed character styles", () => {
+  it("come in the font the book is written in", async () => {
+    const base = emptyScene("d", "d");
+    base.nodes = base.nodes.set("t", { id: "t", parentId: "page1", orderKey: "a", name: "t", visible: true, opacity: 1, x: 0, y: 0, width: 90, height: 20, rotation: 0, fills: [], strokes: [],
+      kind: "text", cornerRadius: 0, clipsContent: false, text: { content: "Once upon a time", style: { fontFamily: "Georgia", fontSize: 11, fontWeight: "", lineHeight: 1.4, align: "left" } } });
+    const made = placeTextOps(base, await parseDocx(fx("sample.docx")), "page1", 0, 0, 300) as PlacedText;
+    const s = made.ops.reduce(applyOp, base);
+    expect([s.textStyles["placed-body"], s.textStyles["placed-h1"], s.textStyles["placed-bold"]].map((d) => d.style.fontFamily)).toEqual(["Georgia", "Georgia", ""]);
+    expect(s.nodes.get(made.nodeId)!.text!.style.fontFamily).toBe("Georgia");
+  });
   it("a second file keeps the styles as they were changed after the first", async () => {
     const read = await parseDocx(fx("sample.docx"));
     const base = emptyScene("d", "d");
