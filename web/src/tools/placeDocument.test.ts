@@ -42,6 +42,53 @@ describe("place Word", () => {
   });
 });
 
+describe("the styles of a Word file", () => {
+  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const docx = (body: string, styles?: string) => zipStore([
+    { name: "word/document.xml", data: new TextEncoder().encode(`<w:document ${W}><w:body>${body}</w:body></w:document>`) },
+    ...(styles ? [{ name: "word/styles.xml", data: new TextEncoder().encode(`<w:styles ${W}>${styles}</w:styles>`) }] : []),
+  ]);
+  const p = (text: string, pPr = "", rPr = "") => `<w:p><w:pPr>${pPr}</w:pPr><w:r><w:rPr>${rPr}</w:rPr><w:t>${text}</w:t></w:r></w:p>`;
+  const style = (id: string) => `<w:pStyle w:val="${id}"/>`, jc = (v: string) => `<w:jc w:val="${v}"/>`;
+
+  it("are headings by what they are, not by the language of the Word that wrote them", async () => {
+    const styles = `<w:style w:type="paragraph" w:styleId="Titolo1"><w:name w:val="heading 1"/></w:style>
+      <w:style w:type="paragraph" w:styleId="berschrift2"><w:name w:val="heading 2"/><w:pPr><w:outlineLvl w:val="1"/></w:pPr></w:style>
+      <w:style w:type="paragraph" w:styleId="Capitolo"><w:name w:val="Capitolo"/><w:basedOn w:val="Titolo1"/></w:style>
+      <w:style w:type="paragraph" w:styleId="Titolosommario"><w:name w:val="TOC Heading"/><w:basedOn w:val="Titolo1"/><w:pPr><w:outlineLvl w:val="9"/></w:pPr></w:style>
+      <w:style w:type="paragraph" w:styleId="Intestazione"><w:name w:val="header"/></w:style>`;
+    const read = await parseDocx(docx(["Titolo1", "berschrift2", "Capitolo", "Titolosommario", "Intestazione"].map((id) => p(id, style(id))).join("") + p("own", '<w:outlineLvl w:val="0"/>'), styles));
+    expect(read.map((x) => x.level)).toEqual([1, 2, 1, 0, 0, 1]);
+    expect((await parseDocx(docx(p("a", style("Titolo2")) + p("b", style("Heading1")) + p("c"))))!.map((x) => x.level)).toEqual([2, 1, 0]);
+  });
+  it("give their words the bold and italic of a character style, unless the words say otherwise", async () => {
+    const styles = `<w:style w:type="character" w:styleId="Enfasicorsivo"><w:name w:val="Emphasis"/><w:rPr><w:i/></w:rPr></w:style>`;
+    const r = '<w:rStyle w:val="Enfasicorsivo"/>';
+    const read = await parseDocx(docx(p("si", "", r) + p("no", "", `${r}<w:i w:val="0"/>`), styles));
+    expect(read.map((x) => x.runs)).toEqual([[{ start: 0, end: 2, bold: false, italic: true }], []]);
+  });
+  it("keep the alignment: the usual one in the body style, the others in styles based on it", async () => {
+    const styles = `<w:style w:type="paragraph" w:default="1" w:styleId="Normale"><w:name w:val="Normal"/><w:pPr>${jc("both")}</w:pPr></w:style><w:style w:type="paragraph" w:styleId="Titolo1"><w:name w:val="heading 1"/><w:pPr>${jc("center")}</w:pPr></w:style>`;
+    const long = "Il porto ha tre moli e un faro spento da anni.";
+    const read = await parseDocx(docx(p("Uno", style("Titolo1")) + p(long) + p("* * *", jc("center")) + p(long) + p("L'autore", jc("right")) + p("Un verso", jc("left")), styles));
+    const place = (base: SceneState) => {
+      const made = placeTextOps(base, read, "page1", 0, 0, 300) as PlacedText;
+      const s = made.ops.reduce(applyOp, base);
+      return { s, rich: resolveScene(s).nodes.get(made.nodeId)! };
+    };
+    const { s, rich } = place(emptyScene("d", "d"));
+    expect(rich.text!.rich!.paragraphs.map((x) => x.style.align)).toEqual(["center", "justify", "center", "justify", "right", "left"]);
+    expect(rich.text!.rich!.paragraphs[2]!.style.fontSize).toBe(12);
+    // A second file goes in the styles as they are by then: the body's was changed.
+    const body = s.textStyles["placed-body"]!;
+    const again = place({ ...s, textStyles: { ...s.textStyles, "placed-body": { ...body, style: { ...body.style, align: "left" } } } });
+    expect(again.rich.text!.rich!.paragraphs.map((x) => x.style.align)).toEqual(["center", "left", "center", "left", "right", "left"]);
+  });
+  it("RTF says it on the paragraph", () => {
+    expect(parseRtf("{\\rtf1 \\pard\\qj uno\\par \\pard\\qc due\\par \\pard tre\\par}").map((x) => x.align)).toEqual(["justify", "center", undefined]);
+  });
+});
+
 describe("placed character styles", () => {
   it("come in the font the book is written in", async () => {
     const base = emptyScene("d", "d");

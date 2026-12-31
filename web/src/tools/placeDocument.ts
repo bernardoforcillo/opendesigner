@@ -19,7 +19,7 @@ import { MAX_TABLE_SIDE, cellTextNeed, createTableOps, lettersWidth, mergeCellsO
 // the table of contents sees them) and whose bold/italic runs carry character styles. An Excel sheet becomes a table. What is NOT
 // carried over: images inside RTF files (a table's rows become lines, cells a tab apart), fonts and colours, page layout, formulas (Excel gives the cached values).
 
-export interface PlacedParagraph { text: string; level: number; runs: { start: number; end: number; bold: boolean; italic: boolean }[]; list?: PlacedListItem; /** What stands at each PICTURE of the text, in order. */ pictures?: PlacedPicture[]; /** A table, in place of the text. */ table?: PlacedTable; /** The first line of a table that stays lines of text. */ wasTable?: boolean }
+export interface PlacedParagraph { text: string; level: number; runs: { start: number; end: number; bold: boolean; italic: boolean }[]; list?: PlacedListItem; /** When the file does not set it to the left. */ align?: "center" | "right" | "justify"; /** What stands at each PICTURE of the text, in order. */ pictures?: PlacedPicture[]; /** A table, in place of the text. */ table?: PlacedTable; /** The first line of a table that stays lines of text. */ wasTable?: boolean }
 
 /** A table of a Word file. `lines`: its rows as lines of text, the cells a tab apart, for when it cannot be a table. */
 export interface PlacedTable { rows: PlacedParagraph[][]; merged: { r0: number; c0: number; r1: number; c1: number }[]; head: number; lines: PlacedParagraph[] }
@@ -159,10 +159,72 @@ function pictureOf(drawing: Element, files: ReadonlyMap<string, { bytes: Uint8Ar
   return { ...file, width, height, alt: about?.getAttribute("descr") ?? "" };
 }
 
-interface DocxParts { notes: Notes; pictures: ReadonlyMap<string, { bytes: Uint8Array; name: string }>; /** Counts the pictures that could not be read. */ missed: () => void }
+interface DocxParts { notes: Notes; styles?: DocxStyles; pictures: ReadonlyMap<string, { bytes: Uint8Array; name: string }>; /** Counts the pictures that could not be read. */ missed: () => void }
+
+/** What the file's styles say of a paragraph and of a run. */
+interface DocxStyles {
+  /** The heading level (1..3) of a paragraph, 0 for text. */
+  level: (pPr: Element | undefined) => number;
+  align: (pPr: Element | undefined) => PlacedParagraph["align"];
+  /** Whether a run is bold ("b") or italic ("i") by its character style. */
+  run: (rPr: Element | undefined, what: "b" | "i") => boolean;
+}
+
+const isOn = (e: Element | undefined) => { const v = val(e); return e !== undefined && v !== "0" && v !== "false" && v !== "off"; };
+const ALIGNS: Record<string, PlacedParagraph["align"]> = { center: "center", right: "right", end: "right", both: "justify", distribute: "justify" };
+
+/**
+ * Word names the styles of a file in the language it runs in: the first heading is "Heading1" in English, "Titolo1" in
+ * Italian, "berschrift1" in German. The name INSIDE the style is "heading 1" in all of them, and its outline level says
+ * the same: read by its id alone, a manuscript written in an Italian Word came in without one heading.
+ */
+async function readStyles(zip: ReturnType<typeof openZip>): Promise<DocxStyles> {
+  interface Style { name: string; basedOn: string | null; pPr?: Element; rPr?: Element }
+  const styles = new Map<string, Style>();
+  let normal: string | null = null, defaults: Element | undefined;
+  const xml = await readZipText(zip, "word/styles.xml");
+  if (xml !== null) {
+    const root = parseXml(xml).documentElement;
+    for (const s of W(root, "style")) {
+      const id = attr(s, "styleId") ?? "";
+      styles.set(id, { name: val(W(s, "name")[0]) ?? "", basedOn: val(W(s, "basedOn")[0]), pPr: W(s, "pPr")[0], rPr: W(s, "rPr")[0] });
+      if (attr(s, "type") === "paragraph" && ["1", "true", "on"].includes(attr(s, "default") ?? "")) normal = id;
+    }
+    const all = W(root, "docDefaults")[0], paras = all && W(all, "pPrDefault")[0];
+    defaults = paras && W(paras, "pPr")[0];
+  }
+  /** The style and those it is based on, the nearest first. */
+  const chain = (id: string | null): Style[] => {
+    const out: Style[] = [];
+    for (let s = id === null ? undefined : styles.get(id); s && !out.includes(s); s = s.basedOn === null ? undefined : styles.get(s.basedOn)) out.push(s);
+    return out;
+  };
+  const styleOf = (pPr: Element | undefined) => val(pPr && W(pPr, "pStyle")[0]);
+  const outline = (pPr: Element | undefined) => { const v = val(pPr && W(pPr, "outlineLvl")[0]); return v === null ? null : Number(v) < 9 ? Math.min(3, Number(v) + 1) : 0; };
+  const named = (name: string) => {
+    const m = /^(?:heading|titre|überschrift|berschrift|intestazione|titolo|título|ttulo)\s*(\d)$/i.exec(name);
+    return m ? Math.min(3, Number(m[1])) : /^title$/i.test(name) ? 1 : null;
+  };
+  return {
+    level: (pPr) => {
+      const id = styleOf(pPr), own = outline(pPr);
+      if (own !== null) return own;
+      for (const s of chain(id)) { const l = outline(s.pPr) ?? named(s.name); if (l !== null) return l; }
+      return named(id ?? "") ?? 0;
+    },
+    align: (pPr) => {
+      for (const at of [pPr, ...chain(styleOf(pPr) ?? normal).map((s) => s.pPr), defaults]) { const v = val(at && W(at, "jc")[0]); if (v !== null) return ALIGNS[v]; }
+      return undefined;
+    },
+    run: (rPr, what) => {
+      for (const at of [rPr, ...chain(val(rPr && W(rPr, "rStyle")[0])).map((s) => s.rPr)]) { const e = at && W(at, what)[0]; if (e) return isOn(e); }
+      return false;
+    },
+  };
+}
 
 /** The notes of a .docx by their id, each on one line: Word keeps them in files of their own. */
-async function readNotes(zip: ReturnType<typeof openZip>): Promise<Notes> {
+async function readNotes(zip: ReturnType<typeof openZip>, styles: DocxStyles): Promise<Notes> {
   const out: Notes = { footnote: new Map(), endnote: new Map() };
   for (const kind of ["footnote", "endnote"] as const) {
     const xml = await readZipText(zip, `word/${kind}s.xml`);
@@ -171,7 +233,7 @@ async function readNotes(zip: ReturnType<typeof openZip>): Promise<Notes> {
       // The rule above the notes and its continuation are "notes" with a type.
       const type = attr(n, "type");
       if (type !== null && type !== "normal") continue;
-      out[kind].set(attr(n, "id") ?? "", [...n.getElementsByTagName("*")].filter((e) => e.localName === "p").map((p) => paragraphOf(p).text).join(" "));
+      out[kind].set(attr(n, "id") ?? "", [...n.getElementsByTagName("*")].filter((e) => e.localName === "p").map((p) => paragraphOf(p, undefined, styles).text).join(" "));
     }
   }
   return out;
@@ -185,7 +247,7 @@ export async function parseDocx(bytes: Uint8Array, missed: () => void = () => {}
   if (xml === null) throw new PlaceError("that is not a .docx file (no word/document.xml)");
   const body = parseXml(xml).getElementsByTagName("w:body")[0] ?? [...parseXml(xml).getElementsByTagName("*")].find((e) => e.localName === "body");
   if (!body) throw new PlaceError("the document has no body");
-  const listOf = await listReader(zip), parts: DocxParts = { notes: await readNotes(zip), pictures: await readPictures(zip), missed };
+  const listOf = await listReader(zip), styles = await readStyles(zip), parts: DocxParts = { styles, notes: await readNotes(zip, styles), pictures: await readPictures(zip), missed };
   const out: PlacedParagraph[] = [];
   const walk = (parent: Element) => {
     for (const el of parent.children) {
@@ -271,11 +333,9 @@ function tableOf(tbl: Element, parts: DocxParts, isItem: (p: Element) => boolean
 /** What holds runs inside a paragraph: links, fields, content controls, and text added or moved here with tracked changes (what they delete stays out). */
 const RUN_HOLDERS = new Set(["hyperlink", "smartTag", "ins", "moveTo", "fldSimple", "sdt", "sdtContent"]);
 
-function paragraphOf(p: Element, parts?: DocxParts): PlacedParagraph {
+function paragraphOf(p: Element, parts?: DocxParts, styles = parts?.styles): PlacedParagraph {
   const pPr = W(p, "pPr")[0];
-  const style = pPr ? W(pPr, "pStyle")[0]?.getAttribute("w:val") ?? W(pPr, "pStyle")[0]?.getAttribute("val") ?? "" : "";
-  const m = /^(?:heading|titre|überschrift|intestazione)\s*(\d)$/i.exec(style) ?? (/^title$/i.test(style) ? [style, "1"] : null);
-  const level = m ? Math.min(3, Number(m[1])) : 0;
+  const level = styles?.level(pPr) ?? 0, align = styles?.align(pPr);
   let text = "";
   const runs: PlacedParagraph["runs"] = [];
   const pictures: PlacedPicture[] = [];
@@ -284,7 +344,6 @@ function paragraphOf(p: Element, parts?: DocxParts): PlacedParagraph {
       if (RUN_HOLDERS.has(r.localName)) { addRuns(r); continue; }
       if (r.localName !== "r") continue;
       const rPr = W(r, "rPr")[0];
-      const on = (n: string) => { const e = rPr ? W(rPr, n)[0] : undefined; const v = e?.getAttribute("w:val") ?? e?.getAttribute("val"); return e !== undefined && v !== "0" && v !== "false"; };
       const start = text.length;
       for (const c of r.children) {
         if (c.localName === "footnoteReference") text += noteToken("^", parts?.notes.footnote.get(attr(c, "id") ?? "") ?? "");
@@ -298,12 +357,12 @@ function paragraphOf(p: Element, parts?: DocxParts): PlacedParagraph {
         else if (c.localName === "tab") text += "\t";
         else if (c.localName === "br" || c.localName === "cr") text += "\n";
       }
-      const bold = on("b"), italic = on("i");
+      const bold = styles?.run(rPr, "b") ?? false, italic = styles?.run(rPr, "i") ?? false;
       if ((bold || italic) && text.length > start) runs.push({ start, end: text.length, bold, italic });
     }
   };
   addRuns(p);
-  return { text: text.replace(/\n/g, " "), level, runs, ...(pictures.length > 0 ? { pictures } : {}) };
+  return { text: text.replace(/\n/g, " "), level, runs, ...(align ? { align } : {}), ...(pictures.length > 0 ? { pictures } : {}) };
 }
 
 /**
@@ -327,6 +386,7 @@ export function parseRtf(text: string): PlacedParagraph[] {
   let bold = false, italic = false;
   // What \pard sets back: the outline level, and the list the paragraph is in.
   let level = 0, ls = "", depth = 0;
+  let align: PlacedParagraph["align"];
   // The mark written beside a list item, in a group of its own: kept out of the text.
   let marking = false, mark = "";
   // A note is a group where its reference is: its text goes into the marker, not into the paragraph.
@@ -340,6 +400,7 @@ export function parseRtf(text: string): PlacedParagraph[] {
   const endPara = () => {
     closeRun();
     cur.level = level;
+    if (align) cur.align = align;
     // A heading is bold by its style: the file says so again on its words.
     if (level > 0) cur.runs = cur.runs.map((r) => (r.start === 0 && r.end === cur.text.length ? { ...r, bold: false } : r)).filter((r) => r.bold || r.italic);
     const list = level === 0 && cur.text.trim() !== "" ? rtfListItem(mark, depth, ls) : undefined;
@@ -374,7 +435,8 @@ export function parseRtf(text: string): PlacedParagraph[] {
       else if (word === "tab") put("\t");
       else if (word === "b" || word === "i") { closeRun(); if (word === "b") bold = arg !== 0; else italic = arg !== 0; }
       else if (word === "plain") { closeRun(); bold = italic = false; }
-      else if (word === "pard") { level = 0; ls = ""; depth = 0; }
+      else if (word === "pard") { level = 0; ls = ""; depth = 0; align = undefined; }
+      else if (!skip && (word === "qc" || word === "qr" || word === "qj" || word === "ql")) align = word === "qc" ? "center" : word === "qr" ? "right" : word === "qj" ? "justify" : undefined;
       else if (word === "outlinelevel" && arg !== undefined) level = arg >= 0 && arg < 9 ? Math.min(3, arg + 1) : 0;
       else if (word === "ls") ls = String(arg ?? "");
       else if (word === "ilvl") depth = arg ?? 0;
@@ -493,10 +555,23 @@ const INHERIT: TextStyleLite = { fontFamily: "", fontSize: 0, fontWeight: "", li
 const NO_LONE_LINES = { keepFirstLines: 2, keepLastLines: 2 };
 export const PLACED_STYLES = { body: "placed-body", h: (n: number) => `placed-h${n}`, bold: "placed-bold", italic: "placed-italic", boldItalic: "placed-bold-italic" };
 
-function styleDefs(): TextStyleDefLite[] {
+const ALIGN_NAMES = { left: "left aligned", center: "centered", right: "right aligned", justify: "justified" };
+type Align = keyof typeof ALIGN_NAMES;
+
+/** The alignment most of `paragraphs` have, weighed by their length. */
+function usualAlign(paragraphs: readonly PlacedParagraph[], among: readonly Align[]): Align {
+  const size = (a: Align) => paragraphs.reduce((n, p) => ((p.align ?? "left") === a ? n + p.text.length : n), 0);
+  return among.reduce((best, a) => (size(a) > size(best) ? a : best), "left" as Align);
+}
+
+/**
+ * `alignOf`: how most text, and most headings of each level, stand in the file. The styles are born that way; a
+ * paragraph that stands otherwise ("* * *" between two scenes) gets a style based on the text's.
+ */
+function styleDefs(alignOf: (level: number) => Align): TextStyleDefLite[] {
   return [
-    { id: PLACED_STYLES.body, name: "Body (placed)", style: BODY, spaceAfter: 6, ...NO_LONE_LINES },
-    ...[1, 2, 3].map((n) => ({ id: PLACED_STYLES.h(n), name: `Heading ${n} (placed)`, style: { ...BODY, fontSize: [22, 18, 15][n - 1]!, fontWeight: "700" }, spaceBefore: 10, spaceAfter: 6, outlineLevel: n, keepWithNext: true })),
+    { id: PLACED_STYLES.body, name: "Body (placed)", style: { ...BODY, align: alignOf(0) }, spaceAfter: 6, ...NO_LONE_LINES },
+    ...[1, 2, 3].map((n) => ({ id: PLACED_STYLES.h(n), name: `Heading ${n} (placed)`, style: { ...BODY, align: alignOf(n), fontSize: [22, 18, 15][n - 1]!, fontWeight: "700" }, spaceBefore: 10, spaceAfter: 6, outlineLevel: n, keepWithNext: true })),
     // A character style says ONLY what it changes (empty and zero fields are the paragraph's own): given the body's
     // size too, a bold word in a heading shrank to body size, and in a reflowable EPUB -- where sizes are relative
     // -- every bold or italic word came out at three quarters of the text around it.
@@ -552,6 +627,19 @@ export function placeTextOps(scene: SceneState, read: readonly PlacedParagraph[]
   const styles: string[] = [];
   const runs: { start: number; end: number; styleId: string }[] = [];
   const lists = listStyles(paragraphs);
+  const plain = paragraphs.filter((p) => p.level === 0 && !p.list && !below.has(p) && p.text.trim() !== "");
+  const usual = [usualAlign(plain, ["left", "justify"]), ...[1, 2, 3].map((n) => usualAlign(paragraphs.filter((p) => p.level === n), ["left", "center", "right", "justify"]))];
+  const aligned = new Map<string, TextStyleDefLite>();
+  const bodyStyle = (p: PlacedParagraph) => {
+    const align = p.align ?? "left";
+    if (align === usual[0] || p.text.trim() === "" || below.has(p)) return PLACED_STYLES.body;
+    const id = `${PLACED_STYLES.body}-${align}`;
+    const name = `Body, ${ALIGN_NAMES[align]} (placed)`;
+    // "Left" is what a style that says nothing has: it cannot take a justified base back, so it is a body of its own.
+    const body = scene.textStyles[PLACED_STYLES.body] ?? styleDefs((n) => usual[n]!)[0]!;
+    aligned.set(id, align === "left" ? { ...body, id, name, style: { ...body.style, align } } : { id, name, basedOn: PLACED_STYLES.body, style: { ...INHERIT, align } });
+    return id;
+  };
   const base = { ...BODY, fontFamily: font };
   const pictures: PlacedPicture[] = [];
   paragraphs.forEach((p, i) => {
@@ -571,7 +659,7 @@ export function placeTextOps(scene: SceneState, read: readonly PlacedParagraph[]
     const moved = (pos: number) => marks.reduce((n, m) => (m.at < pos ? n + m.text.length - 1 : n), pos);
     content += (i > 0 ? "\n" : "") + (item?.prefix ?? "") + (below.has(p) ? `[@${below.get(p)!.id.slice(0, 8)}]` : text);
     const from = (i > 0 ? at + 1 : at) + (item?.prefix.length ?? 0);
-    styles.push(p.level > 0 ? PLACED_STYLES.h(p.level) : item ? item.styleId : PLACED_STYLES.body);
+    styles.push(p.level > 0 ? PLACED_STYLES.h(p.level) : item ? item.styleId : bodyStyle(p));
     for (const r of p.runs) if (moved(r.end) > moved(r.start)) runs.push({ start: from + moved(r.start), end: from + moved(r.end), styleId: r.bold && r.italic ? PLACED_STYLES.boldItalic : r.bold ? PLACED_STYLES.bold : PLACED_STYLES.italic });
   });
   const perLine = Math.max(8, Math.floor(width / (BODY.fontSize * 0.5)));
@@ -597,8 +685,8 @@ export function placeTextOps(scene: SceneState, read: readonly PlacedParagraph[]
   })));
   // A style already there stays as somebody made it: a second chapter put the first back in the font it came in with.
   // The others are born in the font of what is written already: a chapter in the default one stood out in its own book.
-  const styleOps = [...styleDefs(), ...lists.defs].filter((d) => !scene.textStyles[d.id])
-    .map((d) => makeSetTextStyleDefOp(d.kind === "character" ? d : { ...d, style: { ...d.style, fontFamily: font } }));
+  const styleOps = [...styleDefs((n) => usual[n]!), ...aligned.values(), ...lists.defs].filter((d) => !scene.textStyles[d.id])
+    .map((d) => makeSetTextStyleDefOp(d.kind === "character" || d.basedOn ? d : { ...d, style: { ...d.style, fontFamily: font } }));
   const ops: Op[] = [...styleOps, ...tables, ...images, makeCreateNodeOp(toPbNode(node)), makeSetTextOp(node.id, content, base, { paragraphStyles: styles, runs })];
   return { ops, nodeId: node.id, paragraphs: paragraphs.length, estimatedHeight: height, tablesAsLines: paragraphs.filter((p) => p.wasTable).length };
 }
