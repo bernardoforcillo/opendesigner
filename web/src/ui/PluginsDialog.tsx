@@ -22,7 +22,7 @@ export function PluginsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
 
   const install = (source: string) => {
     const r = parsePlugin(source);
-    if ("error" in r) { setError(r.error); return; }
+    if ("error" in r) { setError(tx(r.error)); return; }
     setError(null);
     store([...plugins, r.plugin]);
     setText("");

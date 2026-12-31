@@ -128,6 +128,11 @@ export function characterStyleOf(scene: SceneState, ids: readonly string[]): str
 
 // ---------- uploaded fonts ----------
 
+/** True when the bytes begin as a font the server keeps: TTF, OTF, WOFF or WOFF2 (internal/store/assets.go). */
+export function isFontFile(head: Uint8Array): boolean {
+  return ["\x00\x01\x00\x00", "true", "OTTO", "wOFF", "wOF2"].includes(String.fromCharCode(...head.subarray(0, 4)));
+}
+
 /** "Brand Sans-BoldItalic.ttf" -> { family: "Brand Sans", weight: "700", italic: true }: only a first guess for the form. */
 export function guessFontFromFilename(filename: string): { family: string; weight: string; italic: boolean } {
   const stem = filename.replace(/\.[^.]+$/, "");

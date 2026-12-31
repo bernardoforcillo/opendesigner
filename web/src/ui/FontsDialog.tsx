@@ -7,7 +7,7 @@ import { missingFamilies } from "@/export/preflight";
 import { useScene } from "@/store/store";
 import { makeDeleteFontOp } from "@/tools/ops";
 import { Button, cls, EmptyState, IconButton } from "@/ui/ds";
-import { addFontOp, guessFontFromFilename } from "@/ui/typographyOps";
+import { addFontOp, guessFontFromFilename, isFontFile } from "@/ui/typographyOps";
 
 // THE FONTS DIALOG (document menu → Fonts…): upload a TTF/OTF/WOFF/WOFF2 file and
 // say which family, weight and style it is; the text styles that name that family
@@ -43,10 +43,14 @@ export function FontsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
   // name of the file, so the families the texts ask for and the document lacks are offered.
   const missing = isOpen && scene && file ? [...missingFamilies(scene).keys()].filter((m) => m.toLowerCase() !== family.trim().toLowerCase()).slice(0, 4) : [];
 
-  const pick = (f: File | null) => {
-    setFile(f);
+  const pick = async (f: File | null) => {
+    setFile(null);
     setError(null);
     if (!f) return;
+    // Said now, and by what the file is: a picture was taken as a font (the server keeps both), and any other file
+    // was refused only at the end, with the advice to use a PNG.
+    if (!isFontFile(new Uint8Array(await f.arrayBuffer()))) { setError(t("That file is not a font. Use TTF, OTF, WOFF or WOFF2.")); return; }
+    setFile(f);
     const guess = guessFontFromFilename(f.name);
     setFamily(guess.family);
     setWeight(guess.weight);
@@ -104,7 +108,7 @@ export function FontsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
 
           <div className="flex flex-col gap-2 border-t border-line pt-3">
             <input key={added} type="file" aria-label={t("Font file")} accept={ACCEPT} className="text-[12px]"
-              onChange={(e) => pick(e.target.files?.[0] ?? null)} />
+              onChange={(e) => { void pick(e.target.files?.[0] ?? null); }} />
             {file && (
               <div className="grid grid-cols-[1fr_6rem_auto] items-center gap-2">
                 <input aria-label={t("Family name")} className={cls.input} value={family} maxLength={64} onChange={(e) => setFamily(e.target.value)} />

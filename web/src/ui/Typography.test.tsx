@@ -180,7 +180,7 @@ describe("FontsDialog", () => {
     render(<FontsDialog isOpen onOpenChange={() => {}} />);
     const file = new File([new Uint8Array([0, 1, 0, 0])], "Acme-BoldItalic.ttf", { type: "font/ttf" });
     fireEvent.change(screen.getByLabelText("Font file"), { target: { files: [file] } });
-    expect(screen.getByLabelText("Family name")).toHaveValue("Acme");
+    expect(await screen.findByLabelText("Family name")).toHaveValue("Acme");
     expect(screen.getByLabelText("Weight")).toHaveValue("700");
     fireEvent.click(screen.getByRole("button", { name: "Add font" }));
     await waitFor(() => expect(Object.keys(useScene.getState().scene!.fonts)).toHaveLength(2));
@@ -190,11 +190,11 @@ describe("FontsDialog", () => {
     vi.unstubAllGlobals();
   });
 
-  it("offers the family the texts ask for and the document lacks", () => {
+  it("offers the family the texts ask for and the document lacks", async () => {
     install(text("a", { text: { content: "Hello", style: { fontFamily: "Georgia, serif", fontSize: 16, fontWeight: "400", lineHeight: 0, align: "left" } } }));
     render(<FontsDialog isOpen onOpenChange={() => {}} />);
-    fireEvent.change(screen.getByLabelText("Font file"), { target: { files: [new File([new Uint8Array([0])], "Gelasio-Regular.ttf")] } });
-    expect(screen.getByLabelText("Family name")).toHaveValue("Gelasio");
+    fireEvent.change(screen.getByLabelText("Font file"), { target: { files: [new File([new Uint8Array([0, 1, 0, 0])], "Gelasio-Regular.ttf")] } });
+    expect(await screen.findByLabelText("Family name")).toHaveValue("Gelasio");
     fireEvent.click(screen.getByRole("button", { name: "Use it for the texts in Georgia" }));
     expect(screen.getByLabelText("Family name")).toHaveValue("Georgia");
     expect(screen.queryByRole("button", { name: /Use it for/ })).toBeNull();
@@ -204,7 +204,8 @@ describe("FontsDialog", () => {
     install(text("a"));
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ hash: "c".repeat(64), size: 4, contentType: "font/ttf" }), { status: 200 })));
     render(<FontsDialog isOpen onOpenChange={() => {}} />);
-    fireEvent.change(screen.getByLabelText("Font file"), { target: { files: [new File([new Uint8Array([0])], "Brand Sans-Bold.ttf")] } });
+    fireEvent.change(screen.getByLabelText("Font file"), { target: { files: [new File([new Uint8Array([0, 1, 0, 0])], "Brand Sans-Bold.ttf")] } });
+    await screen.findByLabelText("Family name");
     fireEvent.click(screen.getByRole("button", { name: "Add font" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/already exists/);
     expect(Object.keys(useScene.getState().scene!.fonts)).toHaveLength(1);

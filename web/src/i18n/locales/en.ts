@@ -1118,6 +1118,7 @@ const PLAIN = [
   "New layer",
   "Plugins",
   "A plugin is a small script that reads and edits the document through a fixed set of calls. It runs in a sandbox with no network and no access to anything else in the editor; each run is one undo step, and nothing is kept if it fails. Only install plugins you trust.",
+  "That file is not a font. Use TTF, OTF, WOFF or WOFF2.", "That is not valid JSON.", "A plugin is a JSON object.", "A plugin needs a name (up to 80 characters).", "A plugin needs `code`.", "The plugin's code is too long.", "The WebAssembly module was refused.",
   "No plugins yet",
   "Install one from a file or paste its JSON below.",
   "Installed plugins",
