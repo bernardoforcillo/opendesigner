@@ -11,7 +11,7 @@ import { withMeta } from "@/flow/meta";
 import { formatPageNumber } from "@/store/pageNumbers";
 import { pageTextArea, setupOf, verticalOf } from "@/store/docSettings";
 import { isLeftPage } from "@/store/masters";
-import { META_NEXT, chainFrom, chainsOf, headOf } from "@/store/threads";
+import { META_NEXT, chainFrom, chainsOf, headOf, isThreaded } from "@/store/threads";
 import { resolveScene } from "@/store/variables";
 import { MAX_TABLE_SIDE, cellTextNeed, createTableOps, lettersWidth, mergeCellsOps, readTable, resizeTableOps } from "@/tools/tableOps";
 
@@ -837,7 +837,7 @@ function freshStart(scene: SceneState, id: string): { like: PageLite; after: str
   const inside = dressed(page) ? undefined : scene.pages.filter((p) => !p.isMaster && dressed(p) && p.width === page.width && p.height === page.height).at(-1);
   if (inside) return { like: inside, after: inside.id };
   const a = pageTextArea(page, isLeftPage(scene, page));
-  const taken = childrenOf(scene, id).some((n) => n.visible && !n.fromMaster && !(n.kind === "text" && !n.text?.content.trim() && !n.meta?.[META_NEXT])
+  const taken = childrenOf(scene, id).some((n) => n.visible && !n.fromMaster && !(n.kind === "text" && !n.text?.content.trim() && !isThreaded(scene, n.id))
     && n.x < a.x + a.width && n.x + n.width > a.x && n.y < a.y + a.height && n.y + n.height > a.y);
   return taken ? { like: page, after: id } : null;
 }

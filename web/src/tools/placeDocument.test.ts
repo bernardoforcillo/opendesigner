@@ -124,6 +124,15 @@ describe("the styles of a Word file", () => {
     expect(place("in")).toMatchObject({ at: 1, pages: 0 });
     scene = place("in").after;
     expect(place("in")).toMatchObject({ at: 2, pages: 1 });
+    // So does a page where a text only ends: its frame holds no words of its own.
+    const end = { ...scene.nodes.values().next().value!, id: "end", parentId: "back", x: 0, text: { content: "", style: scene.nodes.values().next().value!.text!.style } };
+    const first = scene.nodes.values().next().value!;
+    const running = scene;
+    scene = { ...scene, pages: scene.pages.map((p) => (p.id === "back" ? { ...inside, id: "back" } : p)), nodes: scene.nodes.set("end", end) };
+    expect(place("back")).toMatchObject({ pages: 0 });
+    scene = { ...scene, nodes: scene.nodes.set(first.id, { ...first, meta: { [META_NEXT]: "end" } }) };
+    expect(place("back")).toMatchObject({ at: 3, pages: 1 });
+    scene = running;
     // A poster is not a book: the words land on the sheet in view.
     scene = { ...scene, settings: { vertical: "design" } };
     expect(place("in")).toMatchObject({ at: 1, pages: 0 });
