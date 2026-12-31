@@ -76,17 +76,19 @@ export class Pager {
  * PDF's bookmarks and an EPUB's contents list. Not for a headline set as two paragraphs (the magazine's).
  */
 function styles(newId: IdGen, o: { bodySize: number; bodyLeading: number; headSize: number; outline?: boolean }) {
+  // No line alone at the foot or the head of a page, nor a heading without its text.
+  const noLoneLines = { keepFirstLines: 2, keepLastLines: 2 };
   const heading: TextStyleDefLite = {
     id: newId(), name: "Heading", style: { fontFamily: SERIF, fontSize: o.headSize, fontWeight: "700", lineHeight: 1.15, align: "left" },
-    spaceAfter: o.bodyLeading, nextStyleId: "", ...(o.outline ? { outlineLevel: 1 } : {}),
+    spaceAfter: o.bodyLeading, nextStyleId: "", keepWithNext: true, ...(o.outline ? { outlineLevel: 1 } : {}),
   };
   const body: TextStyleDefLite = {
     id: newId(), name: "Body", style: { fontFamily: SERIF, fontSize: o.bodySize, fontWeight: "400", lineHeight: o.bodyLeading / o.bodySize, align: "left" },
-    indentFirst: o.bodySize * 1.2, alignToGrid: true,
+    indentFirst: o.bodySize * 1.2, alignToGrid: true, ...noLoneLines,
   };
   const bodyFirst: TextStyleDefLite = {
     id: newId(), name: "Body (first paragraph)", style: { fontFamily: SERIF, fontSize: o.bodySize, fontWeight: "400", lineHeight: o.bodyLeading / o.bodySize, align: "left" },
-    alignToGrid: true,
+    alignToGrid: true, ...noLoneLines,
   };
   heading.nextStyleId = bodyFirst.id;
   bodyFirst.nextStyleId = body.id;

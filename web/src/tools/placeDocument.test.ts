@@ -226,6 +226,38 @@ describe("run on over new pages", () => {
     } finally { setThreadMeasure(null); }
   });
 
+  it("a placed chapter leaves no line of a paragraph alone at the foot or the head of a page", () => {
+    setThreadMeasure(() => (t) => t.length * 5);
+    try {
+      let scene = emptyScene("doc-1", "Untitled");
+      scene.pages = scene.pages.map((p) => ({ ...p, width: 220, height: 200, marginLeft: 10, marginRight: 10, marginTop: 10, marginBottom: 10 }));
+      // Paragraphs of one to seven lines, one word of 39 letters a line.
+      const word = "x".repeat(39);
+      const read = Array.from({ length: 40 }, (_, i) => ({ text: Array(1 + (i * 5) % 7).fill(word).join(" "), level: 0, runs: [] }));
+      const made = placeTextOps(scene, read, scene.pages[0]!.id, 10, 10, 200) as PlacedText;
+      scene = made.ops.reduce(applyOp, scene);
+      const head = scene.nodes.get(made.nodeId)!;
+      scene.nodes = scene.nodes.set(head.id, { ...head, height: 180 });
+      scene = runOnOps(scene, head.id).ops.reduce(applyOp, scene);
+      const seen = resolveScene(scene);
+      const byPage = seen.pages.map((p) => [...seen.nodes.values()].find((n) => n.parentId === p.id && n.kind === "text")!.text!.content);
+      expect(byPage.length).toBeGreaterThan(5);
+      expect(byPage.join(" ").match(/x+/g)!).toHaveLength(read.reduce((n, p) => n + p.text.split(" ").length, 0));
+      const all = read.map((p) => p.text.split(" ").length);
+      let para = 0, done = 0;
+      const alone: string[] = [];
+      byPage.forEach((content, i) => {
+        for (const [k, lines] of content.split("\n").map((l) => (l.match(/x+/g) ?? []).length).entries()) {
+          if (lines === 0) continue;
+          done += lines;
+          if (lines === 1 && all[para]! > 1) alone.push(`page ${i + 1}, paragraph ${k + 1}`);
+          if (done === all[para]) { para++; done = 0; }
+        }
+      });
+      expect(alone).toEqual([]);
+    } finally { setThreadMeasure(null); }
+  });
+
   it("adds nothing when the frame already flows into another, or its page has no sheet", () => {
     const scene = emptyScene("doc-1", "Untitled");
     const head = { id: "a", parentId: scene.pages[0]!.id, orderKey: "a0", name: "a", visible: true, opacity: 1, x: 0, y: 0, width: 100, height: 40, rotation: 0, fills: [], strokes: [], kind: "text", cornerRadius: 0, clipsContent: false, text: { content: "x", style: { fontFamily: "", fontSize: 16, fontWeight: "", lineHeight: 1.25, align: "left" } } } as NodeLite;

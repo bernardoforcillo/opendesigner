@@ -489,11 +489,13 @@ export async function parseXlsx(bytes: Uint8Array): Promise<string[][]> {
 
 const BODY: TextStyleLite = { fontFamily: "", fontSize: 12, fontWeight: "", lineHeight: 1.4, align: "left" };
 const INHERIT: TextStyleLite = { fontFamily: "", fontSize: 0, fontWeight: "", lineHeight: 0, align: "left" };
+/** No line of a paragraph alone at the foot or the head of a page, which is how Word sets its own text unless told otherwise. */
+const NO_LONE_LINES = { keepFirstLines: 2, keepLastLines: 2 };
 export const PLACED_STYLES = { body: "placed-body", h: (n: number) => `placed-h${n}`, bold: "placed-bold", italic: "placed-italic", boldItalic: "placed-bold-italic" };
 
 function styleDefs(): TextStyleDefLite[] {
   return [
-    { id: PLACED_STYLES.body, name: "Body (placed)", style: BODY, spaceAfter: 6 },
+    { id: PLACED_STYLES.body, name: "Body (placed)", style: BODY, spaceAfter: 6, ...NO_LONE_LINES },
     ...[1, 2, 3].map((n) => ({ id: PLACED_STYLES.h(n), name: `Heading ${n} (placed)`, style: { ...BODY, fontSize: [22, 18, 15][n - 1]!, fontWeight: "700" }, spaceBefore: 10, spaceAfter: 6, outlineLevel: n, keepWithNext: true })),
     // A character style says ONLY what it changes (empty and zero fields are the paragraph's own): given the body's
     // size too, a bold word in a heading shrank to body size, and in a reflowable EPUB -- where sizes are relative
@@ -527,7 +529,7 @@ function listStyles(paragraphs: readonly PlacedParagraph[]): { of: (p: PlacedPar
     const asText = l.kind === "number" && written.has(l.list);
     const styleId = asText ? `placed-item-${l.level + 1}` : nativeId(l);
     const depth = l.level > 0 ? ` ${l.level + 1}` : "";
-    const base = { id: styleId, style: BODY, spaceAfter: 3 };
+    const base = { id: styleId, style: BODY, spaceAfter: 3, ...NO_LONE_LINES };
     if (!defs.has(styleId)) {
       defs.set(styleId, asText ? { ...base, name: `List item${depth} (placed)`, ...(l.level > 0 ? { indentLeft: LIST_STEP * l.level } : {}) }
         : { ...base, name: `${l.kind === "bullet" ? "Bulleted" : "Numbered"} list ${l.marker.replace("#", l.format || "1")}${depth} (placed)`, listKind: l.kind, listMarker: l.marker, listIndent: LIST_STEP, ...(l.format ? { listNumberStyle: l.format } : {}), ...(l.level > 0 ? { indentLeft: LIST_STEP * l.level } : {}) });
