@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { createTextTool, DEFAULT_TEXT_HEIGHT, DEFAULT_TEXT_WIDTH } from "@/tools/textTool";
 import type { ToolContext } from "@/tools/types";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
+import { makeSetTextOp } from "@/tools/ops";
 import { useScene } from "@/store/store";
 import { emptyScene } from "@/store/types";
 import type { NodeLite } from "@/store/types";
@@ -467,4 +468,31 @@ describe("store: editingNodeId / beginTextEditing / endTextEditing", () => {
     expect(toolDone).toHaveBeenCalledTimes(1);
     expect(useScene.getState().editingNodeId).not.toBeNull();
   });
+});
+
+describe("Escape before letting go", () => {
+  it("draws nothing, and the next drag does", () => {
+    const tool = createTextTool();
+    const { ctx, submitted } = fakeCtx();
+    tool.onPointerDown?.(at(10, 10), ctx);
+    tool.onPointerMove?.(at(60, 60), ctx);
+    tool.onKeyDown?.({ key: "Escape" } as KeyboardEvent, ctx);
+    expect(useScene.getState().marquee).toBeNull();
+    tool.onPointerUp?.(at(70, 70), ctx);
+    expect(submitted).toHaveLength(0);
+    tool.onPointerDown?.(at(10, 10), ctx);
+    tool.onPointerUp?.(at(60, 60), ctx);
+    expect(submitted).toHaveLength(1);
+  });
+});
+
+it("a text of spaces alone goes away like an empty one", () => {
+  const { ctx } = fakeCtx();
+  const tool = createTextTool();
+  tool.onPointerDown?.(at(10, 10), ctx);
+  tool.onPointerUp?.(at(10, 10), ctx);
+  const id = useScene.getState().editingNodeId!;
+  useScene.getState().sync!.submit(makeSetTextOp(id, "  \n "));
+  useScene.getState().endTextEditing();
+  expect(useScene.getState().scene!.nodes.has(id)).toBe(false);
 });

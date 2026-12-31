@@ -274,3 +274,19 @@ describe("rectTool", () => {
     expect(createdNode(next.submitted[0]).name).toBe("Rectangle 2");
   });
 });
+
+describe("Escape before letting go", () => {
+  it("draws nothing, and the next drag does", () => {
+    const tool = createRectTool();
+    const { ctx, submitted } = fakeCtx();
+    tool.onPointerDown?.(at(10, 10), ctx);
+    tool.onPointerMove?.(at(60, 60), ctx);
+    tool.onKeyDown?.({ key: "Escape" } as KeyboardEvent, ctx);
+    expect(useScene.getState().marquee).toBeNull();
+    tool.onPointerUp?.(at(70, 70), ctx);
+    expect(submitted).toHaveLength(0);
+    tool.onPointerDown?.(at(10, 10), ctx);
+    tool.onPointerUp?.(at(60, 60), ctx);
+    expect(submitted).toHaveLength(1);
+  });
+});

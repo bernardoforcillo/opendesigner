@@ -194,6 +194,13 @@ export function createTextTool(): Tool {
       ctx.toolDone?.();
     },
 
+    // Escape before letting go: nothing is drawn, and the tool stays in hand for another try.
+    onKeyDown(e) {
+      if (e.key !== "Escape" || !anchor) return;
+      anchor = null;
+      preview(null);
+    },
+
     // Abandoned gesture (tool change, pointercancel, unmount): no op,
     // no editing.
     onDeactivate(_ctx: ToolContext) {

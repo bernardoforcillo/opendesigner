@@ -1787,7 +1787,7 @@ export const useScene = createStore<SceneStore>((set, get) => ({
     set({ editingNodeId: null, editingFrameId: null });
     const scene = get().scene;
     const node = scene?.nodes.at(id);
-    if (!node || node.kind !== "text" || (node.text?.content ?? "") !== "") return;
+    if (!node || node.kind !== "text" || (node.text?.content ?? "").trim() !== "") return; // spaces alone are as invisible
     // An empty story in a chain is not a phantom: its frames are still there to be filled.
     if (scene && isThreaded(scene, id)) return;
     // Nor is the empty text of a table cell ("table.text", tools/tableOps.ts): it is where the cell is typed in.
