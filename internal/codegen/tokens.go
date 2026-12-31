@@ -58,17 +58,70 @@ func tokenSlug(s string) string {
 	return strings.Trim(b.String(), "-")
 }
 
+// tokenSlugs holds what the collections, their modes and the variables are called in the CSS. Two names can clean up
+// to the same letters ("Brand" and "brand!", or any two names without Latin letters): they shared one custom
+// property, and one of the two was drawn in the other's colour. The later one, in the order of the ids, is numbered.
+type tokenSlugs struct {
+	col  map[string]string // collection id
+	mode map[string]string // collection id + "/" + mode id
+	vars map[string]string // variable id, "--" included
+}
+
+func unused(used map[string]bool, name string) string {
+	out := name
+	for i := 2; used[out]; i++ {
+		out = fmt.Sprintf("%s-%d", name, i)
+	}
+	used[out] = true
+	return out
+}
+
+func sortedIDs[V any](m map[string]V) []string {
+	ids := make([]string, 0, len(m))
+	for id := range m {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	return ids
+}
+
+func orSlug(name, fallback string) string {
+	if s := tokenSlug(name); s != "" {
+		return s
+	}
+	return fallback
+}
+
+func (b *builder) tokenSlugs() *tokenSlugs {
+	if b.slugs != nil {
+		return b.slugs
+	}
+	s := &tokenSlugs{col: map[string]string{}, mode: map[string]string{}, vars: map[string]string{}}
+	cols, vars := map[string]bool{}, map[string]bool{}
+	for _, cid := range sortedIDs(b.doc.GetCollections()) {
+		col := b.doc.GetCollections()[cid]
+		s.col[cid] = unused(cols, orSlug(col.GetName(), "collection"))
+		modes := map[string]bool{}
+		for _, m := range col.GetModes() {
+			s.mode[cid+"/"+m.GetId()] = unused(modes, orSlug(m.GetName(), "mode"))
+		}
+	}
+	for _, id := range sortedIDs(b.doc.GetVariables()) {
+		v := b.doc.GetVariables()[id]
+		name := orSlug(v.GetName(), "var")
+		if col := tokenSlug(b.doc.GetCollections()[v.GetCollectionId()].GetName()); col != "" {
+			name = col + "-" + name
+		}
+		s.vars[id] = "--" + unused(vars, name)
+	}
+	b.slugs = s
+	return s
+}
+
 // tokenName is the custom property of variable v used as `unit`: collection and variable name, and a suffix when
 // the same variable is read as two kinds of value (a number bound to both a radius and an opacity).
 func (b *builder) tokenName(v *opendesignerv1.Variable, unit tokenUnit) string {
-	col := b.doc.GetCollections()[v.GetCollectionId()]
-	name := "--" + tokenSlug(col.GetName()) + "-" + tokenSlug(v.GetName())
-	if tokenSlug(col.GetName()) == "" {
-		name = "--" + tokenSlug(v.GetName())
-	}
-	if name == "--" || strings.HasSuffix(name, "-") {
-		name += "var"
-	}
+	name := b.tokenSlugs().vars[v.GetId()]
 	for _, t := range b.tokens {
 		if t.varID == v.GetId() && t.unit != unit && t.name == name {
 			if unit == tokenNumber {
@@ -163,7 +216,7 @@ func (b *builder) applyTokens(orig, res *opendesignerv1.Node, el *Element) {
 			col := b.doc.GetCollections()[cid]
 			for _, m := range col.GetModes() {
 				if m.GetId() == orig.GetModes()[cid] {
-					el.Attrs = append(el.Attrs, Attr{"data-mode-" + tokenSlug(col.GetName()), tokenSlug(m.GetName())})
+					el.Attrs = append(el.Attrs, Attr{"data-mode-" + b.tokenSlugs().col[cid], b.tokenSlugs().mode[cid+"/"+m.GetId()]})
 				}
 			}
 		}
@@ -223,7 +276,7 @@ func (b *builder) tokenCSS() string {
 			if i == 0 {
 				root.WriteString(decls.String())
 			}
-			fmt.Fprintf(&modes, "[data-mode-%s=\"%s\"]{%s}\n", tokenSlug(col.GetName()), tokenSlug(m.GetName()), decls.String())
+			fmt.Fprintf(&modes, "[data-mode-%s=\"%s\"]{%s}\n", b.tokenSlugs().col[cid], b.tokenSlugs().mode[cid+"/"+m.GetId()], decls.String())
 		}
 	}
 	if root.Len() == 0 && modes.Len() == 0 {

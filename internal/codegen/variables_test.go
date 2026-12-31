@@ -270,3 +270,33 @@ func TestCSSVariablesPerMode(t *testing.T) {
 		}
 	}
 }
+
+// TestCSSVariablesOfTheSameSlug: two names that clean up to the same letters keep a custom property each. They
+// shared one, and the element bound to the first was drawn in the colour of the second.
+func TestCSSVariablesOfTheSameSlug(t *testing.T) {
+	doc := themedDoc(t)
+	setVar := func(id, name string, r, g, b float32) *opendesignerv1.Op {
+		return &opendesignerv1.Op{Kind: &opendesignerv1.Op_SetVariable{SetVariable: &opendesignerv1.SetVariable{Variable: &opendesignerv1.Variable{
+			Id: id, CollectionId: "theme", Name: name, Type: opendesignerv1.VariableType_VARIABLE_TYPE_COLOR,
+			Values: map[string]*opendesignerv1.VariableValue{"light": colorValue(r, g, b)}}}}}
+	}
+	bind := func(id, v string) *opendesignerv1.Op {
+		return &opendesignerv1.Op{Kind: &opendesignerv1.Op_SetProps{SetProps: &opendesignerv1.SetProperties{
+			Id: id, Patch: &opendesignerv1.Node{Bindings: map[string]string{"fills.0": v}}, Mask: &fieldmaskpb.FieldMask{Paths: []string{"bindings"}}}}}
+	}
+	other := proto.Clone(doc.GetNodes()["card"]).(*opendesignerv1.Node)
+	other.Id, other.Name, other.OrderKey, other.Bindings = "card2", "Other", other.GetOrderKey()+"m", nil
+	apply(t, doc, setVar("v1", "主要", 0, 1, 0), setVar("v2", "背景", 0, 0, 1),
+		&opendesignerv1.Op{Kind: &opendesignerv1.Op_CreateNode{CreateNode: &opendesignerv1.CreateNode{Node: other}}},
+		bind("card", "v1"), bind("card2", "v2"))
+	out, err := codegen.Generate(doc, codegen.Options{Target: codegen.TargetHTML, CSSVariables: true}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	html := string(file(t, out, "screen.html"))
+	for _, want := range []string{"var(--theme-var, #0f0)", "var(--theme-var-2, #00f)", "--theme-var:#0f0;", "--theme-var-2:#00f;"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("missing %q:\n%s", want, html)
+		}
+	}
+}

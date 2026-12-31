@@ -47,6 +47,7 @@ type builder struct {
 	// tokensOn: bound properties read CSS custom properties (tokens.go); tokens are the ones used so far.
 	tokensOn bool
 	tokens   map[string]token
+	slugs    *tokenSlugs
 }
 
 // bctx is the state that descends through the recursion.
