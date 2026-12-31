@@ -36,6 +36,9 @@ describe("ink manager", () => {
     expect(inkReport(one).spots.map((x) => x.name)).toEqual(["Gold-2"]);
     expect(inkReport(run(s, convertSpotsOps(s) as Op[])).spots).toEqual([]);
     expect(convertSpotsOps(s, ["nope"])).toMatch(/no spot ink/);
+    // One that was never given CMYK numbers is turned too.
+    const rgb = run(s, createSwatchOps(s, { name: "Red", rgb: { r: 1, g: 0, b: 0 }, spotName: "PANTONE 185 C" })!.ops);
+    expect(inkReport(run(rgb, convertSpotsOps(rgb, ["PANTONE 185 C"]) as Op[])).spots).toHaveLength(2);
   });
   it("merges one spot into another as an alias", () => {
     const s = scene();

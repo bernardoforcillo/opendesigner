@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { applyOp } from "@/store/applyOp";
 import { emptyScene, toPbNode, type SceneState } from "@/store/types";
+import { PdfColors } from "@/pdf/write/pdfColor";
 import { orderKeyBetween } from "@/store/orderKey";
 import { makeCreateNodeOp } from "@/tools/ops";
 import { overprintOps } from "@/tools/inks";
@@ -35,6 +36,15 @@ describe("separations", () => {
     const ink = inkOf(s, s.nodes.get("g")!)!;
     expect(coverage(ink, "Yellow")).toBe(0);
     expect(coverage(ink, "PANTONE 871 C")).toBe(1);
+  });
+  it("gives a named ink its plate when nobody defined it in CMYK, on paper and in the PDF", () => {
+    let s = emptyScene("d", "d");
+    const made = createSwatchOps(s, { name: "Red", rgb: { r: 1, g: 0, b: 0 }, spotName: "PANTONE 185 C" })!;
+    s = run(s, made.ops);
+    s = run(s, [makeCreateNodeOp(toPbNode({ id: "r", parentId: "page1", orderKey: "a0", name: "r", visible: true, opacity: 1, x: 0, y: 0, width: 10, height: 10, rotation: 0, fills: [{ r: 1, g: 0, b: 0, a: 1 }], strokes: [], kind: "rect", cornerRadius: 0, clipsContent: false, bindings: { "fills.0": made.id } }))]);
+    expect(platesOf(s)).toEqual(["PANTONE 185 C"]);
+    const n = s.nodes.get("r")!;
+    expect(new PdfColors(s, false).paintOf(n, "fills.0", n.fills[0]!)).toEqual({ kind: "spot", name: "PANTONE 185 C", alt: [0, 1, 1, 0], tint: 1 });
   });
 });
 

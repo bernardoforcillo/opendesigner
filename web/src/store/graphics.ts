@@ -199,3 +199,13 @@ export function swatchColor(state: Pick<SceneState, "variables" | "collections">
   const value = v.values[col?.modes[0]?.id ?? ""] ?? Object.values(v.values)[0];
   return value && typeof value === "object" ? (value as FillLite) : null;
 }
+
+/**
+ * The CMYK (0..1) a spot ink stands on where its own plate is not printed. A named ink has its plate whether or not
+ * somebody gave it numbers: without them it is its screen colour, converted.
+ */
+export function spotAlternate(state: Pick<SceneState, "variables" | "collections">, base: VariableLite, convert: (c: { r: number; g: number; b: number }) => Cmyk): NonNullable<VariableLite["cmyk"]> {
+  if (base.cmyk) return base.cmyk;
+  const c = swatchColor(state, base.id);
+  return c ? cmykField(convert(c)) : { c: 0, m: 0, y: 0, k: 1 };
+}

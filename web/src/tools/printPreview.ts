@@ -1,5 +1,5 @@
 import { cmykToRgb, rgbToCmyk, type Cmyk, type Rgb } from "@/color/cmyk";
-import { swatchCmyk } from "@/store/graphics";
+import { spotAlternate, swatchCmyk } from "@/store/graphics";
 import type { NodeLite, SceneState } from "@/store/types";
 
 // PRINT PREVIEW: separations, overprint and trapping (docs/text-international.md is about type; this is docs/print-preview.md).
@@ -15,7 +15,7 @@ export interface Ink {
 }
 
 /** The ink of paint slot `slot` of node `n` (`fills.0` ...), from its swatch binding or, failing that, its RGB colour. */
-export function inkOf(scene: Pick<SceneState, "variables">, n: NodeLite, slot = "fills.0"): Ink | null {
+export function inkOf(scene: Pick<SceneState, "variables" | "collections">, n: NodeLite, slot = "fills.0"): Ink | null {
   const paint = slot.startsWith("strokes") ? n.strokes[Number(slot.split(".")[1] ?? 0)] : n.fills[Number(slot.split(".")[1] ?? 0)];
   if (!paint || (paint as { a: number }).a <= 0) return null;
   const id = n.bindings?.[slot];
@@ -24,7 +24,7 @@ export function inkOf(scene: Pick<SceneState, "variables">, n: NodeLite, slot = 
     const base = v.tintOf ? scene.variables[v.tintOf] : v;
     const tint = v.tintOf ? Math.min(1, Math.max(0, (v.tint ?? 100) / 100)) : 1;
     const cm = base ? swatchCmyk(base) : null;
-    if (base?.spotName && cm) return { process: { c: 0, m: 0, y: 0, k: 0 }, spot: { name: base.spotName, tint, alt: cm } };
+    if (base?.spotName) return { process: { c: 0, m: 0, y: 0, k: 0 }, spot: { name: base.spotName, tint, alt: swatchCmyk({ cmyk: spotAlternate(scene, base, rgbToCmyk) })! } };
     if (cm) return { process: { c: cm.c * tint, m: cm.m * tint, y: cm.y * tint, k: cm.k * tint } };
   }
   return { process: rgbToCmyk(paint as Rgb) };

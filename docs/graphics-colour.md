@@ -7,7 +7,7 @@ All of these are in the document menu (*Swatches and colour mode…*, *Object st
 A **swatch** is a named color of the document's palette — RGB, a CMYK process color, a spot color, or a tint of another swatch. It is a *color variable with print data* (`Variable.swatch`, `cmyk`, `spot_name`, `tint_of` + `tint`), kept in a collection named "Swatches" that is made on first use. Because it is a variable, **using** a swatch is a binding: *Use for fill* / *Use for stroke* binds `fills.0` / `strokes.0` to it, and changing the swatch changes everything that uses it. Deleting a swatch detaches what used it (the node keeps its color); the swatches that were its tints stay as plain swatches of the color they show.
 
 - **Process (CMYK)**: tick *Defined in CMYK* and set C, M, Y, K; the screen color is derived from them.
-- **Spot**: give the ink a name (e.g. `PANTONE 485 C`); it is meant to print on its own plate.
+- **Spot**: give the ink a name (e.g. `PANTONE 485 C`); it is meant to print on its own plate, also when the swatch is not defined in CMYK (the alternate is then its colour, converted).
 - **Tint**: *New tint of this swatch* (1–100 % of the base ink). A tint follows its base: editing the base swatch re-derives its tints, and theirs, in the same gesture.
 - **Colour mode** (RGB / CMYK) and the **output profile** (FOGRA39, SWOP v2, …) are document settings. In CMYK mode new swatches are CMYK, and exports will convert to CMYK; the profile is recorded as the PDF output intent.
 

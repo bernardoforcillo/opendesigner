@@ -58,7 +58,7 @@ export function inkReport(scene: SceneState, limit = 300): InkReport {
   return { process: { swatches: processSwatches, objects: processObjects }, spots: [...spots.values()], overprint, overLimit };
 }
 
-/** Turns spot inks into process colours (their CMYK alternate): all of them, or the named ones. Tints follow their base. */
+/** Turns spot inks into process colours (their CMYK numbers; without any, their screen colour as every other): all of them, or the named ones. Tints follow their base. */
 export function convertSpotsOps(scene: SceneState, names?: readonly string[]): Op[] | string {
   const want = names && names.length > 0 ? new Set(names) : null;
   const known = new Set(swatches(scene).flatMap((v) => (v.spotName ? [v.spotName] : [])));
@@ -66,7 +66,6 @@ export function convertSpotsOps(scene: SceneState, names?: readonly string[]): O
   const ops: Op[] = [];
   for (const v of swatches(scene)) {
     if (!v.spotName || (want && !want.has(v.spotName))) continue;
-    if (!v.cmyk) return `the spot swatch ${v.name} has no CMYK alternate to convert to`;
     const { spotName, ...rest } = v;
     void spotName;
     ops.push(makeSetVariableOp(rest));

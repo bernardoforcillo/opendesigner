@@ -42,10 +42,10 @@ function Form({ onDone }: { onDone: () => void }) {
         <h3 className="text-[12px] font-semibold">{t("Spot inks")}</h3>
         {report.spots.length === 0 && <p className="text-fg-subtle">{t("None. A swatch with a spot name prints on its own plate.")}</p>}
         {report.spots.map((s) => (
-          <div key={s.name} className="flex items-center gap-2 rounded-md border border-line p-1.5">
-            <span className="flex-1">{s.name} <span className="text-fg-subtle">· {tn("{n} swatches", s.swatches.length)}, {tn("{n} objects", s.objects)}</span></span>
+          <div key={s.name} className="flex flex-wrap items-center gap-2 rounded-md border border-line p-1.5">
+            <span className="w-full">{s.name} <span className="text-fg-subtle">· {tn("{n} swatches", s.swatches.length)}, {tn("{n} objects", s.objects)}</span></span>
             <Button aria-label={t("Convert {name} to process", { name: s.name })} onPress={() => act(convertSpotsOps(scene, [s.name]), t("{name} now prints as process colour.", { name: s.name }))}>{t("To process")}</Button>
-            <select aria-label={t("Alias {name} to", { name: s.name })} className={cls.select} value={alias[s.name] ?? ""} onChange={(e) => setAlias({ ...alias, [s.name]: e.target.value })}>
+            <select aria-label={t("Alias {name} to", { name: s.name })} className={`${cls.select} min-w-0 flex-1`} value={alias[s.name] ?? ""} onChange={(e) => setAlias({ ...alias, [s.name]: e.target.value })}>
               <option value="">{t("Alias to…")}</option>
               {report.spots.filter((o) => o.name !== s.name).map((o) => <option key={o.name} value={o.name}>{o.name}</option>)}
             </select>

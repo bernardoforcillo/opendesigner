@@ -1,6 +1,7 @@
 import type { FillLite, NodeLite, SceneState } from "@/store/types";
 import { rgbToCmyk } from "@/color/cmyk";
 import type { IccProfile } from "@/color/icc";
+import { spotAlternate } from "@/store/graphics";
 import { num, pdfName, type PdfFile } from "@/pdf/write/pdfFile";
 
 // COLOUR IN A PDF. Three kinds of paint come out of a document:
@@ -53,7 +54,10 @@ export class PdfColors {
       const base = v.tintOf ? this.scene.variables[v.tintOf] : v;
       const tint = v.tintOf ? c01((v.tint ?? 100) / 100) : 1;
       const cm = base?.cmyk;
-      if (base?.spotName && cm) return { kind: "spot", name: base.spotName, alt: [cm.c, cm.m, cm.y, cm.k], tint };
+      if (base?.spotName) {
+        const alt = spotAlternate(this.scene, base, (c) => (this.managed ?? { rgbToCmyk }).rgbToCmyk(c));
+        return { kind: "spot", name: base.spotName, alt: [alt.c, alt.m, alt.y, alt.k], tint };
+      }
       if (cm) return { kind: "cmyk", c: cm.c * tint, m: cm.m * tint, y: cm.y * tint, k: cm.k * tint };
     }
     if (this.cmykDocument) return this.plainCmyk(f);
