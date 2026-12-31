@@ -12,6 +12,7 @@ vi.mock("@/rpc/client", () => ({ docClient: { renameDocument: (r: { docId: strin
 import { DocMenu, renameOpenDocument } from "@/ui/shell/DocMenu";
 import { DocName, useDocNameEditing } from "@/ui/shell/DocName";
 import { useScene } from "@/store/store";
+import { useActionsPalette } from "@/store/actions";
 import { emptyScene } from "@/store/types";
 
 describe("DocMenu", () => {
@@ -27,6 +28,14 @@ describe("DocMenu", () => {
     for (const n of ["Home", "New document", "Rename document"]) {
       expect(await screen.findByRole("menuitem", { name: n })).toBeInTheDocument();
     }
+  });
+
+  it("opens the command palette, which otherwise only a keyboard could", async () => {
+    render(<DocMenu onNewDocument={() => {}} />);
+    await userEvent.click(screen.getByRole("button", { name: "Document menu" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /^Search, or describe what you want/ }));
+    expect(useActionsPalette.getState().open).toBe(true);
+    useActionsPalette.getState().setOpen(false);
   });
 
   it("scrolls when it is taller than the window: the menu has dozens of entries and a short screen showed only the first", async () => {

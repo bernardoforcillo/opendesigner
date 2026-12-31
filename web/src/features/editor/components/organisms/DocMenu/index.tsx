@@ -4,6 +4,8 @@ import { Icon } from "@/ui/ds";
 import { useRenderer } from "@/store/rendererChoice";
 import { useViewPrefs } from "@/store/viewPrefs";
 import { useScene } from "@/store/store";
+import { useActionsPalette } from "@/store/actions";
+import { modKey } from "@/ui/modKey";
 import { canWrite, useAccess } from "@/rpc/access";
 import { useTheme } from "@/ui/shell/theme";
 import { LANGUAGES, useLanguage, useT, type LanguageChoice, currentT } from "@/i18n";
@@ -175,6 +177,7 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
             st.beginGesture();
             st.endGesture([makeSetDocSettingsOp({ ...cur, vertical: v === "product" ? undefined : v })]);
           }
+          else if (k === "commands") useActionsPalette.getState().setOpen(true);
           else if (k === "pixel-snap") useViewPrefs.getState().cyclePixelSnap();
           else if (k === "renderer") setRenderer(renderer === "gpu" ? "cpu" : "gpu");
           else if (k === "system" || k === "light" || k === "dark") setTheme(k);
@@ -189,6 +192,10 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
       </RacButton>
       <Popover placement="bottom start" offset={10} className="z-50 min-w-[220px] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl glass p-1 text-[13px] text-fg">
         <Menu className="outline-none" onAction={runEntry} disabledKeys={writable ? undefined : EDIT_ONLY}>
+              {/* Commands and requests to the agent open with a shortcut: without a keyboard there was no way in. */}
+              <MenuItem id="commands" className={ITEM}>
+                <Icon name="search" size={14} /> {t("Search, or describe what you want")} <span className="ml-auto text-[11px] text-fg-subtle pointer-coarse:hidden">{modKey("K")}</span>
+              </MenuItem>
               <MenuItem id="home" className={ITEM}>
                 <Icon name="page" size={14} /> {t("Home")}
               </MenuItem>
