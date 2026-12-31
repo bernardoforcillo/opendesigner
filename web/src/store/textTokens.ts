@@ -194,6 +194,23 @@ function pageIdOf(scene: SceneState, n: NodeLite, pageIds: ReadonlySet<string>):
   return null;
 }
 
+/** Is `n` seen: neither it nor what holds it is hidden. */
+export function isShown(scene: Pick<SceneState, "nodes">, n: NodeLite): boolean {
+  let cur: NodeLite | undefined = n;
+  for (let i = 0; cur && i < 1000; i++) { if (!cur.visible) return false; cur = scene.nodes.get(cur.parentId); }
+  return true;
+}
+
+/** Is any of the text of `n` seen: a story that flows on is in all its frames, and one of them is enough. */
+export function isTextShown(scene: Pick<SceneState, "nodes">, n: NodeLite): boolean {
+  const met = new Set<string>();
+  for (let cur: NodeLite | undefined = n; cur && !met.has(cur.id); cur = scene.nodes.get(cur.meta?.["text.next"] ?? "")) {
+    if (isShown(scene, cur)) return true;
+    met.add(cur.id);
+  }
+  return false;
+}
+
 /** Text nodes of the regular pages in reading order: page by page, then top to bottom, then left to right. */
 export function textNodesInReadingOrder(scene: SceneState, includeDerived = false): { node: NodeLite; pageId: string }[] {
   const pageIds = new Set(scene.pages.filter((p) => !p.isMaster).map((p) => p.id));
@@ -230,6 +247,7 @@ export function headingsOf(scene: SceneState, pageAt?: PageAt): Heading[] {
   if (levelOf.size === 0) return [];
   const out: Heading[] = [];
   for (const { node, pageId } of textNodesInReadingOrder(scene)) {
+    if (!isTextShown(scene, node)) continue;
     // Conditional text first: a hidden span (or paragraph) is not a heading.
     const vt = visibleText(scene, node.text!);
     const own = vt.paragraphStyles ?? [];
@@ -332,6 +350,7 @@ export function deriveTextTokens(scene: SceneState): SceneState {
     // A story that flows (into another frame, or through columns) learns where its notes go as it flows.
     const flows = node.meta?.["text.next"] !== undefined || node.meta?.["text.columns"] !== undefined;
     const footnotes: { at: number; label: string }[] = [];
+    const seen = isTextShown(scene, node);
     const shown = hideConditions(node.text!, hidden);
     const refs: { at: number; end: number; pageId: string }[] = [];
     const text = rewriteTokens(shown, (tok, _i, offset) => {
@@ -348,10 +367,13 @@ export function deriveTextTokens(scene: SceneState): SceneState {
           if (to) refs.push({ at: offset, end: offset + said.length, pageId: to.pageId });
           return said;
         }
+        // The notes of a text nobody sees are not at the foot of the page, and take no number.
         case "endnote":
+          if (!seen) return "";
           endCounter++;
           return superscript(endCounter);
         default:
+          if (!seen) return "";
           counter++;
           if (flows) footnotes.push({ at: offset, label: `${superscript(counter)} ${tok.text}` });
           else notes.set(pageId, [...(notes.get(pageId) ?? []), { label: `${superscript(counter)} ${tok.text}`, node }]);
@@ -427,6 +449,7 @@ export function endnoteEntries(scene: SceneState): { n: number; text: string }[]
   const hidden = hiddenConditions(scene);
   const out: { n: number; text: string }[] = [];
   for (const { node } of textNodesInReadingOrder(scene)) {
+    if (!isTextShown(scene, node)) continue;
     for (const tok of tokensOf(hideConditions(node.text!, hidden).content)) if (tok.kind === "endnote") out.push({ n: out.length + 1, text: tok.text.trim() });
   }
   return out;
@@ -459,6 +482,7 @@ export function indexEntries(scene: SceneState, pageAt?: PageAt): IndexEntry[] {
     terms.set(path, set);
   };
   for (const { node, pageId } of textNodesInReadingOrder(scene)) {
+    if (!isTextShown(scene, node)) continue;
     const { content } = hideConditions(node.text!, hidden);
     for (const tok of tokensOf(content)) {
       if (tok.kind !== "index") continue;

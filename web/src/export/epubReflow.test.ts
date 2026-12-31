@@ -1,6 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { inflateRawSync } from "node:zlib";
 import { buildReflowEpub, buildReflowHtml } from "@/export/epubReflow";
+import { pageReadingText } from "@/export/readingText";
+import { resolveScene } from "@/store/variables";
+import { headingsOf } from "@/store/textTokens";
 import { emptyScene } from "@/store/types";
 import { applyOp } from "@/store/applyOp";
 import { placeTableAcrossPagesOps, placeTableOps } from "@/tools/placeDocument";
@@ -307,5 +310,33 @@ describe("contents, index and references where there are no pages", () => {
     expect(html).toContain('<a href="#h3">Chapter Two</a></p>');
     for (const [, id] of html.matchAll(/href="#(\w+)"/g)) expect(html).toContain(`id="${id}"`);
     expect(html).not.toContain("goto:");
+  });
+});
+
+describe("what is hidden, and the order", () => {
+  const set = (s: SceneState, ...list: NodeLite[]) => { for (const n of list) s.nodes = s.nodes.set(n.id, n); };
+  const h1 = (content: string) => ({ text: { content, style, paragraphStyles: ["h1"] } });
+  it("a hidden text is not published: not in the text, the navigation, the reading text or the notes", () => {
+    const s = book();
+    set(s,
+      text("draft", 300, "", { ...h1("Secret[^hidden note]"), visible: false }),
+      text("off", 400, "", { kind: "frame", text: undefined, visible: false }), text("inside", 5, "", h1("Buried"), "off"),
+      // A story goes on being read while one of its frames is seen.
+      text("s1", 500, "Going on", { visible: false, meta: { "text.next": "s2" } }), text("s2", 600, ""),
+    );
+    const out = [...unzip(buildReflowEpub(s, { title: "Book" }, new Map())).values()].join("");
+    for (const word of ["Secret", "hidden note", "Buried"]) expect(out).not.toContain(word);
+    expect(out).toContain("Going on");
+    expect(headingsOf(s).map((h) => h.text)).not.toContain("Secret");
+    const drawn = resolveScene(s);
+    expect(JSON.stringify(pageReadingText(drawn, "page1"))).not.toMatch(/Secret|Buried/);
+    expect([...drawn.nodes.values()].some((n) => n.visible && n.text?.content.includes("hidden note"))).toBe(false);
+  });
+  it("a text in a frame is read where it is on the page", () => {
+    const s = emptyScene("d", "d");
+    s.pages = [{ id: "page1", name: "One" }];
+    set(s, text("low", 300, "", { kind: "frame", text: undefined }), text("in", 5, "SECOND", {}, "low"), text("top", 100, "FIRST"));
+    const html = buildReflowHtml(s, { title: "T" }, new Map());
+    expect(html.indexOf("FIRST")).toBeLessThan(html.indexOf("SECOND"));
   });
 });

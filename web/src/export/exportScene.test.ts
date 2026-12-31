@@ -905,4 +905,34 @@ describe("the contents in the PDF", () => {
     );
     expect(await linksOf(s, 1)).toEqual([{ to: "https://example.com/", x: 110, right: 160, top: 210 }]);
   });
+
+  it("a bookmark aims at its heading, wherever that is held", async () => {
+    const s = threePages(
+      node({ id: "box", parentId: "p2", kind: "frame", x: 30, y: 150, width: 200, height: 100 }),
+      words("t", "box", "Chapter", { x: 0, y: 10, text: { content: "Chapter", style, paragraphStyles: ["h"] } }), words("a", "page1", "a"), words("c", "p3", "c"),
+    );
+    s.textStyles = { h: { id: "h", name: "H", style, outlineLevel: 1 } };
+    install(s);
+    const d = fakeDeps2();
+    expect(await runDocumentExport("pdf", d)).toBe(true);
+    const [mark] = await (await openPdf(d.saved[0].blob)).getOutline();
+    expect(Math.round(400 - (mark!.dest as number[])[3]!)).toBe(160);
+  });
+
+  it.each(["pdf", "epub", "pptx", "idml", "html-text", "epub-reflow"] as const)("%s: a hidden text is not in the file", async (format) => {
+    const s = threePages(words("a", "page1", "Shown"), words("off", "page1", "SECRETWORD", { visible: false }), words("b", "p2", "b"), words("c", "p3", "c"));
+    install(s);
+    const d = fakeDeps2();
+    expect(await runDocumentExport(format, d)).toBe(true);
+    const bytes = Buffer.from(await d.saved[0].blob.arrayBuffer());
+    const { inflateRawSync } = await import("node:zlib");
+    let all = bytes.toString("latin1");
+    for (let at = bytes.indexOf("PK\x03\x04"); at >= 0; at = bytes.indexOf("PK\x03\x04", at + 4)) {
+      const from = at + 30 + bytes.readUInt16LE(at + 26) + bytes.readUInt16LE(at + 28), size = bytes.readUInt32LE(at + 18);
+      if (bytes.readUInt16LE(at + 8) === 8) all += inflateRawSync(bytes.subarray(from, from + size)).toString("latin1");
+    }
+    if (format === "pdf") all = await textOf(await openPdf(d.saved[0].blob), 1);
+    expect(all).toContain("Shown");
+    expect(all).not.toContain("SECRETWORD");
+  });
 });

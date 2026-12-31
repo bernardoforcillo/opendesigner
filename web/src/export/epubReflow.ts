@@ -6,7 +6,8 @@ import type { NodeLite, NumberStyle, SceneState, TextStyleLite } from "@/store/t
 import { flattenStyle, paragraphStyleIdOf, type FlatStyle } from "@/store/richText";
 import { resolveScene } from "@/store/variables";
 import { META_CONTENTS, contentsTargets, contentsTitle } from "@/tools/contents";
-import { anchorTarget, destinationsOf, textNodesInReadingOrder, tokensOf, visibleText } from "@/store/textTokens";
+import { worldTransformOf } from "@/canvas/transform";
+import { anchorTarget, destinationsOf, isShown, isTextShown, textNodesInReadingOrder, tokensOf, visibleText } from "@/store/textTokens";
 import { formatPageNumber, pageNumbers } from "@/store/pageNumbers";
 import { zipStore, type ZipEntry } from "@/export/zip";
 import { accessibilityMeta, opfMetadata, xmlEscape, type EpubMeta, fontItems } from "@/export/epub";
@@ -162,16 +163,19 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
     for (const tok of tokensOf(node.text!.content)) if (tok.kind === "anchor") { const target = anchorTarget(scene, tok.text, node.id); if (target?.kind === "image" || (target && readTable(scene, target.id))) inText.add(target.id); }
   }
 
+  // What is hidden in the document is not published.
   type Item = { n: NodeLite; page: number };
   const items: Item[] = [
     // A TABLE IS WRITTEN AS A TABLE (below): its cells' texts are not paragraphs of their own -- a price list
     // came out as one word a line, "Title", "Author", "Price", "Book 1"..., with nothing to say which went with which.
-    ...textNodesInReadingOrder(scene).filter(({ node }) => !continuation.has(node.id) && node.text!.content.trim() !== "" && tableIdOf(scene, node.id) === null).map(({ node }) => ({ n: node, page: pageOf(node) })),
-    ...[...scene.nodes.values()].filter((n) => n.kind === "image" && !n.fromMaster && !inText.has(n.id) && n.image?.assetHash && images.has(n.image.assetHash)).map((n) => ({ n, page: pageOf(n) })),
-    ...[...scene.nodes.values()].filter((n) => n.kind === "group" && !n.fromMaster && !inText.has(n.id) && readTable(scene, n.id) !== null).map((n) => ({ n, page: pageOf(n) })),
+    ...textNodesInReadingOrder(scene).filter(({ node }) => !continuation.has(node.id) && isTextShown(scene, node) && node.text!.content.trim() !== "" && tableIdOf(scene, node.id) === null).map(({ node }) => ({ n: node, page: pageOf(node) })),
+    ...[...scene.nodes.values()].filter((n) => n.kind === "image" && !n.fromMaster && isShown(scene, n) && !inText.has(n.id) && n.image?.assetHash && images.has(n.image.assetHash)).map((n) => ({ n, page: pageOf(n) })),
+    ...[...scene.nodes.values()].filter((n) => n.kind === "group" && !n.fromMaster && isShown(scene, n) && !inText.has(n.id) && readTable(scene, n.id) !== null).map((n) => ({ n, page: pageOf(n) })),
   ].filter((i) => i.page >= 0);
-  // Text keeps the order textNodesInReadingOrder gave it; images slot in by position on their page.
-  items.sort((a, b) => a.page - b.page || a.n.y - b.n.y || a.n.x - b.n.x);
+  // Text keeps the order textNodesInReadingOrder gave it; images slot in by position on their page: on the page, not
+  // in the group or the frame that holds them.
+  const placeOf = new Map(items.map(({ n }) => { const w = worldTransformOf(scene, n.parentId); return [n.id, { x: n.x + w.e, y: n.y + w.f }] as const; }));
+  items.sort((a, b) => a.page - b.page || placeOf.get(a.n.id)!.y - placeOf.get(b.n.id)!.y || placeOf.get(a.n.id)!.x - placeOf.get(b.n.id)!.x);
 
   // The page a reference prints is the one its anchor is drawn on, as in the document.
   const dests = destinationsOf({ ...scene, placed: resolveScene(scene).placed });
