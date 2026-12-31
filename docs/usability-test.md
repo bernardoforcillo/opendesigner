@@ -67,6 +67,12 @@ Behaviour that earlier walkthroughs changed, so a regression or a wrong guess sh
 - The command palette (Ctrl/Cmd+K) holds exports, versions, fonts and styles. Note whether anyone finds it
   without being told, and what they type into it.
 
+- The kinds of paint (solid, gradients, image, mesh) are small drawn samples, named only on hover or by a
+  screen reader, and they appear once the object has a fill or a stroke. Watch whether participants tell a
+  gradient from a flat colour by the sample, and whether they find how to add the first paint.
+- A stroke asks for its ends and its corners only where it has them. Watch whether anyone looks for the
+  ends on a closed shape.
+
 ## Dry run before the first round
 
 The script was walked once by the author of the changes, in a browser, using only what is visible on screen
