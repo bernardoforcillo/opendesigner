@@ -811,7 +811,7 @@ function PropertiesPanelBody() {
 
   if (!summary) {
     return (
-      <div className="flex h-full flex-col bg-surface text-[13px] text-fg">
+      <div className="flex h-full flex-col overflow-y-auto bg-surface pb-3 text-[13px] text-fg">
         {/* The title stays even when empty: it says WHERE you are, like the header
             of the other panels, when there is no name to show. */}
         <header className="flex h-12 shrink-0 items-center border-b border-line px-3">
