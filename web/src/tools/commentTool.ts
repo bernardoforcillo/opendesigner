@@ -30,7 +30,9 @@ export function createCommentTool(): Tool {
       ui.requestReveal();
     },
     onKeyDown(e) {
-      if (e.key === "Escape") useCommentsUi.getState().setDraft(null);
+      if (e.key !== "Escape" || !useCommentsUi.getState().draft) return;
+      useCommentsUi.getState().setDraft(null);
+      return true;
     },
     onDeactivate() {
       useCommentsUi.getState().setDraft(null);

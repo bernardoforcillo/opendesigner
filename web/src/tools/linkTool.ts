@@ -75,7 +75,10 @@ export function createLinkTool(): Tool {
     },
 
     onKeyDown(e) {
-      if (e.key === "Escape" && drag) clear();
+      if (e.key === "Escape" && drag) {
+        clear();
+        return true;
+      }
     },
 
     onDeactivate() {

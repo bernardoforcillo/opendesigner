@@ -589,7 +589,7 @@ describe("penTool", () => {
     const tool = createPenTool();
     const { ctx, submitted } = fakeCtx();
 
-    tool.onKeyDown!(key("Escape"), ctx);
+    expect(tool.onKeyDown!(key("Escape"), ctx)).toBe(false);
 
     expect(submitted).toHaveLength(0);
     expect([...useScene.getState().scene!.nodes.ids()]).toHaveLength(0);

@@ -108,7 +108,7 @@ export function createWidthTool(): Tool {
       if (e.key === "Escape" && drag) {
         st.cancelGesture();
         drag = null;
-        return;
+        return true;
       }
       if (e.key !== "Delete" && e.key !== "Backspace") return;
       const n = targetNode();

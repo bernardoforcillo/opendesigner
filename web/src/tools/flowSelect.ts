@@ -29,6 +29,17 @@ export function pickArrow(ctx: ToolContext, x: number, y: number): Arrow | null 
   );
 }
 
+/** Delete or Backspace with an arrow selected removes it; `false` when the key is not for an arrow. */
+export function deleteSelectedArrow(e: KeyboardEvent): boolean {
+  const ui = useFlowUi.getState();
+  const id = ui.selectedTransitionId;
+  if (ui.mode !== "flows" || id === null || (e.key !== "Delete" && e.key !== "Backspace")) return false;
+  ui.selectTransition(null);
+  // An id that vanished in the meantime (deleted by a peer) is not an error: no op.
+  if (useScene.getState().scene?.transitions[id]) submit([deleteTransitionOp(id)]);
+  return true;
+}
+
 export function withFlowArrows(base: Tool): Tool {
   // The pointerdown went to an arrow: the rest of the gesture (move/up) must
   // not reach the select tool, which never saw the down.
@@ -73,13 +84,7 @@ export function withFlowArrows(base: Tool): Tool {
     onKeyDown(e, ctx) {
       const ui = useFlowUi.getState();
       if (ui.mode === "flows" && ui.selectedTransitionId !== null) {
-        if (e.key === "Delete" || e.key === "Backspace") {
-          const id = ui.selectedTransitionId;
-          ui.selectTransition(null);
-          // An id that vanished in the meantime (deleted by a peer) is not an error: no op.
-          if (useScene.getState().scene?.transitions[id]) submit([deleteTransitionOp(id)]);
-          return;
-        }
+        if (deleteSelectedArrow(e)) return;
         if (e.key === "Escape") {
           ui.selectTransition(null);
           return;

@@ -174,6 +174,24 @@ describe("attachTools routing", () => {
     detach();
   });
 
+  it("an Escape that no gesture needs puts the tool down; one that a gesture used, and the Select tool, do not", () => {
+    const { canvas, ctx } = setup();
+    const toolDone = vi.fn();
+    let tool = spyTool("rect");
+    const detach = attachTools({ ...ctx, toolDone }, () => tool as unknown as Tool);
+    tool.onKeyDown.mockReturnValueOnce(true);
+    canvas.view.dispatch("keydown", key("Escape"));
+    expect(toolDone).not.toHaveBeenCalled();
+    canvas.view.dispatch("keydown", key("Enter"));
+    expect(toolDone).not.toHaveBeenCalled();
+    canvas.view.dispatch("keydown", key("Escape"));
+    expect(toolDone).toHaveBeenCalledTimes(1);
+    tool = spyTool("select");
+    canvas.view.dispatch("keydown", key("Escape"));
+    expect(toolDone).toHaveBeenCalledTimes(1);
+    detach();
+  });
+
   // The canvas shortcuts listen on the WINDOW (the canvas is not
   // focusable), so they also receive keys typed inside a text
   // field: the editing textarea (ui/TextEditorOverlay.tsx) and the

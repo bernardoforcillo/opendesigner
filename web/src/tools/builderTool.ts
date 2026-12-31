@@ -85,6 +85,7 @@ export function createBuilderTool(): Tool {
       if (e.key === "Escape" && drag) {
         drag = null;
         useScene.getState().setBuilderPreview(null);
+        return true;
       }
     },
 

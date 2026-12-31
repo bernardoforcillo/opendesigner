@@ -157,10 +157,23 @@ describe("connectTool", () => {
     const c = ctx();
     connectTool.onPointerDown!(at(100, 100), c);
     connectTool.onPointerMove!(at(500, 100), c);
-    connectTool.onKeyDown!({ key: "Escape" } as KeyboardEvent, c);
+    expect(connectTool.onKeyDown!({ key: "Escape" } as KeyboardEvent, c)).toBe(true);
+    expect(connectTool.onKeyDown!({ key: "Escape" } as KeyboardEvent, c)).toBeFalsy();
     expect(useFlowUi.getState().connectPreview).toBeNull();
     connectTool.onPointerUp!(at(500, 100), c);
     expect(sync.sent).toHaveLength(0);
+  });
+
+  it("Delete right after a drag removes the arrow just drawn", () => {
+    const c = ctx();
+    connectTool.onPointerDown!(at(100, 100), c);
+    connectTool.onPointerMove!(at(500, 100), c);
+    connectTool.onPointerUp!(at(500, 100), c);
+    const arrows = () => Object.keys(useScene.getState().scene!.transitions);
+    expect(arrows()).toHaveLength(1);
+    connectTool.onKeyDown!({ key: "Delete" } as KeyboardEvent, c);
+    expect(arrows()).toHaveLength(0);
+    expect(useFlowUi.getState().selectedTransitionId).toBeNull();
   });
 
   it("changing tool (onDeactivate) abandons the half-done gesture", () => {

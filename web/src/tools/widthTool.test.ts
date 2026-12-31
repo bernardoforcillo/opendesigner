@@ -123,7 +123,7 @@ describe("widthTool", () => {
     const c = ctx();
     widthTool.onPointerDown!(at(100, 45), c);
     widthTool.onPointerMove!(at(100, 20), c);
-    widthTool.onKeyDown!({ key: "Escape" } as KeyboardEvent, c);
+    expect(widthTool.onKeyDown!({ key: "Escape" } as KeyboardEvent, c)).toBe(true);
     widthTool.onPointerUp!(at(100, 20), c);
     expect(node().strokes[0].widthProfile).toEqual([{ position: 0.5, left: 1, right: 1 }]);
 

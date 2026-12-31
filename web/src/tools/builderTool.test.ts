@@ -72,7 +72,7 @@ describe("builderTool", () => {
     const c = ctx();
     builderTool.onPointerDown!(at(10, 10), c);
     builderTool.onPointerMove!(at(75, 75), c);
-    builderTool.onKeyDown!({ key: "Escape" } as KeyboardEvent, c);
+    expect(builderTool.onKeyDown!({ key: "Escape" } as KeyboardEvent, c)).toBe(true);
     builderTool.onPointerUp!(at(140, 140), c);
     expect(vectors()).toHaveLength(0);
     expect(useScene.getState().builderPreview).toBeNull();

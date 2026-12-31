@@ -451,7 +451,10 @@ export function createPenTool(): Tool {
       // Enter and Escape end the OPEN path (brief and spec: they are the same
       // exit). With no anchor placed they create nothing -- the machine
       // says so on its own, without a special case here.
-      if (e.key === "Enter" || e.key === "Escape") step({ kind: "commit" }, ctx);
+      if (e.key !== "Enter" && e.key !== "Escape") return;
+      const drawing = state;
+      step({ kind: "commit" }, ctx);
+      return state !== drawing;
     },
 
     // Abandoned gesture: tool change, pointercancel, unmount. No op.

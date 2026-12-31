@@ -2,6 +2,7 @@ import { hitTest } from "@/renderer/canvasRenderer";
 import { worldBoundsOfNode } from "@/canvas/transform";
 import { connectOps, submit } from "@/flow/commands";
 import { connectSource } from "@/flow/screens";
+import { deleteSelectedArrow } from "@/tools/flowSelect";
 import { useFlowUi } from "@/store/flowUi";
 import { useScene } from "@/store/store";
 import type { SceneState } from "@/store/types";
@@ -90,7 +91,12 @@ export function createConnectTool(): Tool {
     },
 
     onKeyDown(e) {
-      if (e.key === "Escape" && drag) clear();
+      if (e.key === "Escape" && drag) {
+        clear();
+        return true;
+      }
+      // The arrow just drawn is the selected one: Delete takes it away without a trip to Select.
+      deleteSelectedArrow(e);
     },
 
     // Tool change, pointercancel, unmount: the half-done gesture is abandoned.

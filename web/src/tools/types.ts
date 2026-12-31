@@ -28,7 +28,8 @@ export interface Tool {
   onPointerDown?(e: PointerEvent, ctx: ToolContext): void;
   onPointerMove?(e: PointerEvent, ctx: ToolContext): void;
   onPointerUp?(e: PointerEvent, ctx: ToolContext): void;
-  onKeyDown?(e: KeyboardEvent, ctx: ToolContext): void;
+  // `true` says that Escape was used (a gesture was in progress). An Escape no gesture needs puts the tool down.
+  onKeyDown?(e: KeyboardEvent, ctx: ToolContext): boolean | void;
   // Called when the tool stops being the active one (tool change,
   // pointercancel, unmount): used to abandon a half-done gesture without
   // emitting ops.

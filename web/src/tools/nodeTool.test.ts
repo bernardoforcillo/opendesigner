@@ -87,7 +87,7 @@ describe("nodeTool", () => {
 
     nodeTool.onPointerDown!(at(50, 50), c);
     nodeTool.onPointerMove!(at(300, 300), c);
-    nodeTool.onKeyDown!({ key: "Escape" } as KeyboardEvent, c);
+    expect(nodeTool.onKeyDown!({ key: "Escape" } as KeyboardEvent, c)).toBe(true);
     nodeTool.onPointerUp!(at(300, 300), c);
     expect(subpaths()[0].anchors[0]).toMatchObject({ x: 0, y: 0 });
   });

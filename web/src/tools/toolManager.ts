@@ -306,7 +306,9 @@ export function attachTools(ctx: ToolContext, getActive: () => Tool): () => void
       if (selectAll || restack) e.preventDefault(); // not the whole interface either
       return;
     }
-    active().onKeyDown?.(e, ctx);
+    const used = active().onKeyDown?.(e, ctx);
+    // Nothing in progress to abandon: Escape puts the tool down, back to Select, as in Figma.
+    if (e.key === "Escape" && !used && !temp && getActive().id !== "select") ctx.toolDone?.();
     if (selectAll || restack) e.preventDefault(); // a tool that draws has no use for them, and they are still not for the browser
   };
 

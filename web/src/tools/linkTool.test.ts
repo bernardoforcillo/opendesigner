@@ -64,7 +64,7 @@ describe("linkTool", () => {
     linkTool.onPointerDown!(at(50, 50), c);
     linkTool.onPointerMove!(at(200, 80), c);
     expect(useScene.getState().linkPreview).toMatchObject({ x: 200, y: 80 });
-    linkTool.onKeyDown!({ key: "Escape" } as KeyboardEvent, c);
+    expect(linkTool.onKeyDown!({ key: "Escape" } as KeyboardEvent, c)).toBe(true);
     expect(useScene.getState().linkPreview).toBeNull();
   });
 });

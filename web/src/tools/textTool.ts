@@ -199,6 +199,7 @@ export function createTextTool(): Tool {
       if (e.key !== "Escape" || !anchor) return;
       anchor = null;
       preview(null);
+      return true;
     },
 
     // Abandoned gesture (tool change, pointercancel, unmount): no op,
