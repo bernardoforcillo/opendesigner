@@ -67,6 +67,23 @@ describe("relinkImage", () => {
     expect(useScene.getState().scene!.nodes.get("a")).toMatchObject({ image: { originalName: "photo.jpg" }, height: 72 });
   });
 
+  it("renames a layer still called after its old file, and keeps a name somebody gave", async () => {
+    install(scene([image("a", { name: "photo.jpg" }), image("b", { name: "Hero" })]));
+    const file = new File(["x"], "new.png", { type: "image/png" });
+    await relinkImage("a", file, deps);
+    await relinkImage("b", file, deps);
+    const name = (id: string) => useScene.getState().scene!.nodes.get(id)!.name;
+    expect([name("a"), name("b")]).toEqual(["new.png", "Hero"]);
+  });
+
+  it("takes away what the previous file was refused for", async () => {
+    install(scene([image("a")]));
+    await relinkImage("a", new File(["x"], "doc.pdf", { type: "application/pdf" }), deps);
+    expect(useScene.getState().notice).not.toBeNull();
+    await relinkImage("a", new File(["x"], "new.png", { type: "image/png" }), deps);
+    expect(useScene.getState().notice).toBeNull();
+  });
+
   it("refuses a file that is not an image, and reports upload failures", async () => {
     install(scene([image("a")]));
     expect(await relinkImage("a", new File(["x"], "doc.pdf", { type: "application/pdf" }), deps)).toBe(false);

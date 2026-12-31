@@ -345,6 +345,13 @@ describe("placeImages", () => {
     expect(Math.abs(b.x - a.x)).toBe(STACK_OFFSET);
   });
 
+  it("takes away what an earlier file was refused for", async () => {
+    await placeImages(async () => [fakeFile("a.txt", "text/plain")], deps());
+    expect(useScene.getState().notice).toMatch(/a\.txt/);
+    await placeImages(async () => [fakeFile("a.png", "image/png")], deps());
+    expect(useScene.getState().notice).toBeNull();
+  });
+
   it("does nothing when the chooser is cancelled", async () => {
     expect(await placeImages(async () => [], deps())).toEqual([]);
     expect(nodes()).toEqual([]);

@@ -76,6 +76,7 @@ export async function relinkImage(nodeId: string, file: File, deps: ImageDropDep
   const store = useScene.getState();
   const docId = store.scene?.id;
   if (!docId || store.gesture) return false;
+  store.clearNotice(); // what the previous file was refused for is not about this one
   if (file.type !== "" && !file.type.startsWith("image/")) {
     useScene.setState({ notice: currentT().t("{name} is not an image the browser can read. Use PNG, JPEG, GIF, WebP or SVG.", { name: file.name || "?" }) });
     return false;
@@ -87,9 +88,11 @@ export async function relinkImage(nodeId: string, file: File, deps: ImageDropDep
     const n = st.scene?.nodes.get(nodeId);
     if (!st.scene || st.scene.id !== docId || !n || n.kind !== "image" || st.gesture) return false;
     st.beginGesture();
+    // A layer still called after its old file takes the name of the new one; a name somebody gave it stays.
+    const named = n.name !== "" && n.name === n.image?.originalName;
     st.endGesture([
       makeSetImageOp(nodeId, { assetHash: ref.hash, originalName: file.name, pixelWidth: size.width, pixelHeight: size.height }),
-      makeSetPropsOp(nodeId, { height: (n.width * size.height) / size.width }, ["height"]),
+      makeSetPropsOp(nodeId, { height: (n.width * size.height) / size.width, ...(named ? { name: file.name } : {}) }, named ? ["height", "name"] : ["height"]),
     ]);
     return true;
   } catch (err) {

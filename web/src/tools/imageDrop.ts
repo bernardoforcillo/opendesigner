@@ -184,6 +184,7 @@ export async function dropImages(
   // reindexing `files` with the position in the filtered list means
   // reading the WRONG file name as soon as one of the previous ones fails -- and
   // that name ends up in a CreateNode op, i.e. on disk and in the panel.
+  useScene.getState().clearNotice(); // what an earlier file was refused for is not about these
   const results = await Promise.all(
     files.map(async (
       file,
