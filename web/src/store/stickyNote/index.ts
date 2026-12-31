@@ -53,27 +53,32 @@ export function singleNote(scene: SceneState, groupId: string): { box: NodeLite;
 export interface BoardMove { id: string; y?: number; height?: number }
 
 /**
- * What a kanban card needs so that a text `height` tall stays inside it: the card grows, what is below it in its
- * column moves down by as much, and when the column runs out every column gets taller, so they stay level.
+ * What a card of a kanban, or a note of a retrospective, needs so that a text `height` tall stays inside it: it grows,
+ * what is below it in its column or zone moves down, and when that runs out all of them get taller, so they stay level.
+ * What stands beside it already may be as tall: then nothing has to move.
  */
-export function growCard(scene: SceneState, textId: string, height: number): BoardMove[] {
+export function growInBoard(scene: SceneState, textId: string, height: number): BoardMove[] {
   const text = scene.nodes.at(textId);
-  if (!text || text.name !== "Card text") return [];
+  if (!text || (text.name !== "Card text" && !isStickyText(text))) return [];
   const all = childrenOf(scene, text.parentId);
   const card = all.find((c) => belongs(text, c));
   if (!card) return [];
-  const more = height + 2 * (text.y - card.y) - card.height;
-  if (more <= 0) return [];
-  const isColumn = (n: NodeLite) => n.kind === "rect" && n.name.startsWith("Column ");
-  const column = all.find((c) => isColumn(c) && isInside(card, c));
-  const moves: BoardMove[] = [{ id: card.id, height: card.height + more }];
-  if (!column) return moves;
-  const below = all.filter((n) => !isColumn(n) && isInside(n, column) && n.y >= card.y + card.height);
-  moves.push(...below.map((n) => ({ id: n.id, y: n.y + more })));
-  const end = Math.max(card.y + card.height, ...below.map((n) => n.y + n.height)) + more + (card.x - column.x);
-  if (end > column.y + column.height) {
-    moves.push(...all.filter((n) => isColumn(n) && n.y + n.height < end).map((n) => ({ id: n.id, height: end - n.y })));
-  }
+  const tall = height + 2 * (text.y - card.y);
+  if (tall <= card.height) return [];
+  const isHolder = (n: NodeLite) => n.kind === "rect" && /^(Column|Zone) /.test(n.name);
+  const bottom = (n: NodeLite) => n.y + n.height;
+  const moves: BoardMove[] = [{ id: card.id, height: tall }];
+  const holder = all.find((c) => isHolder(c) && isInside(card, c));
+  if (!holder) return moves;
+  const others = all.filter((n) => n.id !== card.id && !isHolder(n) && isInside(n, holder));
+  const rowEnd = Math.max(bottom(card), ...others.filter((n) => n.y < bottom(card) && n.kind === "rect").map(bottom));
+  const shift = Math.max(0, card.y + tall - rowEnd);
+  const below = others.filter((n) => n.y >= rowEnd);
+  if (shift > 0) moves.push(...below.map((n) => ({ id: n.id, y: n.y + shift })));
+  // The room left at the bottom is the one at the side, from the card nearest to it.
+  const margin = Math.min(card.x, ...others.filter((n) => n.kind === "rect").map((n) => n.x)) - holder.x;
+  const end = Math.max(card.y + tall, ...below.map((n) => bottom(n) + shift)) + margin;
+  if (end > bottom(holder)) moves.push(...all.filter((n) => isHolder(n) && bottom(n) < end).map((n) => ({ id: n.id, height: end - n.y })));
   return moves;
 }
 

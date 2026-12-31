@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { growCard, isBoardText, labelOf, singleNote, boardTextOf } from "@/store/stickyNote";
+import { growInBoard, isBoardText, labelOf, singleNote, boardTextOf } from "@/store/stickyNote";
 import { emptyScene, type NodeLite, type SceneState } from "@/store/types";
 
 const node = (id: string, parentId: string, name: string, kind: NodeLite["kind"], x: number, y: number, width: number, height: number, content?: string): NodeLite => ({
@@ -55,11 +55,22 @@ describe("sticky notes", () => {
       node("c1", "g", "Column To do", "rect", 0, 0, 240, 232), node("c2", "g", "Column Done", "rect", 256, 0, 240, 232),
       ...card("a", 12, 52), ...card("b", 12, 134), ...card("d", 268, 134),
     );
-    expect(growCard(s, "at", 52)).toEqual([]);
-    expect(growCard(s, "at", 92)).toEqual([
+    expect(growInBoard(s, "at", 52)).toEqual([]);
+    expect(growInBoard(s, "at", 92)).toEqual([
       { id: "a", height: 112 }, { id: "b", y: 174 }, { id: "bt", y: 184 }, { id: "c1", height: 258 }, { id: "c2", height: 258 },
     ]);
-    expect(growCard(s, "bt", 62)[0]).toEqual({ id: "b", height: 82 });
-    expect(growCard(s, "a", 200)).toEqual([]);
+    expect(growInBoard(s, "bt", 62)[0]).toEqual({ id: "b", height: 82 });
+    expect(growInBoard(s, "a", 200)).toEqual([]);
+  });
+
+  it("a note alone grows by itself; in a zone the row under it moves once for the whole row", () => {
+    expect(growInBoard(one, "1t", 176)).toEqual([{ id: "1b", height: 200 }]);
+    const at = (id: string, x: number, y: number, h = 160) => [node(id, "g", "Sticky", "rect", x, y, 160, h), node(`${id}t`, "g", "Sticky text", "text", x + 12, y + 12, 136, h - 24, "Note")];
+    const zone = (leftHeight: number) => sceneOf(
+      node("g", "p", "Retrospective", "group", 0, 0, 380, 476), node("z", "g", "Zone Went well", "rect", 0, 56, 380, 420),
+      ...at("a", 16, 108, leftHeight), ...at("b", 188, 108), ...at("c", 16, 280 + leftHeight - 160),
+    );
+    expect(growInBoard(zone(160), "bt", 176)).toEqual([{ id: "b", height: 200 }, { id: "c", y: 320 }, { id: "ct", y: 332 }, { id: "z", height: 440 }]);
+    expect(growInBoard(zone(200), "bt", 176)[1]?.id).not.toBe("c");
   });
 });
