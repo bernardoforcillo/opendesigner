@@ -40,6 +40,15 @@ describe("hyphenPoints", () => {
     expect(["questo", "pescatore", "mostrare", "figliolo", "acquario", "atmosfera", "tecnica", "campagna", "occhiali", "rischiare", "incontrare", "substrato"].map((w) => split(w, "it")))
       .toEqual(["que-sto", "pe-sca-tore", "mo-strare", "fi-gliolo", "ac-qua-rio", "at-mo-sfera", "tec-nica", "cam-pa-gna", "oc-chiali", "ri-schiare", "in-con-trare", "sub-strato"]);
   });
+  it.each([
+    ["es", "pe-rros ca-ba-llero mu-cha-cho hom-bre es-cri-bir cons-truir pe-queño"],
+    ["pt", "fi-lhos ca-mi-nho se-nhora car-roça pas-sado es-co-lher"],
+    ["de", "Zu-cker ste-cken Ge-schichte wa-schen Was-ser Kir-che zwi-schen"],
+    ["fr", "mon-ta-gne fa-mille main-te-nant cher-cher bi-blio-thè-que ques-tion"],
+    ["en", "to-gether back-ground pic-ture chil-dren in-stead con-struct sin-gle nothing package"],
+  ])("keeps the digraphs of %s whole, and breaks a group of consonants once", (lang, words) => {
+    expect(words.split(" ").map((w) => split(w.replaceAll("-", ""), lang)).join(" ")).toBe(words);
+  });
   it("leaves short words, digits and punctuation alone", () => {
     expect(hyphenPoints("cat")).toEqual([]);
     expect(hyphenPoints("room")).toEqual([]);
