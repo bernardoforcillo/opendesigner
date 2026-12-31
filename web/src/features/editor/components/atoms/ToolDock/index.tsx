@@ -180,7 +180,9 @@ export function ToolDock({
       aria-orientation={rail ? "vertical" : "horizontal"}
       className={rail
         ? "relative flex h-full w-12 shrink-0 flex-col items-center gap-0.5 overflow-y-auto border-r border-line bg-surface p-1.5"
-        : "absolute bottom-4 left-1/2 z-20 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-2xl glass p-1.5"}
+        // As wide as its content (w-max): from the middle of the canvas it is offered only half of it, and a
+        // Japanese or Chinese "Present", which may break after any character, was squeezed and cut.
+        : "absolute bottom-4 left-1/2 z-20 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-2xl glass p-1.5"}
     >
       {!rail && mode === "design" && showTimeline && (
         <AnimIconButton icon="timeline" label={i18n.t("Animation")} shortcut="M" size={32} selected={timelineOpen} onPress={() => useTimeline.getState().toggleOpen()} />
