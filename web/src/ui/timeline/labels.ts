@@ -13,8 +13,8 @@ export const TRIGGER_LABELS: Record<string, MessageKey> = {
 
 export const TRIGGER_HINTS: Record<string, MessageKey> = {
   enter: "Starts when the screen appears",
-  hover: "Starts when the pointer enters the target",
-  tap: "Starts on press of the target",
+  hover: "Plays while the pointer is on the target, and stops when it leaves",
+  tap: "Plays while the target is held down, and stops on release",
   loop: "Like enter, but never ends",
   manual: "Started by code",
 };
