@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PageCameras, fitPage } from "@/canvas/pageView";
+import { PageCameras, framesAgain, fitPage } from "@/canvas/pageView";
 import { nodesOf } from "@/store/nodeMap";
 import { emptyScene } from "@/store/types";
 import type { NodeLite } from "@/store/types";
@@ -44,5 +44,16 @@ describe("page cameras", () => {
     expect(cam.y).toBeGreaterThan(0);
     expect(cam.y + 900 * cam.zoom).toBeLessThan(600);
     expect(cam.x + 300 * cam.zoom).toBeCloseTo(400);
+  });
+});
+
+describe("framesAgain", () => {
+  it("follows the canvas until the document is edited, then only a side panel beside a sheet", () => {
+    expect(framesAgain({ edited: false, widthChanged: false, sheet: false })).toBe(true);
+    expect(framesAgain({ edited: true, widthChanged: true, sheet: true })).toBe(true);
+    // A banner over the canvas: height alone.
+    expect(framesAgain({ edited: true, widthChanged: false, sheet: true })).toBe(false);
+    // Framed on its content, which the edit has changed.
+    expect(framesAgain({ edited: true, widthChanged: true, sheet: false })).toBe(false);
   });
 });

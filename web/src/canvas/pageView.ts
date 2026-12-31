@@ -36,6 +36,17 @@ export function fitPage(scene: SceneState, pageId: string, w: number, h: number)
   return { zoom, x: (w - bw * zoom) / 2 - minX * zoom, y: (h - bh * zoom) / 2 - minY * zoom };
 }
 
+/**
+ * Whether the canvas changing size should frame the page again, given that nobody moved the view since it was framed.
+ * An untouched document: always, its bars are still settling. An edited one: only a sheet, and only when the WIDTH
+ * changed, which is a side panel opening or closing -- a book opened beside a panel stayed tiny in a corner once the
+ * panel was closed. A banner takes height alone, and must not make the drawing jump; a page without a sheet is framed
+ * on its content, so there an edit would change the zoom.
+ */
+export function framesAgain(o: { edited: boolean; widthChanged: boolean; sheet: boolean }): boolean {
+  return !o.edited || (o.sheet && o.widthChanged);
+}
+
 /** Per-page camera memory. */
 export class PageCameras {
   private seen = new Map<string, Camera>();

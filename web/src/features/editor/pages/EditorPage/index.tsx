@@ -34,7 +34,7 @@ import { PresenceClient } from "@/rpc/presence";
 import { usePresence, loadNickname } from "@/store/presence";
 import { useIntents, workingOn } from "@/store/intents";
 import type { Camera } from "@/canvas/camera";
-import { PageCameras } from "@/canvas/pageView";
+import { framesAgain, PageCameras } from "@/canvas/pageView";
 import { captureLinkToken, useAccess, canComment, canWrite, type Role } from "@/rpc/access";
 import { docClient } from "@/rpc/client";
 import { useFacilitation, tally } from "@/store/facilitation";
@@ -491,17 +491,20 @@ export function App() {
     // The camera the editor chose for a page, until the user moves it. The first one is chosen while the
     // bars around the canvas are still mounting: when the canvas then settles at its real size, the page
     // is framed again, or a book would open with its bottom edge off screen.
-    // Only while the document is the one that was framed: after an edit, a banner that takes some height off the
-    // canvas made the drawing jump to the middle.
+    // Once the document has been edited, only for what framesAgain allows.
     let framed: Camera | null = null;
     let framedScene: SceneState | null = null;
+    let framedWidth = 0;
     const reframe = () => {
       const st = useScene.getState();
       const c = canvasRef.current;
-      if (!framed || st.camera !== framed || st.scene !== framedScene || !st.scene || shownPage === null || !c) { framed = null; return; }
+      if (!framed || st.camera !== framed || !st.scene || shownPage === null || !c) { framed = null; return; }
+      const page = st.scene.pages.find((p) => p.id === shownPage);
+      if (!framesAgain({ edited: st.scene !== framedScene, widthChanged: c.clientWidth !== framedWidth, sheet: !!(page?.width && page.height) })) return;
       const cam = new PageCameras().restore(st.scene, shownPage, c.clientWidth, c.clientHeight, st.camera, useSpreadView.getState().on ? facingPartner(st.scene, shownPage) : null);
       st.setCamera(cam);
       framed = cam;
+      framedWidth = c.clientWidth;
     };
     let shownPage = useScene.getState().currentPageId;
     const onPage = () => {
@@ -521,6 +524,7 @@ export function App() {
           st.setCamera(cam);
           framed = cam;
           framedScene = st.scene;
+          framedWidth = c.clientWidth;
         }
       }
     };
