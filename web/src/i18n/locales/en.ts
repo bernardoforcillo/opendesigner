@@ -210,6 +210,7 @@ const PLAIN = [
   "align horizontal centers, align center", "align vertical centers, align middle", "distribute horizontal spacing, space evenly", "distribute vertical spacing, space evenly",
   "Frame selection", "Deselect", "play, preview", "dark mode", "light mode", "actual size", "fit page, fit window, fit to screen", "move tool, pointer", "select parent", "select child", "select none", "wrap in frame", "remove, clear", "move to front", "move to back", "boolean, merge shapes", "page numbers, sections",
   "isbn, publisher, author",
+  "quotes, apostrophes, proofread",
   "history, restore",
   "colours, colors, cmyk, palette",
   "qr code, repeat, clipping",
@@ -1193,6 +1194,8 @@ const PLAIN = [
   "Repeated words, double spaces, spaces before punctuation, straight quotes, three dots, spaced hyphens. Not a dictionary: your browser underlines misspelt words as you type.",
   "Check the text",
   "No slips found.",
+  "Correct automatically",
+  "What is left is for you to judge.",
   "There is already a condition with this name.", "Use letters without accents, digits, spaces, - and _.", "Cyan", "Magenta", "Yellow", "Black",
   "Slips",
   "Book metadata",
@@ -2167,6 +2170,7 @@ const PLAIN = [
 ] as const;
 
 const PLURALS = {
+  "{n} corrections made, which Undo takes back.": { one: "{n} correction made, which Undo takes back.", other: "{n} corrections made, which Undo takes back." },
   "Imported {n} pages with their shapes and text. Images, effects, styles and master pages are not carried over.": { one: "Imported {n} page with its shapes and text. Images, effects, styles and master pages are not carried over.", other: "Imported {n} pages with their shapes and text. Images, effects, styles and master pages are not carried over." },
   "{n} images not uploaded: placeholder in its place": { one: "{n} image not uploaded: placeholder in its place", other: "{n} images not uploaded: placeholder in its place" },
   "{n} embedded fonts were added (subsets: they only have the characters the PDF uses; check the licence)": { one: "{n} embedded font was added (subsets: they only have the characters the PDF uses; check the licence)", other: "{n} embedded fonts were added (subsets: they only have the characters the PDF uses; check the licence)" },

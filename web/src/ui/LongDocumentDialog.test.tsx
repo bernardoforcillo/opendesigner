@@ -58,6 +58,23 @@ describe("LongDocumentDialog", () => {
     fireEvent.click(screen.getByText("Check the text"));
     expect(screen.getByLabelText("Text checks").textContent).not.toContain("the the");
   });
+  it("corrects what has one answer and leaves the rest in the list", () => {
+    const scene = emptyScene("d", "Doc");
+    scene.nodes = scene.nodes.set("t", {
+      id: "t", parentId: "page1", orderKey: "a", name: "t", visible: true, opacity: 1, x: 0, y: 0, width: 200, height: 40, rotation: 0,
+      fills: [], strokes: [], kind: "text", cornerRadius: 0, clipsContent: false,
+      text: { content: 'the the "end"...', style: { fontFamily: "", fontSize: 12, fontWeight: "", lineHeight: 1.2, align: "left" } },
+    });
+    act(() => useScene.getState().setScene(scene));
+    render(<LongDocumentDialog isOpen onOpenChange={() => {}} />);
+    expect(screen.queryByText("Correct automatically")).toBeNull();
+    fireEvent.click(screen.getByText("Check the text"));
+    fireEvent.click(screen.getByText("Correct automatically"));
+    expect(useScene.getState().scene!.nodes.get("t")!.text!.content).toBe("the the “end”…");
+    expect(screen.getByText(/3 corrections made/).textContent).toContain("for you to judge");
+    expect(screen.getByLabelText("Slips").querySelectorAll("li")).toHaveLength(1);
+    expect(screen.queryByText("Correct automatically")).toBeNull();
+  });
   it("names a slip in the person's language", () => {
     const scene = emptyScene("d", "Doc");
     scene.nodes = scene.nodes.set("t", {

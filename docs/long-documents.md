@@ -21,6 +21,10 @@ A table style names an object style for the header, body and alternate rows and 
 ## Text checks
 Not a dictionary spell check: no word list ships with the editor, so words are not verified (the browser's spell check still works while typing). `check_text` finds repeated words, double spaces, space before punctuation, straight quotes, `...` and spaced hyphens.
 
+"Correct automatically" mends all of them in one step (one undo): quotes and apostrophes by the language of the text
+(« » where the document already uses them), double spaces, spaces before punctuation, three dots, spaced hyphens. It
+leaves what may be meant: repeated words, a mark after a digit (inches), a hyphen between two numbers.
+
 ## MCP
 `set_document_settings` (`conditions`, `table_styles`), `set_text` (markers), `generate_contents` (`toc`, `index`, `endnotes`), `apply_table_style`, `check_text`, `list_editorial_notes`. Editor commands need an open editor (see mcp-editor.md).
 

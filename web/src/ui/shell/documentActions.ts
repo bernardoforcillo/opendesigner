@@ -40,7 +40,7 @@ const ALSO: Record<string, MessageKey | readonly MessageKey[]> = {
   "menu:data-merge": "csv, mail merge",
   "menu:place-image": "picture, photo, upload an image",
   "menu:place-document": "docx, xlsx, csv, import a document, manuscript, spreadsheet",
-  "menu:long-document": "typos, check the text, repeated words",
+  "menu:long-document": ["typos, check the text, repeated words", "quotes, apostrophes, proofread"],
   "menu:import-fig": "figma, open a figma file",
   "menu:table": "create a table, add a table",
   "menu:contents": "toc, chapters, summary",

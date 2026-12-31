@@ -1,11 +1,12 @@
 import { NameField } from "@/shared/components/atoms/NameField";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useScene } from "@/store/store";
 import { editorialNotes } from "@/store/textTokens";
 import { makeSetDocSettingsOp, uuid } from "@/tools/ops";
 import { applyTableStyleOps, tableIdOf } from "@/tools/tableOps";
+import { correctTextOps } from "@/tools/correctText";
 import { checkText, type TextIssue } from "@/tools/textChecks";
 import type { DocSettingsLite, TableStyleLite, TextConditionLite } from "@/store/types";
 import { Button, cls, IconButton } from "@/ui/ds";
@@ -24,12 +25,13 @@ function run(ops: Ops) {
 }
 
 function Form({ onDone }: { onDone: () => void }) {
-  const { t, tx } = useT();
+  const { t, tn, tx } = useT();
   const scene = useScene((s) => s.scene)!;
   const selection = useScene((s) => s.selection);
   const [name, setName] = useState("");
   const [refused, setRefused] = useState<string | null>(null);
   const [issues, setIssues] = useState<TextIssue[] | null>(null);
+  const [corrected, setCorrected] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const settings = scene.settings ?? {};
   const conditions = settings.conditions ?? [];
@@ -56,6 +58,14 @@ function Form({ onDone }: { onDone: () => void }) {
   const notes = editorialNotes(scene);
   const objects = Object.values(scene.objectStyles ?? {}), texts = Object.values(scene.textStyles).filter((d) => d.kind !== "character");
   const goTo = (nodeId: string, pageId: string) => { const st = useScene.getState(); st.setCurrentPage(pageId); st.setSelection([nodeId]); };
+
+  const correctable = useMemo(() => (issues && issues.length > 0 ? correctTextOps(scene).count : 0), [issues, scene]);
+  const correct = () => {
+    const { ops, count } = correctTextOps(useScene.getState().scene!);
+    run(ops);
+    setIssues(checkText(useScene.getState().scene!, undefined, 100));
+    setCorrected(count);
+  };
 
   const pick = (label: string, key: keyof TableStyleLite, list: { id: string; name: string }[]) => (
     <label className="flex flex-col gap-0.5">
@@ -134,8 +144,12 @@ function Form({ onDone }: { onDone: () => void }) {
       <section aria-label={t("Text checks")} className="flex flex-col gap-1">
         <h3 className="text-[12px] font-semibold">{t("Text checks")}</h3>
         <p className="text-fg-subtle">{t("Repeated words, double spaces, spaces before punctuation, straight quotes, three dots, spaced hyphens. Not a dictionary: your browser underlines misspelt words as you type.")}</p>
-        <div><Button onPress={() => setIssues(checkText(useScene.getState().scene!, undefined, 100))}>{t("Check the text")}</Button></div>
-        {issues && issues.length === 0 && <p role="status">{t("No slips found.")}</p>}
+        <div className="flex flex-wrap gap-1.5">
+          <Button onPress={() => { setCorrected(0); setIssues(checkText(useScene.getState().scene!, undefined, 100)); }}>{t("Check the text")}</Button>
+          {issues && correctable > 0 && <Button onPress={correct}>{t("Correct automatically")}</Button>}
+        </div>
+        {corrected > 0 && <p role="status">{tn("{n} corrections made, which Undo takes back.", corrected)}{issues && issues.length > 0 ? ` ${t("What is left is for you to judge.")}` : ""}</p>}
+        {issues && issues.length === 0 && corrected === 0 && <p role="status">{t("No slips found.")}</p>}
         {issues && issues.length > 0 && (
           <ul aria-label={t("Slips")} className="flex max-h-48 flex-col gap-1 overflow-auto">
             {issues.map((x, i) => (

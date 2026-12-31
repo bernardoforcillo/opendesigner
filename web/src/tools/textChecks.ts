@@ -14,7 +14,8 @@ const RULES: { code: CheckCode; re: RegExp; message: string }[] = [
   // Not \b, which knows only the letters without accents: "già già" was not seen.
   { code: "repeated-word", re: /(?<![\p{L}\p{N}'])([\p{L}\p{N}']{2,})(\s+)\1(?![\p{L}\p{N}'])/giu, message: "Repeated word." },
   { code: "double-space", re: /[^\S\n]{2,}/g, message: "More than one space in a row." },
-  { code: "space-before-punctuation", re: /[^\S\n][,.;:]/g, message: "A space before , . ; or :." },
+  // A no-break space is put there on purpose: French wants it before ; and :.
+  { code: "space-before-punctuation", re: /[^\S\n\u00a0\u202f][,.;:]/g, message: "A space before , . ; or :." },
   { code: "straight-quote", re: /["']/g, message: "Straight quote: use typographic quotes (“ ” ‘ ’)." },
   { code: "three-dots", re: /\.{3}/g, message: "Three dots: use the ellipsis character (…)." },
   { code: "spaced-hyphen", re: /\S - \S/g, message: "A hyphen with spaces around it: use an en dash (–)." },
