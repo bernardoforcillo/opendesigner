@@ -1,3 +1,4 @@
+import { languageTag } from "@/store/documentLanguage";
 import { linkAround } from "@/store/webLink";
 import { fontDataUri, fontFaceCss, fontFile, type WebFont } from "@/export/webFonts";
 import { readTable, spanOf, tableIdOf } from "@/tools/tableOps";
@@ -309,7 +310,7 @@ export function collectReflow(scene: SceneState, images: ReadonlyMap<string, Ref
 
 /** The EPUB, ready to download. `images` holds the bytes of each image asset by hash. */
 export function buildReflowEpub(scene: SceneState, meta: EpubMeta, images: ReadonlyMap<string, ReflowImage>, fonts: readonly WebFont[] = []): Uint8Array {
-  const lang = meta.language ?? meta.book?.language ?? "en";
+  const lang = languageTag(meta.language ?? meta.book?.language ?? "en");
   const { chapters, notes, css, assetFiles, described } = collectReflow(scene, images, true);
   const fileOf = (i: number) => `chapter-${String(i + 1).padStart(3, "0")}.xhtml`;
   const entries: ZipEntry[] = [
@@ -362,7 +363,7 @@ export function buildReflowEpub(scene: SceneState, meta: EpubMeta, images: Reado
  * images inlined as data URIs, so the file is the whole document and opens anywhere.
  */
 export function buildReflowHtml(scene: SceneState, meta: EpubMeta, images: ReadonlyMap<string, ReflowImage>, fonts: readonly WebFont[] = []): string {
-  const lang = meta.language ?? meta.book?.language ?? "en";
+  const lang = languageTag(meta.language ?? meta.book?.language ?? "en");
   const { chapters, notes, css, assetFiles } = collectReflow(scene, images);
   const uri = new Map<string, string>();
   for (const [hash, f] of assetFiles) {

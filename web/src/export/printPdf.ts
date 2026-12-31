@@ -1,3 +1,4 @@
+import { documentLanguage } from "@/store/documentLanguage";
 import { pointsPerUnit } from "@/store/docSettings";
 import { linkOf } from "@/store/webLink";
 import { drawnStyles, mainFamily } from "@/renderer/text";
@@ -256,7 +257,7 @@ export async function buildDocumentPdf(
     title: scene.settings?.book?.title || scene.name || "opendesigner", created: (deps.now?.() ?? new Date()),
     author: contributorNames(scene.settings?.book).join(", ") || undefined, subject: scene.settings?.book?.description,
     cmyk: scene.settings?.colorMode === "cmyk", pdfx: opts.pdfx ?? "none", condition: scene.settings?.iccProfile || profile?.managed?.description || undefined, profile: profile ?? undefined,
-    marks: opts.marks === true, outline, docId: scene.id, tagged: opts.tagged === true, language: scene.settings?.book?.language || undefined, headingOf: (n, para) => headingLevelOf(scene, n, para), tableOf: opts.tagged === true ? tablesOf(scene) : undefined,
+    marks: opts.marks === true, outline, docId: scene.id, tagged: opts.tagged === true, language: documentLanguage(scene), headingOf: (n, para) => headingLevelOf(scene, n, para), tableOf: opts.tagged === true ? tablesOf(scene) : undefined,
     skip: (n) => !!n.layerId && noPrint.has(n.layerId),
   });
   return { bytes, report, missingImages: missing, missingFonts };

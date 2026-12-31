@@ -65,7 +65,8 @@ describe("book metadata in the package", () => {
     expect(x).toContain("<dc:description>A &amp; B</dc:description>");
     expect(x).toContain("<dc:subject>Historical</dc:subject>");
     expect(x).toContain('property="group-position">3');
-    expect(x).toContain("<dc:language>ita</dc:language>");
+    // The shortest tag, as BCP 47 (which EPUB asks for) wants it; the record keeps the booksellers' "ita".
+    expect(x).toContain("<dc:language>it</dc:language>");
     expect(x).toContain("pre-paginated");
   });
   it("is unchanged when there is no book record", () => {

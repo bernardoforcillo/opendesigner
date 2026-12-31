@@ -1,3 +1,4 @@
+import { languageTag } from "@/store/documentLanguage";
 import { fontFaceCss, fontFile, type WebFont } from "@/export/webFonts";
 import type { BookLite } from "@/store/types";
 import { zipStore, type ZipEntry } from "@/export/zip";
@@ -56,7 +57,7 @@ const ROLE_REL: Record<string, string> = { A01: "aut", B01: "edt", A12: "ill", B
  */
 export function opfMetadata(meta: EpubMeta, extra = ""): string {
   const b = meta.book;
-  const lang = meta.language ?? b?.language ?? "en";
+  const lang = languageTag(meta.language ?? b?.language ?? "en");
   const title = xmlEscape(b?.title || meta.title);
   const id = xmlEscape(b?.isbn13 ? `urn:isbn:${b.isbn13}` : meta.identifier ?? `urn:opendesigner:${encodeURIComponent(meta.title)}`);
   const modified = (meta.modified ?? new Date().toISOString()).replace(/\.\d+Z$/, "Z");
@@ -113,7 +114,7 @@ function textLayer(p: EpubPage): string {
 
 export function buildEpub(pages: readonly EpubPage[], meta: EpubMeta, fonts: readonly WebFont[] = []): Uint8Array {
   if (pages.length === 0) throw new Error("an EPUB needs at least one page");
-  const lang = meta.language ?? meta.book?.language ?? "en";
+  const lang = languageTag(meta.language ?? meta.book?.language ?? "en");
   const title = xmlEscape(meta.book?.title || meta.title);
 
   const entries: ZipEntry[] = [

@@ -1,5 +1,6 @@
 import { errorText } from "@/rpc/errorText";
 import { fileScene } from "@/export/expand";
+import { documentLanguage } from "@/store/documentLanguage";
 import { useScene } from "@/store/store";
 import { fontString } from "@/renderer/text";
 import { assetUrl } from "@/rpc/assets";
@@ -579,11 +580,11 @@ async function writeDocument(format: DocumentExportFormat, deps: DocumentExportD
       // The app's own font stays out: this text is set by its reader, who has one to read with.
       const fonts = await loadWebFonts(raw, scene.nodes.values(), { loadAssetDataUrl: load });
       if (format === "html-text") {
-        const html = buildReflowHtml(raw, { title: scene.name || FALLBACK_NAME, language: scene.settings?.book?.language, book: scene.settings?.book }, images, fonts);
+        const html = buildReflowHtml(raw, { title: scene.name || FALLBACK_NAME, language: documentLanguage(scene), book: scene.settings?.book }, images, fonts);
         (deps.download ?? downloadBlob)(new Blob([html], { type: "text/html" }), documentFileName(scene.name, "html").replace(/\.html$/, "-text.html"));
         return true;
       }
-      const data = buildReflowEpub(raw, { title: scene.name || FALLBACK_NAME, identifier: `urn:opendesigner:${scene.id}`, modified: (deps.now?.() ?? new Date()).toISOString(), book: scene.settings?.book }, images, fonts);
+      const data = buildReflowEpub(raw, { title: scene.name || FALLBACK_NAME, language: documentLanguage(scene), identifier: `urn:opendesigner:${scene.id}`, modified: (deps.now?.() ?? new Date()).toISOString(), book: scene.settings?.book }, images, fonts);
       (deps.download ?? downloadBlob)(new Blob([data as BlobPart], { type: EPUB_MIME }), documentFileName(scene.name, "epub").replace(/\.epub$/, "-reflow.epub"));
       return true;
     }
@@ -605,13 +606,13 @@ async function writeDocument(format: DocumentExportFormat, deps: DocumentExportD
 
     const loadAssetDataUrl = deps.loadAssetDataUrl ?? fetchAssetDataUrl;
     if (format === "html") {
-      const html = buildHtml(pages, { title: scene.name || FALLBACK_NAME, language: scene.settings?.book?.language }, await loadWebFonts(raw, all, { loadAssetDataUrl }));
+      const html = buildHtml(pages, { title: scene.name || FALLBACK_NAME, language: documentLanguage(scene) }, await loadWebFonts(raw, all, { loadAssetDataUrl }));
       (deps.download ?? downloadBlob)(new Blob([html], { type: "text/html" }), documentFileName(scene.name, "html"));
       if (assets.missing > 0) useScene.setState({ notice: missingImagesNotice(assets.missing) });
       return true;
     }
 
-    const data = buildEpub(pages, { title: scene.name || FALLBACK_NAME, identifier: `urn:opendesigner:${scene.id}`, modified: (deps.now?.() ?? new Date()).toISOString(), book: scene.settings?.book }, await loadWebFonts(raw, all, { loadAssetDataUrl, loadBuiltinFont: deps.loadBuiltinFont ?? fetchBuiltinFont }));
+    const data = buildEpub(pages, { title: scene.name || FALLBACK_NAME, language: documentLanguage(scene), identifier: `urn:opendesigner:${scene.id}`, modified: (deps.now?.() ?? new Date()).toISOString(), book: scene.settings?.book }, await loadWebFonts(raw, all, { loadAssetDataUrl, loadBuiltinFont: deps.loadBuiltinFont ?? fetchBuiltinFont }));
     (deps.download ?? downloadBlob)(new Blob([data as BlobPart], { type: EPUB_MIME }), documentFileName(scene.name, "epub"));
     if (assets.missing > 0) useScene.setState({ notice: missingImagesNotice(assets.missing) });
     return true;
