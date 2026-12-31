@@ -52,10 +52,10 @@ export function FacilitationBar({ myId }: { myId: string }) {
   return (
     // Top left, and on a wide canvas no wider than what the "Getting started" card (top right, 232px) leaves:
     // centred, the bar covered the card's left edge and its first letters.
-    // In the strip a phone leaves beside an open panel it does not fit at all.
-    <div role="group" aria-label={t("Facilitation")} className="absolute left-3 top-3 z-20 flex max-w-[calc(100%-1.5rem)] @max-[220px]:hidden flex-wrap @min-[640px]:max-w-[calc(100%-232px-2.25rem)] items-center gap-1 rounded-xl bg-raised p-1 text-[12px] text-fg shadow-bar">
+    // In the strip a phone leaves beside an open panel only a running countdown stays.
+    <div role="group" aria-label={t("Facilitation")} className={`${timer ? "@max-[220px]:[&>*:not([role=timer])]:hidden" : "@max-[220px]:hidden"} absolute left-3 top-3 z-20 flex max-w-[calc(100%-1.5rem)] flex-wrap @min-[640px]:max-w-[calc(100%-232px-2.25rem)] items-center gap-1 rounded-xl bg-raised p-1 text-[12px] text-fg shadow-bar`}>
       {timer ? (
-        <span className="flex items-center gap-1 px-1" role="timer" aria-label={t("Timer")}>
+        <span className="flex flex-wrap items-center gap-1 px-1" role="timer" aria-label={t("Timer")}>
           <span className={`font-mono text-[13px] font-semibold tabular-nums ${now >= timer.endMs ? "text-danger" : ""}`}>{formatRemaining(timer.endMs, now)}</span>
           {timer.label && <span className="text-fg-subtle">{timer.label}</span>}
           {timer.owner === myId && <button type="button" className={BTN} onClick={() => f.stopTimer()}>{t("Stop")}</button>}

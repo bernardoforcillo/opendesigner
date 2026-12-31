@@ -21,6 +21,14 @@ describe("FacilitationBar", () => {
     expect(useFacilitation.getState().timer).toBeNull();
   });
 
+  it("beside an open panel on a phone it goes away, unless a countdown is running", () => {
+    render(<FacilitationBar myId="me" />);
+    const bar = screen.getByRole("group", { name: "Facilitation" });
+    expect(bar.className).toContain("@max-[220px]:hidden");
+    fireEvent.click(screen.getByRole("button", { name: "3 min" }));
+    expect(bar.className).not.toContain("@max-[220px]:hidden");
+  });
+
   it("shows another person's timer without a Stop button", () => {
     usePresence.setState({ peers: { p: newPeer("p", "Pia", { timerStartedMs: Date.now(), timerEndMs: Date.now() + 120000, timerLabel: "Ideas" }) } });
     render(<FacilitationBar myId="me" />);
