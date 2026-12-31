@@ -78,7 +78,7 @@ const clampH = (n: NodeLite, v: number): number => clampSize(v, n.minHeight ?? 0
 /**
  * The children of `id` as they are in `nodes`, an edit of `scene`'s own. A layout moves and resizes and never
  * changes who is whose child, so the list is the scene's, which is indexed: asking it of the edit read the whole
- * document again for every layer pasted, four seconds for three thousand.
+ * document again for every layer pasted, four seconds for four thousand.
  */
 const childrenIn = (scene: SceneState, nodes: NodeEditor, id: string): NodeLite[] => childrenOf(scene, id).map((c) => nodes.get(c.id) ?? c);
 
