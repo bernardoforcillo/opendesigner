@@ -1,3 +1,4 @@
+import { pointsPerUnit } from "@/store/docSettings";
 import { linkAround, META_ALT } from "@/store/webLink";
 import type { MessageKey } from "@/i18n";
 import { simpleNodes } from "@/export/region";
@@ -16,8 +17,12 @@ import { zipStore, type ZipEntry } from "@/export/zip";
 
 export interface PptxImage { bytes: Uint8Array; mime: string }
 
-const EMU = 9525; // one px (96 dpi)
-const emu = (v: number) => Math.round(v * EMU);
+// Points per document unit in the deck being written: 1 on a sheet, a CSS pixel on a page without a size (`buildPptx` sets it).
+let unit = 0.75;
+const EMU_PER_POINT = 12700;
+const emu = (v: number) => Math.round(v * unit * EMU_PER_POINT);
+/** The longest side PowerPoint takes: 56 inches. */
+const MAX_SIDE = 56 * 72;
 const enc = new TextEncoder();
 const NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
 const hex2 = (v: number) => Math.max(0, Math.min(255, Math.round(v * 255))).toString(16).padStart(2, "0").toUpperCase();
@@ -131,19 +136,19 @@ function shapeXml(n: NodeLite, c: Ctx): string {
     const st = n.text.style;
     const color = n.fills[0] ?? { r: 0, g: 0, b: 0, a: 1 };
     const align = (s: TextStyleLite) => (s.align === "center" ? "ctr" : s.align === "right" ? "r" : s.align === "justify" ? "just" : "l");
-    const size = (s: TextStyleLite) => Math.max(100, Math.round(s.fontSize * 0.75 * 100));
+    const size = (s: TextStyleLite) => Math.max(100, Math.round(s.fontSize * unit * 100));
     const rPr = (s: TextStyleLite) => {
       const script = scriptOf(s);
       const at = [
         `sz="${size(s)}"`, isBold(s) ? 'b="1"' : "", s.italic ? 'i="1"' : "", s.underline ? 'u="sng"' : "", s.strikethrough ? 'strike="sngStrike"' : "",
-        isSmallCapsStyle(s) ? 'cap="small"' : "", script ? `baseline="${script === "super" ? 30000 : -25000}"` : "", s.letterSpacing ? `spc="${Math.round(s.letterSpacing * 75)}"` : "",
+        isSmallCapsStyle(s) ? 'cap="small"' : "", script ? `baseline="${script === "super" ? 30000 : -25000}"` : "", s.letterSpacing ? `spc="${Math.round(s.letterSpacing * unit * 100)}"` : "",
       ].filter(Boolean).join(" ");
       return `<a:rPr lang="en-US" ${at} dirty="0"><a:solidFill>${clr(s.color ?? color, n.opacity)}</a:solidFill>${s.fontFamily ? `<a:latin typeface="${xmlEscape(s.fontFamily)}"/>` : ""}</a:rPr>`;
     };
     const paras = textParagraphs(n).map((p) => {
       const left = p.indentLeft + (p.list ? listGap(p.style) : 0), first = p.list ? -listGap(p.style) : p.indentFirst;
       const at = `algn="${align(p.style)}"${left ? ` marL="${emu(left)}"` : ""}${first ? ` indent="${emu(first)}"` : ""}`;
-      const space = (tag: string, v: number) => (v > 0 ? `<a:${tag}><a:spcPts val="${Math.round(v * 75)}"/></a:${tag}>` : "");
+      const space = (tag: string, v: number) => (v > 0 ? `<a:${tag}><a:spcPts val="${Math.round(v * unit * 100)}"/></a:${tag}>` : "");
       const mark = p.list?.kind === "bullet" ? `<a:buChar char="${xmlEscape(p.list.sign)}"/>` : p.list ? `<a:buAutoNum type="arabicPeriod" startAt="${p.list.value}"/>` : "";
       const pPr = `<a:pPr ${at}>${p.style.lineHeight ? `<a:lnSpc><a:spcPct val="${Math.round(p.style.lineHeight * 100000)}"/></a:lnSpc>` : ""}${space("spcBef", p.spaceBefore)}${space("spcAft", p.spaceAfter)}${mark}</a:pPr>`;
       return `<a:p>${pPr}${p.pieces.length === 0 ? `<a:endParaRPr lang="en-US" sz="${size(p.style)}"/>` : p.pieces.map((r) => `<a:r>${rPr(r.style)}<a:t>${xmlEscape(r.text)}</a:t></a:r>`).join("")}</a:p>`;
@@ -172,6 +177,8 @@ export function buildPptx(scene: SceneState, images: ReadonlyMap<string, PptxIma
   const pages = scene.pages.filter((p) => !p.isMaster);
   if (pages.length === 0) return null;
   const size = { width: pages[0]!.width || fallback.width, height: pages[0]!.height || fallback.height };
+  // A deck has one size, and one scale: those of its first page.
+  unit = Math.min(pointsPerUnit(pages[0]), MAX_SIDE / Math.max(size.width, size.height));
   const media = new Map<string, { name: string; img: PptxImage }>();
   const skipped = new Set<MessageKey>();
   const slideFiles: ZipEntry[] = [];

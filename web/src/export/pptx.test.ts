@@ -46,8 +46,20 @@ describe("buildPptx", () => {
     expect(slide).toContain("<p:pic>");
     expect(slide).not.toContain('name="hid"');
     const pres = (await readZipText(zip, "ppt/presentation.xml"))!;
-    expect(pres).toContain(`cx="${800 * 9525}" cy="${450 * 9525}"`);
+    expect(pres).toContain(`cx="${800 * 12700}" cy="${450 * 12700}"`);
   });
+  it("gives a sheet its size in points, a page without one its size in pixels, and no side over 56 inches", async () => {
+    const deck = async (page: { width?: number; height?: number }) => {
+      let s = applyOp(emptyScene("d", "Deck"), makeUpdatePageOp({ id: "page1", name: "P", ...page }));
+      s = applyOp(s, makeCreateNodeOp(toPbNode(base({ id: "t", kind: "text", text: { content: "Hi", style: { fontFamily: "Inter", fontSize: 24, fontWeight: "400", lineHeight: 1.2, align: "left" } } }))));
+      const zip = openZip(buildPptx(s, new Map(), "Deck")!.bytes);
+      return [/sldSz cx="(\d+)"/.exec((await readZipText(zip, "ppt/presentation.xml"))!)![1], /sz="(\d+)"/.exec((await readZipText(zip, "ppt/slides/slide1.xml"))!)![1]].map(Number);
+    };
+    expect(await deck({ width: 595, height: 842 })).toEqual([595 * 12700, 2400]);
+    expect(await deck({})).toEqual([960 * 9525, 1800]);
+    expect(await deck({ width: 8064, height: 4000 })).toEqual([56 * 914400, 1200]);
+  });
+
   it("keeps a screen's background, stars and arrows, and what is in a turned frame in its place", async () => {
     const blue = { r: 0, g: 0, b: 1, a: 1 }, line = { color: blue, weight: 4, align: "center" as const };
     let s = applyOp(emptyScene("d", "Deck"), makeUpdatePageOp({ id: "page1", name: "Page 1", width: 800, height: 450 }));
@@ -66,10 +78,10 @@ describe("buildPptx", () => {
     const of = (name: string) => slide.split("<p:sp>").find((x) => x.includes(`name="${name}"`)) ?? "";
     expect(of("Screen")).toContain('<a:srgbClr val="FF0000">');
     // The frame's top left corner, turned with it, is its top right one: the child is there, and lies on its side.
-    expect(of("Kid")).toContain(`rot="5400000"><a:off x="${220 * 9525}" y="${60 * 9525}"/>`);
+    expect(of("Kid")).toContain(`rot="5400000"><a:off x="${220 * 12700}" y="${60 * 12700}"/>`);
     expect(of("Star").match(/<a:cubicBezTo>/g)).toHaveLength(10);
     expect(of("Arrow")).toContain('<a:tailEnd type="triangle"/>');
-    expect(of("Pen")).toMatch(/<a:noFill\/><a:ln w="14288">/);
+    expect(of("Pen")).toMatch(/<a:noFill\/><a:ln w="19050">/);
     expect(of("Cutter")).toBe("");
     expect(r.skipped).toEqual(["masks"]);
   });
