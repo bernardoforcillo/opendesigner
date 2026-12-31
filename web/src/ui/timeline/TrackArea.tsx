@@ -255,7 +255,7 @@ export function TrackArea({ clip }: { clip: ClipLite }) {
                     <span className={`truncate font-medium ${nodeSelected ? "text-accent" : "text-fg"}`}>
                       {node ? (node.name.trim() !== "" ? node.name : node.kind) : i18n.t("(deleted)")}
                     </span>
-                    <span className="shrink-0 text-fg-subtle">{prop}</span>
+                    <span title={prop} className="max-w-[65%] shrink-0 truncate text-fg-subtle">{prop}</span>
                   </RacButton>
                   {!writable ? null : <>
                   {parseFxStringProp(tr.prop) ? (
