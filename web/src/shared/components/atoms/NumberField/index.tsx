@@ -1,5 +1,7 @@
 import { useContext, useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useT } from "@/i18n";
+import { calc, isCalc } from "@/shared/calc";
 import { leaveOnEnterOrEscape } from "@/shared/hooks/leaveField";
 import { NumberField as AriaNumberField, NumberFieldStateContext, I18nProvider, Label, Input } from "react-aria-components";
 
@@ -105,6 +107,37 @@ function ValueInput({ value, placeholder, tight, autoFocus }: { value: number; p
     ref.current?.select();
   }, [autoFocus]);
   const state = useContext(NumberFieldStateContext);
+  const live = useRef(state);
+  live.current = state;
+  // The library takes one number, written the English way: it dropped the signs of "100+20", which became 10020, and
+  // read the comma of "12,5" as a thousands separator, which became 125. So a sum may be typed, and when the field is
+  // confirmed its text becomes the number it stands for, just before the library reads it. Native listeners on the
+  // way down (capture): the library's own sit on the input.
+  useEffect(() => {
+    const input = ref.current, box = input?.parentElement;
+    if (!input || !box) return;
+    const typing = (e: Event) => {
+      const data = (e as InputEvent).data;
+      if (data == null ? isCalc(input.value) : isCalc(data)) e.stopPropagation();
+    };
+    const typed = () => { if (isCalc(input.value)) flushSync(() => live.current?.setInputValue(input.value)); };
+    const settle = (e: Event) => {
+      if (e.target !== input || (e.type === "keydown" && (e as KeyboardEvent).key !== "Enter")) return;
+      const plain = /^-?\d*\.?\d*$/.test(input.value);
+      const n = plain ? null : calc(input.value);
+      if (n !== null) flushSync(() => live.current?.setInputValue(written.format(n)));
+    };
+    box.addEventListener("beforeinput", typing, true);
+    box.addEventListener("input", typed, true);
+    box.addEventListener("keydown", settle, true);
+    box.addEventListener("focusout", settle, true);
+    return () => {
+      box.removeEventListener("beforeinput", typing, true);
+      box.removeEventListener("input", typed, true);
+      box.removeEventListener("keydown", settle, true);
+      box.removeEventListener("focusout", settle, true);
+    };
+  }, []);
   return (
     <Input
       ref={ref}
@@ -202,7 +235,7 @@ export function NumberField({
   return (
     // Numbers are written one way in every language, with a point, as in the code and the files the document
     // becomes. The field's own locale would otherwise follow the interface: in German "1,3" is shown and a typed
-    // "12.5" is thrown away. With this locale both "12.5" and "12,5" are taken, whatever the keyboard.
+    // "12.5" is thrown away. A typed "12,5" is taken too, whatever the keyboard (see ValueInput).
     <I18nProvider locale="en-US">
     <AriaNumberField
       value={value}
@@ -221,6 +254,9 @@ export function NumberField({
         // even get here: react-stately intercepts it first and does not call
         // onChange.
         if (!Number.isFinite(v)) return;
+        // The field shows two decimals. Going through it with Tab read them back as a new value: the layer was
+        // rounded, and Ctrl+Z had a step that changed nothing to see.
+        if (written.format(v) === written.format(value)) return;
         onCommit(v);
       }}
       // The label is a PREFIX inside the field (X, Y, W, H, °): a single
