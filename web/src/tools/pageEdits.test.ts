@@ -87,4 +87,18 @@ describe("page edits", () => {
     expect(shown()).toMatchObject({ name: "C-Master", isMaster: true });
     expect(shown().masterId).toBeFalsy();
   });
+
+  it("a page added from a cover is like the last page, which it follows, not another cover", () => {
+    const shown = () => pages().find((p) => p.id === st().currentPageId)!;
+    const sheet = { width: 432, height: 648 };
+    st().setScene({ ...st().scene!, pages: pages().map((p) => (p.id === "b" ? { ...p, ...sheet, marginTop: 54 } : { ...p, ...sheet })) });
+    st().setCurrentPage("a");
+    addPage();
+    expect(shown()).toMatchObject({ masterId: "m", marginTop: 54 });
+    // Of another size, it is not of the same run of pages.
+    st().setScene({ ...st().scene!, pages: pages().map((p) => (p.id === "a" ? { ...p, width: 100 } : p)) });
+    st().setCurrentPage("a");
+    addPage();
+    expect(shown().masterId).toBeFalsy();
+  });
 });

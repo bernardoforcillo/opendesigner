@@ -49,12 +49,23 @@ export function deletePage(id: string | null | undefined): boolean {
   return true;
 }
 
+/**
+ * The page a new one is made like: the one on screen. From a cover, with no margins and no master, it is the last page
+ * when that has them, since the new page comes after it: the next page of a chapter is not another cover.
+ */
+function modelPage(pages: readonly PageLite[], current: PageLite | undefined): PageLite | undefined {
+  const dressed = (p: PageLite) => !!(p.masterId || p.leftMasterId || p.marginTop || p.marginRight || p.marginBottom || p.marginLeft);
+  const last = pages.filter((p) => !p.isMaster).at(-1);
+  return current && !current.isMaster && !dressed(current) && last && dressed(last) && last.width === current.width && last.height === current.height ? last : current;
+}
+
 /** Adds a page like the one on screen (its size, margins and masters), or a master, and shows it. */
 export function addPage(master = false): void {
   const store = useScene.getState();
   const scene = store.scene;
   if (!scene || store.gesture) return;
-  const like = scene.pages.find((p) => p.id === store.currentPageId) ?? scene.pages[0];
+  const shown = scene.pages.find((p) => p.id === store.currentPageId) ?? scene.pages[0];
+  const like = master ? shown : modelPage(scene.pages, shown);
   const count = scene.pages.filter((p) => !!p.isMaster === master).length;
   const id = uuid();
   submit([makeCreatePageWithMasterOp(id, master ? `${String.fromCharCode(65 + (count % 26))}-Master` : `Page ${count + 1}`, {
