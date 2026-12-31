@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
+import { FoldedGroup } from "@/shared/components/molecules/FoldedGroup";
 import { useScene } from "@/store/store";
 import { isValidBook, validIsbn13 } from "@/store/docSettings";
 import { bookOf, bookToMsg, type BookLite, type DocSettingsLite } from "@/store/types";
@@ -63,44 +64,9 @@ function Form({ onClose }: { onClose: () => void }) {
     <Dialog aria-label={t("Book metadata")} className="flex flex-col gap-3 outline-none">
       <h2 className="text-[14px] font-semibold">{t("Book metadata (ONIX 3.1)")}</h2>
       <div className="grid grid-cols-2 gap-2">
-        <label className="flex flex-col gap-0.5">
-          <span className={cls.label}>ISBN-13</span>
-          <input aria-label="ISBN-13" className={cls.input} value={b.isbn13 ?? ""} placeholder="9788804668237" inputMode="numeric"
-            onChange={(e) => set("isbn13", e.target.value.replace(/[-\s]/g, "") || undefined)} />
-          {!isbnOk && <span role="alert" className="text-danger">{t("Not a valid ISBN-13 (13 digits, check digit).")}</span>}
-        </label>
-        <label className="flex flex-col gap-0.5">
-          <span className={cls.label}>{t("Format")}</span>
-          <select aria-label={t("Product form")} className={cls.select} value={b.productForm ?? ""} onChange={(e) => set("productForm", e.target.value || undefined)}>
-            <option value="">{t("Digital (EPUB)")}</option>
-            {FORMS.slice(1).map(([c, n]) => <option key={c} value={c}>{tx(n)}</option>)}
-          </select>
-        </label>
         {text("Title", "title")}
         {text("Subtitle", "subtitle")}
-        {text("Series", "seriesName")}
-        {text("Number in series", "seriesNumber")}
-        {text("Edition", "editionNumber")}
-        <label className="flex flex-col gap-0.5">
-          <span className={cls.label}>{t("Language (ISO 639-2)")}</span>
-          <input aria-label={t("Language")} className={cls.input} list="book-langs" maxLength={3} value={b.language ?? ""} placeholder="eng"
-            onChange={(e) => set("language", e.target.value.toLowerCase() || undefined)} />
-          <datalist id="book-langs">{LANGS.map((l) => <option key={l} value={l} />)}</datalist>
-        </label>
-        {text("Publisher", "publisherName")}
-        {text("Imprint", "imprint")}
-        <label className="flex flex-col gap-0.5">
-          <span className={cls.label}>{t("Publication date")}</span>
-          <input aria-label={t("Publication date")} type="date" className={cls.input}
-            value={b.publicationDate ? `${b.publicationDate.slice(0, 4)}-${b.publicationDate.slice(4, 6)}-${b.publicationDate.slice(6, 8)}` : ""}
-            onChange={(e) => set("publicationDate", e.target.value.replace(/-/g, "") || undefined)} />
-        </label>
-        <label className="flex flex-col gap-0.5">
-          <span className={cls.label}>{t("Pages")}</span>
-          <input aria-label={t("Page count")} type="number" min={0} className={cls.input} value={b.pageCount ?? ""} onChange={(e) => set("pageCount", Number(e.target.value) || undefined)} />
-        </label>
       </div>
-
       <span className={cls.label}>{t("Contributors")}</span>
       {(b.contributors ?? []).map((c, i) => (
         <div key={i} className="grid grid-cols-[130px_1fr_auto] items-center gap-1.5">
@@ -114,7 +80,54 @@ function Form({ onClose }: { onClose: () => void }) {
         </div>
       ))}
       <Button onPress={() => set("contributors", [...(b.contributors ?? []), { role: "A01", personName: "" }])}>{t("Add a contributor")}</Button>
-
+      <div className="grid grid-cols-2 gap-2">
+        <label className="flex flex-col gap-0.5">
+          <span className={cls.label}>ISBN-13</span>
+          <input aria-label="ISBN-13" className={cls.input} value={b.isbn13 ?? ""} placeholder="9788804668237" inputMode="numeric"
+            onChange={(e) => set("isbn13", e.target.value.replace(/[-\s]/g, "") || undefined)} />
+          {!isbnOk && <span role="alert" className="text-danger">{t("Not a valid ISBN-13 (13 digits, check digit).")}</span>}
+        </label>
+        <label className="flex flex-col gap-0.5">
+          <span className={cls.label}>{t("Format")}</span>
+          <select aria-label={t("Product form")} className={cls.select} value={b.productForm ?? ""} onChange={(e) => set("productForm", e.target.value || undefined)}>
+            <option value="">{t("Digital (EPUB)")}</option>
+            {FORMS.slice(1).map(([c, n]) => <option key={c} value={c}>{tx(n)}</option>)}
+          </select>
+        </label>
+        {text("Publisher", "publisherName")}
+        <label className="flex flex-col gap-0.5">
+          <span className={cls.label}>{t("Publication date")}</span>
+          <input aria-label={t("Publication date")} type="date" className={cls.input}
+            value={b.publicationDate ? `${b.publicationDate.slice(0, 4)}-${b.publicationDate.slice(4, 6)}-${b.publicationDate.slice(6, 8)}` : ""}
+            onChange={(e) => set("publicationDate", e.target.value.replace(/-/g, "") || undefined)} />
+        </label>
+        <label className="flex flex-col gap-0.5">
+          <span className={cls.label}>{t("Language (ISO 639-2)")}</span>
+          <input aria-label={t("Language")} className={cls.input} list="book-langs" maxLength={3} value={b.language ?? ""} placeholder="eng"
+            onChange={(e) => set("language", e.target.value.toLowerCase() || undefined)} />
+          <datalist id="book-langs">{LANGS.map((l) => <option key={l} value={l} />)}</datalist>
+        </label>
+        <label className="flex flex-col gap-0.5">
+          <span className={cls.label}>{t("Pages")}</span>
+          <input aria-label={t("Page count")} type="number" min={0} className={cls.input} value={b.pageCount ?? ""} onChange={(e) => set("pageCount", Number(e.target.value) || undefined)} />
+        </label>
+      </div>
+      <label className="flex flex-col gap-0.5">
+        <span className={cls.label}>{t("Description (blank line = new paragraph)")}</span>
+        <textarea aria-label={t("Description")} rows={5} className="w-full rounded-md border border-line bg-surface p-2 text-[13px]" value={b.description ?? ""}
+          onChange={(e) => set("description", e.target.value.trim() === "" ? undefined : e.target.value)} />
+      </label>
+      {/* What few books fill in: folded, and open for one that has it. */}
+      <div className="flex flex-col gap-1">
+      <FoldedGroup title={t("Series, edition and imprint")} inUse={!!(b.seriesName || b.seriesNumber || b.editionNumber || b.imprint)}>
+      <div className="grid grid-cols-2 gap-2">
+        {text("Series", "seriesName")}
+        {text("Number in series", "seriesNumber")}
+        {text("Edition", "editionNumber")}
+        {text("Imprint", "imprint")}
+      </div>
+      </FoldedGroup>
+      <FoldedGroup title={t("Subjects and prices")} inUse={!!(b.subjects?.length || b.prices?.length)}>
       <span className={cls.label}>{t("Subjects")}</span>
       {(b.subjects ?? []).map((s, i) => (
         <div key={i} className="grid grid-cols-[110px_130px_1fr_auto] items-center gap-1.5">
@@ -130,7 +143,6 @@ function Form({ onClose }: { onClose: () => void }) {
         </div>
       ))}
       <Button onPress={() => set("subjects", [...(b.subjects ?? []), { scheme: "10", code: "" }])}>{t("Add a subject")}</Button>
-
       <span className={cls.label}>{t("Prices")}</span>
       {(b.prices ?? []).map((p, i) => (
         <div key={i} className="grid grid-cols-[minmax(150px,max-content)_1fr_80px_auto] items-center gap-1.5">
@@ -147,15 +159,13 @@ function Form({ onClose }: { onClose: () => void }) {
         </div>
       ))}
       <Button onPress={() => set("prices", [...(b.prices ?? []), { priceType: "02", amount: "", currency: "EUR" }])}>{t("Add a price")}</Button>
-
-      <label className="flex flex-col gap-0.5">
-        <span className={cls.label}>{t("Description (blank line = new paragraph)")}</span>
-        <textarea aria-label={t("Description")} rows={5} className="w-full rounded-md border border-line bg-surface p-2 text-[13px]" value={b.description ?? ""}
-          onChange={(e) => set("description", e.target.value.trim() === "" ? undefined : e.target.value)} />
-      </label>
+      </FoldedGroup>
+      <FoldedGroup title={t("Who sends the ONIX message")} inUse={!!(b.senderName || b.senderEmail)}>
       <div className="grid grid-cols-2 gap-2">
         {text("Message sender", "senderName", "defaults to the publisher")}
         {text("Sender email", "senderEmail")}
+      </div>
+      </FoldedGroup>
       </div>
 
       {!valid && <p role="alert" className="text-danger">{t("Some values are not valid (codes, amounts, dates or lengths); fix them before saving.")}</p>}

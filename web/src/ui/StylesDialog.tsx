@@ -1,4 +1,5 @@
 import { NameField } from "@/shared/components/atoms/NameField";
+import { FoldedGroup } from "@/shared/components/molecules/FoldedGroup";
 import { stretchOf } from "@/renderer/text";
 import { withTextBoxes } from "@/ui/textBox";
 import { useEffect, useState, type ReactNode } from "react";
@@ -93,19 +94,6 @@ const fromHex = (h: string) => ({ r: parseInt(h.slice(1, 3), 16) / 255, g: parse
 /** A choice with its name above it: "400" or "No list" alone did not say of what. */
 function Field({ label, as: As = "label", children }: { label: string; as?: "label" | "div"; children: ReactNode }) {
   return <As className="flex min-w-0 flex-col gap-0.5"><span className={cls.label}>{label}</span>{children}</As>;
-}
-
-/** Options few styles need, folded away; open from the start for a style that uses them, and then as the person leaves them. */
-function Group({ title, inUse, children }: { title: string; inUse: boolean; children: ReactNode }) {
-  const [open, setOpen] = useState(inUse);
-  return (
-    <details className="group border-t border-line pt-1" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md py-1 text-[12px] text-fg-muted outline-none hover:text-fg focus-visible:shadow-[var(--ring)] [&::-webkit-details-marker]:hidden">
-        <span className="inline-block transition-transform group-open:rotate-90">›</span> {title}
-      </summary>
-      <div className="flex flex-col gap-2 pb-2">{children}</div>
-    </details>
-  );
 }
 
 export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
@@ -261,7 +249,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                       {paragraphs.filter((d) => d.id !== cur.id).map((d) => <option key={d.id} value={d.id}>{t("Next paragraph: {name}", { name: d.name })}</option>)}
                     </select>
                   )}
-                  <Group key={cur.id + ":more"} title={t("More type options")} inUse={!!(cur.style.letterSpacing || cur.style.smallCaps || cur.style.noKerning || cur.style.textCase || cur.style.script || cur.style.textScript || cur.style.fontFeatures || cur.style.fontVariations || cur.opticalMargin) || stretchOf(cur.style) !== 1}>
+                  <FoldedGroup key={cur.id + ":more"} title={t("More type options")} inUse={!!(cur.style.letterSpacing || cur.style.smallCaps || cur.style.noKerning || cur.style.textCase || cur.style.script || cur.style.textScript || cur.style.fontFeatures || cur.style.fontVariations || cur.opticalMargin) || stretchOf(cur.style) !== 1}>
                   <div className="grid grid-cols-2 gap-2">
                   <NumberField label="Tracking" suffix="px" value={cur.style.letterSpacing ?? 0}
                     onCommit={(v) => patchStyle({ letterSpacing: v === 0 ? undefined : v })} />
@@ -313,10 +301,10 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                       <label className="flex items-center gap-1.5"><input type="checkbox" aria-label={t("Optical margin alignment")} checked={cur.opticalMargin === true}
                         onChange={(e) => patchDef({ opticalMargin: e.target.checked ? true : undefined })} /> {t("Optical margin alignment (hanging punctuation)")}</label>
                   )}
-                  </Group>
+                  </FoldedGroup>
                   {!isChar && (
                     <>
-                  <Group key={cur.id + ":list"} title={t("List")} inUse={!!(cur.listKind || cur.style.listKind || cur.style.indent)}>
+                  <FoldedGroup key={cur.id + ":list"} title={t("List")} inUse={!!(cur.listKind || cur.style.listKind || cur.style.indent)}>
                       <div className="grid grid-cols-2 gap-2">
                         <select aria-label={t("List")} className={cls.select} value={cur.listKind ?? ""}
                           onChange={(e) => patchDef({ listKind: e.target.value === "" ? undefined : (e.target.value as "bullet" | "number") })}>
@@ -348,8 +336,8 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                         <NumberField label="Indent" minValue={0} value={cur.style.indent ?? 0}
                           onCommit={(v) => patchStyle({ indent: v > 0 ? v : undefined })} />
                   </div>
-                  </Group>
-                  <Group key={cur.id + ":breaks"} title={t("Breaks between frames")} inUse={!!(cur.keepWithNext || cur.keepLinesTogether || cur.keepFirstLines || cur.keepLastLines)}>
+                  </FoldedGroup>
+                  <FoldedGroup key={cur.id + ":breaks"} title={t("Breaks between frames")} inUse={!!(cur.keepWithNext || cur.keepLinesTogether || cur.keepFirstLines || cur.keepLastLines)}>
                       <div className="grid grid-cols-2 gap-2">
                         <label className="flex items-center gap-1.5"><input type="checkbox" aria-label={t("Keep with next")} checked={cur.keepWithNext === true}
                           onChange={(e) => patchDef({ keepWithNext: e.target.checked ? true : undefined })} /> {t("Keep with next")}</label>
@@ -358,8 +346,8 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                         <NumberField label="Orphans (lines at the bottom)" minValue={0} value={cur.keepFirstLines ?? 0} onCommit={(v) => patchDef({ keepFirstLines: v === 0 ? undefined : Math.min(6, Math.round(v)) })} />
                         <NumberField label="Widows (lines at the top)" minValue={0} value={cur.keepLastLines ?? 0} onCommit={(v) => patchDef({ keepLastLines: v === 0 ? undefined : Math.min(6, Math.round(v)) })} />
                       </div>
-                  </Group>
-                  <Group key={cur.id + ":rules,"} title={t("Rules, shading and border")} inUse={!!(cur.ruleAbove || cur.ruleBelow || cur.shading || cur.borderColor)}>
+                  </FoldedGroup>
+                  <FoldedGroup key={cur.id + ":rules,"} title={t("Rules, shading and border")} inUse={!!(cur.ruleAbove || cur.ruleBelow || cur.shading || cur.borderColor)}>
                       {(["ruleAbove", "ruleBelow"] as const).map((key) => {
                         const r = cur[key];
                         const name = key === "ruleAbove" ? t("Rule above") : t("Rule below");
@@ -385,8 +373,8 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                         {cur.borderColor ? <NumberField label="Weight|stroke" minValue={0.25} value={cur.borderWeight ?? 1} onCommit={(v) => patchDef({ borderWeight: v })} /> : <span />}
                         {cur.borderColor ? <input type="color" aria-label={t("Border colour")} value={hexOf(cur.borderColor)} onChange={(e) => patchDef({ borderColor: colorOf(e.target.value) })} /> : <span />}
                       </div>
-                  </Group>
-                  <Group key={cur.id + ":tabs"} title={t("Tabs and drop cap")} inUse={!!(cur.tabStops?.length || cur.dropCapLines)}>
+                  </FoldedGroup>
+                  <FoldedGroup key={cur.id + ":tabs"} title={t("Tabs and drop cap")} inUse={!!(cur.tabStops?.length || cur.dropCapLines)}>
                       <Field label={t("Tab stops")}><input aria-label={t("Tab stops")} className={cls.input} defaultValue={formatTabs(cur.tabStops)} key={cur.id + ":tabs"}
                         placeholder="40, 300 right ."
                         onBlur={(e) => { const tabs = parseTabs(e.target.value); if (formatTabs(tabs) !== formatTabs(cur.tabStops)) patchDef({ tabStops: tabs.length > 0 ? tabs : undefined }); }} /></Field>
@@ -394,8 +382,8 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                         <NumberField label="Drop cap lines" minValue={0} value={cur.dropCapLines ?? 0} onCommit={(v) => patchDef({ dropCapLines: v === 0 ? undefined : Math.round(v) })} />
                         <NumberField label="Drop cap letters" minValue={0} value={cur.dropCapChars ?? 0} placeholder="1" onCommit={(v) => patchDef({ dropCapChars: v === 0 ? undefined : Math.round(v) })} />
                       </div>
-                  </Group>
-                  <Group key={cur.id + ":nested"} title={t("Nested styles (the start of each paragraph)")} inUse={!!cur.nestedStyles?.length}>
+                  </FoldedGroup>
+                  <FoldedGroup key={cur.id + ":nested"} title={t("Nested styles (the start of each paragraph)")} inUse={!!cur.nestedStyles?.length}>
                       {(cur.nestedStyles ?? []).map((n, i) => (
                         <div key={i} className="grid grid-cols-[1fr_60px_60px_auto_auto] items-center gap-1.5">
                           <select aria-label={t("Nested style {n}", { n: i + 1 })} className={cls.select} value={n.styleId}
@@ -411,7 +399,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                         </div>
                       ))}
                       <Button isDisabled={characters.length === 0} onPress={() => patchDef({ nestedStyles: [...(cur.nestedStyles ?? []), { styleId: characters[0].id, delimiter: ":", count: 1, inclusive: true }] })}>{t("Add a nested style")}</Button>
-                  </Group>
+                  </FoldedGroup>
                     </>
                   )}
                   {error && <p role="alert" className="text-danger">{error}</p>}

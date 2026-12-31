@@ -200,6 +200,9 @@ const PLAIN = [
   "enlarge, magnify",
   "italics, slanted",
   "shade, cast a shadow",
+  "Series, edition and imprint",
+  "Subjects and prices",
+  "Who sends the ONIX message",
   "docx, xlsx, csv, import a document, manuscript, spreadsheet", "toc, chapters, summary", "footnotes, notes",
   // Words people type for a command that its name does not contain: searched by the palette, never shown.
   "search, replace",
