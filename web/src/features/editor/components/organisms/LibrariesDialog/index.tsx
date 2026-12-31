@@ -10,7 +10,9 @@ import type { SceneState } from "@/store/types";
 import type { DocInfo, ImportFromLibraryResponse, LibraryItem } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { currentT, useT } from "@/i18n";
 import { docClient } from "@/rpc/client";
+import { verticalOf } from "@/store/docSettings";
 import { useScene } from "@/store/store";
+import { showComponents } from "@/ui/shell/panels";
 import { Button, cls } from "@/ui/ds";
 
 // THE LIBRARIES DIALOG (document menu → Libraries…): publish this document as a shared library, and
@@ -48,6 +50,8 @@ export function LibrariesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
   const { t, tn } = useT();
   const docId = useScene((s) => s.scene?.id ?? "");
   const scene = useScene((s) => s.scene);
+  // A book has no Components panel to go to.
+  const hasPanel = useScene((s) => verticalOf(s.scene)) !== "publishing";
   const [saved, setSaved] = useState("");
   const [docs, setDocs] = useState<DocInfo[]>([]);
   const [libraryId, setLibraryId] = useState("");
@@ -176,6 +180,10 @@ export function LibrariesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
                 <p>{tn("Imported {n} items.", result.imported.length)}</p>
                 {result.skipped.length > 0 && <p className="text-fg-subtle">{tn("{n} components were already in the document and were left as they are.", result.skipped.length)}</p>}
                 {saved !== "" && <p className="text-fg-subtle">{t("The document as it was is in its versions, as “{name}”.", { name: saved })}</p>}
+                {/* What was imported is not on the page in view: without a way there it looked as if nothing had happened. */}
+                {hasPanel && [...result.imported, ...result.skipped].some((i) => i.kind === LibraryItemKind.COMPONENT) && (
+                  <Button className="mt-2" onPress={() => { onOpenChange(false); showComponents(); }}>{t("Show {panel}", { panel: t("Components") })}</Button>
+                )}
               </div>
             )}
           </section>

@@ -1,3 +1,4 @@
+import { useFlowUi } from "@/store/flowUi";
 import { create } from "zustand";
 
 // The side panels can be closed to give the whole canvas to the drawing. The
@@ -38,6 +39,13 @@ export type LeftTab = "layers" | "pages" | "components" | "comments";
 export function showLeftTab(tab: LeftTab): void {
   usePanels.getState().setLeftTab(tab);
   if (!usePanels.getState().left) usePanels.getState().toggle("left");
+}
+
+/** Shows the document's components, leaving a mode whose left panel is another one (Flows, Develop). */
+export function showComponents(): void {
+  const { mode, setMode } = useFlowUi.getState();
+  if (mode === "flows" || mode === "dev") setMode("design");
+  showLeftTab("components");
 }
 
 export const usePanels = create<{

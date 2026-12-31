@@ -15,6 +15,8 @@ vi.mock("@/rpc/client", () => ({ docClient: client }));
 
 import { LibrariesDialog } from "@features/editor/components/organisms/LibrariesDialog";
 import { useScene } from "@/store/store";
+import { useFlowUi } from "@/store/flowUi";
+import { usePanels } from "@/ui/shell/panels";
 import { emptyScene } from "@/store/types";
 
 const docs = (appLibrary: boolean) => ({
@@ -103,6 +105,24 @@ describe("LibrariesDialog", () => {
     await userEvent.click(screen.getByRole("button", { name: "Import selected" }));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(client.importFromLibrary).toHaveBeenCalledTimes(1);
+  });
+
+  it("leads to the imported components, but not after importing styles alone", async () => {
+    const onOpenChange = vi.fn();
+    usePanels.getState().setLeftTab("layers");
+    useFlowUi.getState().setMode("flows");
+    client.importFromLibrary.mockResolvedValueOnce({ imported: [{ id: "t1", kind: LibraryItemKind.TEXT_STYLE }], skipped: [], pageId: "" });
+    render(<LibrariesDialog isOpen onOpenChange={onOpenChange} />);
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Body" }));
+    await userEvent.click(screen.getByRole("button", { name: "Import selected" }));
+    expect(await screen.findByText("Imported 1 item.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show Components" })).toBeNull();
+    client.importFromLibrary.mockResolvedValueOnce({ imported: [{ id: "c1", kind: LibraryItemKind.COMPONENT }], skipped: [], pageId: "p" });
+    await userEvent.click(screen.getByRole("checkbox", { name: "Button" }));
+    await userEvent.click(screen.getByRole("button", { name: "Import selected" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Show Components" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect([usePanels.getState().leftTab, useFlowUi.getState().mode]).toEqual(["components", "design"]);
   });
 
   it("shows the error of a failed import", async () => {
