@@ -438,7 +438,9 @@ func motionTransition(p animProp) string {
 	}
 	switch {
 	case len(eases) == 0:
-	case same:
+	// Between more than two keyframes one curve must still be written once per segment: Motion hands opacity to the
+	// browser, and there a single `ease` runs over the whole animation instead of each segment.
+	case same && (len(eases) == 1 || eases[0] == `"linear"`):
 		parts = append(parts, "ease: "+eases[0])
 	default:
 		parts = append(parts, "ease: ["+strings.Join(eases, ", ")+"]")

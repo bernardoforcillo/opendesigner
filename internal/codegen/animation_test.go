@@ -312,3 +312,23 @@ func TestVectorRealStrokeAndMeta(t *testing.T) {
 		t.Error("with a real stroke the 1.5px hairline must not appear")
 	}
 }
+
+// With one curve for more than two keyframes Motion runs opacity along the
+// curve ONCE over the whole animation: it must be written segment by segment.
+func TestReactSameEaseIsPerSegment(t *testing.T) {
+	doc := animScreen(func(b *B) {
+		b.Clip(clip("c1", "enter", "scr", 600,
+			Tr("a", "opacity", KF(0, 0, "easeOut"), KF(400, 1, "easeOut")), // ends before the clip: held to 1
+			Tr("a", "y", KF(0, 44, "easeOut"), KF(600, 20, "")),
+		))
+	})
+	src := string(file(t, gen(t, doc, codegen.TargetReact, nil), "src/screens/Screen.tsx"))
+	for _, want := range []string{
+		`opacity: { duration: 0.6, times: [0, 0.6667, 1], ease: ["easeOut", "easeOut"] }`,
+		`y: { duration: 0.6, ease: "easeOut" }`, // one segment: the same thing
+	} {
+		if !strings.Contains(src, want) {
+			t.Errorf("missing %q in:\n%s", want, src)
+		}
+	}
+}
