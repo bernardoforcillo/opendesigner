@@ -357,6 +357,9 @@ export const it: Record<MessageKey, Message> = {
   "Every": "Ogni",
   "Start": "Inizio",
   "Apply to": "Applica a",
+  "The other pages take only the values you changed here.": "Le altre pagine prendono solo i valori che hai cambiato qui.",
+  "The other pages take the size, margins, columns and bleed shown here.": "Le altre pagine prendono dimensione, margini, colonne e abbondanza mostrati qui.",
+  "These values leave no room on: {names}.": "Con questi valori non resta spazio su: {names}.",
   "This page": "Questa pagina",
   "All {n} pages (masters too)": "Tutte le {n} pagine (anche le pagine mastro)",
   "These values do not fit: margins must leave room on the sheet, and columns with their gutters must fit between the margins.": "Questi valori non sono validi: i margini devono lasciare spazio sul foglio e le colonne con i relativi canalini devono stare tra i margini.",
@@ -670,6 +673,7 @@ export const it: Record<MessageKey, Message> = {
   "Bold": "Grassetto",
   "Thickness": "Spessore",
   "{n} elements": { one: "{n} elemento", other: "{n} elementi" },
+  "{n} objects no longer fit on their sheet ({names}): move them, or undo.": { one: "{n} oggetto non sta più nel suo foglio ({names}): spostalo oppure annulla.", other: "{n} oggetti non stanno più nel loro foglio ({names}): spostali oppure annulla." },
   "The component is gone. Its {n} copies are now ordinary layers.": { one: "Il componente non c'è più. La sua copia ora è un livello normale.", other: "Il componente non c'è più. Le sue {n} copie ora sono livelli normali." },
   // Per-section controls
   "Horizontal": "Orizzontale",

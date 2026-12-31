@@ -358,6 +358,9 @@ export const fr: Record<MessageKey, Message> = {
   "Every": "Tous les",
   "Start": "Début",
   "Apply to": "Appliquer à",
+  "The other pages take only the values you changed here.": "Les autres pages ne prennent que les valeurs modifiées ici.",
+  "The other pages take the size, margins, columns and bleed shown here.": "Les autres pages prennent la taille, les marges, les colonnes et le fond perdu affichés ici.",
+  "These values leave no room on: {names}.": "Ces valeurs ne laissent pas de place sur : {names}.",
   "This page": "Cette page",
   "All {n} pages (masters too)": "Les {n} pages (maquettes comprises)",
   "These values do not fit: margins must leave room on the sheet, and columns with their gutters must fit between the margins.": "Ces valeurs ne conviennent pas : les marges doivent laisser de la place sur la feuille, et les colonnes avec leurs gouttières doivent tenir entre les marges.",
@@ -671,6 +674,7 @@ export const fr: Record<MessageKey, Message> = {
   "Bold": "Gras",
   "Thickness": "Épaisseur",
   "{n} elements": { one: "{n} élément", other: "{n} éléments" },
+  "{n} objects no longer fit on their sheet ({names}): move them, or undo.": { one: "{n} objet ne tient plus sur sa feuille ({names}) : déplacez-le ou annulez.", other: "{n} objets ne tiennent plus sur leur feuille ({names}) : déplacez-les ou annulez." },
   "The component is gone. Its {n} copies are now ordinary layers.": { one: "Le composant n’existe plus. Sa copie est maintenant un calque ordinaire.", other: "Le composant n’existe plus. Ses {n} copies sont maintenant des calques ordinaires." },
   // Per-section controls
   "Horizontal": "Horizontal",

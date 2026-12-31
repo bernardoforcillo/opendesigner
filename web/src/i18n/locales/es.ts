@@ -357,6 +357,9 @@ export const es: Record<MessageKey, Message> = {
   "Every": "Cada",
   "Start": "Inicio",
   "Apply to": "Aplicar a",
+  "The other pages take only the values you changed here.": "Las demás páginas toman solo los valores que has cambiado aquí.",
+  "The other pages take the size, margins, columns and bleed shown here.": "Las demás páginas toman el tamaño, los márgenes, las columnas y el sangrado que se muestran aquí.",
+  "These values leave no room on: {names}.": "Con estos valores no queda espacio en: {names}.",
   "This page": "Esta página",
   "All {n} pages (masters too)": "Las {n} páginas (también las maestras)",
   "These values do not fit: margins must leave room on the sheet, and columns with their gutters must fit between the margins.": "Estos valores no caben: los márgenes deben dejar espacio en la hoja, y las columnas con sus medianiles deben caber entre los márgenes.",
@@ -670,6 +673,7 @@ export const es: Record<MessageKey, Message> = {
   "Bold": "Negrita",
   "Thickness": "Grosor",
   "{n} elements": { one: "{n} elemento", other: "{n} elementos" },
+  "{n} objects no longer fit on their sheet ({names}): move them, or undo.": { one: "{n} objeto ya no cabe en su hoja ({names}): muévelo o deshaz.", other: "{n} objetos ya no caben en su hoja ({names}): muévelos o deshaz." },
   "The component is gone. Its {n} copies are now ordinary layers.": { one: "El componente ya no existe. Su copia es ahora una capa normal.", other: "El componente ya no existe. Sus {n} copias son ahora capas normales." },
   // Per-section controls
   "Horizontal": "Horizontal",

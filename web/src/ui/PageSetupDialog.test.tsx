@@ -65,8 +65,52 @@ describe("PageSetupDialog", () => {
     expect(pages().every((p) => p.width === 612 && p.height === 792)).toBe(true);
     // The shared parts of the pages are kept.
     expect(pages()[2]).toMatchObject({ id: "m1", isMaster: true });
-    // A page's own margins are replaced by the dialog's (the dialog showed page 1's).
     expect(pages()[0].marginLeft).toBe(10);
+    // Only the size was changed: page 1's margin is not handed to the others.
+    expect(pages()[1].marginLeft).toBeUndefined();
+  });
+
+  it("keeps the margins of the other pages when the size is changed from a cover without any", () => {
+    const scene = useScene.getState().scene!;
+    useScene.getState().setScene({ ...scene, pages: [{ id: "page1", name: "Cover", width: 432, height: 648 }, { id: "p2", name: "Chapter", width: 432, height: 648, marginLeft: 54, marginTop: 40 }] });
+    render(<PageSetupDialog isOpen onOpenChange={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Page size"), { target: { value: "a5" } });
+    fireEvent.click(screen.getByRole("radio", { name: /All 2 pages/ }));
+    expect(screen.getByText(/only the values you changed/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(pages()[1]).toMatchObject({ width: 420, height: 595, marginLeft: 54, marginTop: 40 });
+  });
+
+  it("gives every page this page's setup when nothing was changed", () => {
+    render(<PageSetupDialog isOpen onOpenChange={() => {}} />);
+    fireEvent.click(screen.getByRole("radio", { name: /All 3 pages/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(pages().map((p) => p.marginLeft)).toEqual([10, 10, 10]);
+  });
+
+  it("names the pages where the new size leaves no room", () => {
+    const scene = useScene.getState().scene!;
+    useScene.getState().setScene({ ...scene, pages: [{ id: "page1", name: "Cover", width: 900, height: 900 }, { id: "p2", name: "Wide margins", width: 900, height: 900, marginLeft: 300, marginRight: 300 }] });
+    render(<PageSetupDialog isOpen onOpenChange={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Page size"), { target: { value: "a5" } });
+    fireEvent.click(screen.getByRole("radio", { name: /All 2 pages/ }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Wide margins");
+    expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
+  });
+
+  it("says when objects no longer fit on the smaller sheet", () => {
+    const scene = useScene.getState().scene!;
+    const box = (id: string, y: number, height: number) => ({ id, parentId: "page1", orderKey: id, name: id, visible: true, opacity: 1, x: 0, y, width: 100, height, rotation: 0, fills: [], strokes: [], kind: "rect", cornerRadius: 0, clipsContent: false }) as never;
+    useScene.getState().setScene({ ...scene, pages: [{ id: "page1", name: "One", width: 432, height: 648, bleed: 9 }],
+      nodes: scene.nodes.set("number", box("number", 610, 12)).set("title", box("title", 40, 60)).set("background", box("background", -9, 666)) });
+    render(<PageSetupDialog isOpen onOpenChange={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Page size"), { target: { value: "a5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(useScene.getState().notice).toMatch(/^1 object .*\(One\)/); // the page number, not the background into the bleed
+    act(() => { useScene.getState().setSelection(["title"]); });
+    expect(useScene.getState().notice).not.toBeNull();
+    act(() => { useScene.getState().undo(); });
+    expect(useScene.getState().notice).toBeNull(); // no longer true
   });
 
   it("sets the baseline grid of the document", () => {

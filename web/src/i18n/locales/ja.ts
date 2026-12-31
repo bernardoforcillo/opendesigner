@@ -357,6 +357,9 @@ export const ja: Record<MessageKey, Message> = {
   "Every": "間隔",
   "Start": "開始",
   "Apply to": "適用先",
+  "The other pages take only the values you changed here.": "他のページには、ここで変更した値だけが適用されます。",
+  "The other pages take the size, margins, columns and bleed shown here.": "他のページには、ここに表示されているサイズ、余白、列、裁ち落としが適用されます。",
+  "These values leave no room on: {names}.": "この値では次のページにスペースが残りません: {names}。",
   "This page": "このページ",
   "All {n} pages (masters too)": "全 {n} ページ (マスターも含む)",
   "These values do not fit: margins must leave room on the sheet, and columns with their gutters must fit between the margins.": "この値は収まりません。余白は用紙に収まる必要があり、段とそのガターは余白の間に収まる必要があります。",
@@ -670,6 +673,7 @@ export const ja: Record<MessageKey, Message> = {
   "Bold": "太字",
   "Thickness": "太さ",
   "{n} elements": { one: "{n} 個の要素", other: "{n} 個の要素" },
+  "{n} objects no longer fit on their sheet ({names}): move them, or undo.": { one: "{n} 個のオブジェクトが用紙に収まらなくなりました（{names}）。移動するか、取り消してください。", other: "{n} 個のオブジェクトが用紙に収まらなくなりました（{names}）。移動するか、取り消してください。" },
   "The component is gone. Its {n} copies are now ordinary layers.": { one: "コンポーネントを削除しました。{n} 個のコピーは通常のレイヤーになりました。", other: "コンポーネントを削除しました。{n} 個のコピーは通常のレイヤーになりました。" },
   // Per-section controls
   "Horizontal": "水平",

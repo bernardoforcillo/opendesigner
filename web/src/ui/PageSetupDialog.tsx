@@ -4,6 +4,7 @@ import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useScene } from "@/store/store";
 import { isValidPageSetup, PAGE_PRESETS, setupOf } from "@/store/docSettings";
 import { makeSetDocSettingsOp, makeUpdatePageOp } from "@/tools/ops";
+import { sayWhatLeftTheSheet } from "@/tools/sheetFit";
 import type { GuideLite, NumberStyle, PageLite } from "@/store/types";
 import { Button, cls } from "@/ui/ds";
 import { NumberField } from "@/ui/fields/NumberField";
@@ -71,16 +72,23 @@ export function PageSetupDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
 
   if (!scene || !page) return null;
   const guides = [...parseGuides(structure.vguides, true), ...parseGuides(structure.hguides, false)];
+  // For the other pages, what was CHANGED here: a book's cover has no margins, and choosing A5 for every page from it
+  // used to take the chapters' margins away. With nothing changed, they take this page's setup as it is.
+  const shown = toSetup(page);
+  const changed = (Object.keys(setup) as (keyof Setup)[]).filter((k) => setup[k] !== shown[k]);
+  const setupFor = (p: PageLite): Setup =>
+    p.id === page.id || changed.length === 0 ? setup : { ...toSetup(p), ...Object.fromEntries(changed.map((k) => [k, setup[k]])) };
   const valid = isValidPageSetup({ ...setup, numberStart: structure.numberStart, guides });
+  const tight = scope === "all" ? scene.pages.filter((p) => p.id !== page.id && !isValidPageSetup(setupFor(p))) : [];
   const preset = presetOf(setup.width, setup.height);
   const landscape = setup.width > setup.height;
   const set = (patch: Partial<Setup>) => setSetup((s) => ({ ...s, ...patch }));
 
   function apply() {
-    if (!scene || !page || !valid) return;
+    if (!scene || !page || !valid || tight.length > 0) return;
     const targets = scope === "all" ? scene.pages : [page];
     const ops = targets.map((p) => makeUpdatePageOp((() => {
-      const next: PageLite = { ...p, ...clearSetup(), ...setupOf({ id: p.id, name: p.name, ...setup }) };
+      const next: PageLite = { ...p, ...clearSetup(), ...setupOf({ id: p.id, name: p.name, ...setupFor(p) }) };
       if (p.id !== page.id || p.isMaster) return next;
       // The numbering section and the guides are the page on screen's alone.
       return {
@@ -98,6 +106,7 @@ export function PageSetupDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
       }));
     }
     run(ops);
+    sayWhatLeftTheSheet(scene);
     onOpenChange(false);
   }
 
@@ -187,9 +196,15 @@ export function PageSetupDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
             ))}
           </div>
 
+          {scope === "all" && (
+            <p className="text-[12px] text-fg-subtle">{changed.length > 0
+              ? t("The other pages take only the values you changed here.")
+              : t("The other pages take the size, margins, columns and bleed shown here.")}</p>
+          )}
+          {valid && tight.length > 0 && <p role="alert" className="text-danger">{t("These values leave no room on: {names}.", { names: tight.map((p) => p.name).join(", ") })}</p>}
           {!valid && <p role="alert" className="text-danger">{t("These values do not fit: margins must leave room on the sheet, and columns with their gutters must fit between the margins.")}</p>}
           <div className="flex justify-end gap-2">
-            <Button variant="primary" isDisabled={!valid} onPress={apply}>{t("Apply")}</Button>
+            <Button variant="primary" isDisabled={!valid || tight.length > 0} onPress={apply}>{t("Apply")}</Button>
             <Button onPress={() => onOpenChange(false)}>{t("Cancel")}</Button>
           </div>
         </Dialog>

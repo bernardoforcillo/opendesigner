@@ -357,6 +357,9 @@ export const zhHans: Record<MessageKey, Message> = {
   "Every": "间隔",
   "Start": "起点",
   "Apply to": "应用于",
+  "The other pages take only the values you changed here.": "其他页面只采用你在此处更改的值。",
+  "The other pages take the size, margins, columns and bleed shown here.": "其他页面采用此处显示的尺寸、页边距、分栏和出血。",
+  "These values leave no room on: {names}.": "这些值使以下页面没有剩余空间：{names}。",
   "This page": "本页",
   "All {n} pages (masters too)": "全部 {n} 页（包括母版）",
   "These values do not fit: margins must leave room on the sheet, and columns with their gutters must fit between the margins.": "这些值不合适：页边距必须在纸张上留出空间，分栏及其栏间距必须能放进页边距之间。",
@@ -670,6 +673,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Bold": "粗体",
   "Thickness": "粗细",
   "{n} elements": { one: "{n} 个元素", other: "{n} 个元素" },
+  "{n} objects no longer fit on their sheet ({names}): move them, or undo.": { one: "{n} 个对象已超出纸张（{names}）：请移动它，或撤销。", other: "{n} 个对象已超出纸张（{names}）：请移动它们，或撤销。" },
   "The component is gone. Its {n} copies are now ordinary layers.": { one: "组件已删除。它的 {n} 个副本现在是普通图层。", other: "组件已删除。它的 {n} 个副本现在是普通图层。" },
   // Per-section controls
   "Horizontal": "水平",
