@@ -23,7 +23,7 @@ import { dataUrlBytes } from "@/pdf/write/pdfImages";
 import { nodesToEps } from "@/export/eps";
 import { nodesToSvg, type MeasureText, type ResolveImageHref } from "@/export/svg";
 import { canvasToPngBlob, renderRegionToCanvas, type ExportScale } from "@/export/png";
-import { hasErrors, preflightReport, preflightScene, type PreflightIssue } from "@/export/preflight";
+import { hasErrors, preflightReport, preflightContents, preflightScene, type PreflightIssue } from "@/export/preflight";
 import { buildPackage } from "@/export/packageForPrint";
 import { buildDocumentPdf, buildRegionPdf, canvasRasterize, imageHashes, regionUnit, type PrintPdfOptions } from "@/export/printPdf";
 import type { Rasterize } from "@/pdf/write/pdfImages";
@@ -639,7 +639,7 @@ export async function runPackage(deps: DocumentExportDeps = {}, opts: PrintPdfOp
       useScene.setState({ notice: everyPageEmpty() });
       return false;
     }
-    const issues = [...preflightScene(scene, opts, measure), ...preflightReport(pdf.report, opts, pdf.missingImages, pdf.missingFonts)];
+    const issues = [...preflightContents(raw), ...preflightScene(scene, opts, measure), ...preflightReport(pdf.report, opts, pdf.missingImages, pdf.missingFonts)];
     const pkg = await buildPackage({ scene, pdf: pdf.bytes, report: pdf.report, issues, now: deps.now?.() ?? new Date() }, { loadAssetDataUrl: pd.loadAssetDataUrl });
     (deps.download ?? downloadBlob)(new Blob([pkg.bytes as BlobPart], { type: "application/zip" }), documentFileName(scene.name, "pdf").replace(/\.pdf$/, "-package.zip"));
     if (pkg.missing.length > 0) useScene.setState({ notice: currentT().t("Package written without: {items} (not reachable).", { items: pkg.missing.join(", ") }) });
@@ -663,5 +663,5 @@ export async function runPreflight(deps: DocumentExportDeps = {}, opts: PrintPdf
   const measure = deps.measure ?? canvasMeasure(deps.createCanvas ?? defaultCanvas);
   const pdf = await buildDocumentPdf(scene, (pageId, sheet) => exportRegion(onPage(scene, pageId), [], "page", measure, sheet ?? sheetOf(scene.pages.find((p) => p.id === pageId))), opts, { ...printDeps(deps, measure), now: deps.now });
   if (!pdf) return null;
-  return [...preflightScene(scene, opts, measure), ...preflightReport(pdf.report, opts, pdf.missingImages, pdf.missingFonts)];
+  return [...preflightContents(raw), ...preflightScene(scene, opts, measure), ...preflightReport(pdf.report, opts, pdf.missingImages, pdf.missingFonts)];
 }

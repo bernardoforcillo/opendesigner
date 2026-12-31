@@ -1111,6 +1111,8 @@ export const ja: Record<MessageKey, Message> = {
   "{n} images could not be read and were left out.": { one: "{n} 件の画像は読み込めなかったため省かれました。", other: "{n} 件の画像は読み込めなかったため省かれました。" },
   "The text places this object: it moves with the text. Release it to move it by hand.": "このオブジェクトの位置はテキストが決めます。テキストと一緒に動きます。手で動かすには解除してください。",
   "While you type, each object is its [@…] marker: move the marker to move the object.": "入力中、各オブジェクトは [@…] マーカーで表示されます。マーカーを動かすとオブジェクトも動きます。",
+  "\"{name}\" no longer matches the book: a page number, a title or an entry has changed. Update it before you export.": "「{name}」が本の内容と一致しなくなりました。ページ番号、見出し、または項目が変わっています。書き出す前に更新してください。",
+  "Update it now": "今すぐ更新",
   "The text \"{name}\" has more text than its frames hold: the rest is not printed.": "テキスト「{name}」がフレームに収まりません。残りは印刷されません。",
   "Upload a font…": "フォントをアップロード…",
   "font, typeface, upload a font": "書体, フォントをアップロード",

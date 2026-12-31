@@ -3,7 +3,7 @@ import { NumberInput } from "@/shared/components/atoms/NumberInput";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useScene } from "@/store/store";
 import { runDocumentExport, runPackage } from "@/export/exportScene";
-import { preflightScene } from "@/export/preflight";
+import { preflightContents, preflightScene } from "@/export/preflight";
 import type { PrintPdfOptions } from "@/export/printPdf";
 import { Button, cls } from "@/ui/ds";
 import { useT } from "@/i18n";
@@ -38,7 +38,7 @@ export function PrintPdfDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
   });
   if (!scene || !isOpen) return null;
   const set = <K extends keyof typeof opts>(k: K, v: (typeof opts)[K]) => setOpts((o) => ({ ...o, [k]: v }));
-  const issues = preflightScene(scene, opts);
+  const issues = [...preflightContents(scene), ...preflightScene(scene, opts)];
   const facing = scene.settings?.facingPages === true;
   return (
     <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">

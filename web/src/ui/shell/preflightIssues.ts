@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useScene } from "@/store/store";
 import { canvasMeasure } from "@/export/exportScene";
-import { preflightScene, type PreflightIssue } from "@/export/preflight";
+import { preflightContents, preflightScene, type PreflightIssue } from "@/export/preflight";
 import type { MeasureText } from "@/renderer/text";
 import type { SceneState } from "@/store/types";
 
@@ -18,7 +18,7 @@ export function measurer(): MeasureText | undefined {
   return measure ?? undefined;
 }
 
-export const liveIssues = (scene: SceneState): PreflightIssue[] => preflightScene(scene, { live: true }, measurer());
+export const liveIssues = (scene: SceneState): PreflightIssue[] => [...preflightContents(scene), ...preflightScene(scene, { live: true }, measurer())];
 
 /** The live issues of the open document, recomputed shortly after edits settle (measuring every text is not free). */
 export function usePreflight(): PreflightIssue[] {

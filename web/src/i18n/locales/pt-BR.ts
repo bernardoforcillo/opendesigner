@@ -1111,6 +1111,8 @@ export const ptBR: Record<MessageKey, Message> = {
   "{n} images could not be read and were left out.": { one: "{n} imagem não pôde ser lida e ficou de fora.", other: "{n} imagens não puderam ser lidas e ficaram de fora." },
   "The text places this object: it moves with the text. Release it to move it by hand.": "O texto posiciona este objeto: ele se move com o texto. Solte-o para movê-lo à mão.",
   "While you type, each object is its [@…] marker: move the marker to move the object.": "Enquanto você escreve, cada objeto é o seu marcador [@…]: mova o marcador para mover o objeto.",
+  "\"{name}\" no longer matches the book: a page number, a title or an entry has changed. Update it before you export.": "“{name}” não corresponde mais ao livro: um número de página, um título ou uma entrada mudou. Atualize antes de exportar.",
+  "Update it now": "Atualizar agora",
   "The text \"{name}\" has more text than its frames hold: the rest is not printed.": "O texto “{name}” é maior que seus quadros: o resto não é impresso.",
   "Upload a font…": "Enviar uma fonte…",
   "font, typeface, upload a font": "tipografia, letra, enviar fonte",

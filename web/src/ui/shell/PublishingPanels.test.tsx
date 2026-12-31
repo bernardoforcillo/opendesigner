@@ -168,6 +168,16 @@ describe("PreflightPanel", () => {
     useDocNameEditing.getState().setEditing(false);
   });
 
+  it("writes the contents again from the warning that they are out of date", () => {
+    const base = doc();
+    const contents = { ...text("toc", "page1"), name: "Contents", meta: { "contents.kind": "toc" }, text: { content: "Old\t9", style, paragraphStyles: ["contents-1"] } };
+    install({ ...base, textStyles: { ...base.textStyles, h: { ...base.textStyles.h!, outlineLevel: 1 } }, nodes: NodeMap.empty.set("toc", contents).set("c", { ...text("c", "page2"), text: { content: "New chapter", style, paragraphStyles: ["h"] } }) });
+    render(<PreflightPanel />);
+    expect(screen.getByText(/"Contents" no longer matches the book/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Update it now" }));
+    expect(useScene.getState().scene!.nodes.at("toc")!.text!.content).toBe("New chapter\t2");
+  });
+
   it("says so when there is nothing to fix", () => {
     install({ ...doc(), pages: [{ id: "page1", name: "One", width: 400, height: 600 }], nodes: NodeMap.empty });
     render(<PreflightPanel />);

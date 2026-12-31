@@ -7,6 +7,7 @@ import { drawnStyles, mainFamily, placeTextLines, type MeasureText } from "@/ren
 import { headOf } from "@/store/threads";
 import { layerDisplayName } from "@/store/layerName";
 import { resolveScene } from "@/store/variables";
+import { outdatedContents } from "@/tools/contents";
 import { readTable } from "@/tools/tableOps";
 import { isLeftPage } from "@/store/masters";
 import type { PdfReport, PdfXMode } from "@/pdf/write/pdfDocument";
@@ -99,15 +100,30 @@ function stopsAtTrim(scene: SceneState, page: PageLite): NodeLite | undefined {
   return undefined;
 }
 
+/** The regular page a node is on, however deep. */
+function pageFinder(scene: SceneState): (n: NodeLite) => string | undefined {
+  const pages = new Set(scene.pages.filter((p) => !p.isMaster).map((p) => p.id));
+  return (n) => {
+    for (let c: NodeLite | undefined = n, g = 0; c && g < 64; c = scene.nodes.get(c.parentId), g++) if (pages.has(c.parentId)) return c.parentId;
+    return undefined;
+  };
+}
+
+/**
+ * The contents, index or endnotes that no longer say what the book says. Of the document itself, never of the scene as
+ * it is drawn, which the exports hand to `preflightScene`: there a story is already dealt out to its frames.
+ */
+export function preflightContents(document: SceneState): PreflightIssue[] {
+  const pageIdOf = pageFinder(document);
+  return outdatedContents(document).map(({ kind, node }) => ({
+    severity: "warning", code: `outdated-${kind}`, nodeId: node.id, pageId: pageIdOf(node), ...msg('"{name}" no longer matches the book: a page number, a title or an entry has changed. Update it before you export.', { name: layerDisplayName(node) }),
+  }));
+}
+
 export function preflightScene(scene: SceneState, opts: PreflightOptions = {}, measure?: MeasureText): PreflightIssue[] {
   const out: PreflightIssue[] = [];
   const x = (opts.pdfx ?? "none") !== "none";
-  const pageOf = new Map<string, string>();
-  for (const p of scene.pages) if (!p.isMaster) pageOf.set(p.id, p.id);
-  const pageIdOf = (n: NodeLite): string | undefined => {
-    for (let c: NodeLite | undefined = n, g = 0; c && g < 64; c = scene.nodes.get(c.parentId), g++) if (pageOf.has(c.parentId)) return c.parentId;
-    return undefined;
-  };
+  const pageIdOf = pageFinder(scene);
 
   // Fonts that are not uploaded cannot be embedded: the PDF falls back to a standard face.
   for (const [fam, n] of missingFamilies(scene)) {

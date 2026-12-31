@@ -992,6 +992,8 @@ const PLAIN = [
   "Text, headings, lists, notes, images and tables were placed; fonts and colours of the file were not carried over.",
   "The text places this object: it moves with the text. Release it to move it by hand.",
   "While you type, each object is its [@…] marker: move the marker to move the object.",
+  "\"{name}\" no longer matches the book: a page number, a title or an entry has changed. Update it before you export.",
+  "Update it now",
   "The text \"{name}\" has more text than its frames hold: the rest is not printed.",
   "Upload a font…",
   "font, typeface, upload a font",

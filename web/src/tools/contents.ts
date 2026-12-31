@@ -7,6 +7,7 @@ import { orderKeyBetween } from "@/store/orderKey";
 import { pageNumbers } from "@/store/pageNumbers";
 import { endnoteEntries, headingsOf, indexEntries } from "@/store/textTokens";
 import { pageAtOf } from "@/store/storyPages";
+import { useScene } from "@/store/store";
 import { childrenOf } from "@/store/tree";
 import { toPbNode, type NodeLite, type PageLite, type SceneState, type TextStyleDefLite, type TextStyleLite } from "@/store/types";
 import { makeCreateNodeOp, makeSetPropsOp, makeSetTextOp, makeSetTextStyleDefOp, uuid } from "@/tools/ops";
@@ -100,16 +101,13 @@ function freeTop(scene: SceneState, pageId: string, area: Area, width: number, h
   return y;
 }
 
-/**
- * The ops that write the contents or the index of the document into its frame -- created on page `pageId` when
- * there is none -- or null when there is nothing to list (no headings, no marked terms).
- */
-export function generateContentsOps(scene: SceneState, kind: ContentsKind, pageId: string, maxLevel = 3): Generated | null {
+/** The lines the contents, the index or the endnotes have as the document stands, and the style of each. */
+function linesOf(scene: SceneState, kind: ContentsKind, maxLevel: number, headings = kind === "toc" ? headingsOf(scene, pageAtOf(scene)) : []): { lines: string[]; styles: string[] } {
   const labels = pageNumbers(scene.pages);
   let lines: string[];
   let styles: string[];
   if (kind === "toc") {
-    const items = headingsOf(scene, pageAtOf(scene)).filter((h) => h.level <= maxLevel);
+    const items = headings.filter((h) => h.level <= maxLevel);
     lines = items.map((h) => `${h.text}\t${labels.get(h.pageId)?.label ?? ""}`);
     styles = items.map((h) => contentsStyleId("toc", Math.min(h.level, maxLevel)));
   } else if (kind === "endnotes") {
@@ -122,8 +120,31 @@ export function generateContentsOps(scene: SceneState, kind: ContentsKind, pageI
     lines = entries.map((e) => (e.pages.length > 0 ? `${e.label}\t${e.pages.join(", ")}` : e.label));
     styles = entries.map((e) => contentsStyleId("index", e.level));
   }
-  if (lines.length === 0) return null;
+  return { lines, styles };
+}
 
+/**
+ * The generated frames that no longer say what they would if written now: pages were moved, a chapter was renamed or
+ * added. One that lists nothing any more is left alone: writing it again would change nothing.
+ */
+export function outdatedContents(scene: SceneState): { kind: ContentsKind; node: NodeLite }[] {
+  return (["toc", "index", "endnotes"] as const).flatMap((kind) => {
+    const node = contentsNode(scene, kind);
+    if (!node) return [];
+    // How many levels of heading it was asked to list is not written down: it is up to date if it is right for any.
+    const headings = kind === "toc" ? headingsOf(scene, pageAtOf(scene)) : undefined;
+    const right = (kind === "toc" ? [3, 1, 2, 4, 5, 6, 7, 8, 9] : [3]).map((level) => linesOf(scene, kind, level, headings).lines);
+    return right[0]!.length === 0 || right.some((lines) => lines.join("\n") === node.text!.content) ? [] : [{ kind, node }];
+  });
+}
+
+/**
+ * The ops that write the contents or the index of the document into its frame -- created on page `pageId` when
+ * there is none -- or null when there is nothing to list (no headings, no marked terms).
+ */
+export function generateContentsOps(scene: SceneState, kind: ContentsKind, pageId: string, maxLevel = 3): Generated | null {
+  const { lines, styles } = linesOf(scene, kind, maxLevel);
+  if (lines.length === 0) return null;
   const existing = contentsNode(scene, kind);
   const page = scene.pages.find((p) => p.id === pageId) ?? scene.pages[0];
   const area = existing ? null : roomOf(scene, page);
@@ -148,4 +169,14 @@ export function generateContentsOps(scene: SceneState, kind: ContentsKind, pageI
   };
   ops.push(makeCreateNodeOp(toPbNode(node)));
   return { ops, selection: [node.id], lines: lines.length, crowded: free === null };
+}
+
+/** Writes a generated frame again, where it is: one gesture. */
+export function updateContents(kind: ContentsKind): void {
+  const store = useScene.getState();
+  const node = store.scene && contentsNode(store.scene, kind);
+  const made = node && !store.gesture ? generateContentsOps(store.scene!, kind, node.parentId) : null;
+  if (!made) return;
+  store.beginGesture();
+  store.endGesture(made.ops);
 }

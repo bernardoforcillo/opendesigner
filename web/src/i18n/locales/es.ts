@@ -1111,6 +1111,8 @@ export const es: Record<MessageKey, Message> = {
   "{n} images could not be read and were left out.": { one: "{n} imagen no se pudo leer y falta.", other: "{n} imágenes no se pudieron leer y faltan." },
   "The text places this object: it moves with the text. Release it to move it by hand.": "El texto coloca este objeto: se mueve con el texto. Suéltalo para moverlo a mano.",
   "While you type, each object is its [@…] marker: move the marker to move the object.": "Mientras escribes, cada objeto es su marcador [@…]: mueve el marcador para mover el objeto.",
+  "\"{name}\" no longer matches the book: a page number, a title or an entry has changed. Update it before you export.": "«{name}» ya no coincide con el libro: ha cambiado un número de página, un título o una entrada. Actualícelo antes de exportar.",
+  "Update it now": "Actualizar ahora",
   "The text \"{name}\" has more text than its frames hold: the rest is not printed.": "El texto «{name}» es más largo que sus marcos: el resto no se imprime.",
   "Upload a font…": "Subir una fuente…",
   "font, typeface, upload a font": "tipografía, letra, subir fuente",

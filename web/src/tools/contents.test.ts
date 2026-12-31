@@ -2,7 +2,10 @@ import { describe, it, expect } from "vitest";
 import { applyOp } from "@/store/applyOp";
 import { resolveScene } from "@/store/variables";
 import { emptyScene, type NodeLite, type SceneState, type TextStyleLite } from "@/store/types";
-import { contentsNode, generateContentsOps } from "@/tools/contents";
+import { setThreadMeasure } from "@/store/threads";
+import { preflightContents } from "@/export/preflight";
+import { makeMovePageOp } from "@/tools/ops";
+import { contentsNode, generateContentsOps, outdatedContents } from "@/tools/contents";
 
 const STYLE: TextStyleLite = { fontFamily: "", fontSize: 12, fontWeight: "", lineHeight: 1.2, align: "left" };
 const text = (id: string, parentId: string, content: string, paragraphStyles?: string[], y = 0): NodeLite => ({
@@ -123,5 +126,43 @@ describe("where a new frame lands", () => {
   it("says when the page is full", () => {
     const s = paint(book(), { ...text("story", "p2", "words"), width: 400, height: 600 });
     expect(made(s, "toc").g.crowded).toBe(true);
+  });
+});
+
+describe("a story that runs over several pages", () => {
+  // Two lines a frame: "One", "text" on page 1, "Two" and its text on page 2, "Three" on page 3.
+  const novel = (): SceneState => {
+    let s: SceneState = { ...emptyScene("d", "Book"), pages: ["p1", "p2", "p3", "end"].map((id) => ({ id, name: id, width: 400, height: 600 })), textStyles: { h1: { id: "h1", name: "H1", style: STYLE, outlineLevel: 1 } } };
+    const frame = (id: string, page: string, content: string, next?: string): NodeLite => ({ ...text(id, page, content), height: 30, ...(next ? { meta: { "text.next": next } } : {}) });
+    const head = frame("f1", "p1", "One\ntext[#sea]\nTwo\ntext[#sea]\nThree\ntext[#sky]", "f2");
+    for (const n of [{ ...head, text: { ...head.text!, paragraphStyles: ["h1", "", "h1", "", "h1", ""] } }, frame("f2", "p2", "", "f3"), frame("f3", "p3", ""), text("apart", "p2", "Between", ["h1"], 300)]) s = { ...s, nodes: s.nodes.set(n.id, n) };
+    return s;
+  };
+  it("each heading and each term has the page it is drawn on, not the one the story begins on", () => {
+    setThreadMeasure(() => (t) => t.length * 5);
+    try {
+      const s = novel();
+      const lines = (kind: "toc" | "index") => { const g = generateContentsOps(s, kind, "end")!; return run(s, g.ops).nodes.get(g.selection[0])!.text!.content; };
+      expect(lines("toc")).toBe("One\t1\nTwo\t2\nBetween\t2\nThree\t3");
+      expect(lines("index")).toBe("sea\t1, 2\nsky\t3");
+    } finally { setThreadMeasure(null); }
+  });
+  it("is told out of date once the pages move, and not before", () => {
+    setThreadMeasure(() => (t) => t.length * 5);
+    try {
+      let s = novel();
+      expect(outdatedContents(s)).toEqual([]);
+      s = run(s, [...generateContentsOps(s, "toc", "end")!.ops]);
+      s = run(s, [...generateContentsOps(s, "index", "end")!.ops]);
+      expect(preflightContents(s)).toEqual([]);
+      s = run(s, [makeMovePageOp("end", 0)]);
+      expect(preflightContents(s).map((i) => [i.code, i.pageId])).toEqual([["outdated-toc", "end"], ["outdated-index", "end"]]);
+      s = run(s, [...generateContentsOps(s, "toc", "end")!.ops]);
+      expect(outdatedContents(s).map((o) => o.kind)).toEqual(["index"]);
+    } finally { setThreadMeasure(null); }
+  });
+  it("one written for the first level only is not out of date for that", () => {
+    const s = book();
+    expect(outdatedContents(run(s, generateContentsOps(s, "toc", "front", 1)!.ops))).toEqual([]);
   });
 });
