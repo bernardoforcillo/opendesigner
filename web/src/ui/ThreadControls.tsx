@@ -1,4 +1,5 @@
 import { panelShows } from "@/verticals";
+import { NumberInput } from "@/shared/components/atoms/NumberInput";
 import { verticalOf } from "@/store/docSettings";
 import { useState } from "react";
 import { useScene } from "@/store/store";
@@ -116,8 +117,8 @@ export function ThreadControls() {
       {cols > 1 && (
         <>
           <label className="text-[11px] text-fg-subtle" htmlFor="text-gutter">{t("Gutter")}</label>
-          <input id="text-gutter" type="number" min={0} className="h-6 w-14 rounded-md border border-line bg-surface px-1 text-[11px]" value={gutterOf(n)}
-            onChange={(e) => run(setColumnsOps(n, cols, Number(e.target.value) || 0))} />
+          <NumberInput id="text-gutter" min={0} onLeave className="h-6 w-14 rounded-md border border-line bg-surface px-1 text-[11px]" value={gutterOf(n)}
+            onChange={(v) => run(setColumnsOps(n, cols, v))} />
         </>
       )}
     </div>

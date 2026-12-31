@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { NumberInput } from "@/shared/components/atoms/NumberInput";
 import { useScene } from "@/store/store";
 import { useT } from "@/i18n";
 import { editable, joinNodesOps, offsetOps, pathToolOps, type PathTool } from "@/vector/editOps";
@@ -67,9 +68,9 @@ export function PathControls() {
       <button type="button" className={BTN} onClick={() => runPathTool("simplify", 1)}>{t("Simplify")}</button>
       <span className="flex w-full items-center gap-0.5">
         <button type="button" className={BTN} onClick={() => runOffset(distance)}>{t("Grow")}</button>
-        <input
-          aria-label={t("Offset distance")} type="number" min={0.1} step={1} value={distance}
-          onChange={(e) => setDistance(Math.max(0.1, Number(e.target.value) || 0.1))}
+        <NumberInput
+          label={t("Offset distance")} min={0.1} value={distance}
+          onChange={setDistance}
           className="h-7 w-14 rounded-md bg-surface-3 px-1 text-center text-[12px] outline-none focus-visible:shadow-[var(--ring)]"
         />
         <button type="button" className={BTN} onClick={() => runOffset(-distance)}>{t("Shrink")}</button>

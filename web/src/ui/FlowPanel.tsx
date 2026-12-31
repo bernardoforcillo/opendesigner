@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { millis } from "@/shared/calc";
 import { Button as RacButton } from "react-aria-components";
 import type { FlowIssue, FlowPath, FlowReport } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
@@ -185,7 +186,7 @@ function TransitionEditor({ scene, t }: { scene: SceneState; t: TransitionLite }
           <Field label={tt("Duration")} wide>
             <CommitField
               label={tt("Duration")} value={t.durationMs ? String(t.durationMs) : ""} placeholder="300 ms"
-              onCommit={(v) => commitAnim({ durationMs: Number(v) || 0 })}
+              onCommit={(v) => commitAnim({ durationMs: millis(v, t.durationMs) })}
             />
           </Field>
           <Field label={tt("Easing")} wide>
@@ -200,7 +201,7 @@ function TransitionEditor({ scene, t }: { scene: SceneState; t: TransitionLite }
         <Field label={tt("Delay")} wide>
           <CommitField
             label={tt("Delay")} value={t.delayMs ? String(t.delayMs) : ""} placeholder="0 ms"
-            onCommit={(v) => commitAnim({ delayMs: Number(v) || 0 })}
+            onCommit={(v) => commitAnim({ delayMs: millis(v, t.delayMs) })}
           />
         </Field>
       )}

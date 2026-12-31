@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type InputHTMLAttributes } from "react";
+import { calc } from "@/shared/calc";
 import { useScrollFade } from "@/shared/hooks/useScrollFade";
 import { useScene } from "@/store/store";
 import { ToggleButton } from "react-aria-components";
@@ -94,8 +95,8 @@ export function StatusBar() {
   };
 
   const commitZoom = (typed: string) => {
-    const n = parseFloat(typed.replace("%", ""));
-    if (Number.isFinite(n) && n > 0) zoomTo(n / 100);
+    const n = calc(typed.replace("%", ""));
+    if (n !== null && n > 0) zoomTo(n / 100);
   };
   const commitPage = (typed: string) => {
     const to = pageAt(pages, numbers, typed);

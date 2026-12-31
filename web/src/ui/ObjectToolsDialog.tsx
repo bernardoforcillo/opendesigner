@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { calc } from "@/shared/calc";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useScene } from "@/store/store";
@@ -44,7 +45,7 @@ function Form() {
   const scene = () => useScene.getState().scene!;
   const selection = () => useScene.getState().selection;
   const reply = (r: string | unknown, ok: string) => setStatus(typeof r === "string" ? tx(r) : ok);
-  const num = (v: string) => (v.trim() === "" ? NaN : Number(v));
+  const num = (v: string) => calc(v) ?? NaN;
 
   const pageId = () => useScene.getState().currentPageId ?? scene().pages.find((p) => !p.isMaster)?.id ?? scene().pages[0]!.id;
   const query = () => {

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { NumberInput } from "@/shared/components/atoms/NumberInput";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { insertDiagram } from "@/diagram/insert";
@@ -72,10 +73,10 @@ export function BoardDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
               ))}
             </span>
             <label className="flex items-center gap-1">{t("Rows")}
-              <input aria-label={t("Table rows")} type="number" min={1} max={30} value={rows} onChange={(e) => setRows(Number(e.target.value) || 1)} className={`${cls.input} h-7 w-14`} />
+              <NumberInput label={t("Table rows")} min={1} max={30} value={rows} onChange={(v) => setRows(Math.round(v))} className={`${cls.input} h-7 w-14`} />
             </label>
             <label className="flex items-center gap-1">{t("Columns")}
-              <input aria-label={t("Table columns")} type="number" min={1} max={30} value={columns} onChange={(e) => setColumns(Number(e.target.value) || 1)} className={`${cls.input} h-7 w-14`} />
+              <NumberInput label={t("Table columns")} min={1} max={30} value={columns} onChange={(v) => setColumns(Math.round(v))} className={`${cls.input} h-7 w-14`} />
             </label>
           </div>
           {group("Objects")}

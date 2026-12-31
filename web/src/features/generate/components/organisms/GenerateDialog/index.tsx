@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { NumberInput } from "@/shared/components/atoms/NumberInput";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useScene } from "@/store/store";
 import { useT } from "@/i18n";
@@ -62,7 +63,7 @@ export function GenerateDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
           </label>
           <div className="flex flex-wrap items-center gap-4 text-[12px]">
             <label className="flex items-center gap-1">{t("Width")}
-              <input aria-label={t("Width")} type="number" min={1} value={width} onChange={(e) => { setWidth(Number(e.target.value) || 393); setCopied(null); }} className={`${cls.input} h-7 w-20`} />
+              <NumberInput label={t("Width")} min={1} value={width} onChange={(v) => { setWidth(v); setCopied(null); }} className={`${cls.input} h-7 w-20`} />
             </label>
             <label className="flex items-center gap-1.5">
               <input type="checkbox" checked={screenshot} onChange={(e) => { setScreenshot(e.target.checked); setCopied(null); }} />

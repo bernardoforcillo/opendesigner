@@ -34,3 +34,14 @@ export function calc(typed: string): number | null {
 
 /** Whether a text can be the beginning of one: what a numeric field lets through while it is typed. */
 export const isCalc = (typed: string): boolean => /^[\d\s.,+\-*/()]*$/.test(typed);
+
+/**
+ * A time typed in milliseconds: "300", "300 ms" as the field's own example writes it, or "0,3 s". Emptied it is 0;
+ * what is not a time leaves `before`.
+ */
+export function millis(typed: string, before = 0): number {
+  const m = /^(.*?)\s*(ms|s)?$/i.exec(typed.trim())!;
+  if (m[1] === "") return m[2] ? before : 0;
+  const n = calc(m[1]);
+  return n === null || n < 0 ? before : Math.round(m[2]?.toLowerCase() === "s" ? n * 1000 : n);
+}

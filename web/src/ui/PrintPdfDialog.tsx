@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { NumberInput } from "@/shared/components/atoms/NumberInput";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useScene } from "@/store/store";
 import { runDocumentExport, runPackage } from "@/export/exportScene";
@@ -60,7 +61,7 @@ export function PrintPdfDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
             <Check label={tr.tx("Booklet: two pages per sheet side, saddle-stitch order")} checked={opts.booklet} onChange={(v) => set("booklet", v)} />
             <label className="flex items-center gap-2 pl-6">
               {tr.t("Creep per sheet")}
-              <input aria-label={tr.t("Creep per sheet")} type="number" min={0} step={0.1} disabled={!opts.booklet} value={opts.creep} onChange={(e) => set("creep", Math.max(0, Number(e.target.value) || 0))} className={`${cls.input} h-7 w-20`} />
+              <NumberInput label={tr.t("Creep per sheet")} min={0} disabled={!opts.booklet} value={opts.creep} onChange={(v) => set("creep", v)} className={`${cls.input} h-7 w-20`} />
             </label>
           </div>
           <section aria-label={tr.t("Preflight")} className="flex flex-col gap-1">
