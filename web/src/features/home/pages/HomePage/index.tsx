@@ -335,7 +335,7 @@ export function Home({
                   {trashBefore}<code className="text-[12px]">.trash</code>{trashAfter}
                 </p>
                 {deleteError && <p role="alert" className="mt-2 text-[12px] text-danger">{deleteError}</p>}
-                <div className="mt-4 flex justify-end gap-2">
+                <div className="mt-4 flex flex-wrap justify-end gap-2">
                   <Button variant="secondary" onPress={close} autoFocus>{t("Cancel")}</Button>
                   <RacButton
                     onPress={() => void confirmDelete()}

@@ -36,7 +36,7 @@ export function StoryDialog({ id, isOpen, onOpenChange }: { id: string; isOpen: 
           <textarea aria-label={t("Story text")} autoFocus spellCheck lang={guessLanguage(head.text.content) ?? undefined} className="h-[320px] w-full resize-y rounded-md border border-line bg-surface p-2 font-mono text-[12px] leading-5 outline-none focus:border-accent"
             value={value} onChange={(e) => setDraft(e.target.value)} />
           <p className="text-[11px] text-fg-subtle">{t("Character and paragraph styles stay with the text around your changes.")}</p>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button onPress={() => { setDraft(null); onOpenChange(false); }}>{t("Cancel")}</Button>
             <Button variant="primary" onPress={save}>{t("Save")}</Button>
           </div>

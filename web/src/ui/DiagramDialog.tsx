@@ -139,7 +139,7 @@ export function DiagramDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
             className="w-full resize-y rounded-md border border-line bg-surface p-2 font-mono text-[12px] outline-none focus:border-accent"
           />
           {error && <p role="alert" className="text-danger">{error}</p>}
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <button type="button" className="h-8 rounded-md px-3 hover:bg-surface-3" onClick={() => onOpenChange(false)}>{t("Cancel")}</button>
             <button type="button" disabled={busy || source.trim() === ""} className="h-8 rounded-md bg-accent px-3 text-accent-fg disabled:opacity-50" onClick={() => void create()}>
               {editId ? t("Update") : t("Create")}

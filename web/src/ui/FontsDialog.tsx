@@ -126,7 +126,7 @@ export function FontsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
               </div>
             )}
             {error && <p role="alert" className="text-danger">{error}</p>}
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               <Button variant="primary" isDisabled={!file || busy || family.trim() === ""} onPress={() => void add()}>
                 {busy ? t("Uploading…") : t("Add font")}
               </Button>

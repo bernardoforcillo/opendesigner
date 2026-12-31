@@ -52,7 +52,7 @@ export function DataMergeDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
           </div>
           {table.headers.length > 0 && <p role="status">{tn("{n} records", table.rows.length)}, {t("fields: {fields}", { fields: table.headers.join(", ") })}</p>}
           {table.rows.length > 0 && missing.length > 0 && <p role="alert" className="text-danger">{t("No column for {fields}; those stay as written.", { fields: missing.map((f) => `{{${f}}}`).join(", ") })}</p>}
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button onPress={() => onOpenChange(false)}>{t("Cancel")}</Button>
             <Button variant="primary" isDisabled={!ready} onPress={create}>{t("Create merged pages")}</Button>
           </div>

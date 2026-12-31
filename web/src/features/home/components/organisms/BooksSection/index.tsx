@@ -212,7 +212,7 @@ export function BooksSection({ client, docs }: { client: BooksClient; docs: DocR
                   </label>
                 </div>
                 {draftError && <p role="alert" className="mt-2 text-[12px] text-danger">{draftError}</p>}
-                <div className="mt-4 flex justify-end gap-2">
+                <div className="mt-4 flex flex-wrap justify-end gap-2">
                   <Button variant="secondary" onPress={close}>{t("Cancel")}</Button>
                   <Button variant="primary" onPress={() => void save()} isDisabled={draft.name.trim() === ""}>{t("Save")}</Button>
                 </div>
@@ -228,7 +228,7 @@ export function BooksSection({ client, docs }: { client: BooksClient; docs: DocR
             {({ close }) => (
               <>
                 <Heading slot="title" className="text-[14px] font-semibold">{t("Delete “{name}”? The documents stay.", { name: toDelete?.name ?? "" })}</Heading>
-                <div className="mt-4 flex justify-end gap-2">
+                <div className="mt-4 flex flex-wrap justify-end gap-2">
                   <Button variant="secondary" onPress={close} autoFocus>{t("Cancel")}</Button>
                   <RacButton
                     onPress={() => void confirmDelete()}

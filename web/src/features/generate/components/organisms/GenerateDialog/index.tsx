@@ -72,7 +72,7 @@ export function GenerateDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
           </div>
           {copied === "yes" && <p role="status" className="text-fg-subtle">{t("Copied. Paste it to the agent that is connected to this document.")}</p>}
           {copied === "failed" && <p role="alert" className="text-danger">{t("Could not copy to the clipboard.")}</p>}
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <button type="button" className="h-8 rounded-md px-3 hover:bg-surface-3" onClick={() => onOpenChange(false)}>{t("Close")}</button>
             <button
               type="button"

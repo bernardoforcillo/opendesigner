@@ -66,7 +66,7 @@ export function InsertTableDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
             <NumberField label="Cell height" minValue={8} value={cellH} onCommit={setCellH} />
           </div>
           {!valid && <p role="alert" className="text-danger">{t("A table has 1 to {n} rows and columns.", { n: MAX_TABLE_SIDE })}</p>}
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button onPress={() => onOpenChange(false)}>{t("Cancel")}</Button>
             <Button variant="primary" type="submit" isDisabled={!valid}>{t("Insert")}</Button>
           </div>

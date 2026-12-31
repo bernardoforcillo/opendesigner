@@ -139,9 +139,10 @@ export function BooleanControls() {
     );
   }
   if (maskable !== null) {
-    const btn = "h-7 flex-1 rounded-md text-[12px] text-fg-muted outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]";
+    // Each as wide as its words, and one under the other where they do not fit: halves broke the German one in two lines.
+    const btn = "h-7 flex-auto whitespace-nowrap rounded-md px-1 text-[12px] text-fg-muted outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]";
     return (
-      <div role="group" aria-label={t("Vector tools")} className="flex shrink-0 items-center gap-0.5 border-b border-line px-2 py-1.5">
+      <div role="group" aria-label={t("Vector tools")} className="flex shrink-0 flex-wrap items-center gap-0.5 border-b border-line px-2 py-1.5">
         <button type="button" aria-pressed={maskable === "on"} className={`${btn} ${maskable === "on" ? "bg-surface-3 text-fg" : ""}`} onClick={toggleMask}>
           {t("Use as mask")}
         </button>

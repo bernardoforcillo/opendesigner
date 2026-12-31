@@ -105,7 +105,7 @@ function Form({ target }: { target: Target }) {
           )}
         </label>
       ))}
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         <Button onPress={close}>Cancel</Button>
         <Button variant="primary" isDisabled={busy || (target.mode === "add" && missingFile)} onPress={apply}>{target.mode === "add" ? "Add" : "Apply"}</Button>
       </div>

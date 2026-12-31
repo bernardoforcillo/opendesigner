@@ -76,7 +76,7 @@ export function PrintPdfDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
             </ul>
             <p className="text-[12px] text-fg-subtle">{tr.t("A checklist of known problems, not a PDF/X validator. Image resolution and missing glyphs are checked when the file is written.")}</p>
           </section>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button onPress={() => onOpenChange(false)}>{tr.t("Cancel")}</Button>
             <Button onPress={() => { onOpenChange(false); void runPackage({}, opts); }}>{tr.t("Package…")}</Button>
             <Button variant="primary" onPress={() => { onOpenChange(false); void runDocumentExport("pdf", {}, opts); }}>{tr.t("Export")}</Button>
