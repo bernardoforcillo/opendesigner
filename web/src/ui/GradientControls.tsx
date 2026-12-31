@@ -6,6 +6,7 @@ import { useScene } from "@/store/store";
 import { uploadAsset } from "@/rpc/assets";
 import type { FillLite } from "@/store/types";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
+import { Icon } from "@/ui/ds";
 import { CHECKER, SegButtons } from "@/ui/ds/props-controls";
 import { ColorField } from "@/ui/fields/ColorField";
 import { NumberField } from "@/ui/fields/NumberField";
@@ -14,15 +15,20 @@ import {
   gradientStopPositionOps, removeGradientStopOps, type FillKind, type NodeLookup, meshPointOps, meshSizeOps,
 } from "@/ui/gradientOps";
 
+// Each kind as a small square painted that way: seven words took three lines, twice over in a shape with a stroke.
+const INK = "currentColor", CLEAR = "transparent";
+const quarter = (to: string, at: string) => `linear-gradient(to ${to}, ${INK}, ${CLEAR} 50%) ${at} / 50% 50% no-repeat`;
+const sample = (background: string) => <span aria-hidden="true" className="size-3.5 rounded-[3px] shadow-[inset_0_0_0_1px_currentColor]" style={{ background }} />;
+
 // The labels are catalog keys (the English text); SegButtons translates them at render.
-export const KINDS: { value: FillKind; label: MessageKey }[] = [
-  { value: "solid", label: "Solid" },
-  { value: "linear", label: "Linear" },
-  { value: "radial", label: "Radial" },
-  { value: "angular", label: "Angular" },
-  { value: "diamond", label: "Diamond" },
-  { value: "image", label: "Image" },
-  { value: "mesh", label: "Mesh" },
+export const KINDS: { value: FillKind; label: MessageKey; art: ReactNode }[] = [
+  { value: "solid", label: "Solid", art: sample(INK) },
+  { value: "linear", label: "Linear", art: sample(`linear-gradient(90deg, ${INK}, ${CLEAR})`) },
+  { value: "radial", label: "Radial", art: sample(`radial-gradient(circle, ${INK}, ${CLEAR} 70%)`) },
+  { value: "angular", label: "Angular", art: sample(`conic-gradient(${INK}, ${CLEAR})`) },
+  { value: "diamond", label: "Diamond", art: sample([quarter("top left", "0 0"), quarter("top right", "100% 0"), quarter("bottom left", "0 100%"), quarter("bottom right", "100% 100%")].join(", ")) },
+  { value: "image", label: "Image", art: <Icon name="image" size={14} /> },
+  { value: "mesh", label: "Mesh", art: sample(["90deg", "0deg"].map((a) => `linear-gradient(${a}, ${CLEAR} 45%, ${INK} 45% 55%, ${CLEAR} 55%)`).join(", ")) },
 ];
 
 const inScene: NodeLookup = (id) => useScene.getState().scene?.nodes.at(id);
@@ -94,7 +100,6 @@ export function GradientControls({
         label={target === "fill" ? "Fill type" : "Stroke type"}
         value={kind}
         options={KINDS}
-        wrap
         onPick={(k) => (k === "image" ? (fill?.image ? undefined : fileInput.current?.click()) : run((ids) => fillKindOps(ids, lookup, k, target)))}
       />}
       <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" aria-label={t("Image file")} className="hidden"
