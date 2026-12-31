@@ -3,6 +3,7 @@ import { footNodes } from "@/store/footnotes";
 import { flattenStyle, paragraphStyleIdOf } from "@/store/richText";
 import { pageNumbers } from "@/store/pageNumbers";
 import { recordDelta } from "@/store/sceneDelta";
+import type { PageAt } from "@/store/storyPages";
 import type { NodeLite, SceneState, TextLite, TextRunLite } from "@/store/types";
 
 // TOKENS IN TEXT. Four kinds of markers live in the content of a text and are turned into something
@@ -209,12 +210,18 @@ export function textNodesInReadingOrder(scene: SceneState, includeDerived = fals
   return out.map(({ node, pageId }) => ({ node, pageId }));
 }
 
+/** Where a page comes in the document. */
+function pageOrder(scene: SceneState): (id: string) => number {
+  const index = new Map(scene.pages.map((p, i) => [p.id, i] as const));
+  return (id) => index.get(id) ?? 0;
+}
+
 // --- headings -----------------------------------------------------------------------------------
 
 export interface Heading { level: number; text: string; pageId: string; nodeId: string }
 
-/** The headings of the document in reading order: paragraphs in a paragraph style with an outline level. */
-export function headingsOf(scene: SceneState): Heading[] {
+/** The headings of the document in reading order: paragraphs in a paragraph style with an outline level. `pageAt`: the page of each, in a story that runs over several. */
+export function headingsOf(scene: SceneState, pageAt?: PageAt): Heading[] {
   const levelOf = new Map<string, number>();
   for (const id of Object.keys(scene.textStyles)) {
     const level = flattenStyle(scene.textStyles, id)?.outlineLevel ?? 0;
@@ -228,13 +235,17 @@ export function headingsOf(scene: SceneState): Heading[] {
     const own = vt.paragraphStyles ?? [];
     if (!levelOf.has(node.textStyleId ?? "") && own.every((id) => !levelOf.has(id))) continue;
     // A paragraph's text without the markers it carries.
-    const paragraphs = vt.content.replace(/\r\n?/g, "\n").split("\n");
-    paragraphs.forEach((para, i) => {
+    const content = vt.content.replace(/\r\n?/g, "\n");
+    let from = 0;
+    content.split("\n").forEach((para, i) => {
+      const at = from + Math.max(0, para.search(/\S/));
+      from += para.length + 1;
       const level = levelOf.get(paragraphStyleIdOf(scene.textStyles, node, own[i]));
       const text = para.replace(TOKEN_RE, "").trim();
-      if (level && text) out.push({ level, text, pageId, nodeId: node.id });
+      if (level && text) out.push({ level, text, pageId: pageAt?.(node, content, at) ?? pageId, nodeId: node.id });
     });
   }
+  if (pageAt) { const order = pageOrder(scene); out.sort((a, b) => order(a.pageId) - order(b.pageId)); }
   return out;
 }
 
@@ -421,8 +432,9 @@ export interface IndexEntry {
 /**
  * The index terms of the document with the labels of the pages they are on, alphabetically; a term with colons
  * ([#Fruit:Apple]) is a sub-entry of "Fruit", which is listed too (with no pages of its own if none marks it).
+ * `pageAt`: the page of each mark, in a story that runs over several.
  */
-export function indexEntries(scene: SceneState): IndexEntry[] {
+export function indexEntries(scene: SceneState, pageAt?: PageAt): IndexEntry[] {
   const labels = pageNumbers(scene.pages);
   const hidden = hiddenConditions(scene);
   const terms = new Map<string, Set<string>>();
@@ -432,14 +444,18 @@ export function indexEntries(scene: SceneState): IndexEntry[] {
     terms.set(path, set);
   };
   for (const { node, pageId } of textNodesInReadingOrder(scene)) {
-    for (const tok of tokensOf(hideConditions(node.text!, hidden).content)) {
+    const { content } = hideConditions(node.text!, hidden);
+    for (const tok of tokensOf(content)) {
       if (tok.kind !== "index") continue;
       const parts = tok.text.split(":").map((p) => p.trim()).filter((p) => p !== "").slice(0, 4);
       if (parts.length === 0) continue;
       for (let k = 1; k < parts.length; k++) add(parts.slice(0, k).join(":"), null);
-      add(parts.join(":"), labels.get(pageId)?.label ?? "");
+      // A mark goes with the word it is written against: "word[#term]" at the end of a page is on that page.
+      const at = tok.at > 0 && /\S/.test(content[tok.at - 1]!) ? tok.at - 1 : tok.at;
+      add(parts.join(":"), pageAt?.(node, content, at) ?? pageId);
     }
   }
+  const order = pageOrder(scene);
   const cmp = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: "base" });
   return [...terms.entries()]
     .sort(([a], [b]) => {
@@ -449,6 +465,6 @@ export function indexEntries(scene: SceneState): IndexEntry[] {
     })
     .map(([term, set]) => {
       const parts = term.split(":");
-      return { term, level: parts.length, label: parts[parts.length - 1]!, pages: [...set] };
+      return { term, level: parts.length, label: parts[parts.length - 1]!, pages: [...new Set([...set].sort((a, b) => order(a) - order(b)).map((id) => labels.get(id)?.label ?? ""))] };
     });
 }

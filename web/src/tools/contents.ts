@@ -6,6 +6,7 @@ import { isLeftPage } from "@/store/masters";
 import { orderKeyBetween } from "@/store/orderKey";
 import { pageNumbers } from "@/store/pageNumbers";
 import { endnoteEntries, headingsOf, indexEntries } from "@/store/textTokens";
+import { pageAtOf } from "@/store/storyPages";
 import { childrenOf } from "@/store/tree";
 import { toPbNode, type NodeLite, type PageLite, type SceneState, type TextStyleDefLite, type TextStyleLite } from "@/store/types";
 import { makeCreateNodeOp, makeSetPropsOp, makeSetTextOp, makeSetTextStyleDefOp, uuid } from "@/tools/ops";
@@ -108,7 +109,7 @@ export function generateContentsOps(scene: SceneState, kind: ContentsKind, pageI
   let lines: string[];
   let styles: string[];
   if (kind === "toc") {
-    const items = headingsOf(scene).filter((h) => h.level <= maxLevel);
+    const items = headingsOf(scene, pageAtOf(scene)).filter((h) => h.level <= maxLevel);
     lines = items.map((h) => `${h.text}\t${labels.get(h.pageId)?.label ?? ""}`);
     styles = items.map((h) => contentsStyleId("toc", Math.min(h.level, maxLevel)));
   } else if (kind === "endnotes") {
@@ -116,7 +117,7 @@ export function generateContentsOps(scene: SceneState, kind: ContentsKind, pageI
     lines = notes.map((e) => `${e.n}. ${e.text}`);
     styles = notes.map(() => contentsStyleId("endnotes"));
   } else {
-    const entries = indexEntries(scene);
+    const entries = indexEntries(scene, pageAtOf(scene));
     // A sub-entry is indented; a heading-only parent has no page list.
     lines = entries.map((e) => (e.pages.length > 0 ? `${e.label}\t${e.pages.join(", ")}` : e.label));
     styles = entries.map((e) => contentsStyleId("index", e.level));
