@@ -260,6 +260,7 @@ export const fr: Record<MessageKey, Message> = {
   "that is not an IDML file": "ce n’est pas un fichier IDML",
   "the file has no pages": "le fichier n’a aucune page",
   "A table holds at most {n} rows: continue in a new table.": "Un tableau contient au plus {n} lignes : continuez dans un nouveau tableau.",
+  "Table \"{name}\" runs past the side of its page; the columns beyond the edge are not printed.": "Le tableau « {name} » dépasse le côté de sa page ; les colonnes au-delà du bord ne sont pas imprimées.",
   "Table \"{name}\" runs past the bottom of its page; the rows below the edge are not printed.": "Le tableau « {name} » dépasse le bas de sa page ; les lignes sous le bord ne sont pas imprimées.",
   "\"{name}\" stops at the edge of the paper: take it on to the end of the bleed, or a white sliver may show when trimmed.": "« {name} » s’arrête au bord du papier : prolongez-le jusqu’au bout du fond perdu, sinon un filet blanc peut apparaître au rognage.",
   "The copied cells are too many for one table (at most {n} rows and {n} columns): they were pasted as text.": "Les cellules copiées sont trop nombreuses pour un tableau (au plus {n} lignes et {n} colonnes) : elles ont été collées comme texte.",

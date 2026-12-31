@@ -259,6 +259,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "that is not an IDML file": "这不是 IDML 文件",
   "the file has no pages": "文件没有页面",
   "A table holds at most {n} rows: continue in a new table.": "表格最多 {n} 行：请在新表格中继续。",
+  "Table \"{name}\" runs past the side of its page; the columns beyond the edge are not printed.": "表格“{name}”超出页面侧边；边缘以外的列不会打印。",
   "Table \"{name}\" runs past the bottom of its page; the rows below the edge are not printed.": "表格“{name}”超出页面底部;边缘以下的行不会打印。",
   "\"{name}\" stops at the edge of the paper: take it on to the end of the bleed, or a white sliver may show when trimmed.": "“{name}”止于纸张边缘：请将其延伸到出血边界，否则裁切后可能出现白边。",
   "The copied cells are too many for one table (at most {n} rows and {n} columns): they were pasted as text.": "复制的单元格太多,无法放入一个表格(最多 {n} 行 {n} 列):已作为文本粘贴。",

@@ -259,6 +259,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "that is not an IDML file": "não é um arquivo IDML",
   "the file has no pages": "o arquivo não tem páginas",
   "A table holds at most {n} rows: continue in a new table.": "Uma tabela comporta no máximo {n} linhas: continue em uma nova tabela.",
+  "Table \"{name}\" runs past the side of its page; the columns beyond the edge are not printed.": "A tabela “{name}” ultrapassa a lateral da página; as colunas além da borda não são impressas.",
   "Table \"{name}\" runs past the bottom of its page; the rows below the edge are not printed.": "A tabela “{name}” ultrapassa a parte inferior da página; as linhas abaixo da borda não são impressas.",
   "\"{name}\" stops at the edge of the paper: take it on to the end of the bleed, or a white sliver may show when trimmed.": "“{name}” para na borda do papel: estenda até o fim da sangria, ou uma faixa branca pode aparecer após o corte.",
   "The copied cells are too many for one table (at most {n} rows and {n} columns): they were pasted as text.": "As células copiadas são muitas para uma tabela (no máximo {n} linhas e {n} colunas): foram coladas como texto.",

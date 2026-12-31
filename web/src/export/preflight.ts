@@ -162,13 +162,17 @@ export function preflightScene(scene: SceneState, opts: PreflightOptions = {}, m
     }
   }
 
-  // A table longer than its page: rows typed or added past the bottom edge are simply not there in the PDF.
+  // A table longer or wider than its page: rows and columns added past the edge are simply not there in the PDF.
   for (const n of scene.nodes.values()) {
     if (n.kind !== "group" || n.fromMaster) continue;
     const page = scene.pages.find((p) => p.id === n.parentId && !p.isMaster);
     const t = page?.height ? readTable(scene, n.id) : null;
-    if (t && t.y + t.rows.reduce((a, b) => a + b, 0) > page!.height! + (page!.bleed ?? 0) + 0.5) {
+    // The cells are in the group's space: a table that was moved has its place in the group's x and y.
+    if (t && t.group.y + t.y + t.rows.reduce((a, b) => a + b, 0) > page!.height! + (page!.bleed ?? 0) + 0.5) {
       out.push({ severity: "warning", code: "table-off-page", nodeId: n.id, pageId: page!.id, ...msg('Table "{name}" runs past the bottom of its page; the rows below the edge are not printed.', { name: n.name }) });
+    }
+    if (t && page!.width && t.group.x + t.x + t.cols.reduce((a, b) => a + b, 0) > page!.width + (page!.bleed ?? 0) + 0.5) {
+      out.push({ severity: "warning", code: "table-off-side", nodeId: n.id, pageId: page!.id, ...msg('Table "{name}" runs past the side of its page; the columns beyond the edge are not printed.', { name: n.name }) });
     }
   }
 

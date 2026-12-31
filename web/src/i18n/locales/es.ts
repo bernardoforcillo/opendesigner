@@ -259,6 +259,7 @@ export const es: Record<MessageKey, Message> = {
   "that is not an IDML file": "no es un archivo IDML",
   "the file has no pages": "el archivo no tiene páginas",
   "A table holds at most {n} rows: continue in a new table.": "Una tabla admite como máximo {n} filas: continúa en una tabla nueva.",
+  "Table \"{name}\" runs past the side of its page; the columns beyond the edge are not printed.": "La tabla «{name}» sobrepasa el lateral de su página; las columnas más allá del borde no se imprimen.",
   "Table \"{name}\" runs past the bottom of its page; the rows below the edge are not printed.": "La tabla «{name}» sobrepasa el borde inferior de su página; las filas por debajo del borde no se imprimen.",
   "\"{name}\" stops at the edge of the paper: take it on to the end of the bleed, or a white sliver may show when trimmed.": "«{name}» termina en el borde del papel: prolónguelo hasta el final del sangrado, o podría aparecer una tira blanca al recortar.",
   "The copied cells are too many for one table (at most {n} rows and {n} columns): they were pasted as text.": "Las celdas copiadas son demasiadas para una tabla (como máximo {n} filas y {n} columnas): se pegaron como texto.",

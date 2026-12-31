@@ -77,6 +77,7 @@ const PLAIN = [
   "A table cell stays in its table: it cannot be grouped or wrapped in a frame.",
   "A cell is placed by its table: size it here, by column width and row height.",
   "The copied cells are too many for one table (at most {n} rows and {n} columns): they were pasted as text.",
+  "Table \"{name}\" runs past the side of its page; the columns beyond the edge are not printed.",
   "Table \"{name}\" runs past the bottom of its page; the rows below the edge are not printed.",
   "\"{name}\" stops at the edge of the paper: take it on to the end of the bleed, or a white sliver may show when trimmed.",
   "A table holds at most {n} rows: continue in a new table.",

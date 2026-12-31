@@ -75,6 +75,18 @@ describe("preflightScene", () => {
     const found = preflightScene(long.ops.reduce(applyOp, base)).find((f) => f.code === "table-off-page");
     expect(found?.nodeId).toBe(long.selection[0]);
     expect(found?.pageId).toBe("page1");
+    // Moved down, one that fitted no longer does.
+    const id = fits.selection[0]!;
+    const at = fits.ops.reduce(applyOp, base);
+    const moved = { ...at, nodes: at.nodes.set(id, { ...at.nodes.get(id)!, y: 200 }) };
+    expect(codes(preflightScene(moved))).toContain("table-off-page");
+  });
+  it("warns of a table that runs past the side of its page", () => {
+    const base = emptyScene("d", "d");
+    base.pages = base.pages.map((p) => ({ ...p, width: 400, height: 300 }));
+    const table = (cols: number) => codes(preflightScene(createTableOps(base, "page1", 20, 20, 2, cols, 100, 28, 1)!.ops.reduce(applyOp, base)));
+    expect(table(3)).not.toContain("table-off-side");
+    expect(table(4)).toContain("table-off-side");
   });
 
   it("finds a story longer than its frames, in the document as it is edited", () => {

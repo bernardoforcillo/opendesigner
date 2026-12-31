@@ -259,6 +259,7 @@ export const ja: Record<MessageKey, Message> = {
   "that is not an IDML file": "IDML ファイルではありません",
   "the file has no pages": "ファイルにページがありません",
   "A table holds at most {n} rows: continue in a new table.": "表は最大 {n} 行です。新しい表で続けてください。",
+  "Table \"{name}\" runs past the side of its page; the columns beyond the edge are not printed.": "表「{name}」がページの横の端を超えています。端より外の列は印刷されません。",
   "Table \"{name}\" runs past the bottom of its page; the rows below the edge are not printed.": "表「{name}」がページの下端を超えています。端より下の行は印刷されません。",
   "\"{name}\" stops at the edge of the paper: take it on to the end of the bleed, or a white sliver may show when trimmed.": "「{name}」は用紙の端で止まっています。裁ち落としの端まで広げないと、断裁時に白い隙間が出ることがあります。",
   "The copied cells are too many for one table (at most {n} rows and {n} columns): they were pasted as text.": "コピーしたセルが多すぎて 1 つの表にできません(最大 {n} 行 {n} 列)。テキストとして貼り付けました。",
