@@ -71,6 +71,21 @@ export function isTypingField(target: EventTarget | null): boolean {
   return !["radio", "checkbox", "range", "button", "submit", "reset", "color", "file", "image"].includes((el.type ?? "").toLowerCase());
 }
 
+/** The field typed in since it took the focus. Its own undo has something to take back; any other field's has not. */
+let typedIn: EventTarget | null = null;
+if (typeof window !== "undefined") {
+  window.addEventListener("focusin", () => { typedIn = null; }, true);
+  window.addEventListener("input", (e) => { typedIn = e.target; }, true);
+}
+
+/**
+ * A one-line field of the interface, outside dialogs, with nothing typed in it yet: Ctrl+Z there is for the document.
+ * Left to the browser it took back a letter in the field BEFORE: 70 in the width, Tab, Ctrl+Z, and the width was 7.
+ */
+export function isUntouchedField(target: EventTarget | null): boolean {
+  return target instanceof HTMLInputElement && target !== typedIn && !isInDialog(target);
+}
+
 // Elements for which space is their own business: text fields (it must type a
 // space) and activatable controls like the toolbar buttons (space
 // presses them). Stealing it from them for the pan would give double activation or eaten text.

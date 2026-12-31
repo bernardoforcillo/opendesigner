@@ -57,7 +57,7 @@ import { seenScene } from "@/store/variables";
 import { drawOverlay, drawNodeEdit } from "@/renderer/overlayRenderer";
 import { drawBuilderPreview, drawWidthEdit } from "@/renderer/vectorToolsOverlay";
 import { screenToWorld } from "@/canvas/camera";
-import { isInDialog, attachTools, eventToCanvasPoint, isTypingField } from "@/tools/toolManager";
+import { isInDialog, attachTools, eventToCanvasPoint, isTypingField, isUntouchedField } from "@/tools/toolManager";
 import { attachClipboardShortcuts } from "@/tools/clipboard";
 import { attachImageDrop } from "@/tools/imageDrop";
 import { HOME_TEMPLATES_PATH, docIdFromHash } from "@/home/route";
@@ -692,10 +692,10 @@ export function App() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       // A radio or a checkbox is not a field one types in: undo and redo keep working after choosing an option.
-      if (isTypingField(e.target)) return;
       const mod = e.ctrlKey || e.metaKey;
       if (!mod) return;
       const key = e.key.toLowerCase();
+      if (isTypingField(e.target) && !((key === "z" || key === "y") && isUntouchedField(e.target))) return;
       // Ctrl/Cmd+F is Find and change: the browser's own find sees nothing of a canvas, and opened a bar that
       // found no word of the document.
       if (key === "f" && !e.shiftKey && !e.altKey) {

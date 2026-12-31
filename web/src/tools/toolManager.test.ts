@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { attachTools, eventToCanvasPoint, isTextField, isTypingField, wheelZoomFactor } from "@/tools/toolManager";
+import { attachTools, eventToCanvasPoint, isTextField, isTypingField, isUntouchedField, wheelZoomFactor } from "@/tools/toolManager";
 import { useFlowUi } from "@/store/flowUi";
 import type { Tool, ToolContext, ToolId } from "@/tools/types";
 import type { Camera } from "@/canvas/camera";
@@ -569,5 +569,21 @@ describe("isTypingField", () => {
     expect(isTypingField(document.createElement("button"))).toBe(false);
     expect(isTypingField(document.body)).toBe(false);
     expect(isTypingField(null)).toBe(false);
+  });
+});
+
+describe("isUntouchedField", () => {
+  it("is a field nothing was typed in since it took the focus, and not one of a dialog", () => {
+    const box = document.body.appendChild(document.createElement("div"));
+    const [a, b] = [0, 1].map(() => box.appendChild(document.createElement("input")));
+    a.focus();
+    expect(isUntouchedField(a)).toBe(true);
+    a.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(isUntouchedField(a)).toBe(false);
+    b.focus();
+    expect(isUntouchedField(b)).toBe(true);
+    box.setAttribute("role", "dialog");
+    expect(isUntouchedField(b)).toBe(false);
+    box.remove();
   });
 });
