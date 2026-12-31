@@ -20,7 +20,8 @@ export function DataMergeDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
   const page = scene.pages.find((p) => p.id === pageId);
   const used = placeholdersOnPage(scene, pageId);
   const missing = used.filter((f) => !table.headers.includes(f));
-  const ready = !!page && !page.isMaster && table.rows.length > 0;
+  // With nothing to fill in, every record would give the same page: a hundred identical copies.
+  const ready = !!page && !page.isMaster && table.rows.length > 0 && used.length > missing.length;
 
   function create() {
     const plan = mergeOps(scene!, pageId, table);

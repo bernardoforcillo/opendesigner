@@ -1,3 +1,4 @@
+import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen, fireEvent, act, cleanup } from "@testing-library/react";
 import { DataMergeDialog } from "@/ui/DataMergeDialog";
@@ -26,6 +27,8 @@ describe("DataMergeDialog", () => {
     expect(screen.getByText(/\{\{Name\}\}/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Table"), { target: { value: "Other\n1" } });
     expect(screen.getByRole("alert").textContent).toMatch(/No column for \{\{Name\}\}/);
+    // Nothing would be filled in: the pages would all be the same.
+    expect(screen.getByRole("button", { name: "Create merged pages" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Table"), { target: { value: "Name\nAda\nGrace" } });
     expect(screen.getByRole("status").textContent).toMatch(/2 records/);
     fireEvent.click(screen.getByText("Create merged pages"));
