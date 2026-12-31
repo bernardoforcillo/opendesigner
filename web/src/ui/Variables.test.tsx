@@ -9,7 +9,7 @@ import { PropertiesPanel } from "@/ui/PropertiesPanel";
 import { VariablesDialog } from "@/ui/VariablesDialog";
 import { VariablesSection } from "@/ui/VariablesSection";
 import {
-  MIXED, aliasCandidates, bindingOps, boundVariable, modeOps, newCollection, newVariable, pinnedMode, removeModeOps, variablesOfType, withAlias, withMode, withoutAlias,
+  MIXED, aliasCandidates, bindingOps, boundVariable, modeOps, newCollection, newVariable, newVariableName, pinnedMode, removeModeOps, variablesOfType, withAlias, withMode, withoutAlias,
 } from "@/ui/variableOps";
 
 // A server that accepts and echoes at once, like the other panel tests.
@@ -170,6 +170,17 @@ describe("PropertiesPanel with a bound color", () => {
 });
 
 describe("VariablesDialog", () => {
+  it("a name left empty goes back to what it was, and a new variable never takes a name in use", () => {
+    const scene = install(rect("a"));
+    render(<VariablesDialog isOpen onOpenChange={() => {}} />);
+    const field = screen.getByRole("textbox", { name: "Variable name color/bg" });
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: "  " } });
+    fireEvent.blur(field);
+    expect(field).toHaveValue("color/bg");
+    expect(newVariableName("color", [{ ...scene.variables.bg, name: "color/2" }])).toBe("color/3");
+  });
+
   it("creates a collection, a variable and a mode, then deletes the collection", () => {
     install(rect("a"));
     useScene.getState().setScene({ ...useScene.getState().scene!, collections: {}, variables: {} });

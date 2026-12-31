@@ -74,14 +74,24 @@ export function variablesOfType(scene: SceneState, type: VariableTypeLite): Vari
 
 const DEFAULT_COLOR: FillLite = { r: 0.5, g: 0.5, b: 0.5, a: 1 };
 
+/** "Mode 3", or the next number nobody has: counting what is left gave a name already taken after a deletion. */
+function numbered(prefix: string, taken: readonly { name: string }[]): string {
+  let n = taken.length + 1;
+  while (taken.some((x) => x.name === `${prefix}${n}`)) n++;
+  return `${prefix}${n}`;
+}
+
+/** A name for a new variable of `type` beside `vars`: "color/3". */
+export const newVariableName = (type: VariableTypeLite, vars: readonly VariableLite[]): string => numbered(`${type}/`, vars);
+
 /** A new collection with a single mode, named after how many there already are. */
 export function newCollection(scene: SceneState): CollectionLite {
-  return { id: uuid(), name: `Collection ${Object.keys(scene.collections).length + 1}`, modes: [{ id: uuid(), name: "Mode 1" }] };
+  return { id: uuid(), name: numbered("Collection ", Object.values(scene.collections)), modes: [{ id: uuid(), name: "Mode 1" }] };
 }
 
 /** `c` with one more mode. Existing variables fall back to the default mode's value for it. */
 export function withMode(c: CollectionLite): CollectionLite {
-  return { ...c, modes: [...c.modes, { id: uuid(), name: `Mode ${c.modes.length + 1}` }] };
+  return { ...c, modes: [...c.modes, { id: uuid(), name: numbered("Mode ", c.modes) }] };
 }
 
 /** A new variable in `collection`, with the same default value in every mode. */
