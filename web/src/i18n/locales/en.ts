@@ -1737,6 +1737,7 @@ const PLAIN = [
   "Brush tip",
   "Dot",
   "Dash",
+  "Dash|stroke",
   "Leaf",
   "Length",
   "Scatter",

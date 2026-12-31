@@ -1880,6 +1880,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Brush tip": "画笔笔尖",
   "Dot": "圆点",
   "Dash": "短划线",
+  "Dash|stroke": "虚线",
   "Leaf": "叶片",
   "Length": "长度",
   "Scatter": "散布",

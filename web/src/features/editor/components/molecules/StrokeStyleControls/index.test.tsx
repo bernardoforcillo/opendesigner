@@ -59,3 +59,23 @@ describe("the dash field", () => {
     expect(dashes()[0]).toBe("4,2");
   });
 });
+
+describe("the ends and the corners", () => {
+  const shown = (over: Partial<NodeLite>) => {
+    const st = useScene.getState(), n = { ...rect("a", ""), meta: undefined, ...over };
+    useScene.setState({ scene: { ...st.scene!, nodes: st.scene!.nodes.set("a", n) }, selection: ["a"] });
+    const { unmount } = render(<StrokeStyleControls run={run} />);
+    const out = ["Stroke cap", "Stroke join"].map((name) => screen.queryByRole("group", { name }) !== null);
+    unmount();
+    return out;
+  };
+  it("are offered to what has them", () => {
+    const path = (closed: boolean) => ({ kind: "vector" as const, vector: { subpaths: [{ closed, anchors: [] }] } });
+    expect(shown({})).toEqual([false, true]);
+    expect(shown({ meta: { "stroke.dash": "4,2" } })).toEqual([true, true]);
+    expect(shown(path(false))).toEqual([true, true]);
+    expect(shown(path(true))).toEqual([false, true]);
+    expect(shown({ kind: "ellipse" })).toEqual([false, false]);
+    expect(shown({ kind: "ellipse", arcSweep: 90 })).toEqual([false, true]);
+  });
+});

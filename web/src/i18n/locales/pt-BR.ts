@@ -1880,6 +1880,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Brush tip": "Ponta do pincel",
   "Dot": "Ponto",
   "Dash": "Traço",
+  "Dash|stroke": "Tracejado",
   "Leaf": "Folha",
   "Length": "Comprimento",
   "Scatter": "Dispersão",

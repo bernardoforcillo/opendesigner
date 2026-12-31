@@ -1880,6 +1880,7 @@ export const ja: Record<MessageKey, Message> = {
   "Brush tip": "ブラシの先端",
   "Dot": "点",
   "Dash": "ダッシュ",
+  "Dash|stroke": "破線",
   "Leaf": "葉",
   "Length": "長さ",
   "Scatter": "散布",

@@ -1880,6 +1880,7 @@ export const it: Record<MessageKey, Message> = {
   "Brush tip": "Punta del pennello",
   "Dot": "Punto",
   "Dash": "Trattino",
+  "Dash|stroke": "Tratteggio",
   "Leaf": "Foglia",
   "Length": "Lunghezza",
   "Scatter": "Dispersione",
