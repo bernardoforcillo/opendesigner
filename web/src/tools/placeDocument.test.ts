@@ -104,6 +104,30 @@ describe("the styles of a Word file", () => {
       expect(onPage).toEqual([["Uno a"], ["Due b"], ["Tre c"], ["Quattro d"], ["Cinque e f"]]);
     } finally { setThreadMeasure(null); }
   });
+  it("in a book, do not begin on the cover nor over what is written", () => {
+    const read = [{ text: "Uno", level: 1, runs: [] }];
+    let scene = emptyScene("d", "d");
+    const cover = { ...scene.pages[0]!, width: 220, height: 200 };
+    const inside = { ...cover, id: "in", name: "In", marginLeft: 20, marginRight: 10, marginTop: 10, marginBottom: 10 };
+    scene.settings = { vertical: "publishing" };
+    scene.pages = [cover, inside, { ...cover, id: "back", name: "Back" }];
+    const place = (from: string) => {
+      const made = placeChaptersOps(scene, read, from, { x: 20, y: 10, width: 190, height: 180 });
+      if (typeof made === "string") throw new Error(made);
+      const after = made.ops.reduce(applyOp, scene);
+      return { after, at: after.pages.findIndex((p) => p.id === after.nodes.get(made.nodeId)!.parentId), pages: made.pages };
+    };
+    // Between the last page inside and the back cover, with the margins of the pages inside.
+    const fromCover = place(cover.id);
+    expect([fromCover.at, fromCover.pages, fromCover.after.pages[2]!.marginLeft, fromCover.after.pages[3]!.name]).toEqual([2, 1, 20, "Back"]);
+    // An empty page takes it; once written on, the next chapter goes after it.
+    expect(place("in")).toMatchObject({ at: 1, pages: 0 });
+    scene = place("in").after;
+    expect(place("in")).toMatchObject({ at: 2, pages: 1 });
+    // A poster is not a book: the words land on the sheet in view.
+    scene = { ...scene, settings: { vertical: "design" } };
+    expect(place("in")).toMatchObject({ at: 1, pages: 0 });
+  });
   it("RTF says it on the paragraph", () => {
     expect(parseRtf("{\\rtf1 \\pard\\qj uno\\par \\pard\\qc due\\par \\pard tre\\par}").map((x) => x.align)).toEqual(["justify", "center", undefined]);
   });

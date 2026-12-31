@@ -9,7 +9,7 @@ import { toPbNode, type NodeLite, type NumberStyle, type SceneState, type TextSt
 import { makeCreateNodeOp, makeCreatePageWithMasterOp, makeMovePageOp, makeSetPropsOp, makeSetTextOp, makeSetTextStyleDefOp, uuid } from "@/tools/ops";
 import { withMeta } from "@/flow/meta";
 import { formatPageNumber } from "@/store/pageNumbers";
-import { pageTextArea, setupOf } from "@/store/docSettings";
+import { pageTextArea, setupOf, verticalOf } from "@/store/docSettings";
 import { isLeftPage } from "@/store/masters";
 import { META_NEXT, chainFrom, chainsOf, headOf } from "@/store/threads";
 import { resolveScene } from "@/store/variables";
@@ -826,6 +826,22 @@ function reseatOps(before: SceneState, after: SceneState): Op[] {
   });
 }
 
+/**
+ * In a book, where a chapter placed from page `id` begins when that page is not for it: a cover, which has no margins
+ * nor master while the pages inside do, or a page already written on. A new page like `like`, after `after`; null: there.
+ */
+function freshStart(scene: SceneState, id: string): { like: PageLite; after: string } | null {
+  const page = scene.pages.find((p) => p.id === id);
+  if (!page || page.isMaster || verticalOf(scene) !== "publishing") return null;
+  const dressed = (p: PageLite) => !!(p.masterId || p.leftMasterId || p.marginTop || p.marginRight || p.marginBottom || p.marginLeft);
+  const inside = dressed(page) ? undefined : scene.pages.filter((p) => !p.isMaster && dressed(p) && p.width === page.width && p.height === page.height).at(-1);
+  if (inside) return { like: inside, after: inside.id };
+  const a = pageTextArea(page, isLeftPage(scene, page));
+  const taken = childrenOf(scene, id).some((n) => n.visible && !n.fromMaster && !(n.kind === "text" && !n.text?.content.trim() && !n.meta?.[META_NEXT])
+    && n.x < a.x + a.width && n.x + n.width > a.x && n.y < a.y + a.height && n.y + n.height > a.y);
+  return taken ? { like: page, after: id } : null;
+}
+
 /** Past so many the breaks are not chapters: the file is placed as one text. */
 const MAX_CHAPTERS = 120;
 
@@ -844,14 +860,15 @@ export function placeChaptersOps(scene: SceneState, read: readonly PlacedParagra
       parts.push([p]);
     } else part.push(p);
   }
+  const start = freshStart(scene, pageId);
   const chapters = page && parts.length <= MAX_CHAPTERS ? parts : [[...read]];
-  let s = scene, first: PlacedText | null = null, pages = 0, tablesAsLines = 0, last = pageId;
+  let s = scene, first: PlacedText | null = null, pages = 0, tablesAsLines = 0, last = start?.after ?? pageId;
   const ops: Op[] = [];
   const add = (more: readonly Op[]) => { ops.push(...more); s = more.reduce(applyOp, s); };
   for (const [i, part] of chapters.entries()) {
     let target = pageId, at = area;
-    if (i > 0) {
-      const fresh = pageAfterOps(s, last, page!);
+    if (i > 0 || start) {
+      const fresh = pageAfterOps(s, last, start?.like ?? page!);
       target = fresh.id;
       add(fresh.ops);
       const made = s.pages.find((p) => p.id === target)!;
@@ -867,7 +884,7 @@ export function placeChaptersOps(scene: SceneState, read: readonly PlacedParagra
     tablesAsLines += placed.tablesAsLines;
     first ??= placed;
   }
-  if (chapters.length > 1) ops.push(...reseatOps(scene, s));
+  if (chapters.length > 1 || start) ops.push(...reseatOps(scene, s));
   return { ...first!, ops, paragraphs: read.length, tablesAsLines, pages, chapters: chapters.length };
 }
 
