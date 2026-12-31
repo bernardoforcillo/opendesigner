@@ -1,3 +1,4 @@
+import { singleNote } from "@/store/stickyNote";
 import { droppedAnchorOps } from "@/store/anchored";
 import { verticalOf } from "@/store/docSettings";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -179,7 +180,12 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
           const over = el.scrollHeight / zoom - n.height;
           if (row !== undefined && over > 0.5) ops.push(...resizeTableOps(store.scene, tableId, "row", cell[0], Math.ceil(row + over)));
         } else if (ops.length > 0 && n && el && verticalOf(store.scene) !== "publishing" && el.scrollHeight / zoom > n.height + 0.5) {
-          ops.push(makeSetPropsOp(nodeId, { height: Math.round((el.scrollHeight / zoom) * 10) / 10 }, ["height"]));
+          const height = Math.round((el.scrollHeight / zoom) * 10) / 10;
+          ops.push(makeSetPropsOp(nodeId, { height }, ["height"]));
+          // A sticky note grows with its words, which ran out of the paper below; the margin under them is the one above.
+          const note = store.scene ? singleNote(store.scene, n.parentId) : null;
+          const paper = note ? height + 2 * (n.y - note.box.y) : 0;
+          if (note && paper > note.box.height) ops.push(makeSetPropsOp(note.box.id, { height: paper }, ["height"]));
         }
         if (text !== start && start.includes("[@") && store.scene && before.current) ops.push(...droppedAnchorOps(store.scene, before.current, nodeId));
         store.endGesture(ops);

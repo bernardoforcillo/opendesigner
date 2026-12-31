@@ -17,7 +17,7 @@ Text is at most 400 characters per item and 60 items per request. Mermaid diagra
 
 ## The Board
 
-**Board** (key `B`, in the top bar) is a mode for an infinite board without frames: the dock offers Select, **Sticky note** (`N`, a click drops a note centered on the pointer, drawn by the same server function as the dialog, and opens it for typing; a double click writes in it again), Text, **Link** (`L`), **Vote** (`Y`), Pen, Hand and Comment. Nothing is a new kind of node: a note is still a group of plain nodes, and everything made in the Board shows in Design too.
+**Board** (key `B`, in the top bar) is a mode for an infinite board without frames: the dock offers Select, **Sticky note** (`N`, a click drops a note centered on the pointer, drawn by the same server function as the dialog, and opens it for typing; a double click writes in it again, and the note grows with its words), Text, **Link** (`L`), **Vote** (`Y`), Pen, Hand and Comment. Nothing is a new kind of node: a note is still a group of plain nodes, and everything made in the Board shows in Design too.
 
 ### Connectors that follow the shapes
 
@@ -30,7 +30,7 @@ A connector is a vector node whose `meta` names its ends (`connector.from`, `con
 A strip on top of the Board (`FacilitationBar`) with:
 
 - a **timer** (1, 3 or 5 minutes) that every person sees counting down; the one who started it can stop it;
-- **dot voting**: five dots per person, put with the Vote tool (Alt-click takes one back), shown as red badges with the total on each node, **Results** lists the ranking and selects the node;
+- **dot voting**: five dots per person, put with the Vote tool (Alt-click takes one back), shown as red badges with the total on each node, **Results** lists the ranking (a note by its words) and selects the node;
 - **cursor chat** and **reactions**: a line of text or an emoji next to your cursor for six seconds, visible to everyone;
 - **follow mode**: pick a person and your view takes theirs (their center point and zoom) every time they move; it stops when they leave or you pick Nobody.
 

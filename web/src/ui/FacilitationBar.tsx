@@ -1,3 +1,4 @@
+import { labelOf } from "@/store/stickyNote";
 import { useEffect, useState } from "react";
 import { useScene } from "@/store/store";
 import { useT } from "@/i18n";
@@ -96,8 +97,8 @@ export function FacilitationBar({ myId }: { myId: string }) {
           {ranked.slice(0, 8).map((r) => (
             <li key={r.id}>
               <button type="button" className={`${BTN} flex w-full items-center gap-2 text-left`} onClick={() => useScene.getState().setSelection([r.id])}>
-                <span className="w-5 font-semibold tabular-nums text-fg">{r.votes}</span>
-                <span className="truncate">{scene?.nodes.get(r.id)?.name ?? r.id}</span>
+                <span className="w-5 shrink-0 font-semibold tabular-nums text-fg">{r.votes}</span>
+                <span className="truncate">{scene ? labelOf(scene, r.id) : r.id}</span>
               </button>
             </li>
           ))}

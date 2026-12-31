@@ -163,6 +163,28 @@ describe("positioning", () => {
     } finally { tall.mockRestore(); }
   });
 
+  it("a sticky note grows with its words", () => {
+    const scene = emptyScene("d", "d");
+    const base = { orderKey: "a", visible: true, opacity: 1, rotation: 0, fills: [], strokes: [], cornerRadius: 0, clipsContent: false };
+    for (const n of [
+      { ...base, id: "g", parentId: "page1", name: "Sticky note", kind: "group" as const, x: 0, y: 0, width: 160, height: 160 },
+      { ...base, id: "b", parentId: "g", name: "Sticky", kind: "rect" as const, x: 0, y: 0, width: 160, height: 160 },
+      { ...base, id: "t", parentId: "g", name: "Sticky text", kind: "text" as const, x: 12, y: 12, width: 136, height: 136,
+        text: { content: "Note", style: { fontFamily: "", fontSize: 16, fontWeight: "", lineHeight: 0, align: "left" as const } } },
+    ]) scene.nodes = scene.nodes.set(n.id, n);
+    useScene.getState().setScene(scene);
+    const tall = vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockReturnValue(300);
+    try {
+      useScene.setState({ editingNodeId: "t" });
+      render(<TextEditorOverlay nodeId="t" />);
+      fireEvent.change(field(), { target: { value: "a whole paragraph" } });
+      fireEvent.blur(field());
+      expect(useScene.getState().scene!.nodes.get("b")!.height).toBe(324);
+      act(() => { useScene.getState().undo(); });
+      expect(useScene.getState().scene!.nodes.get("b")!.height).toBe(160);
+    } finally { tall.mockRestore(); }
+  });
+
   it("in a table, Tab goes on to the next cell and Shift+Tab back, keeping what was typed", () => {
     const base = emptyScene("d", "d");
     const made = createTableOps(base, "page1", 0, 0, 2, 2, 100, 28, 1)!;
