@@ -35,7 +35,7 @@ export interface Arrow {
 }
 
 // How far (world) an arrow to another page sticks out of its screen.
-const AWAY = 60;
+const AWAY = 100;
 
 export interface FlowLayout {
   arrows: Arrow[];
@@ -115,9 +115,10 @@ export function flowLayout(scene: SceneState): FlowLayout {
       bounds: bezierBounds(curve),
       // The pill sits at mid-curve; with several arrows on the same pair it
       // is staggered along the curve, so the labels do not cover each other.
-      mid: bezierPoint(curve, count <= 1 ? 0.5 : Math.min(0.72, Math.max(0.28, 0.5 + (lane - (count - 1) / 2) * 0.16))),
+      mid: away ? curve.p3 : bezierPoint(curve, count <= 1 ? 0.5 : Math.min(0.72, Math.max(0.28, 0.5 + (lane - (count - 1) / 2) * 0.16))),
       hotspot,
-      label: away ? `${arrowLabel(t)} → ${screenName(scene, t.toId)}` : arrowLabel(t),
+      // Only where it goes: with the label before it the name was what got cut, and the list has both.
+      label: away ? `→ ${screenName(scene, t.toId)}` : arrowLabel(t),
       trigger: t.trigger,
       guarded: t.guard.trim() !== "",
     };

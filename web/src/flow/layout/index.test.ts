@@ -48,8 +48,8 @@ describe("flowLayout", () => {
     const on = (page: string | null) => flowLayoutOn(s, page).arrows.map((a) => a.id);
     expect([on(null), on("page1"), on("page2"), on("gone")]).toEqual([["t1", "t2"], ["t1", "t2"], ["t3"], []]);
     const away = flowLayoutOn(s, "page1").byId.get("t2")!;
-    expect(away.label).toBe("Go → D");
-    expect(away.curve.p3).toEqual({ x: 260, y: 215 });
+    expect(away.label).toBe("→ D");
+    expect([away.curve.p3, away.mid]).toEqual([{ x: 300, y: 215 }, { x: 300, y: 215 }]);
   });
 
   it("transitions to vanished nodes produce no arrows", () => {
