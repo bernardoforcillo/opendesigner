@@ -87,7 +87,7 @@ export function FindReplaceDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
                 <button type="button" aria-current={i === at ? "true" : undefined}
                   className={"flex w-full gap-2 rounded-md px-2 py-1 text-left " + (i === at ? "bg-accent-soft" : "hover:bg-surface-3")} onClick={() => go(i)}>
                   <span className="shrink-0 text-fg-subtle">{pageName(m.pageId)}</span>
-                  <span className="truncate">{m.context}</span>
+                  <span className="truncate">{m.before}<mark className="rounded-sm bg-accent-soft font-semibold text-accent">{m.text.replace(/\s+/g, " ")}</mark>{m.after}</span>
                 </button>
               </li>
             ))}

@@ -46,4 +46,16 @@ describe("FindReplaceDialog", () => {
     expect(screen.getByText(/6500 changed\./)).toBeInTheDocument();
     expect(useScene.getState().scene?.nodes.get("a")?.text?.content).not.toContain("uno");
   });
+
+  it("marks which of two matches in the same words each line is", () => {
+    const scene = emptyScene("d", "D");
+    scene.nodes = scene.nodes.set("a", text("a", "The Title of the Book"));
+    useScene.getState().setScene(scene);
+    useScene.setState({ currentPageId: "page1", selection: [], gesture: null });
+    render(<FindReplaceDialog isOpen onOpenChange={() => {}} />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Find" }), { target: { value: "the" } });
+    const lines = [...screen.getByRole("list", { name: "Matches" }).querySelectorAll("li")];
+    expect(lines.map((l) => l.querySelector("mark")?.textContent)).toEqual(["The", "the"]);
+    expect(lines[1]).toHaveTextContent("The Title of the Book");
+  });
 });

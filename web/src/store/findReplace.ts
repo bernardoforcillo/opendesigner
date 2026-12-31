@@ -17,7 +17,7 @@ import type { NodeLite, SceneState, TextLite, TextRunLite } from "@/store/types"
 
 export interface FindOptions { query: string; matchCase?: boolean; wholeWord?: boolean; regex?: boolean;
   /** The InDesign-style GREP dialect (store/grep.ts); takes the place of `regex`. */ grep?: boolean }
-export interface Match { nodeId: string; /** In a threaded story: the frame the match is shown in (`nodeId` is the first, where the text lives). */ frameId?: string; pageId: string; start: number; end: number; text: string; context: string; /** Capture groups of a pattern, so the change can expand $1. */ groups?: (string | undefined)[]; /** Its named groups, for $<name>. */ named?: Record<string, string | undefined> }
+export interface Match { nodeId: string; /** In a threaded story: the frame the match is shown in (`nodeId` is the first, where the text lives). */ frameId?: string; pageId: string; start: number; end: number; text: string; context: string; /** The context on either side of the match, "…" where it is cut. */ before: string; after: string; /** Capture groups of a pattern, so the change can expand $1. */ groups?: (string | undefined)[]; /** Its named groups, for $<name>. */ named?: Record<string, string | undefined> }
 
 /** How many matches are LISTED. A change of all of them goes through the whole document: see findAll's `max`. */
 export const MAX_MATCHES = 5000;
@@ -97,7 +97,8 @@ export function findAll(scene: SceneState, opts: FindOptions, max = MAX_MATCHES)
         while (fi < frames.length - 1 && frames[fi]!.end <= m.index) fi++;
         if (frames[fi]) { frameId = frames[fi]!.id; pageId = frames[fi]!.pageId; }
       }
-      out.push({ nodeId: n.id, ...(frameId ? { frameId } : {}), pageId, start: m.index, end: m.index + m[0].length, text: m[0], context: content.slice(from, to).replace(/\s+/g, " "), ...(opts.grep || opts.regex ? { groups: m.slice(1), ...(m.groups ? { named: { ...m.groups } } : {}) } : {}) });
+      out.push({ nodeId: n.id, ...(frameId ? { frameId } : {}), pageId, start: m.index, end: m.index + m[0].length, text: m[0], context: content.slice(from, to).replace(/\s+/g, " "),
+        before: (from > 0 ? "…" : "") + content.slice(from, m.index).replace(/\s+/g, " "), after: content.slice(m.index + m[0].length, to).replace(/\s+/g, " ") + (to < content.length ? "…" : ""), ...(opts.grep || opts.regex ? { groups: m.slice(1), ...(m.groups ? { named: { ...m.groups } } : {}) } : {}) });
       if (out.length >= max) return out;
     }
   }
