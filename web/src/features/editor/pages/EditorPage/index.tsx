@@ -53,6 +53,8 @@ import { attachImageRecovery, imageCache } from "@/renderer/imageCache";
 import { SETTLE_MS } from "@/renderer/layerCache";
 import { SceneSurface } from "@/renderer/sceneSurface";
 import { useRenderer } from "@/store/rendererChoice";
+import { onFxFileLoaded } from "@/animation/fx/files";
+import { onAudioLoaded } from "@/animation/audio/library";
 import { seenScene } from "@/store/variables";
 import { drawOverlay, drawNodeEdit } from "@/renderer/overlayRenderer";
 import { drawBuilderPreview, drawWidthEdit } from "@/renderer/vectorToolsOverlay";
@@ -644,6 +646,9 @@ export function App() {
       // arrives and the editor stays at zero frames.
       useTimeline.subscribe(invalidate),
       imageCache.subscribe(invalidate),
+      // The same for an effect's file (a lookup table) and a sound a visualiser draws: the frame that asked for them had neither.
+      onFxFileLoaded(invalidate),
+      onAudioLoaded(invalidate),
       // Changing renderer (or its choice, which a GPU failure brings back to
       // CPU) must be redrawn right away.
       useRenderer.subscribe((st, prev) => {
