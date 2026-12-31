@@ -128,7 +128,8 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
               : t("The conversion between RGB and CMYK is the plain device one: load your printer's ICC profile to apply it.")}
           </p>
 
-          <div className="grid grid-cols-[220px_1fr] gap-3">
+          {/* One above the other on a phone: side by side the fields were left with a letter of their name. */}
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-[220px_minmax(0,1fr)]">
             <div className="flex flex-col gap-2">
               <ul aria-label={t("Swatches")} className="flex max-h-[300px] flex-col gap-px overflow-auto">
                 {swatches.map((v) => {

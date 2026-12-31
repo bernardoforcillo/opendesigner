@@ -77,9 +77,9 @@ export function VariablesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
     <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <Modal className="max-h-[85vh] w-full max-w-[720px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Dialog aria-label={t("Variables")} className="flex flex-col gap-3 outline-none">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-[14px] font-semibold">{t("Variables")}</h2>
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
               {collections.length > 0 && (
                 <select aria-label={t("Collection")} className={`${cls.select} !w-44`} value={col?.id ?? ""} onChange={(e) => setPicked(e.target.value)}>
                   {collections.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -125,14 +125,16 @@ function CollectionEditor({ col, vars, onDeleted }: { col: CollectionLite; vars:
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-2">
-        <NameField key={col.id} label={t("Collection name")} className={`${cls.input} max-w-60`} name={col.name} onRename={rename} />
+      <div className="flex flex-wrap items-center gap-2">
+        <NameField key={col.id} label={t("Collection name")} className={`${cls.input} min-w-36 max-w-60 flex-1`} name={col.name} onRename={rename} />
         <Button icon="plus" onPress={() => run([makeSetCollectionOp(withMode(col))])}>{t("Add mode")}</Button>
         <Button variant="danger" className="ml-auto" onPress={() => { run([makeDeleteCollectionOp(col.id)]); onDeleted(); }}>
           {t("Delete collection")}
         </Button>
       </div>
 
+      {/* The table scrolls by itself: with many modes, or on a phone, it carried the whole window with it. */}
+      <div className="-m-1 overflow-x-auto p-1">
       <div role="table" aria-label={t("Variables")} className="grid gap-x-2 gap-y-1" style={{ gridTemplateColumns: cols }}>
         <div role="row" className="contents">
           <span role="columnheader" className={cls.label}>{t("Name")}</span>
@@ -150,8 +152,9 @@ function CollectionEditor({ col, vars, onDeleted }: { col: CollectionLite; vars:
         </div>
         {vars.map((v) => <VariableRow key={v.id} v={v} col={col} />)}
       </div>
+      </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button icon="plus" onPress={() => addVariable("color")}>{t("Color")}</Button>
         <Button icon="plus" onPress={() => addVariable("number")}>{t("Number")}</Button>
         <Button icon="plus" onPress={() => addVariable("string")}>{t("String")}</Button>

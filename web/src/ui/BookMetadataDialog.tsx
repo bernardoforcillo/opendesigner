@@ -130,7 +130,7 @@ function Form({ onClose }: { onClose: () => void }) {
       <FoldedGroup title={t("Subjects and prices")} inUse={!!(b.subjects?.length || b.prices?.length)}>
       <span className={cls.label}>{t("Subjects")}</span>
       {(b.subjects ?? []).map((s, i) => (
-        <div key={i} className="grid grid-cols-[110px_130px_1fr_auto] items-center gap-1.5">
+        <div key={i} className="grid grid-cols-[5.5rem_minmax(0,1fr)_minmax(0,1fr)_auto] sm:grid-cols-[110px_130px_1fr_auto] items-center gap-1.5">
           <select aria-label={t("Subject scheme {n}", { n: i + 1 })} className={cls.select} value={s.scheme}
             onChange={(e) => set("subjects", (b.subjects ?? []).map((x, k) => (k === i ? { ...x, scheme: e.target.value } : x)))}>
             {SCHEMES.map(([code, name]) => <option key={code} value={code}>{tx(name)}</option>)}
@@ -145,7 +145,7 @@ function Form({ onClose }: { onClose: () => void }) {
       <Button onPress={() => set("subjects", [...(b.subjects ?? []), { scheme: "10", code: "" }])}>{t("Add a subject")}</Button>
       <span className={cls.label}>{t("Prices")}</span>
       {(b.prices ?? []).map((p, i) => (
-        <div key={i} className="grid grid-cols-[minmax(150px,max-content)_1fr_80px_auto] items-center gap-1.5">
+        <div key={i} className="grid grid-cols-[minmax(0,1fr)_5rem_3.5rem_auto] sm:grid-cols-[minmax(150px,max-content)_1fr_80px_auto] items-center gap-1.5">
           <select aria-label={t("Price type {n}", { n: i + 1 })} className={cls.select} value={p.priceType}
             onChange={(e) => set("prices", (b.prices ?? []).map((x, k) => (k === i ? { ...x, priceType: e.target.value } : x)))}>
             <option value="02">{t("Recommended, incl. tax")}</option>

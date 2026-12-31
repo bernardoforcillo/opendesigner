@@ -41,7 +41,8 @@ export function ObjectStylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; 
         <Dialog aria-label={t("Object styles")} className="flex flex-col gap-3 outline-none">
           <h2 className="text-[14px] font-semibold">{t("Object styles")}</h2>
           <p className="text-fg-subtle">{t("Make a style from the look of the selected shape, apply it to others, and change it once for all of them.")}</p>
-          <div className="grid grid-cols-[200px_1fr] gap-3">
+          {/* One above the other on a phone: side by side the fields were left with a letter of their name. */}
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-[200px_minmax(0,1fr)]">
             <div className="flex flex-col gap-2">
               <ul aria-label={t("Object styles")} className="flex max-h-[260px] flex-col gap-px overflow-auto">
                 {styles.map((d) => (

@@ -111,7 +111,7 @@ function Form({ onDone }: { onDone: () => void }) {
               {pick("Body text", "bodyTextStyleId", texts)}
               {pick("Every second body row", "altObjectStyleId", objects)}
             </div>
-            <div className="flex justify-between">
+            <div className="flex flex-wrap justify-between gap-1.5">
               <Button variant="danger" onPress={() => { write({ tableStyles: styles.filter((t) => t.id !== cur.id) }); setSelected(null); }}>{t("Delete style")}</Button>
               <Button isDisabled={!tableId} onPress={() => run(applyTableStyleOps(useScene.getState().scene!, tableId!, cur))}>{tableId ? t("Apply to the selected table") : t("Select a table to apply it")}</Button>
             </div>

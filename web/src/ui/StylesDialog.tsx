@@ -145,7 +145,8 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
             {t("A paragraph style sets whole paragraphs; a character style overrides a few fields over some characters. Apply them from the text editor (on the selection) or from the properties panel (on the whole text).")}
           </p>
 
-          <div className="grid grid-cols-[200px_1fr] gap-3">
+          {/* One above the other on a phone: side by side the fields were left with a letter of their name. */}
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-[200px_minmax(0,1fr)]">
             <div className="flex flex-col gap-2">
               {([[t("Paragraph styles"), paragraphs], [t("Character styles"), characters]] as const).map(([title, list]) => (
                 <div key={title} className="flex flex-col gap-1">
@@ -202,7 +203,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                   <div className="grid grid-cols-2 items-end gap-2">
                     <Field label={t("Text colour")} as="div">
                     <div className="flex items-center gap-2">
-                      <input type="color" aria-label={t("Text colour")} value={cur.style.color ? hex(cur.style.color) : "#000000"}
+                      <input type="color" className="shrink-0" aria-label={t("Text colour")} value={cur.style.color ? hex(cur.style.color) : "#000000"}
                         onChange={(e) => patchStyle({ color: fromHex(e.target.value) })} />
                       <Button isDisabled={!cur.style.color} onPress={() => patchStyle({ color: undefined })}>{t("Use the fill")}</Button>
                     </div>
