@@ -115,6 +115,15 @@ describe("without selection", () => {
 });
 
 describe("a selected node", () => {
+  it("a width of 0 stops at 1: the object would be gone from the page", async () => {
+    installScene(rectNode("a", "a0", { x: 10, y: 20, width: 30, height: 40 }));
+    useScene.getState().setSelection(["a"]);
+    render(<PropertiesPanel />);
+    await userEvent.clear(screen.getByRole("textbox", { name: "W" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "W" }), "0{Enter}");
+    expect(useScene.getState().scene!.nodes.at("a")!.width).toBe(1);
+  });
+
   it("the X/Y/W/H fields show its values", () => {
     installScene(rectNode("a", "a0", { x: 10, y: 20, width: 30, height: 40 }));
     useScene.getState().setSelection(["a"]);

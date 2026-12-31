@@ -644,6 +644,9 @@ function PropertiesPanelBody() {
   // The scene a scrub started from: whether a box fitted its text is asked of it, not of the preview.
   const scrubBase = useRef<SceneState | null>(null);
 
+  // A side of 0 is an object gone from the page, with nothing left to grab: it stops at 1, as with the handles.
+  const sized = (field: NumericField, value: number) => ((field.key === "width" || field.key === "height") && value === 0 ? 1 : value);
+
   // Typing + confirming (Enter or blur, inside NumberField): ONE gesture whose final
   // ops assign the same value to every selected node -- a single
   // undo entry even for a multiple selection.
@@ -651,7 +654,7 @@ function PropertiesPanelBody() {
     const store = useScene.getState();
     const ids = store.selection;
     if (ids.length === 0) return;
-    const ops = numericOps(ids, field, value);
+    const ops = numericOps(ids, field, sized(field, value));
     store.beginGesture();
     store.endGesture(store.scene ? withTextBoxes(store.scene, ops) : ops);
   }
@@ -667,7 +670,7 @@ function PropertiesPanelBody() {
       scrubBase.current = store.scene;
       store.beginGesture();
     }
-    const ops = numericOps(store.selection, field, value);
+    const ops = numericOps(store.selection, field, sized(field, value));
     for (const op of scrubBase.current ? withTextBoxes(scrubBase.current, ops, { preview: true }) : ops) store.applyLocal(op);
   }
 
@@ -677,7 +680,7 @@ function PropertiesPanelBody() {
   function scrubEnd(field: NumericField, value: number) {
     const store = useScene.getState();
     if (!store.gesture) return; // scrub did not start (selection emptied mid-drag)
-    const ops = numericOps(store.selection, field, value);
+    const ops = numericOps(store.selection, field, sized(field, value));
     store.endGesture(scrubBase.current ? withTextBoxes(scrubBase.current, ops) : ops);
     scrubBase.current = null;
   }
