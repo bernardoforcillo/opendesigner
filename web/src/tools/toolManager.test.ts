@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { useScene } from "@/store/store";
 import { attachTools, eventToCanvasPoint, isTextField, isTypingField, isUntouchedField, wheelZoomFactor } from "@/tools/toolManager";
 import { useFlowUi } from "@/store/flowUi";
 import type { Tool, ToolContext, ToolId } from "@/tools/types";
@@ -568,6 +569,23 @@ describe("two fingers on a touch screen", () => {
     canvas.dispatch("pointerup", touch(2, 112, 220));
     expect(active.onPointerMove).toHaveBeenCalledTimes(2);
     expect(vi.mocked(active.onPointerUp!).mock.calls[1][0]).toMatchObject({ clientX: 112 });
+    detach();
+  });
+
+  it("the tap that opens a text is not sent to it again as a mouse click", () => {
+    const { canvas, ctx } = setup();
+    const detach = attachTools(ctx, getActive);
+    const end = () => { const e = { cancelable: true, preventDefault: vi.fn() }; canvas.dispatch("touchend", e); return e.preventDefault.mock.calls.length; };
+    canvas.dispatch("pointerdown", touch(1, 110, 220));
+    canvas.dispatch("pointerup", touch(1, 110, 220));
+    expect(end()).toBe(0);
+    canvas.dispatch("pointerdown", touch(2, 110, 220));
+    useScene.setState({ editingNodeId: "t" });
+    expect(end()).toBe(1);
+    // Already open: the tap beside it must still take the focus away.
+    canvas.dispatch("pointerdown", touch(3, 310, 220));
+    expect(end()).toBe(0);
+    useScene.setState({ editingNodeId: null });
     detach();
   });
 

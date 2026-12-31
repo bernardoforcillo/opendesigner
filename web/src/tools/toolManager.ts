@@ -239,6 +239,7 @@ export function attachTools(ctx: ToolContext, getActive: () => Tool): () => void
 
   const onPointerDown = (e: PointerEvent) => {
     notePointer(e.pointerType);
+    editingBefore = useScene.getState().editingNodeId;
     if (trackTouch(e, "down")) { resting = null; return; }
     resting = e.pointerType === "touch" ? e : null;
     if (e.button === MOUSE_MIDDLE) {
@@ -277,6 +278,15 @@ export function attachTools(ctx: ToolContext, getActive: () => Tool): () => void
       if (!spaceDown) temp = null;
       active(); // immediately restore tool and cursor
     }
+  };
+
+  // After a touch the browser sends the clicks of a mouse, to whatever is there BY THEN: the second tap that opened a
+  // text landed on the field as a double click, selected the word under the finger, and the first key replaced it.
+  // Only then: elsewhere those clicks are what takes the focus out of a field.
+  let editingBefore: string | null = null;
+  const onTouchEnd = (e: TouchEvent) => {
+    const now = useScene.getState().editingNodeId;
+    if (now !== null && now !== editingBefore && e.cancelable) e.preventDefault();
   };
 
   // The browser cancelled the gesture (system gesture, loss of capture):
@@ -350,6 +360,7 @@ export function attachTools(ctx: ToolContext, getActive: () => Tool): () => void
   canvas.addEventListener("pointerup", onPointerUp);
   canvas.addEventListener("pointercancel", onPointerCancel);
   canvas.addEventListener("wheel", onWheel, { passive: false });
+  canvas.addEventListener("touchend", onTouchEnd, { passive: false });
 
   // Keys arrive on the window: the canvas is not focusable, so
   // listening on it would mean never receiving them.
@@ -368,6 +379,7 @@ export function attachTools(ctx: ToolContext, getActive: () => Tool): () => void
     canvas.removeEventListener("pointerup", onPointerUp);
     canvas.removeEventListener("pointercancel", onPointerCancel);
     canvas.removeEventListener("wheel", onWheel);
+    canvas.removeEventListener("touchend", onTouchEnd);
     view?.removeEventListener("keydown", onKeyDown);
     view?.removeEventListener("keyup", onKeyUp);
     release();
