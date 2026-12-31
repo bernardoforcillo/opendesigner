@@ -920,6 +920,8 @@ describe("someone who cannot edit", () => {
     expect(screen.getByRole("button", { name: "Reorder A" })).toBeDisabled();
     await userEvent.dblClick(screen.getByText("A"));
     expect(screen.queryByRole("textbox", { name: /name/i })).not.toBeInTheDocument();
+    act(() => useScene.getState().setSelection(["a"]));
+    expect(screen.queryByRole("button", { name: "Delete the selected layers" })).toBeNull();
   });
 });
 

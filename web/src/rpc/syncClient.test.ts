@@ -220,6 +220,25 @@ describe("SyncClient: confirmed/pending model", () => {
     stream.close();
   });
 
+  it("an edit the link does not allow leaves nothing to undo", async () => {
+    const { sync, stream } = await boot({ n1: rectNode("n1", 0, 0) });
+    useScene.getState().setSync(sync);
+    useAccess.setState({ role: "comment" });
+    rpc.getAccess.mockResolvedValue({ enabled: true, role: "comment", links: [] });
+    try {
+      useScene.getState().beginGesture();
+      useScene.getState().endGesture([moveOp("op-no", "n1", 999, 999)]);
+      expect(useScene.getState().scene?.nodes.get("n1")?.x).toBe(0);
+      expect(useScene.getState().canUndo).toBe(false);
+      await flush();
+    } finally {
+      useAccess.setState({ role: null });
+      useScene.getState().setSync(null);
+      useScene.setState({ notice: null });
+      stream.close();
+    }
+  });
+
   it("a view-only link: the edit is not made, not sent, and the person is told why", async () => {
     const { sync, stream } = await boot({ n1: rectNode("n1", 0, 0) });
     useAccess.setState({ role: "view" });

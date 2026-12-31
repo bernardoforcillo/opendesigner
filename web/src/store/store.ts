@@ -1,6 +1,6 @@
 import { isBoardText } from "@/store/stickyNote";
 import { uuid } from "@/shared/uuid";
-import { canWrite, useAccess } from "@/rpc/access";
+import { canWrite, mayChange, useAccess } from "@/rpc/access";
 import { create as createStore } from "zustand";
 import { create, equals } from "@bufbuild/protobuf";
 import { OpSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -1635,7 +1635,9 @@ export const useScene = createStore<SceneStore>((set, get) => ({
     let groups: Op[][] = [];
     let entry: Op[] = [];
     let changedHistory = false;
-    if (finalOps.length > 0) {
+    // What this person's link does not allow is refused in submit, before it touches the document: there is nothing to undo.
+    const role = useAccess.getState().role;
+    if (finalOps.some((op) => mayChange(role, op.kind.case))) {
       groups = (base ? invertChain(base, finalOps) : null) ?? [];
       entry = groups.flat();
       // No entry to add and redo already empty: no state change,

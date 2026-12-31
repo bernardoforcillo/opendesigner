@@ -873,7 +873,7 @@ export function LayersPanel() {
         {/* In this row and not in one of its own: a row that appears with the selection pushed the list down
             under the pointer, and the second click of a double click renamed the layer above. */}
         {selection.length > 1 && <span className="shrink-0 text-[11px] text-fg-subtle">{tn("{n} selected", selection.length)}</span>}
-        {selection.length > 0 && (
+        {writable && selection.length > 0 && (
           <span className="-mr-1 flex shrink-0">
             <IconButton icon="trash" label={t("Delete the selected layers")} size={24} onPress={deleteSelected} />
           </span>
