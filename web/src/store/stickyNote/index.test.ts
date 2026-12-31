@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isBoardText, labelOf, singleNote, boardTextOf } from "@/store/stickyNote";
+import { growCard, isBoardText, labelOf, singleNote, boardTextOf } from "@/store/stickyNote";
 import { emptyScene, type NodeLite, type SceneState } from "@/store/types";
 
 const node = (id: string, parentId: string, name: string, kind: NodeLite["kind"], x: number, y: number, width: number, height: number, content?: string): NodeLite => ({
@@ -46,5 +46,20 @@ describe("sticky notes", () => {
     expect(boardTextOf(s, "ct")).toBe("ct");
     expect(boardTextOf(s, "col")).toBeNull();
     expect(isBoardText(s, s.nodes.at("lone")!)).toBe(false);
+  });
+
+  it("a kanban card grows, the ones below move down and the columns stay level", () => {
+    const card = (id: string, x: number, y: number) => [node(id, "g", "Card", "rect", x, y, 216, 72), node(`${id}t`, "g", "Card text", "text", x + 10, y + 10, 196, 52, "Task")];
+    const s = sceneOf(
+      node("g", "p", "Kanban board", "group", 0, 0, 496, 232),
+      node("c1", "g", "Column To do", "rect", 0, 0, 240, 232), node("c2", "g", "Column Done", "rect", 256, 0, 240, 232),
+      ...card("a", 12, 52), ...card("b", 12, 134), ...card("d", 268, 134),
+    );
+    expect(growCard(s, "at", 52)).toEqual([]);
+    expect(growCard(s, "at", 92)).toEqual([
+      { id: "a", height: 112 }, { id: "b", y: 174 }, { id: "bt", y: 184 }, { id: "c1", height: 258 }, { id: "c2", height: 258 },
+    ]);
+    expect(growCard(s, "bt", 62)[0]).toEqual({ id: "b", height: 82 });
+    expect(growCard(s, "a", 200)).toEqual([]);
   });
 });

@@ -50,6 +50,33 @@ export function singleNote(scene: SceneState, groupId: string): { box: NodeLite;
   return boxes.length === 1 && texts.length === 1 && belongs(texts[0], boxes[0]) ? { box: boxes[0], text: texts[0] } : null;
 }
 
+export interface BoardMove { id: string; y?: number; height?: number }
+
+/**
+ * What a kanban card needs so that a text `height` tall stays inside it: the card grows, what is below it in its
+ * column moves down by as much, and when the column runs out every column gets taller, so they stay level.
+ */
+export function growCard(scene: SceneState, textId: string, height: number): BoardMove[] {
+  const text = scene.nodes.at(textId);
+  if (!text || text.name !== "Card text") return [];
+  const all = childrenOf(scene, text.parentId);
+  const card = all.find((c) => belongs(text, c));
+  if (!card) return [];
+  const more = height + 2 * (text.y - card.y) - card.height;
+  if (more <= 0) return [];
+  const isColumn = (n: NodeLite) => n.kind === "rect" && n.name.startsWith("Column ");
+  const column = all.find((c) => isColumn(c) && isInside(card, c));
+  const moves: BoardMove[] = [{ id: card.id, height: card.height + more }];
+  if (!column) return moves;
+  const below = all.filter((n) => !isColumn(n) && isInside(n, column) && n.y >= card.y + card.height);
+  moves.push(...below.map((n) => ({ id: n.id, y: n.y + more })));
+  const end = Math.max(card.y + card.height, ...below.map((n) => n.y + n.height)) + more + (card.x - column.x);
+  if (end > column.y + column.height) {
+    moves.push(...all.filter((n) => isColumn(n) && n.y + n.height < end).map((n) => ({ id: n.id, height: end - n.y })));
+  }
+  return moves;
+}
+
 /** What to call a thing in a list: a note by its words (they are all named "Sticky note"), the rest by their name. */
 export function labelOf(scene: SceneState, id: string): string {
   const words = singleNote(scene, id)?.text.text?.content.replace(/\s+/g, " ").trim();

@@ -1,4 +1,4 @@
-import { singleNote } from "@/store/stickyNote";
+import { growCard, singleNote } from "@/store/stickyNote";
 import { droppedAnchorOps } from "@/store/anchored";
 import { verticalOf } from "@/store/docSettings";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -186,6 +186,10 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
           const note = store.scene ? singleNote(store.scene, n.parentId) : null;
           const paper = note ? height + 2 * (n.y - note.box.y) : 0;
           if (note && paper > note.box.height) ops.push(makeSetPropsOp(note.box.id, { height: paper }, ["height"]));
+          // So does a kanban card, with what is under it making room.
+          for (const m of store.scene ? growCard(store.scene, nodeId, height) : []) {
+            ops.push(m.y === undefined ? makeSetPropsOp(m.id, { height: m.height }, ["height"]) : makeSetPropsOp(m.id, { y: m.y }, ["y"]));
+          }
         }
         if (text !== start && start.includes("[@") && store.scene && before.current) ops.push(...droppedAnchorOps(store.scene, before.current, nodeId));
         store.endGesture(ops);

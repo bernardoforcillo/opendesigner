@@ -17,7 +17,7 @@ Text is at most 400 characters per item and 60 items per request. Mermaid diagra
 
 ## The Board
 
-**Board** (key `B`, in the top bar) is a mode for an infinite board without frames: the dock offers Select, **Sticky note** (`N`, a click drops a note centered on the pointer, drawn by the same server function as the dialog, and opens it for typing; a double click writes in it again, as it does in a kanban card, a branch or a step, and the note grows with its words), Text, **Link** (`L`), **Vote** (`Y`), Pen, Hand and Comment. Nothing is a new kind of node: a note is still a group of plain nodes, and everything made in the Board shows in Design too.
+**Board** (key `B`, in the top bar) is a mode for an infinite board without frames: the dock offers Select, **Sticky note** (`N`, a click drops a note centered on the pointer, drawn by the same server function as the dialog, and opens it for typing; a double click writes in it again, as it does in a kanban card, a branch or a step, and the note grows with its words, like a kanban card, which moves down the ones below it), Text, **Link** (`L`), **Vote** (`Y`), Pen, Hand and Comment. Nothing is a new kind of node: a note is still a group of plain nodes, and everything made in the Board shows in Design too.
 
 ### Connectors that follow the shapes
 
