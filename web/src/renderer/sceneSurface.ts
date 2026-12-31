@@ -4,7 +4,7 @@ import type { SceneState } from "@/store/types";
 import { type ImageSource, resizeCanvasToDisplaySize } from "@/renderer/canvasRenderer";
 import { CanvasKitRenderer } from "@/renderer/ck/ckRenderer";
 import { FontBook, loadCanvasKit } from "@/renderer/ck/canvaskit";
-import { SceneLayerCache, type SpreadAt } from "@/renderer/layerCache";
+import { SceneLayerCache, sameSpread, type SpreadAt } from "@/renderer/layerCache";
 import { syncDocumentFonts } from "@/renderer/fontRegistry";
 import { fontFamiliesShown } from "@/renderer/pageFonts";
 
@@ -61,6 +61,8 @@ export class SceneSurface {
   private disposed = false;
   private cpuCleared = false;
   private lastStats = 0;
+  /** What the canvas shows, when it is exact: null while it is a moved image, or nothing yet. */
+  private shown: { scene: SceneState; cam: Camera; pageId: string | null; spread: SpreadAt | null; width: number; height: number } | null = null;
 
   constructor(
     private readonly cpuCanvas: HTMLCanvasElement,
@@ -74,8 +76,22 @@ export class SceneSurface {
    * Draws the scene with the chosen renderer. Returns `true` if the frame is exact, `false` if
    * it is the reuse of an image (layerCache.ts on the CPU, CanvasKitRenderer on the GPU) and the real frame
    * must be scheduled.
+   *
+   * `arrived` is false when all that happened is a change of state (a selection, a colleague's pointer): if the
+   * picture is the one already on the canvas it is left there. Anything the picture reads from elsewhere, an
+   * image, a font, the choice of renderer, must come with `arrived`.
    */
-  draw(scene: SceneState, cam: Camera, pageId: string | null, force: boolean, spread: SpreadAt | null = null): boolean {
+  draw(scene: SceneState, cam: Camera, pageId: string | null, force: boolean, spread: SpreadAt | null = null, arrived = true): boolean {
+    const { width, height } = this.cpuCanvas;
+    const s = this.shown;
+    if (!arrived && !force && s && !this.gpu?.lost && s.scene === scene && s.pageId === pageId && sameSpread(s.spread, spread)
+      && s.width === width && s.height === height && s.cam.x === cam.x && s.cam.y === cam.y && s.cam.zoom === cam.zoom) return true;
+    const exact = this.redraw(scene, cam, pageId, force, spread);
+    this.shown = exact ? { scene, cam: { ...cam }, pageId, spread, width, height } : null;
+    return exact;
+  }
+
+  private redraw(scene: SceneState, cam: Camera, pageId: string | null, force: boolean, spread: SpreadAt | null): boolean {
     // The uploaded fonts of the document, as CSS fonts for the 2D canvas.
     syncDocumentFonts(scene.id, scene.fonts, fontFamiliesShown(scene, pageId, spread?.pageId ?? null));
     const choice: RendererChoice = useRenderer.getState().choice;

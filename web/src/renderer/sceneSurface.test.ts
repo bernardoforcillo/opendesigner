@@ -33,6 +33,7 @@ const cpuDraw = vi.fn(() => true);
 vi.mock("@/renderer/layerCache", () => ({
   SceneLayerCache: class { draw(...a: unknown[]) { return (cpuDraw as (...x: unknown[]) => boolean)(...a); } },
   SETTLE_MS: 120,
+  sameSpread: (a: unknown, b: unknown) => a === b,
 }));
 
 import { SceneSurface } from "@/renderer/sceneSurface";
@@ -66,6 +67,29 @@ beforeEach(() => {
 });
 
 describe("SceneSurface", () => {
+  it("leaves the picture alone when only the state around it changed, and draws it again for anything it shows", () => {
+    const { cpu, gl } = canvases();
+    const s = new SceneSurface(cpu, gl, images, () => {});
+    const scene = emptyScene("d", "D");
+    const draws = (...a: Parameters<SceneSurface["draw"]>) => { const n = cpuDraw.mock.calls.length; s.draw(...a); return cpuDraw.mock.calls.length - n; };
+    expect(draws(scene, cam, "p", false, null, false)).toBe(1);
+    expect(draws(scene, { ...cam }, "p", false, null, false)).toBe(0);
+    // An image or a font that arrived, the exact frame asked for, the view, the page, the document, the window.
+    expect(draws(scene, cam, "p", false, null, true)).toBe(1);
+    expect(draws(scene, cam, "p", true, null, false)).toBe(1);
+    expect(draws(scene, { ...cam, x: 5 }, "p", false, null, false)).toBe(1);
+    expect(draws(scene, { ...cam, x: 5 }, "q", false, null, false)).toBe(1);
+    const next = { ...scene };
+    expect(draws(next, { ...cam, x: 5 }, "q", false, null, false)).toBe(1);
+    cpu.width = 700;
+    expect(draws(next, { ...cam, x: 5 }, "q", false, null, false)).toBe(1);
+    // A moved image is not the picture: the next frame is drawn.
+    cpuDraw.mockReturnValueOnce(false);
+    expect(draws(next, { ...cam, x: 9 }, "q", false, null, false)).toBe(1);
+    expect(draws(next, { ...cam, x: 9 }, "q", false, null, false)).toBe(1);
+    s.dispose();
+  });
+
   it("with the CPU chosen it draws on the CPU and hides the WebGL canvas", () => {
     const { cpu, gl } = canvases();
     const surface = new SceneSurface(cpu, gl, images, () => {});

@@ -24,7 +24,7 @@ import { drawScene } from "@/renderer/canvasRenderer";
 
 // The facing page drawn beside the one on screen (store/spread.ts), as drawScene takes it.
 export type SpreadAt = { pageId: string; dx: number };
-const sameSpread = (a: SpreadAt | null, b: SpreadAt | null) => a === b || (!!a && !!b && a.pageId === b.pageId && a.dx === b.dx);
+export const sameSpread = (a: SpreadAt | null, b: SpreadAt | null) => a === b || (!!a && !!b && a.pageId === b.pageId && a.dx === b.dx);
 
 export const HEAVY_MS = 20;
 export const SETTLE_MS = 120;

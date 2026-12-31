@@ -487,6 +487,8 @@ export function App() {
     let raf = 0;
     let settle: ReturnType<typeof setTimeout> | null = null;
     let force = false;
+    // Something the picture reads outside the stores (an image, a font, the clip) has arrived since the last frame.
+    let arrived = true;
     // Changing page is a different picture, not a small change: the frame is redrawn in full (never a
     // reused snapshot), and the view goes where that page was left (or onto its content).
     const pageCameras = new PageCameras();
@@ -554,8 +556,9 @@ export function App() {
         if (paperRef.current) placeSheets(paperRef.current, sheetRects(scene, useScene.getState().currentPageId, spread, useScene.getState().camera, canvas.clientWidth, canvas.clientHeight));
         const ctx = canvas.getContext("2d");
         if (ctx && surface) {
-          const exact = surface.draw(withoutTyped(scene, useScene.getState().scene, useScene.getState().editingNodeId), useScene.getState().camera, useScene.getState().currentPageId, force, spread);
+          const exact = surface.draw(withoutTyped(scene, useScene.getState().scene, useScene.getState().editingNodeId), useScene.getState().camera, useScene.getState().currentPageId, force, spread, arrived);
           force = false;
+          arrived = false;
           if (settle) clearTimeout(settle);
           settle = exact
             ? null
@@ -628,18 +631,23 @@ export function App() {
       }
     };
 
-    const invalidate = () => {
+    const again = () => {
       if (!raf) raf = requestAnimationFrame(frame);
+    };
+    const invalidate = () => {
+      arrived = true;
+      again();
     };
 
     const unsubs = [
       useScene.subscribe(onPage),
-      useScene.subscribe(invalidate),
-      usePresence.subscribe(invalidate),
-      useIntents.subscribe(invalidate),
-      useFacilitation.subscribe(invalidate),
-      useFlowUi.subscribe(invalidate),
-      useCommentsUi.subscribe(invalidate),
+      // These change the marks above the drawing, and the drawing only through the scene and the camera it is given.
+      useScene.subscribe(again),
+      usePresence.subscribe(again),
+      useIntents.subscribe(again),
+      useFacilitation.subscribe(again),
+      useFlowUi.subscribe(again),
+      useCommentsUi.subscribe(again),
       useSpreadView.subscribe(invalidate),
       // The playhead, the pose and the recording draft: the playback tick
       // is the only frame producer while animating, with the timeline idle nothing
