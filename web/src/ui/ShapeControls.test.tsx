@@ -7,7 +7,7 @@ import { emptyScene, type NodeLite } from "@/store/types";
 import { ArrowheadControls, ShapeControls, StrokeSidesControls } from "@/ui/ShapeControls";
 import { blurOps } from "@/ui/effectOps";
 import { effectsIntoStyles, withDrawnEffects } from "@/ui/styleOps";
-import { EffectStyleControls, PaintStyleControls } from "@/ui/StyleControls";
+import { EffectStyleControls, NewPaintStyle, PaintStyleControls } from "@/ui/StyleControls";
 
 class FakeSync {
   sent: Op[] = [];
@@ -135,21 +135,21 @@ describe("stroke controls", () => {
 });
 
 describe("style controls", () => {
-  it("offers only 'New style' while there are no styles: a picker with one choice is noise", () => {
+  it("offers only a new style while there are no styles: a picker with one choice is noise", () => {
     install(node("a"));
-    render(<PaintStyleControls target="fill" />);
+    render(<><NewPaintStyle target="fill" /><PaintStyleControls target="fill" /></>);
     expect(screen.queryByRole("combobox", { name: "Fill style" })).toBeNull();
-    expect(screen.getByRole("button", { name: "New style" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "New style from this" })).toBeInTheDocument();
   });
 
   it("makes a fill style from the node, shows the picker, and detaches / deletes it", () => {
     install(node("a"));
-    const { rerender } = render(<PaintStyleControls target="fill" />);
-    fireEvent.click(screen.getByRole("button", { name: "New style" }));
+    const { rerender } = render(<><NewPaintStyle target="fill" /><PaintStyleControls target="fill" /></>);
+    fireEvent.click(screen.getByRole("button", { name: "New style from this" }));
     const scene = useScene.getState().scene!;
     const id = Object.keys(scene.paintStyles)[0];
     expect(current().fillStyleId).toBe(id);
-    rerender(<PaintStyleControls target="fill" />);
+    rerender(<><NewPaintStyle target="fill" /><PaintStyleControls target="fill" /></>);
     expect(screen.getByRole("combobox", { name: "Fill style" })).toHaveValue(id);
     fireEvent.click(screen.getByRole("button", { name: "Detach" }));
     expect(current().fillStyleId).toBeUndefined();
@@ -173,8 +173,8 @@ describe("style controls", () => {
   // A shared colour could be made and deleted, never changed.
   it("renames and recolours a fill style in place, for every layer that uses it", () => {
     install(node("a"));
-    render(<PaintStyleControls target="fill" />);
-    fireEvent.click(screen.getByRole("button", { name: "New style" }));
+    render(<><NewPaintStyle target="fill" /><PaintStyleControls target="fill" /></>);
+    fireEvent.click(screen.getByRole("button", { name: "New style from this" }));
     const style = () => Object.values(useScene.getState().scene!.paintStyles)[0];
     const name = screen.getByRole("textbox", { name: "Style name" });
     fireEvent.change(name, { target: { value: "Brand" } });
@@ -192,8 +192,8 @@ describe("style controls", () => {
   it("a gradient style is changed in place, colours and angle, for whoever uses it", () => {
     const gradient = { kind: "linear" as const, x1: 0.5, y1: 0, x2: 0.5, y2: 1, stops: [{ color: { r: 1, g: 0, b: 0, a: 1 }, position: 0 }, { color: { r: 0, g: 1, b: 0, a: 1 }, position: 1 }] };
     install(node("a", { fills: [{ r: 1, g: 0, b: 0, a: 1, gradient }] }));
-    render(<PaintStyleControls target="fill" />);
-    fireEvent.click(screen.getByRole("button", { name: "New style" }));
+    render(<><NewPaintStyle target="fill" /><PaintStyleControls target="fill" /></>);
+    fireEvent.click(screen.getByRole("button", { name: "New style from this" }));
     const paint = () => Object.values(useScene.getState().scene!.paintStyles)[0].paints[0];
     expect(screen.queryByRole("radiogroup", { name: "Fill type" })).toBeNull();
     commit("To", "#0000FF");

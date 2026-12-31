@@ -53,7 +53,7 @@ import { runDocumentExport } from "@/export/exportScene";
 import { EffectsControls } from "@/ui/EffectsControls";
 import { LayoutGridControls } from "@/ui/LayoutGridControls";
 import { StrokeStyleControls } from "@/ui/StrokeStyleControls";
-import { EffectStyleControls, PaintStyleControls, usesPaintStyleFor } from "@/ui/StyleControls";
+import { EffectStyleControls, NewPaintStyle, PaintStyleControls, usesPaintStyleFor } from "@/ui/StyleControls";
 import { ArrowheadControls, ShapeControls, StrokeSidesControls } from "@/ui/ShapeControls";
 import { WidthControls } from "@/ui/WidthControls";
 import { BrushControls } from "@/ui/BrushControls";
@@ -1102,7 +1102,7 @@ function PropertiesPanelBody() {
 
       {/* THE FILL: the type (solid / linear / radial) and below the color,
           or the gradient preview with its ends. */}
-      {hasInk && <Section title="Fill" actions={paintAction("fill", summary.fills === MIXED || fill !== null || fillStyled, boundFill !== undefined)}>
+      {hasInk && <Section title="Fill" actions={<><NewPaintStyle target="fill" />{paintAction("fill", summary.fills === MIXED || fill !== null || fillStyled, boundFill !== undefined)}</>}>
         <div className="flex flex-col gap-2">
         <PaintStyleControls target="fill" />
         {fillStyled ? null : summary.fills !== MIXED ? (
@@ -1147,7 +1147,7 @@ function PropertiesPanelBody() {
           It applies to EVERY shape -- `strokes` is a top-level field of the Node,
           not a field inside the `shape` oneof like corner_radius -- so the
           section is always there, text included. */}
-      {hasInk && <Section title="Stroke" actions={paintAction("stroke", strokesMixed || stroke !== null || strokeStyled, boundStroke !== undefined)}>
+      {hasInk && <Section title="Stroke" actions={<><NewPaintStyle target="stroke" />{paintAction("stroke", strokesMixed || stroke !== null || strokeStyled, boundStroke !== undefined)}</>}>
         <div className="flex flex-col gap-2">
           <PaintStyleControls target="stroke" />
           <div className="grid grid-cols-[1fr_7.5rem] gap-1.5">

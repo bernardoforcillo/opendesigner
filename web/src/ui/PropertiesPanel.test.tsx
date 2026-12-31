@@ -377,7 +377,7 @@ describe("fill", () => {
     render(<PropertiesPanel />);
     const user = userEvent.setup();
     const node = () => useScene.getState().scene!.nodes.at("a");
-    await user.click(screen.getByRole("button", { name: "New style" }));
+    await user.click(screen.getByRole("button", { name: "New style from this" }));
     expect(node().fillStyleId).toBeTruthy();
     const before = useScene.getState().undoStack.length;
     await user.click(screen.getByRole("button", { name: "Remove fill" }));

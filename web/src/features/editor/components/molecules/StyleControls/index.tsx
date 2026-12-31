@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useScene } from "@/store/store";
 import { useT } from "@/i18n";
 import type { NodeLite } from "@/store/types";
-import { Button, cls, Section } from "@/ui/ds";
+import { Button, cls, IconButton, Section } from "@/ui/ds";
 import { ColorField } from "@/ui/fields/ColorField";
 import { GradientControls } from "@/ui/GradientControls";
 import { isNoFill } from "@/ui/gradientOps";
@@ -67,7 +67,23 @@ function SharedStyle({ name, onRename, children }: { name: string; onRename: (na
   );
 }
 
-/** The style row of the Fill or Stroke section: the picker, New / Delete, and the style's paints when attached. */
+/** Beside the title of the Fill or Stroke section: makes a shared style of what the one selected layer has. */
+export function NewPaintStyle({ target }: { target: PaintTarget }) {
+  const scene = useScene((s) => s.scene);
+  const sel = useSelected();
+  if (!scene || sel?.nodes.length !== 1) return null;
+  const single = sel.nodes[0]!;
+  const attached = paintStyleIdOf(single, target);
+  if (attached || !(target === "fill" ? single.fills.some((f) => !isNoFill(f)) : single.strokes.length > 0)) return null;
+  return (
+    <IconButton icon="grid" size={24} label="New style from this" onPress={() => {
+      const made = createPaintStyleOps(single, target, `${target === "fill" ? "Fill" : "Stroke"} ${Object.keys(scene.paintStyles).length + 1}`);
+      if (made) run(made.ops);
+    }} />
+  );
+}
+
+/** The style row of the Fill or Stroke section: the picker, Detach / Delete, and the style's paints when attached. */
 export function PaintStyleControls({ target }: { target: PaintTarget }) {
   const scene = useScene((s) => s.scene);
   const sel = useSelected();
@@ -76,25 +92,19 @@ export function PaintStyleControls({ target }: { target: PaintTarget }) {
   const styles = Object.values(scene.paintStyles).sort((a, b) => a.name.localeCompare(b.name));
   const label = target === "fill" ? t("Fill style") : t("Stroke style");
   const current = same(sel.nodes.map((n) => paintStyleIdOf(n, target) ?? ""));
-  const single = sel.nodes.length === 1 ? sel.nodes[0] : null;
   const attachedId = current !== MIXED && current !== "" ? current : null;
   const attached = attachedId ? scene.paintStyles[attachedId] : undefined;
-  // Nothing to show or choose: no styles yet and nothing to make one from.
-  const canMake = single && !attachedId && (target === "fill" ? single.fills.some((f) => !isNoFill(f)) : single.strokes.length > 0);
-  if (styles.length === 0 && !canMake) return null;
+  if (styles.length === 0) return null;
   return (
     <div className="flex flex-col gap-1.5">
-      {/* A picker whose only choice is "No style" is noise: with no styles yet, just offer to make one. */}
-      {(styles.length > 0 || current === MIXED) && (
-        <select
-          aria-label={label} className={cls.select} value={current}
-          onChange={(e) => run(applyPaintStyleOps(scene, sel.ids, target, e.target.value))}
-        >
-          {current === MIXED && <option value={MIXED} disabled>{t("Mixed")}</option>}
-          <option value="">{t("No style")}</option>
-          {styles.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-        </select>
-      )}
+      <select
+        aria-label={label} className={cls.select} value={current}
+        onChange={(e) => run(applyPaintStyleOps(scene, sel.ids, target, e.target.value))}
+      >
+        {current === MIXED && <option value={MIXED} disabled>{t("Mixed")}</option>}
+        <option value="">{t("No style")}</option>
+        {styles.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+      </select>
       {attached && (
         <SharedStyle key={attached.id} name={attached.name} onRename={(v) => run(renamePaintStyleOps(scene, attached.id, v))}>
           {attached.paints.map((p, i) => (p.gradient || p.image || p.mesh ? (
@@ -110,20 +120,12 @@ export function PaintStyleControls({ target }: { target: PaintTarget }) {
           )))}
         </SharedStyle>
       )}
-      <div className="flex flex-wrap gap-1.5">
-        {canMake && (
-          <Button onPress={() => {
-            const made = createPaintStyleOps(single, target, `${target === "fill" ? "Fill" : "Stroke"} ${styles.length + 1}`);
-            if (made) run(made.ops);
-          }}>New style</Button>
-        )}
-        {attachedId && (
-          <>
-            <Button onPress={() => run(applyPaintStyleOps(scene, sel.ids, target, ""))}>Detach</Button>
-            <Button variant="danger" onPress={() => run(deletePaintStyleOps(scene, attachedId))}>Delete style</Button>
-          </>
-        )}
-      </div>
+      {attachedId && (
+        <div className="flex flex-wrap gap-1.5">
+          <Button onPress={() => run(applyPaintStyleOps(scene, sel.ids, target, ""))}>Detach</Button>
+          <Button variant="danger" onPress={() => run(deletePaintStyleOps(scene, attachedId))}>Delete style</Button>
+        </div>
+      )}
     </div>
   );
 }
