@@ -2273,6 +2273,7 @@ export const zhHans: Record<MessageKey, Message> = {
   // Timeline: property, preset, effect and sound menus, effect text dialog
   "Add property": "添加属性",
   "Property": "属性",
+  "This changed the layer itself, not its animation. To change the animation, turn on Record first.": "更改的是图层本身，而不是其动画。要更改动画，请先打开“录制”。",
   "The layer is outside the clip's target: choose another target or another clip.": "图层不在片段的目标内：请选择其他目标或其他片段。",
   "Property to animate": "要制作动画的属性",
   "already animated": "已有动画",

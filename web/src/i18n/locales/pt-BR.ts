@@ -2273,6 +2273,7 @@ export const ptBR: Record<MessageKey, Message> = {
   // Timeline: property, preset, effect and sound menus, effect text dialog
   "Add property": "Adicionar propriedade",
   "Property": "Propriedade",
+  "This changed the layer itself, not its animation. To change the animation, turn on Record first.": "Isso alterou a própria camada, não a animação. Para alterar a animação, ative antes Gravar.",
   "The layer is outside the clip's target: choose another target or another clip.": "A camada está fora do alvo do clipe: escolha outro alvo ou outro clipe.",
   "Property to animate": "Propriedade a animar",
   "already animated": "já animada",

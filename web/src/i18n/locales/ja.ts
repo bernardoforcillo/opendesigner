@@ -2273,6 +2273,7 @@ export const ja: Record<MessageKey, Message> = {
   // Timeline: property, preset, effect and sound menus, effect text dialog
   "Add property": "プロパティを追加",
   "Property": "プロパティ",
+  "This changed the layer itself, not its animation. To change the animation, turn on Record first.": "変更されたのはレイヤー自体で、アニメーションではありません。アニメーションを変更するには、先に「記録」をオンにしてください。",
   "The layer is outside the clip's target: choose another target or another clip.": "レイヤーがクリップの対象の外にあります：別の対象か別のクリップを選択。",
   "Property to animate": "アニメーションするプロパティ",
   "already animated": "アニメーション済み",

@@ -33,6 +33,7 @@ function TimelineBody() {
   const draftClip = useTimeline((s) => s.draftClip);
   const selection = useTimeline((s) => s.selection);
   const record = useTimeline((s) => s.record);
+  const unrecorded = useTimeline((s) => s.unrecorded);
   const root = useRef<HTMLElement>(null);
 
   // The clip being viewed: a drag's draft, if any, otherwise the document's.
@@ -150,6 +151,11 @@ function TimelineBody() {
           <ClipList />
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <Transport clip={clip} />
+            {unrecorded && (
+              <p role="status" className="shrink-0 border-b border-line px-3 py-1.5 text-[12px] leading-snug text-warn">
+                {t("This changed the layer itself, not its animation. To change the animation, turn on Record first.")}
+              </p>
+            )}
             {clip ? (
               <>
                 <div className="flex min-h-0 flex-1">

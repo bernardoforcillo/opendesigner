@@ -2274,6 +2274,7 @@ export const fr: Record<MessageKey, Message> = {
   // Timeline: property, preset, effect and sound menus, effect text dialog
   "Add property": "Ajouter une propriété",
   "Property": "Propriété",
+  "This changed the layer itself, not its animation. To change the animation, turn on Record first.": "Cela a modifié le calque lui-même, pas son animation. Pour modifier l’animation, activez d’abord Enregistrer.",
   "The layer is outside the clip's target: choose another target or another clip.": "Le calque est hors de la cible du clip : choisissez une autre cible ou un autre clip.",
   "Property to animate": "Propriété à animer",
   "already animated": "déjà animée",

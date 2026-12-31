@@ -204,6 +204,37 @@ describe("writes to the document: one op per gesture", () => {
     expect(isValidClip(sc(), sc().clips[created.id])).toBe(true);
   });
 
+  const edit = (id: string, y: number) => {
+    const st = useScene.getState();
+    st.beginGesture();
+    st.endGesture([makeSetPropsOp(id, { y }, ["y"])]);
+  };
+
+  it("an edit of an animated property without recording shows on the canvas, and says it is not in the animation", async () => {
+    commitClip(clip({ id: "k", tracks: [{ nodeId: "btn", prop: "y", keyframes: [{ time: 0, value: 0, easing: "" }, { time: 1000, value: 9, easing: "" }] }] }));
+    tl().openClip("k");
+    tl().setPlayhead(500);
+    edit("loose", 71);
+    expect([tl().posed, tl().unrecorded]).toEqual([true, false]);
+    edit("btn", 72);
+    expect([tl().posed, tl().unrecorded]).toEqual([false, true]);
+    expect(sc().nodes.at("btn").y).toBe(72);
+    useScene.getState().undo();
+    expect(tl().unrecorded).toBe(false);
+    edit("btn", 72);
+    tl().setPlayhead(300);
+    expect([tl().posed, tl().unrecorded]).toEqual([true, false]);
+    // someone else's edit does not take the canvas away from the one scrubbing
+    await Promise.resolve();
+    useScene.getState().apply(makeSetPropsOp("btn", { y: 74 }, ["y"]));
+    expect(tl().posed).toBe(true);
+    // recording: it goes into the animation, so there is nothing to say
+    tl().setRecord(true);
+    edit("btn", 73);
+    expect([tl().posed, tl().unrecorded]).toEqual([true, false]);
+    expect(sc().nodes.at("btn").y).toBe(74);
+  });
+
   it("addPropertyTracks: a clip still empty follows the layer to where it is; one with tracks stays", () => {
     commitClip(clip({ id: "k", tracks: [] }));
     tl().openClip("k");

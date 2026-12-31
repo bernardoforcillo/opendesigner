@@ -395,6 +395,15 @@ describe("+ Property and presets", () => {
     expect(useScene.getState().undoStack).toHaveLength(1);
   });
 
+  it("says so when an edit went to the layer and not to its animation", () => {
+    tl().openClip("k");
+    render(<TimelinePanel />);
+    act(() => { useTimeline.setState({ unrecorded: true }); });
+    expect(screen.getByText(/turn on Record first/)).toBeInTheDocument();
+    act(() => { tl().setPlayhead(1); });
+    expect(screen.queryByText(/turn on Record first/)).toBeNull();
+  });
+
   it("+ Effect says why a layer elsewhere cannot join a clip that has tracks", async () => {
     tl().openClip("k");
     const other = Object.keys(Object.fromEntries([...sc().nodes.values()].map((n) => [n.id, n]))).find((id) => isOutsideClip(sc(), sc().clips.k, [id]))!;

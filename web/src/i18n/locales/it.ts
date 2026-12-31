@@ -2273,6 +2273,7 @@ export const it: Record<MessageKey, Message> = {
   // Timeline: property, preset, effect and sound menus, effect text dialog
   "Add property": "Aggiungi proprietà",
   "Property": "Proprietà",
+  "This changed the layer itself, not its animation. To change the animation, turn on Record first.": "Hai cambiato il livello, non la sua animazione. Per cambiare l’animazione, attiva prima Registra.",
   "The layer is outside the clip's target: choose another target or another clip.": "Il livello è fuori dalla destinazione della clip: scegli un’altra destinazione o un’altra clip.",
   "Property to animate": "Proprietà da animare",
   "already animated": "già animata",

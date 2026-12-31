@@ -2106,6 +2106,7 @@ const PLAIN = [
   // Timeline: property, preset, effect and sound menus, effect text dialog
   "Add property",
   "Property",
+  "This changed the layer itself, not its animation. To change the animation, turn on Record first.",
   "The layer is outside the clip's target: choose another target or another clip.",
   "Property to animate",
   "already animated",

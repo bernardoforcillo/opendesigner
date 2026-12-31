@@ -55,6 +55,8 @@ export interface TimelineState {
   record: boolean;
   /** The canvas shows the POSE (sampled values) instead of the document: from when you scrub/play/record until Stop. */
   posed: boolean;
+  /** The last edit went to a layer whose property this clip animates, with recording off: the panel says so. */
+  unrecorded: boolean;
   /** Horizontal magnification relative to "the whole clip in the space" (1). */
   zoom: number;
   /** Only the clips of the selection (screen/group) or all those of the document. */
@@ -139,6 +141,7 @@ export const useTimeline = create<TimelineState>((set, get) => ({
   speed: 1,
   record: false,
   posed: false,
+  unrecorded: false,
   zoom: 1,
   filterToSelection: false,
   selection: [],
@@ -371,4 +374,36 @@ useTimeline.subscribe((st, prev) => {
 // collected so far is thrown away, or the canvas would stay on the pose of the last preview.
 useScene.subscribe((st, prev) => {
   if (prev.gesture && !st.gesture && useTimeline.getState().recordDraft) useTimeline.getState().setRecordDraft(null);
+});
+
+// An edit of an animated property with recording off goes to the layer, and the pose would hide it: the field snapped
+// back and nothing seemed to happen. The canvas goes back to the document, where the edit shows, and the panel says why.
+// The store writes its undo entry just before the ops, in the same go: `own` marks what follows as this person's.
+// Someone else's edit can only shorten the stacks (what it overrides cannot be undone any more).
+let own = false;
+useScene.subscribe((st, prev) => {
+  if (st.undoStack.length > prev.undoStack.length || st.redoStack.length > prev.redoStack.length) {
+    if (!own) queueMicrotask(() => { own = false; });
+    own = true;
+    // Undone: the note is about something no longer there.
+    if (st.redoStack.length > prev.redoStack.length && useTimeline.getState().unrecorded) useTimeline.setState({ unrecorded: false });
+  }
+  if (st.scene === prev.scene || !st.scene || !prev.scene) return;
+  const tl = useTimeline.getState();
+  if (!tl.open || !tl.posed || tl.record || tl.playing || !tl.clipId) return;
+  // Only this person's edits: someone else's must not move the canvas under the one who is scrubbing.
+  if (!st.gesture && !own) return;
+  const now = st.scene.nodes;
+  const before = prev.scene.nodes;
+  const hidden = (st.scene.clips[tl.clipId]?.tracks ?? []).some((tr) => {
+    const a = before.get(tr.nodeId);
+    const b = now.get(tr.nodeId);
+    return a && b && a !== b && baseValueOf(a, tr.prop) !== baseValueOf(b, tr.prop);
+  });
+  if (hidden) useTimeline.setState({ posed: false, unrecorded: true });
+});
+
+// The note goes as soon as one goes back to the animation, by any way.
+useTimeline.subscribe((st, prev) => {
+  if (st.unrecorded && prev.unrecorded && (st.posed || !st.open || st.clipId !== prev.clipId)) useTimeline.setState({ unrecorded: false });
 });
