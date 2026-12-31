@@ -261,6 +261,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "the file's XML is damaged": "o XML do arquivo está danificado",
   "that is not a .docx file": "não é um arquivo .docx",
   "the file is damaged: open it in the program that made it, save it again and retry": "o arquivo está danificado: abra-o no programa que o criou, salve-o de novo e tente outra vez",
+  "the file is protected by a password or in an old Office format: open it in Word or Excel, save it without a password as .docx or .xlsx and retry": "o arquivo está protegido por senha ou em um formato antigo do Office: abra-o no Word ou no Excel, salve-o sem senha como .docx ou .xlsx e tente outra vez",
   "that is not a .docx file (no word/document.xml)": "não é um arquivo .docx (falta word/document.xml)",
   "the document has no body": "o documento não tem conteúdo",
   "the document has too many paragraphs": "o documento tem parágrafos demais",

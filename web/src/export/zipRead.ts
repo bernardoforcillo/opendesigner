@@ -7,6 +7,7 @@ export class ZipError extends Error {}
 
 interface Entry { method: number; csize: number; usize: number; offset: number }
 
+const LOCKED = "the file is protected by a password or in an old Office format: open it in Word or Excel, save it without a password as .docx or .xlsx and retry";
 const DAMAGED = "the file is damaged: open it in the program that made it, save it again and retry";
 
 const MAX_ENTRY = 64 * 1024 * 1024;
@@ -22,6 +23,8 @@ async function inflateRaw(data: Uint8Array, expected: number): Promise<Uint8Arra
 /** The entries of a zip as a name -> bytes map (decompressed lazily on `read`). */
 export function openZip(bytes: Uint8Array): { names: string[]; read(name: string): Promise<Uint8Array | null> } {
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  // Not a zip but the container of Office before 2007, which a file locked with a password still uses.
+  if (bytes.length > 8 && v.getUint32(0) === 0xd0cf11e0) throw new MessageError(LOCKED);
   let end = -1;
   for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 65535); i--) if (v.getUint32(i, true) === 0x06054b50) { end = i; break; }
   // It starts as a zip and has no end: a file cut short, by a download that stopped.

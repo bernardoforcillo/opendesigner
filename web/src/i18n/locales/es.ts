@@ -261,6 +261,7 @@ export const es: Record<MessageKey, Message> = {
   "the file's XML is damaged": "el XML del archivo está dañado",
   "that is not a .docx file": "no es un archivo .docx",
   "the file is damaged: open it in the program that made it, save it again and retry": "el archivo está dañado: ábrelo en el programa que lo creó, guárdalo de nuevo e inténtalo otra vez",
+  "the file is protected by a password or in an old Office format: open it in Word or Excel, save it without a password as .docx or .xlsx and retry": "el archivo está protegido con contraseña o en un formato antiguo de Office: ábrelo en Word o Excel, guárdalo sin contraseña como .docx o .xlsx e inténtalo otra vez",
   "that is not a .docx file (no word/document.xml)": "no es un archivo .docx (falta word/document.xml)",
   "the document has no body": "el documento no tiene contenido",
   "the document has too many paragraphs": "el documento tiene demasiados párrafos",

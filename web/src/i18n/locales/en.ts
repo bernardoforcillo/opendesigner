@@ -89,6 +89,7 @@ const PLAIN = [
   "the file's XML is damaged",
   "that is not a .docx file",
   "the file is damaged: open it in the program that made it, save it again and retry",
+  "the file is protected by a password or in an old Office format: open it in Word or Excel, save it without a password as .docx or .xlsx and retry",
   "that is not a .docx file (no word/document.xml)",
   "the document has no body",
   "the document has too many paragraphs",

@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { MessageError } from "@/i18n/errors";
 import { openZip, readZipText, ZipError } from "@/export/zipRead";
 import { zipStore } from "@/export/zip";
-import { parseDocx } from "@/tools/placeDocument";
+import { parseDocx, parseXlsx } from "@/tools/placeDocument";
 
 afterEach(() => { vi.restoreAllMocks(); });
 
@@ -17,6 +17,13 @@ it("a file cut short is called damaged, not another kind of file", async () => {
   const half = file().slice(0, 120);
   expect(() => openZip(half)).toThrow(MessageError);
   await expect(parseDocx(half)).rejects.toThrow(/the file is damaged/);
+});
+
+it("a locked or old Office file is told from a damaged one", async () => {
+  const ole = new Uint8Array(600);
+  ole.set([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+  await expect(parseDocx(ole)).rejects.toThrow(/protected by a password or in an old Office format/);
+  await expect(parseXlsx(ole)).rejects.toThrow(/protected by a password/);
 });
 
 it("so is one whose content does not unpack", async () => {

@@ -262,6 +262,7 @@ export const fr: Record<MessageKey, Message> = {
   "the file's XML is damaged": "le XML du fichier est endommagé",
   "that is not a .docx file": "ce n’est pas un fichier .docx",
   "the file is damaged: open it in the program that made it, save it again and retry": "le fichier est endommagé : ouvrez-le dans le programme qui l’a créé, enregistrez-le de nouveau et réessayez",
+  "the file is protected by a password or in an old Office format: open it in Word or Excel, save it without a password as .docx or .xlsx and retry": "le fichier est protégé par un mot de passe ou dans un ancien format Office : ouvrez-le dans Word ou Excel, enregistrez-le sans mot de passe en .docx ou .xlsx et réessayez",
   "that is not a .docx file (no word/document.xml)": "ce n’est pas un fichier .docx (word/document.xml absent)",
   "the document has no body": "le document n’a pas de contenu",
   "the document has too many paragraphs": "le document contient trop de paragraphes",
