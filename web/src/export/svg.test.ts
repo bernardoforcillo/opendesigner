@@ -520,6 +520,13 @@ describe("links and alternative text", () => {
     expect(svg.match(/tabindex="-1"/g)).toHaveLength(1);
     expect(svg).toContain('aria-label="Card"');
   });
+  it("leads from what a linked group holds, though the group itself is not drawn, with one named stop", () => {
+    const group = node({ id: "g", kind: "group", name: "Offer", meta: link });
+    const svg = nodesToSvg([text({ id: "a", parentId: "g" }, "Go"), text({ id: "b", parentId: "g" }, "On"), text({ id: "c" }, "Out")], FULL, measure, undefined, [], new Map([["g", group]]));
+    expect(svg.match(/<a /g)).toHaveLength(2);
+    expect(svg.match(/tabindex="-1"/g)).toHaveLength(1);
+    expect(svg.match(/aria-label="Offer"/g)).toHaveLength(1);
+  });
   it("writes no link for an address no page may open", () => {
     expect(nodesToSvg([text({ id: "t", meta: { "link.url": "javascript:alert(1)" } }, "Go")], FULL, measure)).not.toContain("<a ");
   });

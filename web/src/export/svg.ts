@@ -1,4 +1,4 @@
-import { linkAround, linkOf, META_ALT } from "@/store/webLink";
+import { linkedBy, linkOf, META_ALT } from "@/store/webLink";
 import type { EffectLite, FillLite, GradientLite, NodeLite, TextStyleLite } from "@/store/types";
 import { gradientBitmap } from "@/renderer/gradientBitmap";
 import { commandsToD, outlineCommands } from "@/renderer/shapeGeometry";
@@ -658,16 +658,20 @@ function maskGeometry(n: NodeLite): string | null {
   return null;
 }
 
-// What a node says besides its look: what a picture shows, and where a click leads. What is inside a linked frame leads
-// there too, but the keyboard stops once, on the frame.
-function told(n: NodeLite, markup: string, byId: ReadonlyMap<string, NodeLite>): string {
+// What a node says besides its look: what a picture shows, and where a click leads. What is inside a linked frame or group
+// leads there too, but the keyboard stops once: on the first thing drawn of it, which for a frame is the frame. `met`: the
+// links that have had their stop.
+function told(n: NodeLite, markup: string, nodes: Holders, met: Set<string>): string {
   const alt = n.kind === "image" ? n.meta?.[META_ALT]?.trim() : undefined;
   const out = alt ? `<g${attrs([attr("role", "img"), attr("aria-label", alt)])}>${markup}</g>` : markup;
-  const link = linkAround(byId, n);
-  if (!link) return out;
-  const own = linkOf(n) !== null;
-  return `<a${attrs([attr("href", link), attr("pointer-events", "all"), own ? null : attr("tabindex", "-1"), own && n.kind !== "text" && !alt ? attr("aria-label", n.name) : null])}>${out}</a>`;
+  const holder = linkedBy(nodes, n), link = holder && linkOf(holder);
+  if (!holder || !link) return out;
+  const stop = !met.has(holder.id);
+  met.add(holder.id);
+  return `<a${attrs([attr("href", link), attr("pointer-events", "all"), stop ? null : attr("tabindex", "-1"), stop && (holder.id !== n.id || (n.kind !== "text" && !alt)) ? attr("aria-label", holder.name) : null])}>${out}</a>`;
 }
+
+type Holders = { get(id: string): NodeLite | undefined };
 
 /**
  * The SVG markup of `nodes` inside the region `bounds`.
@@ -691,6 +695,8 @@ export function nodesToSvg(
   href: ResolveImageHref = () => null,
   // The families the document brings its own files of.
   families: readonly string[] = [],
+  // Where what holds the nodes is found: a group draws nothing and is not among them, and may be a link.
+  holders?: Holders,
 ): string {
   svgHref = href;
   ownFamilies = new Set(families.map((f) => f.toLowerCase()));
@@ -701,6 +707,8 @@ export function nodesToSvg(
   const maskClip = new Map<string, string>();
   const frameClips = new Map<string, string>();
   const byId = new Map(nodes.map((n) => [n.id, n]));
+  const around: Holders = { get: (id) => byId.get(id) ?? holders?.get(id) };
+  const met = new Set<string>();
   const body = nodes
     .map((n) => {
       if (n.isMask) {
@@ -713,11 +721,11 @@ export function nodesToSvg(
           return "";
         }
       }
-      const around = n.maskedBy ? n.maskedBy.map((id) => maskClip.get(id)) : [clipOf.get(n.parentId)];
+      const clips = n.maskedBy ? n.maskedBy.map((id) => maskClip.get(id)) : [clipOf.get(n.parentId)];
       // A <g clip-path> is a picture of its own: what is in it blends with nothing outside. The blend goes around it.
-      const blend = n.blendMode !== undefined && ((n.exportClips?.length ?? 0) > 0 || around.some(Boolean)) ? n.blendMode : null;
+      const blend = n.blendMode !== undefined && ((n.exportClips?.length ?? 0) > 0 || clips.some(Boolean)) ? n.blendMode : null;
       let out = turned(n, element(blend ? { ...n, blendMode: undefined } : n, measure, href, defs));
-      for (const clip of around.reverse()) if (out !== "" && clip) out = `<g clip-path="url(#${clip})">${out}</g>`;
+      for (const clip of clips.reverse()) if (out !== "" && clip) out = `<g clip-path="url(#${clip})">${out}</g>`;
       // Frames that clip their content: one nested <g> per frame around the node, innermost last (the clips intersect).
       for (const c of [...(n.exportClips ?? [])].reverse()) {
         if (out === "") break;
@@ -732,7 +740,7 @@ export function nodesToSvg(
         out = `<g clip-path="url(#${id})">${out}</g>`;
       }
       if (blend && out !== "") out = `<g${attrs([attr("style", `mix-blend-mode:${blend}`)])}>${out}</g>`;
-      return out === "" ? out : told(n, out, byId);
+      return out === "" ? out : told(n, out, around, met);
     })
     .filter((s) => s !== "")
     .map((s) => `  ${s}`)

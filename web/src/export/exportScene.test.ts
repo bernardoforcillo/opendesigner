@@ -957,6 +957,14 @@ describe("the contents in the PDF", () => {
     expect(Math.round(400 - (mark!.dest as number[])[3]!)).toBe(160);
   });
 
+  it("html: a linked group is a link", async () => {
+    const s = threePages(node({ id: "g", parentId: "page1", kind: "group", meta: { "link.url": "https://example.com/" } }), node({ id: "in", parentId: "g" }), words("b", "p2", "b"), words("c", "p3", "c"));
+    install(s);
+    const d = fakeDeps2();
+    expect(await runDocumentExport("html", d)).toBe(true);
+    expect((await d.saved[0].blob.text()).match(/<a href="https:\/\/example\.com\/"/g)).toHaveLength(1);
+  });
+
   it.each(["pdf", "epub", "pptx", "idml", "html-text", "epub-reflow"] as const)("%s: a hidden text is not in the file", async (format) => {
     const s = threePages(words("a", "page1", "Shown"), words("off", "page1", "SECRETWORD", { visible: false }), words("b", "p2", "b"), words("c", "p3", "c"));
     install(s);

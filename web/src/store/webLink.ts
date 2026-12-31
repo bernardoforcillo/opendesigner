@@ -27,11 +27,14 @@ export function linkOf(n: Pick<NodeLite, "meta">): string | null {
   return v && !v.includes("{{") ? v : null;
 }
 
-/** The same for a file that has no containers: a layer leads where it says or, failing that, where the nearest one around it does. */
-export function linkAround(nodes: { get(id: string): NodeLite | undefined }, n: NodeLite): string | null {
-  for (let cur: NodeLite | undefined = n, guard = 0; cur && guard < 64; cur = nodes.get(cur.parentId), guard++) {
-    const link = linkOf(cur);
-    if (link) return link;
-  }
+/** The layer whose link `n` is part of, for a file that has no containers: itself or, failing that, the nearest one around it. */
+export function linkedBy(nodes: { get(id: string): NodeLite | undefined }, n: NodeLite): NodeLite | null {
+  for (let cur: NodeLite | undefined = n, guard = 0; cur && guard < 64; cur = nodes.get(cur.parentId), guard++) if (linkOf(cur)) return cur;
   return null;
+}
+
+/** Where a click on `n` leads in such a file. */
+export function linkAround(nodes: { get(id: string): NodeLite | undefined }, n: NodeLite): string | null {
+  const by = linkedBy(nodes, n);
+  return by && linkOf(by);
 }

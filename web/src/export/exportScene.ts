@@ -345,7 +345,7 @@ async function exportBlob(
 
 // The SVG markup of a region.
 function svgMarkup(region: ExportRegion, measure: MeasureText, assets: ResolvedAssets, scene: SceneState): string {
-  return nodesToSvg(region.nodes, region.bounds, measure, assets.href, Object.values(scene.fonts).map((f) => f.family));
+  return nodesToSvg(region.nodes, region.bounds, measure, assets.href, Object.values(scene.fonts).map((f) => f.family), scene.nodes);
 }
 
 /**
