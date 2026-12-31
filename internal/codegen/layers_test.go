@@ -59,8 +59,23 @@ func TestThePlaywrightTestOfAHiddenButtonClicksItsStandIn(t *testing.T) {
 		}
 		return app, spec
 	}
-	if _, spec := files(func(*opendesignerv1.Document, *opendesignerv1.Node) {}); !strings.Contains(spec, `getByTestId("sign-in").click()`) {
-		t.Error("a button that is seen is found by its test id")
+	bound := func(visible, value bool) func(*opendesignerv1.Document, *opendesignerv1.Node) {
+		return func(d *opendesignerv1.Document, n *opendesignerv1.Node) {
+			d.Collections = map[string]*opendesignerv1.VariableCollection{"k": {Id: "k", Name: "K", Modes: []*opendesignerv1.VariableMode{{Id: "m", Name: "M"}}}}
+			d.Variables = map[string]*opendesignerv1.Variable{"v": {Id: "v", CollectionId: "k", Name: "open", Type: opendesignerv1.VariableType_VARIABLE_TYPE_BOOLEAN, Values: map[string]*opendesignerv1.VariableValue{
+				"m": {Kind: &opendesignerv1.VariableValue_Boolean{Boolean: value}},
+			}}}
+			n.Visible, n.Bindings = visible, map[string]string{"visible": "v"}
+		}
+	}
+	for name, show := range map[string]func(*opendesignerv1.Document, *opendesignerv1.Node){
+		"by itself":     func(*opendesignerv1.Document, *opendesignerv1.Node) {},
+		"by a variable": bound(false, true),
+	} {
+		app, spec := files(show)
+		if !strings.Contains(spec, `getByTestId("sign-in").click()`) || !strings.Contains(app, `data-testid="sign-in"`) {
+			t.Errorf("%s: a button that is seen is found by its test id", name)
+		}
 	}
 	for name, hide := range map[string]func(*opendesignerv1.Document, *opendesignerv1.Node){
 		"by itself": func(_ *opendesignerv1.Document, n *opendesignerv1.Node) { n.Visible = false },

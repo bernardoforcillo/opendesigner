@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	opendesignerv1 "github.com/bernardoforcillo/opendesigner/gen/opendesigner/v1"
+	"github.com/bernardoforcillo/opendesigner/internal/core"
 )
 
 // GeneratedMarker appears in the header of generated files: Coverage uses it
@@ -207,12 +208,12 @@ func writeAction(b *strings.Builder, doc *opendesignerv1.Document, t *opendesign
 	return msg
 }
 
-// isHidden: the node, or one that holds it, is hidden by itself or with its layer.
+// isHidden: the node, or one that holds it, is hidden by itself, by a variable or with its layer.
 func isHidden(doc *opendesignerv1.Document, id string) bool {
 	seen := map[string]bool{}
 	for n := doc.GetNodes()[id]; n != nil && !seen[n.GetId()]; n = doc.GetNodes()[n.GetParentId()] {
 		seen[n.GetId()] = true
-		if !n.GetVisible() {
+		if !core.ResolveNode(doc, n).GetVisible() {
 			return true
 		}
 		for _, l := range doc.GetLayers() {
