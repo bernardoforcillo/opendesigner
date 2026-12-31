@@ -578,7 +578,7 @@ export function App() {
           }
           {
             const votes = tally(peers, useFacilitation.getState().votes);
-            if (Object.keys(votes).length > 0) drawVotes(octx, scene, camera, votes, useFacilitation.getState().votes);
+            if (Object.keys(votes).length > 0) drawVotes(octx, scene, camera, votes, useFacilitation.getState().votes, useScene.getState().currentPageId ?? scene.pages[0]?.id ?? "");
           }
           // Comment pins (all modes): the threads of this page, plus the pin being placed.
           {

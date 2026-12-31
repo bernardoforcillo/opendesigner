@@ -1,6 +1,8 @@
 import { labelOf } from "@/store/stickyNote";
 import { useEffect, useState } from "react";
 import { useScene } from "@/store/store";
+import { pageOf } from "@/store/instanceOps";
+import { leaveOnEnterOrEscape } from "@/shared/hooks/leaveField";
 import { useT } from "@/i18n";
 import { usePresence } from "@/store/presence";
 import {
@@ -20,6 +22,14 @@ function useNow(on: boolean): number {
   return on ? now : Date.now();
 }
 
+/** Selects what was voted, on its own page: the list holds every page's. */
+function show(id: string): void {
+  const st = useScene.getState();
+  const page = st.scene ? pageOf(st.scene, id) : "";
+  if (page && page !== st.currentPageId) st.setCurrentPage(page);
+  st.setSelection([id]);
+}
+
 /**
  * The facilitator's strip, at the top of the Board: a countdown everyone sees, dot voting with its
  * results, cursor chat and reactions, and follow mode. Everything here is shared through presence
@@ -35,7 +45,8 @@ export function FacilitationBar({ myId }: { myId: string }) {
   const timer = activeTimer(peers, f.timer, Date.now(), 8000, myId);
   const now = useNow(timer !== null);
   const counts = tally(peers, f.votes);
-  const ranked = ranking(counts);
+  // What was voted and then deleted is no result: it was listed by its id.
+  const ranked = ranking(counts).filter((r) => !scene || scene.nodes.has(r.id));
   const others = Object.values(peers).filter((p) => p.hasView);
 
   return (
@@ -75,6 +86,7 @@ export function FacilitationBar({ myId }: { myId: string }) {
           maxLength={CHAT_MAX}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Escape") leaveOnEnterOrEscape(e, () => setDraft("")); }}
           className="h-7 w-28 rounded-md bg-surface-3 px-2 text-[12px] outline-none focus-visible:shadow-[var(--ring)]"
         />
       </form>
@@ -96,7 +108,7 @@ export function FacilitationBar({ myId }: { myId: string }) {
           {ranked.length === 0 && <li className="text-fg-subtle">{t("No dots yet.")}</li>}
           {ranked.slice(0, 8).map((r) => (
             <li key={r.id}>
-              <button type="button" className={`${BTN} flex w-full items-center gap-2 text-left`} onClick={() => useScene.getState().setSelection([r.id])}>
+              <button type="button" className={`${BTN} flex w-full items-center gap-2 text-left`} onClick={() => show(r.id)}>
                 <span className="w-5 shrink-0 font-semibold tabular-nums text-fg">{r.votes}</span>
                 <span className="truncate">{scene ? labelOf(scene, r.id) : r.id}</span>
               </button>

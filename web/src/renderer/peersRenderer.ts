@@ -2,6 +2,7 @@ import type { Camera } from "@/canvas/camera";
 import { worldToScreen } from "@/canvas/camera";
 import { type Bounds, worldBoundsToScreen } from "@/canvas/geometry";
 import type { SceneState } from "@/store/types";
+import { isReachableFrom } from "@/store/tree";
 import { peerColor, type Peers } from "@/store/presence";
 import { emoteOf } from "@/store/facilitation";
 import { selectionWorldBounds } from "@/renderer/overlayRenderer";
@@ -156,13 +157,20 @@ function drawBubble(ctx: CanvasRenderingContext2D, text: string, x: number, y: n
 
 const DOT_R = 9;
 
+/** Whether a node is on this page and neither it nor what holds it is hidden: the dots of the others hung in the air. */
+function isShown(scene: SceneState, id: string, pageId: string): boolean {
+  if (!isReachableFrom(scene, id, pageId)) return false;
+  for (let n = scene.nodes.at(id); n; n = scene.nodes.at(n.parentId)) if (n.visible === false) return false;
+  return true;
+}
+
 /**
  * Dot voting: a badge on the top-right corner of every node that has dots, with the count (the
  * ring is the accent when some of the dots are mine). Votes are on the node a person clicked, so the
  * corner is that node's own box.
  */
 export function drawVotes(
-  ctx: CanvasRenderingContext2D, scene: SceneState, cam: Camera, tally: Record<string, number>, mine: readonly string[],
+  ctx: CanvasRenderingContext2D, scene: SceneState, cam: Camera, tally: Record<string, number>, mine: readonly string[], pageId: string,
 ): void {
   const dpr = typeof window !== "undefined" && window.devicePixelRatio ? window.devicePixelRatio : 1;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -171,7 +179,7 @@ export function drawVotes(
   ctx.textBaseline = "middle";
   const mineSet = new Set(mine);
   for (const [id, count] of Object.entries(tally)) {
-    const b = selectionWorldBounds(scene, [id]);
+    const b = isShown(scene, id, pageId) ? selectionWorldBounds(scene, [id]) : null;
     if (!b) continue;
     const box = worldBoundsToScreen(b, cam);
     const cx = box.x + box.width, cy = box.y;

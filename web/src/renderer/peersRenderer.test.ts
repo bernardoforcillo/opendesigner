@@ -1,6 +1,6 @@
 import { nodesOf } from "@/store/nodeMap";
 import { describe, it, expect, vi } from "vitest";
-import { drawPeers } from "@/renderer/peersRenderer";
+import { drawPeers, drawVotes } from "@/renderer/peersRenderer";
 import { emptyScene } from "@/store/types";
 import type { NodeLite, SceneState } from "@/store/types";
 import { newPeer, type Peers, type PeerLite } from "@/store/presence";
@@ -25,7 +25,7 @@ function ctxMock() {
   const calls: string[] = [];
   const ctx = {
     setTransform: vi.fn(), save: vi.fn(), restore: vi.fn(), translate: vi.fn(),
-    beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), closePath: vi.fn(), fill: vi.fn(), stroke: vi.fn(),
+    beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), closePath: vi.fn(), arc: vi.fn(), fill: vi.fn(), stroke: vi.fn(),
     roundRect: vi.fn(), strokeRect: vi.fn(() => calls.push("selection")),
     measureText: () => ({ width: 30 }),
     fillText: vi.fn((t: string) => calls.push(`label:${t}`)),
@@ -107,5 +107,19 @@ describe("drawPeers", () => {
     drawPeers(b.ctx, scene(), { x: 0, y: 0, zoom: 2 }, peers(peer()), null);
     expect(a.raw.translate).toHaveBeenCalledWith(40, 60);
     expect(b.raw.translate).toHaveBeenCalledWith(80, 120);
+  });
+});
+
+describe("drawVotes", () => {
+  it("shows the dots of what is on the page on screen, and not of what is hidden", () => {
+    const s = scene(), page = s.pages[0].id;
+    const labels = (at: SceneState, pageId: string) => {
+      const { ctx, raw } = ctxMock();
+      drawVotes(ctx, at, cam, { n1: 3 }, [], pageId);
+      return raw.fillText.mock.calls.length;
+    };
+    expect(labels(s, page)).toBe(1);
+    expect(labels(s, "other")).toBe(0);
+    expect(labels({ ...s, nodes: s.nodes.set("n1", { ...s.nodes.get("n1")!, visible: false }) }, page)).toBe(0);
   });
 });
