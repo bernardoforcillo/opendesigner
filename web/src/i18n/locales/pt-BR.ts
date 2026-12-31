@@ -1695,7 +1695,6 @@ export const ptBR: Record<MessageKey, Message> = {
   "Automatic": "Automático",
   "Key": "Tecla",
   "Guard": "Condição",
-  "e.g. {example}, or else": "ex.: {example}, ou else",
   "The prototype cannot read this condition, so there the step stays disabled. Write it as a comparison, e.g. {example}.": "O protótipo não consegue ler esta condição, então lá o passo fica desativado. Escreva-a como uma comparação, por ex. {example}.",
   "e.g. {example}": "ex.: {example}",
   "Chain": "Cadeia",

@@ -1695,7 +1695,6 @@ export const zhHans: Record<MessageKey, Message> = {
   "Automatic": "自动",
   "Key": "按键",
   "Guard": "条件",
-  "e.g. {example}, or else": "例如：{example}，或 else",
   "The prototype cannot read this condition, so there the step stays disabled. Write it as a comparison, e.g. {example}.": "原型无法读取此条件，因此该步骤在原型中保持禁用。请写成比较式，例如 {example}。",
   "e.g. {example}": "例如：{example}",
   "Chain": "链",

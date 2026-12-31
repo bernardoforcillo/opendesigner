@@ -6,6 +6,7 @@ import { useScene } from "@/store/store";
 import { canWrite, useAccess } from "@/rpc/access";
 import { resolveFlow, sortedFlows, useFlowUi } from "@/store/flowUi";
 import { descendantsOf } from "@/store/tree";
+import { layerDisplayName } from "@/store/layerName";
 import { TRANSITION_ANIMATIONS, type FlowLite, type SceneState, type TransitionLite } from "@/store/types";
 import { useAnalysis, useFlowAnalysis, countByKind } from "@/flow/analysis";
 import { cameraToFit, isFullyVisible } from "@/flow/camera";
@@ -17,6 +18,7 @@ import { chainOf, evalGuard } from "@/flow/prototype";
 import { flowLayout } from "@/flow/layout";
 import { transitionsInWalkOrder } from "@/flow/order";
 import { TRIGGER_LABELS, issueSentence } from "@/flow/words";
+import { EASING_LABELS } from "@/ui/timeline/labels";
 import { isScreenNode, screenName, screenOf } from "@/flow/screens";
 import { worldBoundsOfNode } from "@/canvas/transform";
 import { CommitField } from "@/ui/fields/CommitField";
@@ -157,7 +159,7 @@ function TransitionEditor({ scene, t }: { scene: SceneState; t: TransitionLite }
         </select>
       </Field>
       <Field label={tt("Guard")} wide>
-        <CommitField label={tt("Guard")} value={t.guard} onCommit={(v) => commit("guard", v)} placeholder={tt("e.g. {example}, or else", { example: "n > 3" })} className="font-mono text-[12px]" />
+        <CommitField label={tt("Guard")} value={t.guard} onCommit={(v) => commit("guard", v)} placeholder={tt("e.g. {example}", { example: "n > 3" })} className="font-mono text-[12px]" />
       </Field>
       {/* A condition in plain words documents the flow, but the prototype never takes it for true: said here,
           where it is written, and not found out later in front of a disabled button. */}
@@ -166,7 +168,7 @@ function TransitionEditor({ scene, t }: { scene: SceneState; t: TransitionLite }
       )}
       <ChainRow scene={scene} t={t} />
       <Field label={tt("Effect")} wide>
-        <CommitField label={tt("Effect")} value={t.effect} onCommit={(v) => commit("effect", v)} placeholder={tt("e.g. {example}", { example: "count = count + 1" })} className="font-mono text-[12px]" />
+        <CommitField label={tt("Effect")} value={t.effect} onCommit={(v) => commit("effect", v)} placeholder={tt("e.g. {example}", { example: "n = n + 1" })} className="font-mono text-[12px]" />
       </Field>
       <Field label={tt("Animation")} wide>
         <select
@@ -190,9 +192,11 @@ function TransitionEditor({ scene, t }: { scene: SceneState; t: TransitionLite }
             />
           </Field>
           <Field label={tt("Easing")} wide>
-            <select aria-label={tt("Easing")} value={t.easing ?? ""} onChange={(e) => commitAnim({ easing: e.target.value })} className={cls.select}>
+            <select aria-label={tt("Easing")} value={t.easing === "easeInOut" ? "" : t.easing ?? ""} onChange={(e) => commitAnim({ easing: e.target.value })} className={cls.select}>
               <option value="">{tt("Ease in-out")}</option>
-              {["linear", "easeIn", "easeOut", "easeInOut", "spring"].map((v) => <option key={v} value={v}>{v}</option>)}
+              {["linear", "easeIn", "easeOut", "spring"].map((v) => <option key={v} value={v}>{tx(EASING_LABELS[v]!)}</option>)}
+              {/* A curve of its own, which an agent can write, is said to be one instead of showing as the usual easing. */}
+              {t.easing && !EASING_LABELS[t.easing] && <option value={t.easing}>{tx(EASING_LABELS.custom!)}</option>}
             </select>
           </Field>
         </>
@@ -214,7 +218,7 @@ function TransitionEditor({ scene, t }: { scene: SceneState; t: TransitionLite }
         >
           <option value="">{tt("None (the whole screen)")}</option>
           {elements.map((n) => (
-            <option key={n.id} value={n.id}>{n.name.trim() !== "" ? n.name : n.kind}</option>
+            <option key={n.id} value={n.id}>{layerDisplayName(n)}</option>
           ))}
         </select>
       </Field>

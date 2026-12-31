@@ -481,8 +481,21 @@ describe("FlowPanel: in another language", () => {
     expect([...trigger.options].map((o) => o.value)).toEqual(["click", "hover", "press", "drag", "scroll", "submit", "auto", "key", "back"]);
     expect(within(screen.getByLabelText("Animazione")).getByRole("option", { name: "Dissolvenza" })).toBeInTheDocument();
     // The example stays code; only the words around it are translated.
-    expect(screen.getByLabelText("Condizione")).toHaveAttribute("placeholder", "ad es. n > 3, oppure else");
+    expect(screen.getByLabelText("Condizione")).toHaveAttribute("placeholder", "ad es. n > 3");
     expect(screen.getByRole("button", { name: "Elimina transizione" })).toHaveTextContent("Elimina");
+  });
+
+  it("Italian: the easings by their names, and a curve of its own as one", () => {
+    const names = () => { const e = screen.getByLabelText("Andamento") as HTMLSelectElement; return { all: [...e.options].map((o) => o.textContent), on: e.selectedOptions[0]!.textContent }; };
+    const eased = (easing: string) => { const { scene } = useScene.getState(); const t = Object.values(scene!.transitions)[0]!; act(() => useScene.setState({ scene: { ...scene!, transitions: { [t.id]: { ...t, animation: "dissolve", easing } } } })); };
+    act(() => { useLanguage.getState().set("it"); });
+    install(populated());
+    render(<FlowPanel />);
+    fireEvent.click(screen.getByRole("button", { name: /^Transizione da A a B/ }));
+    eased("easeInOut");
+    expect(names()).toEqual({ all: ["Ease in-out", "Lineare", "Ease in", "Ease out", "Molla"], on: "Ease in-out" });
+    eased("cubicBezier(0.1, 0, 0, 1)");
+    expect(names().on).toBe("Curva…");
   });
 
   it("Italian: the empty states", () => {
