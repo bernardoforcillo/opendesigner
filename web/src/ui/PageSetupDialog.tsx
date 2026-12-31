@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
+import { FoldedGroup } from "@/shared/components/molecules/FoldedGroup";
 import { useScene } from "@/store/store";
 import { isValidPageSetup, PAGE_PRESETS, setupOf } from "@/store/docSettings";
 import { makeSetDocSettingsOp, makeUpdatePageOp } from "@/tools/ops";
@@ -71,6 +72,8 @@ export function PageSetupDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
   }, [isOpen, page?.id]);
 
   if (!scene || !page) return null;
+  // Which groups open is decided by what the page holds: the fields are filled a moment after the dialog appears.
+  const held = toStructure(page);
   const guides = [...parseGuides(structure.vguides, true), ...parseGuides(structure.hguides, false)];
   // For the other pages, what was CHANGED here: a book's cover has no margins, and choosing A5 for every page from it
   // used to take the chapters' margins away. With nothing changed, they take this page's setup as it is.
@@ -160,34 +163,6 @@ export function PageSetupDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
           </div>
           <NumberField label="Slug" minValue={0} value={setup.slug} onCommit={(v) => set({ slug: v })} />
 
-          {!page.isMaster && (
-            <>
-              <span className={cls.label}>{t("Numbering (this page)")}</span>
-              <label className="flex items-center gap-1.5">
-                <input type="checkbox" checked={structure.sectionStart} onChange={(e) => setStructure((x) => ({ ...x, sectionStart: e.target.checked }))} /> {t("Start a new section here")}
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <NumberField label="Start at" minValue={0} value={structure.numberStart} onCommit={(v) => setStructure((x) => ({ ...x, numberStart: Math.round(v) }))} />
-                <select aria-label={t("Number style")} className={cls.select} value={structure.numberStyle}
-                  onChange={(e) => setStructure((x) => ({ ...x, numberStyle: e.target.value as NumberStyle | "" }))}>
-                  <option value="">1, 2, 3</option><option value="i">i, ii, iii</option><option value="I">I, II, III</option>
-                  <option value="a">a, b, c</option><option value="A">A, B, C</option>
-                </select>
-              </div>
-            </>
-          )}
-          <span className={cls.label}>{t("Guides (this page; in points, comma separated)")}</span>
-          <div className="grid grid-cols-2 gap-2">
-            <input aria-label={t("Vertical guides")} placeholder={t("Vertical: 40, 300")} className={cls.input} value={structure.vguides} onChange={(e) => setStructure((x) => ({ ...x, vguides: e.target.value }))} />
-            <input aria-label={t("Horizontal guides")} placeholder={t("Horizontal: 80")} className={cls.input} value={structure.hguides} onChange={(e) => setStructure((x) => ({ ...x, hguides: e.target.value }))} />
-          </div>
-
-          <span className={cls.label}>{t("Baseline grid (the whole document)")}</span>
-          <div className="grid grid-cols-2 gap-2">
-            <NumberField label="Every" minValue={0} value={baselineIncrement} onCommit={setBaselineIncrement} />
-            <NumberField label="Start" minValue={0} value={baselineStart} onCommit={setBaselineStart} />
-          </div>
-
           <div role="radiogroup" aria-label={t("Apply to")} className="flex gap-4">
             {([["page", t("This page")], ["all", t("All {n} pages (masters too)", { n: scene.pages.length })]] as const).map(([id, label]) => (
               <label key={id} className="flex items-center gap-1.5">
@@ -201,6 +176,38 @@ export function PageSetupDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
               ? t("The other pages take only the values you changed here.")
               : t("The other pages take the size, margins, columns and bleed shown here.")}</p>
           )}
+
+          {/* What a page needs now and then: folded, and open for one that has it. */}
+          <div className="flex flex-col gap-1">
+          {!page.isMaster && (
+            <FoldedGroup key={`${page.id}:numbers`} title={t("Numbering (this page)")} inUse={held.sectionStart || held.numberStart > 0 || held.numberStyle !== ""}>
+              <label className="flex items-center gap-1.5">
+                <input type="checkbox" checked={structure.sectionStart} onChange={(e) => setStructure((x) => ({ ...x, sectionStart: e.target.checked }))} /> {t("Start a new section here")}
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <NumberField label="Start at" minValue={0} value={structure.numberStart} onCommit={(v) => setStructure((x) => ({ ...x, numberStart: Math.round(v) }))} />
+                <select aria-label={t("Number style")} className={cls.select} value={structure.numberStyle}
+                  onChange={(e) => setStructure((x) => ({ ...x, numberStyle: e.target.value as NumberStyle | "" }))}>
+                  <option value="">1, 2, 3</option><option value="i">i, ii, iii</option><option value="I">I, II, III</option>
+                  <option value="a">a, b, c</option><option value="A">A, B, C</option>
+                </select>
+              </div>
+            </FoldedGroup>
+          )}
+          <FoldedGroup key={`${page.id}:guides`} title={t("Guides (this page; in points, comma separated)")} inUse={held.vguides !== "" || held.hguides !== ""}>
+          <div className="grid grid-cols-2 gap-2">
+            <input aria-label={t("Vertical guides")} placeholder={t("Vertical: 40, 300")} className={cls.input} value={structure.vguides} onChange={(e) => setStructure((x) => ({ ...x, vguides: e.target.value }))} />
+            <input aria-label={t("Horizontal guides")} placeholder={t("Horizontal: 80")} className={cls.input} value={structure.hguides} onChange={(e) => setStructure((x) => ({ ...x, hguides: e.target.value }))} />
+          </div>
+          </FoldedGroup>
+          <FoldedGroup title={t("Baseline grid (the whole document)")} inUse={(scene.settings?.baselineIncrement ?? 0) > 0}>
+          <div className="grid grid-cols-2 gap-2">
+            <NumberField label="Every" minValue={0} value={baselineIncrement} onCommit={setBaselineIncrement} />
+            <NumberField label="Start" minValue={0} value={baselineStart} onCommit={setBaselineStart} />
+          </div>
+          </FoldedGroup>
+          </div>
+
           {valid && tight.length > 0 && <p role="alert" className="text-danger">{t("These values leave no room on: {names}.", { names: tight.map((p) => p.name).join(", ") })}</p>}
           {!valid && <p role="alert" className="text-danger">{t("These values do not fit: margins must leave room on the sheet, and columns with their gutters must fit between the margins.")}</p>}
           <div className="flex justify-end gap-2">

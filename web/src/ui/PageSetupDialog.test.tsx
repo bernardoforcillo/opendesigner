@@ -113,6 +113,18 @@ describe("PageSetupDialog", () => {
     expect(useScene.getState().notice).toBeNull(); // no longer true
   });
 
+  it("opens the groups that are in use, however the dialog was opened", () => {
+    const st = useScene.getState();
+    st.setScene({ ...st.scene!, settings: { baselineIncrement: 16 } });
+    useScene.setState({ currentPageId: "page1" });
+    const { rerender } = render(<PageSetupDialog isOpen={false} onOpenChange={() => {}} />);
+    rerender(<PageSetupDialog isOpen onOpenChange={() => {}} />);
+    const group = (title: RegExp) => screen.getByText(title).closest("details")!;
+    expect(group(/^Baseline grid/).open).toBe(true);
+    expect(group(/^Numbering/).open).toBe(false);
+    expect(group(/^Guides/).open).toBe(false);
+  });
+
   it("sets the baseline grid of the document", () => {
     render(<PageSetupDialog isOpen onOpenChange={() => {}} />);
     const every = screen.getByRole("textbox", { name: "Every" });
