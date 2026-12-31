@@ -53,6 +53,27 @@ describe("table of contents", () => {
     expect(s.nodes.get(id)!.text!.content).toContain("Renamed\t2");
     expect([...s.nodes.values()].filter((n) => n.meta?.["contents.kind"] === "toc")).toHaveLength(1);
   });
+  it("is in the font the book is written in", () => {
+    const s = book();
+    s.textStyles = { ...s.textStyles, body: { ...s.textStyles.body, style: { ...STYLE, fontFamily: "Georgia" } } };
+    s.nodes = s.nodes.set("long", text("long", "p3", "A chapter with many more words than the headings have", ["body"]));
+    const next = run(s, generateContentsOps(s, "toc", "front")!.ops);
+    expect(next.textStyles["contents-1"].style.fontFamily).toBe("Georgia");
+    // What the properties panel shows.
+    expect(contentsNode(next, "toc")!.text!.style.fontFamily).toBe("Georgia");
+  });
+  it("keeps the styles as they were changed when it is written again", () => {
+    let s = book();
+    s = run(s, generateContentsOps(s, "toc", "front")!.ops);
+    const mine = { ...s.textStyles["contents-1"], spaceBefore: 9, style: { ...s.textStyles["contents-1"].style, fontSize: 20, fontFamily: "Lora" } };
+    s = { ...s, textStyles: { ...s.textStyles, "contents-1": mine } };
+    const id = contentsNode(s, "toc")!.id;
+    s.nodes = s.nodes.set(id, { ...s.nodes.get(id)!, width: 200 });
+    s = run(s, generateContentsOps(s, "toc", "front")!.ops);
+    expect(s.textStyles["contents-1"]).toMatchObject({ spaceBefore: 9, style: { fontSize: 20, fontFamily: "Lora" }, tabStops: [{ position: 200 }] });
+    // Three lines at 20 and one at 14.
+    expect(s.nodes.get(id)!.height).toBeCloseTo(4 * 1.4 * 20 - 6 * 1.4 + 8);
+  });
   it("limits the levels and has nothing to write without headings", () => {
     const s = book();
     const g = generateContentsOps(s, "toc", "front", 1)!;

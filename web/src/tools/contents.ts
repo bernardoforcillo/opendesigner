@@ -34,6 +34,31 @@ export function contentsNode(scene: SceneState, kind: ContentsKind): NodeLite | 
   return null;
 }
 
+/** The font most of the document's words are in: "" when that is the default one. */
+function bookFont(scene: SceneState): string {
+  const written = new Map<string, number>();
+  for (const n of scene.nodes.values()) {
+    const text = n.text;
+    if (n.kind !== "text" || !text || n.meta?.[META_CONTENTS]) continue;
+    text.content.split("\n").forEach((line, i) => {
+      const font = scene.textStyles[text.paragraphStyles?.[i] || (n.textStyleId ?? "")]?.style.fontFamily || text.style.fontFamily;
+      written.set(font, (written.get(font) ?? 0) + line.length);
+    });
+  }
+  return [...written].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
+}
+
+/** The styles to write: the ones the document has stay as somebody left them, and only their tab follows the frame's width. */
+function stylesFor(scene: SceneState, kind: ContentsKind, width: number, maxLevel: number): TextStyleDefLite[] {
+  const fontFamily = bookFont(scene);
+  return styleDefs(kind, width, maxLevel).flatMap((fresh) => {
+    const had = scene.textStyles[fresh.id];
+    if (!had) return [{ ...fresh, style: { ...fresh.style, fontFamily } }];
+    const tab = had.tabStops?.length === 1 && had.tabStops[0].align === "right" ? had.tabStops[0] : null;
+    return tab && tab.position !== width ? [{ ...had, tabStops: [{ ...tab, position: width }] }] : [];
+  });
+}
+
 function styleDefs(kind: ContentsKind, width: number, maxLevel: number): TextStyleDefLite[] {
   const tab = [{ position: width, align: "right" as const, leader: "." }];
   if (kind === "endnotes") return [{ id: contentsStyleId("endnotes"), name: "Endnote", style: { ...BASE, fontSize: 12 }, spaceAfter: 4 }];
@@ -102,9 +127,11 @@ export function generateContentsOps(scene: SceneState, kind: ContentsKind, pageI
   const page = scene.pages.find((p) => p.id === pageId) ?? scene.pages[0];
   const area = existing ? null : roomOf(scene, page);
   const width = existing ? existing.width : area && area.width > 0 ? area.width : 400;
-  const ops: Op[] = styleDefs(kind, width, maxLevel).map(makeSetTextStyleDefOp);
+  const defs = stylesFor(scene, kind, width, maxLevel);
+  const ops: Op[] = defs.map(makeSetTextStyleDefOp);
+  const styleOf = (id: string) => (defs.find((d) => d.id === id) ?? scene.textStyles[id])?.style ?? BASE;
   const content = lines.join("\n");
-  const height = lines.length * BASE.fontSize * BASE.lineHeight + 8;
+  const height = styles.reduce((h, id) => h + (styleOf(id).fontSize || BASE.fontSize) * (styleOf(id).lineHeight || BASE.lineHeight), 8);
   if (existing) {
     ops.push(makeSetTextOp(existing.id, content, existing.text!.style, { paragraphStyles: styles, runs: [] }));
     if (Math.abs(existing.height - height) > 0.5) ops.push(makeSetPropsOp(existing.id, { height }, ["height"]));
@@ -116,7 +143,7 @@ export function generateContentsOps(scene: SceneState, kind: ContentsKind, pageI
   const node: NodeLite = {
     ...at, name: kind === "toc" ? "Contents" : kind === "endnotes" ? "Endnotes" : "Index", visible: true, opacity: 1,
     rotation: 0, fills: [newInkColor(scene, at)], strokes: [], kind: "text", cornerRadius: 0, clipsContent: false,
-    meta: { [META_CONTENTS]: kind }, text: { content, style: BASE, paragraphStyles: styles },
+    meta: { [META_CONTENTS]: kind }, text: { content, style: { ...BASE, fontFamily: styleOf(styles[0]).fontFamily }, paragraphStyles: styles },
   };
   ops.push(makeCreateNodeOp(toPbNode(node)));
   return { ops, selection: [node.id], lines: lines.length, crowded: free === null };
