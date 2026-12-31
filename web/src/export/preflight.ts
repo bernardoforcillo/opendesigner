@@ -1,6 +1,6 @@
 import { META_LINK, webAddress } from "@/store/webLink";
 import { BUILTIN_FAMILY } from "@/export/printPdf";
-import type { NodeLite, SceneState } from "@/store/types";
+import type { NodeLite, PageLite, SceneState } from "@/store/types";
 import { CATALOGS } from "@/i18n";
 import { interpolate } from "@/i18n/core";
 import { drawnStyles, mainFamily, placeTextLines, type MeasureText } from "@/renderer/text";
@@ -8,6 +8,7 @@ import { headOf } from "@/store/threads";
 import { layerDisplayName } from "@/store/layerName";
 import { resolveScene } from "@/store/variables";
 import { readTable } from "@/tools/tableOps";
+import { isLeftPage } from "@/store/masters";
 import type { PdfReport, PdfXMode } from "@/pdf/write/pdfDocument";
 
 // PREFLIGHT: what a print shop's checker would flag, as far as this editor can see it. Two parts:
@@ -54,7 +55,10 @@ const PLURAL_EN: Record<string, [string, string]> = {
   "{n} object uses blur or inner-shadow effects the PDF cannot reproduce (drop shadows are drawn hard-edged).": ["{n} object uses blur or inner-shadow effects the PDF cannot reproduce (drop shadows are drawn hard-edged).", "{n} objects use blur or inner-shadow effects the PDF cannot reproduce (drop shadows are drawn hard-edged)."],
 };
 
-export interface PreflightOptions { pdfx?: PdfXMode; bleed?: boolean; marks?: boolean }
+export interface PreflightOptions { pdfx?: PdfXMode; bleed?: boolean; marks?: boolean;
+  /** The check beside the canvas, while the document is being made: no export is under way. */
+  live?: boolean;
+}
 
 const GENERIC = /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-[a-z-]+)$/i;
 
@@ -74,6 +78,25 @@ export function missingFamilies(scene: SceneState): Map<string, NodeLite> {
     }
   }
   return out;
+}
+
+const WHITE_OR_NONE = (n: NodeLite): boolean => n.kind !== "image" && n.fills.every((f) => !f.gradient && !f.image && (f.a === 0 || (f.r === 1 && f.g === 1 && f.b === 1)));
+
+/** The first thing on a page with a bleed that reaches the edge of the paper and stops there. White on white paper leaves no sliver. */
+function stopsAtTrim(scene: SceneState, page: PageLite): NodeLite | undefined {
+  const b = page.bleed ?? 0, W = page.width ?? 0, H = page.height ?? 0;
+  if (!(b > 0 && W > 0 && H > 0)) return undefined;
+  // The edges in the fold of facing pages are not trimmed. A master serves both sides.
+  const facing = scene.settings?.facingPages === true, left = isLeftPage(scene, page);
+  const outerLeft = !facing || (left && !page.isMaster), outerRight = !facing || (!left && !page.isMaster);
+  const short = (past: number) => past >= -0.5 && past < b - 0.5;
+  for (const n of scene.nodes.values()) {
+    if (n.parentId !== page.id || !n.visible || n.rotation % 360 !== 0 || !(n.kind === "rect" || n.kind === "image" || n.kind === "frame") || WHITE_OR_NONE(n)) continue;
+    // Off the paper altogether, as something put aside is.
+    if (n.x >= W || n.y >= H || n.x + n.width <= 0 || n.y + n.height <= 0) continue;
+    if (short(-n.y) || short(n.y + n.height - H) || (outerLeft && short(-n.x)) || (outerRight && short(n.x + n.width - W))) return n;
+  }
+  return undefined;
 }
 
 export function preflightScene(scene: SceneState, opts: PreflightOptions = {}, measure?: MeasureText): PreflightIssue[] {
@@ -159,6 +182,14 @@ export function preflightScene(scene: SceneState, opts: PreflightOptions = {}, m
     out.push({ severity: "warning", code: "no-bleed", pageId: bare[0]!.id, ...(bare.length === 1
       ? msg('Page "{name}" has no bleed; artwork that reaches the edge may show white slivers when trimmed.', { name: bare[0]!.name })
       : msg("{n} pages have no bleed; artwork that reaches the edge may show white slivers when trimmed.", { n: bare.length }, true)) });
+  }
+
+  // Not said of a PDF for the screen, which is cut at the paper.
+  if (opts.bleed || opts.marks || opts.live) {
+    for (const p of scene.pages) {
+      const n = stopsAtTrim(scene, p);
+      if (n) out.push({ severity: "warning", code: "stops-at-trim", nodeId: n.id, pageId: p.id, ...msg('"{name}" stops at the edge of the paper: take it on to the end of the bleed, or a white sliver may show when trimmed.', { name: layerDisplayName(n) }) });
+    }
   }
 
   if (scene.layers.some((l) => l.noPrint)) {

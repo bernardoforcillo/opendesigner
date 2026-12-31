@@ -259,6 +259,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "the file has no pages": "文件没有页面",
   "A table holds at most {n} rows: continue in a new table.": "表格最多 {n} 行：请在新表格中继续。",
   "Table \"{name}\" runs past the bottom of its page; the rows below the edge are not printed.": "表格“{name}”超出页面底部;边缘以下的行不会打印。",
+  "\"{name}\" stops at the edge of the paper: take it on to the end of the bleed, or a white sliver may show when trimmed.": "“{name}”止于纸张边缘：请将其延伸到出血边界，否则裁切后可能出现白边。",
   "The copied cells are too many for one table (at most {n} rows and {n} columns): they were pasted as text.": "复制的单元格太多,无法放入一个表格(最多 {n} 行 {n} 列):已作为文本粘贴。",
   "A cell is placed by its table: size it here, by column width and row height.": "单元格的位置由表格决定：请在此处通过列宽和行高调整其大小。",
   "A table cell stays in its table: it cannot be grouped or wrapped in a frame.": "单元格只能留在表格中：无法编组，也无法放入画框。",

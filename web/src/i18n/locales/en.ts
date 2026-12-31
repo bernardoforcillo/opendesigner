@@ -78,6 +78,7 @@ const PLAIN = [
   "A cell is placed by its table: size it here, by column width and row height.",
   "The copied cells are too many for one table (at most {n} rows and {n} columns): they were pasted as text.",
   "Table \"{name}\" runs past the bottom of its page; the rows below the edge are not printed.",
+  "\"{name}\" stops at the edge of the paper: take it on to the end of the bleed, or a white sliver may show when trimmed.",
   "A table holds at most {n} rows: continue in a new table.",
   "an XML part of the file is damaged",
   "that is not an IDML file (not a zip)",

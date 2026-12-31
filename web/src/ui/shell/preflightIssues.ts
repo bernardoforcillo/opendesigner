@@ -18,7 +18,7 @@ export function measurer(): MeasureText | undefined {
   return measure ?? undefined;
 }
 
-export const liveIssues = (scene: SceneState): PreflightIssue[] => preflightScene(scene, {}, measurer());
+export const liveIssues = (scene: SceneState): PreflightIssue[] => preflightScene(scene, { live: true }, measurer());
 
 /** The live issues of the open document, recomputed shortly after edits settle (measuring every text is not free). */
 export function usePreflight(): PreflightIssue[] {

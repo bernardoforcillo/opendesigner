@@ -259,6 +259,7 @@ export const de: Record<MessageKey, Message> = {
   "the file has no pages": "die Datei hat keine Seiten",
   "A table holds at most {n} rows: continue in a new table.": "Eine Tabelle fasst höchstens {n} Zeilen: in einer neuen Tabelle fortfahren.",
   "Table \"{name}\" runs past the bottom of its page; the rows below the edge are not printed.": "Tabelle „{name}“ reicht über den unteren Seitenrand; die Zeilen unterhalb des Rands werden nicht gedruckt.",
+  "\"{name}\" stops at the edge of the paper: take it on to the end of the bleed, or a white sliver may show when trimmed.": "„{name}“ endet an der Papierkante: Ziehen Sie das Objekt bis zum Ende des Beschnitts, sonst kann beim Zuschnitt ein weißer Streifen entstehen.",
   "The copied cells are too many for one table (at most {n} rows and {n} columns): they were pasted as text.": "Die kopierten Zellen sind zu viele für eine Tabelle (höchstens {n} Zeilen und {n} Spalten): Sie wurden als Text eingefügt.",
   "A cell is placed by its table: size it here, by column width and row height.": "Eine Zelle wird von ihrer Tabelle platziert: Ihre Größe wird hier über Spaltenbreite und Zeilenhöhe festgelegt.",
   "A table cell stays in its table: it cannot be grouped or wrapped in a frame.": "Eine Tabellenzelle bleibt in ihrer Tabelle: Sie lässt sich nicht gruppieren oder in einen Rahmen setzen.",

@@ -110,6 +110,28 @@ describe("preflightScene", () => {
     s.pages = ["One", "Two", "Three"].map((name) => ({ id: name, name, width: 100, height: 100 }));
     expect(preflightScene(s, { bleed: true }).map((i) => i.message)).toEqual(["3 pages have no bleed; artwork that reaches the edge may show white slivers when trimmed."]);
   });
+  it("finds what reaches the edge of a page with a bleed and stops there", () => {
+    const at = (over: Partial<NodeLite>, page: object = {}, settings = {}) => {
+      const n = { ...text("g", "Inter", ""), kind: "rect" as const, text: undefined, x: 0, y: 0, width: 100, height: 100, fills: [{ r: 1, g: 0, b: 0, a: 1 }], ...over };
+      const s = { ...sceneWith(n), settings, pages: [{ id: "page1", name: "One", width: 100, height: 100, bleed: 9, ...page }] };
+      return codes(preflightScene(s, { live: true })).includes("stops-at-trim");
+    };
+    expect(at({})).toBe(true);
+    expect(at({ x: -9, y: -9, width: 118, height: 118 })).toBe(false);
+    expect(at({ x: -9, y: -9, width: 118, height: 109 })).toBe(true); // the foot
+    expect(at({ x: 10, y: 10, width: 50, height: 50 })).toBe(false);
+    expect(at({ x: 100, width: 50 })).toBe(false); // put aside
+    expect(at({ fills: [{ r: 1, g: 1, b: 1, a: 1 }] })).toBe(false);
+    expect(at({}, { bleed: 0 })).toBe(false);
+    // The first page is a right one: its left edge is in the fold.
+    expect(at({ x: 0, y: -9, width: 109, height: 118 }, {}, { facingPages: true })).toBe(false);
+    expect(at({ x: 0, y: -9, width: 109, height: 118 })).toBe(true);
+  });
+  it("says so of a PDF for the press, and not of one for the screen", () => {
+    const s = { ...sceneWith({ ...text("g", "Inter", ""), kind: "rect", text: undefined, x: 0, y: 0, width: 100, height: 100, fills: [{ r: 1, g: 0, b: 0, a: 1 }] }), pages: [{ id: "page1", name: "One", width: 100, height: 100, bleed: 9 }] };
+    expect(codes(preflightScene(s, { bleed: true }))).toEqual(["stops-at-trim"]);
+    expect(codes(preflightScene(s))).toEqual([]);
+  });
   it("mentions layers that do not print and spot colours", () => {
     const s = sceneWith();
     s.layers = [{ id: "l", name: "Notes", noPrint: true }];

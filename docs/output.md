@@ -17,7 +17,7 @@ Everything here lives in the **document menu**, except the single-page **Downloa
 | colour | a swatch with CMYK → DeviceCMYK as typed; a spot swatch (or its tint) → a Separation named after the spot; a CMYK document → plain colours converted with the device conversion; else RGB |
 | layers | a layer marked **do not print** is left out; hidden layers are not exported |
 
-Under X-1a and X-3 transparency is flattened against white paper (see pdf-epub.md). Not carried over (and reported by the preflight where it can be seen): blur on vectors and text and background blur (a drop shadow is drawn hard-edged, offset), GPOS kerning and contextual substitution, text on a path's glyph shaping beyond per-segment rotation.
+Under X-1a and X-3 transparency is flattened against white paper (see pdf-epub.md). Not carried over (and reported by the preflight where it can be seen): blur on vectors and text and background blur (a drop shadow is drawn hard-edged, offset), GPOS positioning other than pair kerning, contextual substitution, text on a path's glyph shaping beyond per-segment rotation.
 
 ## Export PDF for print…
 
