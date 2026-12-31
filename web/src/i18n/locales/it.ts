@@ -847,7 +847,7 @@ export const it: Record<MessageKey, Message> = {
   "{n} pages": { one: "{n} pagina", other: "{n} pagine" },
   "{n} styles behind": { one: "{n} stile indietro", other: "{n} stili indietro" },
   "Whiteboard": "Lavagna",
-  "Drop a ready-made object or template on the canvas. Everything is plain shapes and text: change it as you like.": "Trascina sulla tavola un oggetto o un modello già pronto. È tutto fatto di forme e testo normali: modificalo come preferisci.",
+  "Drop a ready-made object or template on the canvas. Everything is plain shapes and text: change it as you like.": "Scegli un oggetto o un modello già pronto: compare al centro della tavola. È tutto fatto di forme e testo normali: modificalo come preferisci.",
   "Sticky color": "Colore della nota",
   "Sticky color {color}": "Colore della nota {color}",
   "yellow": "giallo",

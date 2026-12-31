@@ -2,7 +2,7 @@ import { DOCK_CLEARANCE } from "@/store/spread";
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { render, fireEvent, cleanup, screen } from "@testing-library/react";
-import { cameraForBounds, fitView, runZoom, selectionView, useZoomShortcuts, zoomCommandFor } from "@/canvas/zoomCommands";
+import { cameraForBounds, fitView, runZoom, selectionView, showWholeSelection, useZoomShortcuts, zoomCommandFor } from "@/canvas/zoomCommands";
 import { ZoomMenu } from "@/ui/shell/ZoomMenu";
 import { useScene } from "@/store/store";
 import { useSpreadView } from "@/store/spread";
@@ -94,6 +94,32 @@ describe("runZoom and the shortcuts", () => {
     render(<><Harness /><input aria-label="x" /></>);
     fireEvent.keyDown(screen.getByLabelText("x"), { key: "=", ctrlKey: true });
     expect(useScene.getState().camera.zoom).toBe(1);
+  });
+});
+
+describe("showWholeSelection", () => {
+  const withCanvas = () => {
+    render(<Harness />);
+    const canvas = document.getElementById("scene")!;
+    Object.defineProperty(canvas, "clientWidth", { value: 600 });
+    Object.defineProperty(canvas, "clientHeight", { value: 400 });
+  };
+
+  it("zooms out to what is wider than the canvas", () => {
+    withCanvas();
+    useScene.setState({ selection: ["a", "b"] });
+    showWholeSelection();
+    const { zoom, x } = useScene.getState().camera;
+    expect(zoom).toBeLessThan(600 / 1100);
+    expect(zoom).toBeGreaterThan(0.2);
+    expect(x).not.toBe(0);
+  });
+
+  it("leaves the view alone when it already fits", () => {
+    withCanvas();
+    useScene.setState({ selection: ["a"] });
+    showWholeSelection();
+    expect(useScene.getState().camera).toEqual({ x: 0, y: 0, zoom: 1 });
   });
 });
 

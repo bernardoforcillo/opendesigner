@@ -1,3 +1,4 @@
+import { showWholeSelection } from "@/canvas/zoomCommands";
 import { useEffect, useState } from "react";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
@@ -101,6 +102,7 @@ export function DiagramDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
         setError(t("cannot insert the diagram (no document is open, or another edit is in progress)"));
         return;
       }
+      showWholeSelection();
       onOpenChange(false);
     } catch (err) {
       setError(err instanceof DiagramError ? tx(err.message) : t("the diagram is not readable"));

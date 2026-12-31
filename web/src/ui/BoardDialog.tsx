@@ -4,6 +4,7 @@ import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { insertDiagram } from "@/diagram/insert";
 import { BOARD_OBJECTS, BoardError, renderBoard, STICKY_COLORS, type BoardKind } from "@/board/board";
+import { showWholeSelection } from "@/canvas/zoomCommands";
 import { viewportCenter } from "@/tools/svgImport";
 import { cls } from "@/ui/ds";
 
@@ -28,6 +29,7 @@ export function BoardDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
         setError(t("cannot insert it (no document is open, or another edit is in progress)"));
         return;
       }
+      showWholeSelection();
       onOpenChange(false);
     } catch (e) {
       setError(e instanceof BoardError ? tx(e.message) : t("could not draw it"));
