@@ -613,7 +613,7 @@ codegen-units = 1
 `, strings.ReplaceAll(generatedHeader(d, "Cargo manifest"), "\n", "\n# "), cargoName(d), verLeptos, verLeptosRouter))
 
 	put("index.html", fmt.Sprintf(`<!doctype html>
-<html lang="en">
+<html lang="%s">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -627,7 +627,7 @@ codegen-units = 1
   </head>
   <body></body>
 </html>
-`, escapeHTML(d.GetName()), generatedHeader(d, "app skeleton"), copyAssets, strings.ReplaceAll(interLink, "\n", "\n    "), htmlBaseCSS, fontCSS))
+`, documentLanguage(d), escapeHTML(d.GetName()), generatedHeader(d, "app skeleton"), copyAssets, strings.ReplaceAll(interLink, "\n", "\n    "), htmlBaseCSS, fontCSS))
 
 	put(".gitignore", "target\ndist\nnode_modules\ntest-results\nplaywright-report\n")
 

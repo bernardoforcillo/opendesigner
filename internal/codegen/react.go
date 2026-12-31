@@ -92,7 +92,7 @@ func renderReact(d *opendesignerv1.Document, b *builder, screens []*Screen, opts
 `, tsString(pkgName), motionDep, verReact, verReact, verRouter, verPlaywright, verTailwind, verTypesNode, verTypesReact, verTypesReact, verPluginReact, verTailwind, verTypeScript, verVite))
 
 	put("index.html", fmt.Sprintf(`<!doctype html>
-<html lang="en">
+<html lang="%s">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -104,7 +104,7 @@ func renderReact(d *opendesignerv1.Document, b *builder, screens []*Screen, opts
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-`, escapeHTML(d.GetName()), generatedHeader(d, "app skeleton")))
+`, documentLanguage(d), escapeHTML(d.GetName()), generatedHeader(d, "app skeleton")))
 
 	put("vite.config.ts", tsHeader(d, "Vite configuration")+`import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";

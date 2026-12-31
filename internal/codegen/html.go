@@ -68,7 +68,7 @@ func htmlPage(d *opendesignerv1.Document, s *Screen, all []*Screen, fontCSS stri
 	w.element(s.Root, 1, true)
 	w.finishAnim()
 	var b strings.Builder
-	b.WriteString("<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n")
+	fmt.Fprintf(&b, "<!doctype html>\n<html lang=\"%s\">\n<head>\n<meta charset=\"utf-8\">\n", documentLanguage(d))
 	b.WriteString("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
 	fmt.Fprintf(&b, "<title>%s</title>\n", html.EscapeString(d.GetNodes()[s.NodeID].GetName()))
 	fmt.Fprintf(&b, "<!-- %s -->\n", generatedHeader(d, "screen \""+oneLine(d.GetNodes()[s.NodeID].GetName())+"\""))
@@ -80,7 +80,7 @@ func htmlPage(d *opendesignerv1.Document, s *Screen, all []*Screen, fontCSS stri
 
 func htmlIndex(d *opendesignerv1.Document, screens []*Screen) string {
 	var b strings.Builder
-	b.WriteString("<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n")
+	fmt.Fprintf(&b, "<!doctype html>\n<html lang=\"%s\">\n<head>\n<meta charset=\"utf-8\">\n", documentLanguage(d))
 	b.WriteString("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
 	fmt.Fprintf(&b, "<title>%s</title>\n", html.EscapeString(d.GetName()))
 	fmt.Fprintf(&b, "<!-- %s -->\n", generatedHeader(d, "screen index"))

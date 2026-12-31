@@ -106,3 +106,28 @@ func TestALinkInAComponentWorksInItsInstances(t *testing.T) {
 		t.Errorf("%d links, want 1:\n%s", n, home(doc))
 	}
 }
+
+// The page says the language it is written in, in every project that has one.
+func TestExportedPageSaysItsLanguage(t *testing.T) {
+	for _, target := range []codegen.Target{codegen.TargetHTML, codegen.TargetReact, codegen.TargetLeptos} {
+		d := linkDoc("https://example.com")
+		d.Settings = &opendesignerv1.DocSettings{Book: &opendesignerv1.BookMetadata{Language: "ita"}}
+		out, err := codegen.Generate(d, codegen.Options{Target: target}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pages := 0
+		for _, f := range out.Files {
+			if !strings.HasSuffix(f.Path, ".html") {
+				continue
+			}
+			pages++
+			if !strings.Contains(string(f.Content), `<html lang="it">`) {
+				t.Errorf("%s: %s does not say it is in Italian", target, f.Path)
+			}
+		}
+		if pages == 0 {
+			t.Errorf("%s: no page", target)
+		}
+	}
+}
