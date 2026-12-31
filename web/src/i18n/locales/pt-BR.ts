@@ -2320,6 +2320,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Uploading {name}…": "Enviando {name}…",
   "Sound attached to {name}.": "Som anexado a {name}.",
   "Could not attach the sound.": "Não foi possível anexar o som.",
+  "Sound starts at": "O som começa em",
   "Sound removed.": "Som removido.",
   "{name} text": "Texto de {name}",
   "Reading {name}…": "Lendo {name}…",

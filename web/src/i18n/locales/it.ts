@@ -2320,6 +2320,7 @@ export const it: Record<MessageKey, Message> = {
   "Uploading {name}…": "Caricamento di {name}…",
   "Sound attached to {name}.": "Suono allegato a {name}.",
   "Could not attach the sound.": "Impossibile allegare il suono.",
+  "Sound starts at": "Il suono parte a",
   "Sound removed.": "Suono rimosso.",
   "{name} text": "Testo di {name}",
   "Reading {name}…": "Lettura di {name}…",

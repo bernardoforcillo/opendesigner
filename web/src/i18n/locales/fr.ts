@@ -2321,6 +2321,7 @@ export const fr: Record<MessageKey, Message> = {
   "Uploading {name}…": "Envoi de {name}…",
   "Sound attached to {name}.": "Son joint à {name}.",
   "Could not attach the sound.": "Impossible de joindre le son.",
+  "Sound starts at": "Le son commence à",
   "Sound removed.": "Son retiré.",
   "{name} text": "Texte de {name}",
   "Reading {name}…": "Lecture de {name}…",

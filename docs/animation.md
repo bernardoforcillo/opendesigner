@@ -333,7 +333,7 @@ clamps them to the parameter's range.
   takes the node's own pixels away. They are drawn as round-capped smoothed polylines inside the node's layer, so the other
   effects chain over them. Limits: one brush (no hardness, erasers or clone/blend modes) and no per-stroke timing.
 - **Audio**: a sound is attached to a node (**Sound** in the transport; the file is uploaded as an asset and kept in the node's
-  `meta`: `audio.hash`, `audio.start` in ms, `audio.name`; the server accepts WAV, MP3, Ogg, FLAC and MP4/AAC). The 13 Audio
+  `meta`: `audio.hash`, `audio.start` in ms (**Sound starts at**, beside the button), `audio.name`; the server accepts WAV, MP3, Ogg, FLAC and MP4/AAC). The 13 Audio
   effects (`fx.ec.audio.*` tracks) form a Web Audio chain per node in track order; gate and compressor run as AudioWorklets built
   from the pure functions in `animation/audio/dsp.ts`. Playback follows the timeline (play, pause, speed, playhead jumps) and
   samples the clip to update the parameters. Audio Spectrum and Audio Waveform are drawn from the decoded buffer at the node's

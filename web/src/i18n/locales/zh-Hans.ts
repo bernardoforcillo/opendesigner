@@ -2320,6 +2320,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Uploading {name}…": "正在上传 {name}…",
   "Sound attached to {name}.": "声音已附加到 {name}。",
   "Could not attach the sound.": "无法附加声音。",
+  "Sound starts at": "声音开始于",
   "Sound removed.": "声音已移除。",
   "{name} text": "{name} 的文本",
   "Reading {name}…": "正在读取 {name}…",

@@ -3,12 +3,13 @@ import { shownError } from "@/i18n/errors";
 import { Button as RacButton, Menu, MenuItem, MenuTrigger, Popover } from "react-aria-components";
 import { AnimIcon } from "@/ui/ds/anim-parts";
 import { useScene } from "@/store/store";
-import { attachAudioFile, removeAudio } from "@/animation/audio/attach";
+import { NumberInput } from "@/shared/components/atoms/NumberInput";
+import { attachAudioFile, removeAudio, setAudioStart } from "@/animation/audio/attach";
 import { soundOf } from "@/animation/audio/library";
 import { useT } from "@/i18n";
 
-// "Sound": attach an audio file to the selected layer (the audio effects work on it and it plays with the timeline), or take it off. The
-// player itself is mounted by the transport, which people who only look have too. See animation/audio.
+// "Sound": attach an audio file to the selected layer (the audio effects work on it and it plays with the timeline), take it off, or say
+// when it starts. The player itself is mounted by the transport, which people who only look have too. See animation/audio.
 
 const TRIGGER =
   "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-surface-2 px-2 text-[12px] font-medium text-fg outline-none " +
@@ -76,6 +77,16 @@ export function SoundMenu() {
           <p className="max-w-[240px] px-2 py-1 text-[11px] leading-snug text-fg-subtle">{i18n.t("WAV, MP3, Ogg, FLAC or M4A. It plays with the timeline; the Audio effects change it.")}</p>
         </Popover>
       </MenuTrigger>
+      {node && sound && (
+        <label className="inline-flex h-7 shrink-0 items-center gap-1.5 text-[12px] text-fg-muted">
+          {i18n.t("Sound starts at")}
+          <NumberInput
+            key={node.id} value={sound.startMs} min={0} onLeave onChange={(ms) => setAudioStart(node.id, ms)}
+            className="h-7 w-14 rounded-md bg-surface-2 px-1.5 text-right text-fg outline-none focus-visible:shadow-[var(--ring)]"
+          />
+          ms
+        </label>
+      )}
       <input ref={input} type="file" accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a" aria-label={i18n.t("Sound file")} className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
       {status !== "" && <span role="status" className="max-w-[220px] truncate text-[11px] text-fg-subtle">{status}</span>}
     </>

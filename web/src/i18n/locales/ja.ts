@@ -2320,6 +2320,7 @@ export const ja: Record<MessageKey, Message> = {
   "Uploading {name}…": "{name} をアップロード中…",
   "Sound attached to {name}.": "{name} にサウンドを添付しました。",
   "Could not attach the sound.": "サウンドを添付できませんでした。",
+  "Sound starts at": "サウンドの開始",
   "Sound removed.": "サウンドを削除しました。",
   "{name} text": "{name} のテキスト",
   "Reading {name}…": "{name} を読み込み中…",

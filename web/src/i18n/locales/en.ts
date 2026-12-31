@@ -2153,7 +2153,7 @@ const PLAIN = [
   "Uploading {name}…",
   "Sound attached to {name}.",
   "Could not attach the sound.",
-  "Sound removed.",
+  "Sound starts at", "Sound removed.",
   "{name} text",
   "Reading {name}…",
   "The editor cannot read this file (.cube, .3dl, .cdl, .cc, .ccc, .acv or .amp).",

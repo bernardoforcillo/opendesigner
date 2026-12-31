@@ -6,7 +6,7 @@ import { uploadAsset } from "@/rpc/assets";
 import { useScene } from "@/store/store";
 import { makeSetPropsOp } from "@/tools/ops";
 import type { NodeLite, SceneState } from "@/store/types";
-import { META_AUDIO_HASH, META_AUDIO_NAME, META_AUDIO_START } from "@/animation/audio/library";
+import { META_AUDIO_HASH, META_AUDIO_NAME, META_AUDIO_START, soundOf } from "@/animation/audio/library";
 
 type Op = ReturnType<typeof makeSetPropsOp>;
 
@@ -47,7 +47,15 @@ export async function attachAudioFile(file: File, nodeId: string): Promise<void>
   const ref = await uploadAsset(scene.id, file);
   if (!ref.contentType.startsWith("audio/")) throw new Error("that file is not a sound the editor can play (WAV, MP3, Ogg, FLAC or M4A)");
   const fresh = useScene.getState().scene?.nodes.get(nodeId) ?? node;
-  run([attachAudioOp(fresh, ref.hash, file.name.replace(/\.[^.]+$/, ""))]);
+  // A sound put in the place of another starts where that one did.
+  run([attachAudioOp(fresh, ref.hash, file.name.replace(/\.[^.]+$/, ""), soundOf(fresh)?.startMs)]);
+}
+
+/** Makes the sound of `nodeId` start `startMs` into the clip. */
+export function setAudioStart(nodeId: string, startMs: number): void {
+  const node = useScene.getState().scene?.nodes.get(nodeId);
+  const op = node && setAudioStartOp(node, startMs);
+  if (op) run([op]);
 }
 
 export function removeAudio(nodeId: string): void {
