@@ -7,6 +7,8 @@
 @layer base {
   select {
     appearance: none;
+    /* A choice too long for its menu ends in dots, not in half a letter. */
+    text-overflow: ellipsis;
     padding-right: 1.5rem !important;
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%237b8291' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4.2 6.2L8 10l3.8-3.8'/></svg>");
     background-size: 12px;

@@ -82,7 +82,8 @@ function TextControls({ scene, ids }: { scene: SceneState; ids: readonly string[
       </div>
       <select
         aria-label={t("Alignment")}
-        className={`${SELECT_CLS} w-24`}
+        // As wide as its longest choice: at a fixed width the German "Linksbündig" lost its last letter.
+        className={`${SELECT_CLS} w-auto min-w-24 max-w-40`}
         value={aligns.size === 1 ? (aligns.values().next().value as string) : "__mixed"}
         onChange={(e) => patch({ align: e.target.value as TextAlignLite })}
       >
