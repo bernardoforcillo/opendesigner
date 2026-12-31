@@ -4,6 +4,7 @@ import { copiesKept, keepCopiesOps, noteKeptCopies } from "@/tools/keepCopies";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { orderKeyBetween } from "@/store/orderKey";
 import { useScene } from "@/store/store";
+import { defaultMeasureFor } from "@/store/threads";
 import { childrenOf } from "@/store/tree";
 import { toPbNode, type NodeLite, type SceneState, type TableStyleLite, type TextStyleLite } from "@/store/types";
 import { applyObjectStyleOps } from "@/tools/objectStyles";
@@ -69,8 +70,14 @@ export function cellOf(scene: SceneState, id: string): [number, number] | null {
   return Number.isInteger(r) && Number.isInteger(c) ? [r, c] : null;
 }
 
-/** The width of a word in ems, by an estimate: figures and capitals are wider than small letters (a date asked for too little and broke). */
+/**
+ * The width of a word in ems. Measured, where there is something to measure with: in the regular weight, and as much
+ * over as the bold of a header takes. Not in bold itself: until the page has drawn some, that font is not loaded yet, and
+ * another one, narrower, was measured in its place. By the estimate below "Quantità" got room it did not need and "Descrizione" broke beside it.
+ * Elsewhere (the tests) an estimate: figures and capitals are wider than small letters (a date asked for too little and broke).
+ */
 export function lettersWidth(word: string): number {
+  if (typeof CanvasRenderingContext2D !== "undefined") return (defaultMeasureFor(MEASURED_STYLE)(word) / MEASURED_STYLE.fontSize) * 1.09;
   let w = 0;
   for (const c of word) w += /[\p{Lu}\p{N}]/u.test(c) ? 0.68 : 0.6;
   return w;
@@ -84,7 +91,7 @@ export function cellTextNeed(cell: NodeLite, value: string): number {
   if (!cell.text || value === "") return 0;
   const size = cell.text.style.fontSize || 12;
   // The same width per letter as the columns were given by: a value its column was sized for is one line.
-  const line = Math.max(0.68, (cell.width + 1) / size), space = 0.6;
+  const line = Math.max(0.68, (cell.width + 1) / size), space = lettersWidth(" ");
   // A word longer than the line breaks inside itself; otherwise words wrap whole.
   let lines = 0;
   for (const paragraph of value.split("\n")) {
@@ -167,6 +174,7 @@ export function coverage(t: Table): Map<string, string> {
   return out;
 }
 const TEXT_STYLE: TextStyleLite = { fontFamily: "", fontSize: 14, fontWeight: "", lineHeight: 1.3, align: "left" };
+const MEASURED_STYLE: TextStyleLite = { ...TEXT_STYLE, fontSize: 100 };
 
 function cellNodes(parentId: string, t: { x: number; y: number; cols: number[]; rows: number[]; head: number }, r: number, c: number, keys: [string, string]): [NodeLite, NodeLite] {
   const x = t.x + sum(t.cols, c), y = t.y + sum(t.rows, r), w = t.cols[c], h = t.rows[r];
