@@ -42,6 +42,7 @@ fill of the selected object; rename it, use it for a fill or a stroke, delete it
 - Soft proofing (previewing the CMYK result on the canvas) and converting images through the profile; images keep
   their own colours in the PDF.
 - A profile for PDF/X outside the PDF writer: IDML and the package for print do not embed the profile.
+- A gradient prints in process colours: between two spot inks it does not use their plates (the dialog says so).
 - Gradient stops made from swatches copy the colour at that time; they do not follow later edits of the swatch (a
   gradient stop has no swatch reference in the model). Stops and angle are not editable in the dialog after creation
   (edit the gradient on an object, then make a swatch from it).

@@ -736,6 +736,7 @@ const PLAIN = [
   "The profile is embedded in the PDF, but its tables cannot be read here: the conversion stays the plain device one.",
   "The conversion between RGB and CMYK is the plain device one: load your printer's ICC profile to apply it.",
   "Gradient swatches",
+  "A gradient prints in process colours: between spot inks it does not use their plates.",
   "Gradient start",
   "Gradient end",
   "New gradient",

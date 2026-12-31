@@ -820,6 +820,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "The profile is embedded in the PDF, but its tables cannot be read here: the conversion stays the plain device one.": "配置文件已嵌入 PDF，但此处无法读取其表格：转换仍是普通的设备转换。",
   "The conversion between RGB and CMYK is the plain device one: load your printer's ICC profile to apply it.": "RGB 与 CMYK 之间使用普通的设备转换：载入印刷厂的 ICC 配置文件即可应用。",
   "Gradient swatches": "渐变色板",
+  "A gradient prints in process colours: between spot inks it does not use their plates.": "渐变以印刷四色输出：在专色油墨之间不会使用专色印版。",
   "Gradient start": "渐变起点",
   "Gradient end": "渐变终点",
   "New gradient": "新建渐变",

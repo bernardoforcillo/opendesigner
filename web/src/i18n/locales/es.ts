@@ -820,6 +820,7 @@ export const es: Record<MessageKey, Message> = {
   "The profile is embedded in the PDF, but its tables cannot be read here: the conversion stays the plain device one.": "El perfil está incrustado en el PDF, pero aquí no se pueden leer sus tablas: la conversión sigue siendo la simple del dispositivo.",
   "The conversion between RGB and CMYK is the plain device one: load your printer's ICC profile to apply it.": "La conversión entre RGB y CMYK es la simple del dispositivo: carga el perfil ICC de tu imprenta para aplicarlo.",
   "Gradient swatches": "Muestras de degradado",
+  "A gradient prints in process colours: between spot inks it does not use their plates.": "Un degradado se imprime en colores de proceso: entre tintas planas no usa sus planchas.",
   "Gradient start": "Inicio del degradado",
   "Gradient end": "Fin del degradado",
   "New gradient": "Nuevo degradado",

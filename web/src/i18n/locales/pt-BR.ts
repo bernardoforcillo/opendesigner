@@ -820,6 +820,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "The profile is embedded in the PDF, but its tables cannot be read here: the conversion stays the plain device one.": "O perfil está incorporado ao PDF, mas aqui suas tabelas não podem ser lidas: a conversão continua sendo a simples do dispositivo.",
   "The conversion between RGB and CMYK is the plain device one: load your printer's ICC profile to apply it.": "A conversão entre RGB e CMYK é a simples do dispositivo: carregue o perfil ICC da sua gráfica para aplicá-lo.",
   "Gradient swatches": "Amostras de gradiente",
+  "A gradient prints in process colours: between spot inks it does not use their plates.": "Um gradiente é impresso em cores de processo: entre tintas especiais, não usa as chapas delas.",
   "Gradient start": "Início do gradiente",
   "Gradient end": "Fim do gradiente",
   "New gradient": "Novo gradiente",

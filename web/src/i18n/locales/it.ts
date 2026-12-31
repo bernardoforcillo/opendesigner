@@ -820,6 +820,7 @@ export const it: Record<MessageKey, Message> = {
   "The profile is embedded in the PDF, but its tables cannot be read here: the conversion stays the plain device one.": "Il profilo è incorporato nel PDF, ma qui le sue tabelle non si possono leggere: la conversione resta la semplice conversione del dispositivo.",
   "The conversion between RGB and CMYK is the plain device one: load your printer's ICC profile to apply it.": "La conversione tra RGB e CMYK è la semplice conversione del dispositivo: carica il profilo ICC della tua tipografia per applicarlo.",
   "Gradient swatches": "Campioni sfumatura",
+  "A gradient prints in process colours: between spot inks it does not use their plates.": "Una sfumatura viene stampata in quadricromia: tra inchiostri speciali non usa le loro lastre.",
   "Gradient start": "Inizio sfumatura",
   "Gradient end": "Fine sfumatura",
   "New gradient": "Nuova sfumatura",

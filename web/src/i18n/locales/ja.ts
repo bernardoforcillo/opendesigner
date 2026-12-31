@@ -820,6 +820,7 @@ export const ja: Record<MessageKey, Message> = {
   "The profile is embedded in the PDF, but its tables cannot be read here: the conversion stays the plain device one.": "プロファイルはPDFに埋め込まれますが、ここではテーブルを読み取れません。変換は通常のデバイス変換のままです。",
   "The conversion between RGB and CMYK is the plain device one: load your printer's ICC profile to apply it.": "RGBとCMYKの変換は通常のデバイス変換です。印刷所のICCプロファイルを読み込むと適用されます。",
   "Gradient swatches": "グラデーションスウォッチ",
+  "A gradient prints in process colours: between spot inks it does not use their plates.": "グラデーションはプロセスカラーで印刷されます。特色インキの間でも、そのプレートは使われません。",
   "Gradient start": "グラデーションの開始",
   "Gradient end": "グラデーションの終了",
   "New gradient": "新規グラデーション",

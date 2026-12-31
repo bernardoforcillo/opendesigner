@@ -35,6 +35,12 @@ const PROFILES = ["FOGRA39", "FOGRA51", "SWOP v2", "GRACoL 2006", "Japan Color 2
 const hex = (c: { r: number; g: number; b: number }) => "#" + [c.r, c.g, c.b].map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, "0")).join("");
 const fromHex = (h: string) => ({ r: parseInt(h.slice(1, 3), 16) / 255, g: parseInt(h.slice(3, 5), 16) / 255, b: parseInt(h.slice(5, 7), 16) / 255 });
 
+/** The spot ink a swatch prints with: its own, or that of the swatch it is a tint of. */
+function inkNameOf(scene: { variables: Record<string, VariableLite> }, id: string): string {
+  const v = scene.variables[id];
+  return (v?.tintOf ? scene.variables[v.tintOf]?.spotName : v?.spotName) ?? "";
+}
+
 function describe(t: Translator["t"], v: VariableLite, base?: VariableLite): string {
   if (v.tintOf) return t("{tint}% of {name}", { tint: v.tint ?? 100, name: base?.name ?? "?" });
   if (v.spotName) return t("Spot · {name}", { name: v.spotName });
@@ -219,6 +225,7 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
                   </select>
                 </div>
               )}
+              {[gradStart, gradEnd].some((id) => inkNameOf(scene, id)) && <p className="w-full text-fg-subtle">{t("A gradient prints in process colours: between spot inks it does not use their plates.")}</p>}
               <Button isDisabled={swatches.length === 0}
                 onPress={() => createGradient(createGradientSwatchOps(scene, { name: `${scene.variables[gradStart]?.name ?? ""} → ${scene.variables[gradEnd]?.name ?? ""}`, stops: [{ swatchId: gradStart }, { swatchId: gradEnd }] }))}>
                 {t("New gradient")}
