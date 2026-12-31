@@ -27,7 +27,7 @@ import { makeCreateNodeOp, makeSetVectorPathOp, uuid } from "@/tools/ops";
 import { findItem, loadLibrary, removeItem, saveItem } from "@/store/objectLibrary";
 import { changeObjectsOps, clipWithShapeOps, exportSnippet, findObjects, fitOps, gapOps, placeSnippetOps, qrOps, releaseClipOps, stepRepeatOps, type FitMode, type ObjectChange, type ObjectQuery } from "@/tools/objectTools";
 import { QR_LEVELS, type QrLevel } from "@/tools/qrcode";
-import { PlaceError, flowAcrossPagesOps, parseDocx, parseRtf, parseXlsx, placeTableAcrossPagesOps, placeTableOps, placeTextOps } from "@/tools/placeDocument";
+import { PlaceError, flowAcrossPagesOps, parseDelimited, parseDocx, parseRtf, parseXlsx, placeTableAcrossPagesOps, placeTableOps, placeTextOps } from "@/tools/placeDocument";
 import { IdmlError, idmlOps, parseIdml } from "@/export/idml";
 import { convertSpotsOps, inkReport, mergeSpotsOps, overprintOps, type OverprintMode } from "@/tools/inks";
 import { applyTableStyleOps } from "@/tools/tableOps";
@@ -174,7 +174,7 @@ async function runFileCommand(o: Record<string, unknown>, file: File): Promise<J
       const bad = aimAt(o);
       if (bad) return fail(bad);
       const ext = /\.([a-z0-9]+)$/i.exec(file.name)?.[1]?.toLowerCase() ?? "";
-      if (!["docx", "rtf", "xlsx"].includes(ext)) return fail("place_document reads .docx, .rtf and .xlsx files");
+      if (!["docx", "rtf", "xlsx", "csv", "tsv"].includes(ext)) return fail("place_document reads .docx, .rtf, .xlsx and .csv files");
       const scene = useScene.getState().scene!;
       const page = useScene.getState().currentPageId ?? scene.pages.find((p) => !p.isMaster)?.id ?? scene.pages[0]!.id;
       try {
@@ -184,8 +184,8 @@ async function runFileCommand(o: Record<string, unknown>, file: File): Promise<J
         const sheet = scene.pages.find((p) => p.id === page);
         const area = !isNum(o.x) && !isNum(o.y) && sheet && (sheet.width ?? 0) > 0 ? pageTextArea(sheet, isLeftPage(scene, sheet)) : null;
         if (area) { point.x = area.x; point.y = area.y; }
-        if (ext === "xlsx") {
-          const sheetRows = await parseXlsx(bytes);
+        if (ext === "xlsx" || ext === "csv" || ext === "tsv") {
+          const sheetRows = ext === "xlsx" ? await parseXlsx(bytes) : parseDelimited(bytes);
           // On a sheet a long table continues on new pages, header and all (see placeTableAcrossPagesOps).
           const made = area ? placeTableAcrossPagesOps(scene, sheetRows, page, area) : placeTableOps(scene, sheetRows, page, point.x, point.y);
           if (typeof made === "string") return fail(made);

@@ -130,13 +130,13 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
             });
           }
           else if (k === "import-idml" || k === "place-document") {
-            void pickFile(k === "import-idml" ? ".idml" : ".docx,.rtf,.xlsx").then(async (f) => {
+            void pickFile(k === "import-idml" ? ".idml" : ".docx,.rtf,.xlsx,.csv,.tsv").then(async (f) => {
               if (!f) return;
               useScene.setState({ notice: t("Reading {name}…", { name: f.name }) });
               const r = await runCommand({ name: k === "import-idml" ? "import_idml" : "place_document" }, f);
               const data = r.ok && r.text ? (JSON.parse(r.text) as { message?: string; notes?: string[]; pages?: number; pagesAdded?: number; rows?: number; columns?: number; imagesLeftOut?: number; tablesAsLines?: number }) : null;
               const ran = data?.pagesAdded ? ` ${data.rows ? tn("The table continues over {n} new pages.", data.pagesAdded) : tn("The text runs on over {n} new pages.", data.pagesAdded)}` : "";
-              useScene.setState({ notice: r.ok ? (data?.notes ? [tn("Imported {n} pages with their shapes and text. Images, effects, styles and master pages are not carried over.", data.pages ?? 0), data.notes.length > 0 ? t("Not carried over: {list}.", { list: limitList(currentT(), data.notes) }) : ""].filter(Boolean).join(" ") : data?.message ? tx(data.message) + (data.imagesLeftOut ? ` ${tn("{n} images could not be read and were left out.", data.imagesLeftOut)}` : "") + (data.tablesAsLines ? ` ${tn("{n} tables came in as lines of text.", data.tablesAsLines)}` : "") + ran : data?.rows ? t("The first sheet was placed as a table of {rows} × {columns} cells; formulas are placed as their values.", { rows: data.rows, columns: data.columns ?? 0 }) + ran : t("Done.")) : `${f.name}: ${tx(r.message ?? "")}` });
+              useScene.setState({ notice: r.ok ? (data?.notes ? [tn("Imported {n} pages with their shapes and text. Images, effects, styles and master pages are not carried over.", data.pages ?? 0), data.notes.length > 0 ? t("Not carried over: {list}.", { list: limitList(currentT(), data.notes) }) : ""].filter(Boolean).join(" ") : data?.message ? tx(data.message) + (data.imagesLeftOut ? ` ${tn("{n} images could not be read and were left out.", data.imagesLeftOut)}` : "") + (data.tablesAsLines ? ` ${tn("{n} tables came in as lines of text.", data.tablesAsLines)}` : "") + ran : data?.rows ? (/\.[ct]sv$/i.test(f.name) ? t("Placed as a table of {rows} × {columns} cells.", { rows: data.rows, columns: data.columns ?? 0 }) : t("The first sheet was placed as a table of {rows} × {columns} cells; formulas are placed as their values.", { rows: data.rows, columns: data.columns ?? 0 })) + ran : t("Done.")) : `${f.name}: ${tx(r.message ?? "")}` });
             });
           }
           else if (k === "export-html") void runDocumentExport("html");

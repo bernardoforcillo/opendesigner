@@ -1,3 +1,4 @@
+import { parseTable } from "@/tools/dataMerge";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { openZip, readZipText } from "@/export/zipRead";
 import { applyOp } from "@/store/applyOp";
@@ -410,6 +411,19 @@ function serialDate(serial: number, date1904: boolean): string {
   const time = `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`;
   if (serial < 1) return time; // a time of day on its own
   return d.getUTCHours() || d.getUTCMinutes() ? `${day} ${time}` : day;
+}
+
+/**
+ * The rows of a .csv or .tsv file, headers first. Excel still saves CSV in the old Windows encoding: what is not valid
+ * UTF-8 is read as that, so its accents survive.
+ */
+export function parseDelimited(bytes: Uint8Array): string[][] {
+  let text: string;
+  if ((bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff)) text = new TextDecoder(bytes[0] === 0xff ? "utf-16le" : "utf-16be").decode(bytes);
+  else try { text = new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { text = new TextDecoder("windows-1252").decode(bytes); }
+  const { headers, rows } = parseTable(text);
+  if (headers.length === 0) throw new PlaceError("the sheet is empty");
+  return [headers, ...rows];
 }
 
 export async function parseXlsx(bytes: Uint8Array): Promise<string[][]> {

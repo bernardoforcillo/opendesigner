@@ -449,7 +449,9 @@ describe("place_document", () => {
     const x = await fx("sample.xlsx", "");
     const t = await cmd({ name: "place_document" }, x);
     expect(t.data.kind).toBe("table");
-    expect((await cmd({ name: "place_document" }, { name: "a.txt", data: new Uint8Array([65]) })).message).toMatch(/\.docx, \.rtf and \.xlsx/);
+    expect((await cmd({ name: "place_document" }, { name: "a.txt", data: new Uint8Array([65]) })).message).toMatch(/\.docx, \.rtf, \.xlsx and \.csv/);
+    const csv = await cmd({ name: "place_document" }, { name: "list.csv", data: new TextEncoder().encode("Title;Price\nBook;12,50\n") });
+    expect(csv.data).toMatchObject({ kind: "table", rows: 2, columns: 2 });
     expect((await cmd({ name: "place_document" }, { name: "bad.docx", data: new Uint8Array([1, 2, 3]) })).message).toMatch(/not a \.docx/);
   });
 });

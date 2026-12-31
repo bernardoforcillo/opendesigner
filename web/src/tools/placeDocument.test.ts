@@ -6,7 +6,7 @@ import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { applyOp } from "@/store/applyOp";
 import { emptyScene } from "@/store/types";
 import { headingsOf } from "@/store/textTokens";
-import { parseDocx, parseRtf, parseXlsx, placeTableAcrossPagesOps, placeTableOps, placeTextOps, runOnOps, PlaceError, type PlacedText } from "@/tools/placeDocument";
+import { parseDelimited, parseDocx, parseRtf, parseXlsx, placeTableAcrossPagesOps, placeTableOps, placeTextOps, runOnOps, PlaceError, type PlacedText } from "@/tools/placeDocument";
 import { zipStore } from "@/export/zip";
 import { setThreadMeasure } from "@/store/threads";
 import { resolveScene } from "@/store/variables";
@@ -16,6 +16,11 @@ import { readTable, spanOf } from "@/tools/tableOps";
 const fx = (n: string) => new Uint8Array(readFileSync(join(process.cwd(), "src/tools/__fixtures__", n)));
 
 describe("place Word", () => {
+  it("reads a .csv, in the encoding Excel saves too", () => {
+    expect(parseDelimited(new TextEncoder().encode("\ufeffTitolo;Prezzo\r\n\"Uno; due\";12,50\r\n"))).toEqual([["Titolo", "Prezzo"], ["Uno; due", "12,50"]]);
+    expect(parseDelimited(Uint8Array.from([..."Quantit"].map((c) => c.charCodeAt(0)).concat(0xe0)))).toEqual([["Quantità"]]);
+    expect(() => parseDelimited(new Uint8Array())).toThrow(/empty/);
+  });
   it("reads headings, text and bold/italic runs from a real .docx (deflated)", async () => {
     const ps = await parseDocx(fx("sample.docx"));
     expect(ps.map((p) => [p.level, p.text])).toEqual([[1, "Chapter One"], [0, "Plain, bold and italic text."], [2, "Section"], [0, "Second paragraph with café."]]);

@@ -38,7 +38,7 @@ const ALSO: Record<string, MessageKey | readonly MessageKey[]> = {
   "menu:board": "sticky note, post-it, retrospective, mind map, brainstorming",
   "menu:data-merge": "csv, mail merge",
   "menu:place-image": "picture, photo, upload an image",
-  "menu:place-document": "docx, xlsx, import",
+  "menu:place-document": "docx, xlsx, csv, import a document, manuscript, spreadsheet",
   "menu:contents": "toc, chapters, summary",
   "menu:endnotes": "footnotes, notes",
   "theme:dark": "dark mode",

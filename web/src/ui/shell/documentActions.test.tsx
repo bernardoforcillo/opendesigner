@@ -147,8 +147,9 @@ describe("useDocumentActions", () => {
     expect(rankActions(all, "toc")[0].id).toBe("menu:contents");
     expect(rankActions(all, "chapters")[0].id).toBe("menu:contents");
     expect(rankActions(all, "footnotes")[0].id).toBe("menu:endnotes");
-    // "csv" is in Data merge's own name: the name wins, and the search word adds nothing twice.
-    expect(rankActions(all, "csv").map((a) => a.id)).toEqual(["menu:data-merge"]);
+    // "csv" is in Data merge's own name: the name wins, and the search word adds nothing twice. A .csv is placed as a table too.
+    expect(rankActions(all, "csv").map((a) => a.id)).toEqual(["menu:data-merge", "menu:place-document"]);
+    for (const q of ["import a document", "manuscript", "spreadsheet"]) expect(rankActions(all, q)[0]?.id, q).toBe("menu:place-document");
     // A term matches from its start only: "sbn" is not "isbn".
     expect(rankActions(all, "sbn")).toEqual([]);
     useScene.getState().setScene(null);
