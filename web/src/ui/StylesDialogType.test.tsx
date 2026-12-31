@@ -47,6 +47,17 @@ describe("StylesDialog — type settings", () => {
     expect(useStylesDialog.getState().styleId).toBeNull();
   });
 
+  it("folds away what few styles need, and opens a group for a style that uses it", () => {
+    useScene.setState((st) => ({ scene: { ...st.scene!, textStyles: { ...st.scene!.textStyles, d: { ...PARA, id: "d", name: "Opening", dropCapLines: 3 } } } }));
+    open();
+    const group = (title: string) => screen.getByText(title).closest("details")!;
+    fireEvent.click(screen.getByRole("button", { name: "Body" }));
+    expect(group("Tabs and drop cap").open).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Opening" }));
+    expect(group("Tabs and drop cap").open).toBe(true);
+    expect(group("More type options").open).toBe(false);
+  });
+
   it("a paragraph style carries case, script, scale, features, list and indent", () => {
     open();
     fireEvent.click(screen.getByRole("button", { name: "Body" }));

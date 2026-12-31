@@ -1,7 +1,7 @@
 import { NameField } from "@/shared/components/atoms/NameField";
 import { stretchOf } from "@/renderer/text";
 import { withTextBoxes } from "@/ui/textBox";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useStylesDialog } from "@/store/dialogs";
@@ -90,6 +90,24 @@ export function parseTabs(text: string): TabStopLite[] {
 const hex = (c: { r: number; g: number; b: number }) => "#" + [c.r, c.g, c.b].map((v) => Math.round(v * 255).toString(16).padStart(2, "0")).join("");
 const fromHex = (h: string) => ({ r: parseInt(h.slice(1, 3), 16) / 255, g: parseInt(h.slice(3, 5), 16) / 255, b: parseInt(h.slice(5, 7), 16) / 255, a: 1 });
 
+/** A choice with its name above it: "400" or "No list" alone did not say of what. */
+function Field({ label, as: As = "label", children }: { label: string; as?: "label" | "div"; children: ReactNode }) {
+  return <As className="flex min-w-0 flex-col gap-0.5"><span className={cls.label}>{label}</span>{children}</As>;
+}
+
+/** Options few styles need, folded away; open from the start for a style that uses them, and then as the person leaves them. */
+function Group({ title, inUse, children }: { title: string; inUse: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(inUse);
+  return (
+    <details className="group border-t border-line pt-1" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md py-1 text-[12px] text-fg-muted outline-none hover:text-fg focus-visible:shadow-[var(--ring)] [&::-webkit-details-marker]:hidden">
+        <span className="inline-block transition-transform group-open:rotate-90">›</span> {title}
+      </summary>
+      <div className="flex flex-col gap-2 pb-2">{children}</div>
+    </details>
+  );
+}
+
 export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   const { t } = useT();
   const scene = useScene((s) => s.scene);
@@ -169,17 +187,21 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
               ) : (
                 <>
                   <NameField label={t("Style name")} key={cur.id + ":name"} name={cur.name} onRename={(name) => patchDef({ name })} />
+                  <Field label={t("Font")}>
                   <select aria-label={t("Font")} className={cls.select} value={cur.style.fontFamily} onChange={(e) => patchStyle({ fontFamily: e.target.value })}>
                     <option value="">{isChar ? t("Keep the font") : t("From the text")}</option>
                     {cur.style.fontFamily !== "" && !choices.some((c) => c.value === cur.style.fontFamily) && <option value={cur.style.fontFamily}>{cur.style.fontFamily}</option>}
                     {choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                   </select>
-                  <div className="grid grid-cols-2 gap-2">
+                  </Field>
+                  <div className="grid grid-cols-2 items-end gap-2">
                     <NumberField label="Size" minValue={0} value={cur.style.fontSize} placeholder={t("Inherit")} onCommit={(v) => patchStyle({ fontSize: v })} />
+                    <Field label={t("Weight")}>
                     <select aria-label={t("Weight")} className={cls.select} value={cur.style.fontWeight} onChange={(e) => patchStyle({ fontWeight: e.target.value })}>
                       <option value="">{t("Keep the weight")}</option>
                       {WEIGHTS.map((w) => <option key={w} value={w}>{w}</option>)}
                     </select>
+                    </Field>
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
                     {([[t("Italic"), "italic"], [t("Underline"), "underline"], [t("Strikethrough"), "strikethrough"]] as const).map(([label, key]) => (
@@ -189,8 +211,63 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                       </label>
                     ))}
                   </div>
+                  <div className="grid grid-cols-2 items-end gap-2">
+                    <Field label={t("Text colour")} as="div">
+                    <div className="flex items-center gap-2">
+                      <input type="color" aria-label={t("Text colour")} value={cur.style.color ? hex(cur.style.color) : "#000000"}
+                        onChange={(e) => patchStyle({ color: fromHex(e.target.value) })} />
+                      <Button isDisabled={!cur.style.color} onPress={() => patchStyle({ color: undefined })}>{t("Use the fill")}</Button>
+                    </div>
+                    </Field>
+                  </div>
+                  {!isChar && (
+                    <>
+                      <div className="grid grid-cols-2 items-end gap-2">
+                        <NumberField label="Line" minValue={0} suffix="×" value={cur.style.lineHeight} placeholder={t("Inherit")} onCommit={(v) => patchStyle({ lineHeight: v })} />
+                        <Field label={t("Alignment")}>
+                        <select aria-label={t("Alignment")} className={cls.select} value={cur.style.align} onChange={(e) => patchStyle({ align: e.target.value as TextStyleLite["align"] })}>
+                          <option value="left">{t("Left (or inherit)")}</option>
+                          <option value="center">{t("Center")}</option>
+                          <option value="right">{t("Right|text align")}</option>
+                          <option value="justify">{t("Justify")}</option>
+                        </select>
+                        </Field>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <NumberField label="Space before" minValue={0} value={cur.spaceBefore ?? 0} onCommit={(v) => patchDef({ spaceBefore: v })} />
+                        <NumberField label="Space after" minValue={0} value={cur.spaceAfter ?? 0} onCommit={(v) => patchDef({ spaceAfter: v })} />
+                        <NumberField label="First line" minValue={0} value={cur.indentFirst ?? 0} onCommit={(v) => patchDef({ indentFirst: v })} />
+                        <NumberField label="Left indent" minValue={0} value={cur.indentLeft ?? 0} onCommit={(v) => patchDef({ indentLeft: v })} />
+                      </div>
+                      <label className="flex items-center gap-1.5">
+                        <input type="checkbox" aria-label={t("Hyphenate")} checked={cur.hyphenate === true}
+                          onChange={(e) => patchDef({ hyphenate: e.target.checked ? true : undefined })} /> {t("Hyphenate")}
+                      </label>
+                      <label className="flex items-center gap-1.5">
+                        <input type="checkbox" aria-label={t("Align to baseline grid")} checked={cur.alignToGrid === true}
+                          onChange={(e) => patchDef({ alignToGrid: e.target.checked ? true : undefined })} /> {t("Align to baseline grid")}
+                      </label>
+                      <NumberField label="Heading level (contents, running heads)" minValue={0} value={cur.outlineLevel ?? 0}
+                        onCommit={(v) => patchDef({ outlineLevel: v === 0 ? undefined : Math.min(9, Math.round(v)) })} />
+                    </>
+                  )}
+                  <select aria-label={t("Based on")} className={cls.select} value={cur.basedOn ?? ""} onChange={(e) => patchDef({ basedOn: e.target.value })}>
+                    <option value="">{t("Not based on another style")}</option>
+                    {bases.map((d) => <option key={d.id} value={d.id}>{t("Based on {name}", { name: d.name })}</option>)}
+                  </select>
+                  {!isChar && (
+                    <select aria-label={t("Next style")} className={cls.select} value={cur.nextStyleId ?? ""} onChange={(e) => patchDef({ nextStyleId: e.target.value })}>
+                      <option value="">{t("Next paragraph: same style")}</option>
+                      {paragraphs.filter((d) => d.id !== cur.id).map((d) => <option key={d.id} value={d.id}>{t("Next paragraph: {name}", { name: d.name })}</option>)}
+                    </select>
+                  )}
+                  <Group key={cur.id + ":more"} title={t("More type options")} inUse={!!(cur.style.letterSpacing || cur.style.smallCaps || cur.style.noKerning || cur.style.textCase || cur.style.script || cur.style.textScript || cur.style.fontFeatures || cur.style.fontVariations || cur.opticalMargin) || stretchOf(cur.style) !== 1}>
+                  <div className="grid grid-cols-2 gap-2">
                   <NumberField label="Tracking" suffix="px" value={cur.style.letterSpacing ?? 0}
                     onCommit={(v) => patchStyle({ letterSpacing: v === 0 ? undefined : v })} />
+                    <NumberField label="Width" minValue={10} suffix="%" value={Math.round(stretchOf(cur.style) * 100)}
+                      onCommit={(v) => patchStyle({ horizontalScale: v === 100 ? undefined : Math.min(1000, v) / 100, textScale: undefined })} />
+                  </div>
                   <div className="flex flex-wrap items-center gap-3">
                     <label className="flex items-center gap-1.5">
                       <input type="checkbox" aria-label={t("Small caps")} checked={cur.style.smallCaps === true || cur.style.textCase === "smallCaps"}
@@ -200,6 +277,9 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                       <input type="checkbox" aria-label={t("Kerning off")} checked={cur.style.noKerning === true}
                         onChange={(e) => patchStyle({ noKerning: e.target.checked ? true : undefined })} /> {t("Kerning off")}
                     </label>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Field label={t("Text case")}>
                     <select aria-label={t("Text case")} className={cls.select} value={cur.style.textCase === "smallCaps" ? "" : cur.style.textCase ?? ""}
                       onChange={(e) => patchStyle({ textCase: e.target.value === "" ? undefined : e.target.value as TextStyleLite["textCase"] })}>
                       <option value="">{t("Case as typed")}</option>
@@ -207,68 +287,36 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                       <option value="lower">{t("lower")}</option>
                       <option value="title">{t("Title Case")}</option>
                     </select>
+                    </Field>
+                    <Field label={t("Position")}>
                     <select aria-label={t("Position")} className={cls.select} value={cur.style.script ?? cur.style.textScript ?? ""}
                       onChange={(e) => patchStyle({ script: undefined, textScript: e.target.value === "" ? undefined : (e.target.value as "super" | "sub") })}>
                       <option value="">{t("Normal position")}</option>
                       <option value="super">{t("Superscript")}</option>
                       <option value="sub">{t("Subscript")}</option>
                     </select>
+                    </Field>
                   </div>
+                  <Field label={t("OpenType features")}>
                   <input aria-label={t("OpenType features")} className={cls.input} placeholder={'"ss01", "cv05" 1'} key={cur.id + ":features"}
                     defaultValue={cur.style.fontFeatures ?? ""}
                     onBlur={(e) => {
                       const v = e.target.value.trim();
                       if (isValidFontFeatures(v) && v !== (cur.style.fontFeatures ?? "")) patchStyle({ fontFeatures: v === "" ? undefined : v });
                     }} />
+                  </Field>
+                  <Field label={t("Variable font axes")}>
                   <input aria-label={t("Variable font axes")} className={cls.input} placeholder={t("Variable axes: wght 650, wdth 90")} defaultValue={cur.style.fontVariations ?? ""} key={cur.id + ":variations"} maxLength={128}
                     onBlur={(e) => { const v = e.target.value.trim(); if (v !== (cur.style.fontVariations ?? "")) patchStyle({ fontVariations: v === "" ? undefined : v }); }} />
-                  <div className="grid grid-cols-2 items-end gap-2">
-                    <NumberField label="Width" minValue={10} suffix="%" value={Math.round(stretchOf(cur.style) * 100)}
-                      onCommit={(v) => patchStyle({ horizontalScale: v === 100 ? undefined : Math.min(1000, v) / 100, textScale: undefined })} />
-                    <div className="flex items-center gap-2">
-                      <input type="color" aria-label={t("Text colour")} value={cur.style.color ? hex(cur.style.color) : "#000000"}
-                        onChange={(e) => patchStyle({ color: fromHex(e.target.value) })} />
-                      <Button isDisabled={!cur.style.color} onPress={() => patchStyle({ color: undefined })}>{t("Use the fill")}</Button>
-                    </div>
-                  </div>
+                  </Field>
+                  {!isChar && (
+                      <label className="flex items-center gap-1.5"><input type="checkbox" aria-label={t("Optical margin alignment")} checked={cur.opticalMargin === true}
+                        onChange={(e) => patchDef({ opticalMargin: e.target.checked ? true : undefined })} /> {t("Optical margin alignment (hanging punctuation)")}</label>
+                  )}
+                  </Group>
                   {!isChar && (
                     <>
-                      <label className="flex items-center gap-1.5">
-                        <input type="checkbox" aria-label={t("Align to baseline grid")} checked={cur.alignToGrid === true}
-                          onChange={(e) => patchDef({ alignToGrid: e.target.checked ? true : undefined })} /> {t("Align to baseline grid")}
-                      </label>
-                      <div className="grid grid-cols-2 gap-2">
-                        <select aria-label={t("Text list")} className={cls.select} value={cur.style.listKind ?? ""}
-                          onChange={(e) => patchStyle({ listKind: e.target.value === "" ? undefined : e.target.value as TextStyleLite["listKind"] })}>
-                          <option value="">{t("No list")}</option>
-                          <option value="bullet">{t("Bulleted")}</option>
-                          <option value="numbered">{t("Numbered")}</option>
-                        </select>
-                        <NumberField label="Indent" minValue={0} value={cur.style.indent ?? 0}
-                          onCommit={(v) => patchStyle({ indent: v > 0 ? v : undefined })} />
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        <NumberField label="Line" minValue={0} suffix="×" value={cur.style.lineHeight} placeholder={t("Inherit")} onCommit={(v) => patchStyle({ lineHeight: v })} />
-                        <select aria-label={t("Alignment")} className={cls.select} value={cur.style.align} onChange={(e) => patchStyle({ align: e.target.value as TextStyleLite["align"] })}>
-                          <option value="left">{t("Left (or inherit)")}</option>
-                          <option value="center">{t("Center")}</option>
-                          <option value="right">{t("Right|text align")}</option>
-                          <option value="justify">{t("Justify")}</option>
-                        </select>
-                      </div>
-                      <label className="flex items-center gap-1.5">
-                        <input type="checkbox" aria-label={t("Hyphenate")} checked={cur.hyphenate === true}
-                          onChange={(e) => patchDef({ hyphenate: e.target.checked ? true : undefined })} /> {t("Hyphenate")}
-                      </label>
-                      <div className="grid grid-cols-2 gap-2">
-                        <NumberField label="Space before" minValue={0} value={cur.spaceBefore ?? 0} onCommit={(v) => patchDef({ spaceBefore: v })} />
-                        <NumberField label="Space after" minValue={0} value={cur.spaceAfter ?? 0} onCommit={(v) => patchDef({ spaceAfter: v })} />
-                        <NumberField label="First line" minValue={0} value={cur.indentFirst ?? 0} onCommit={(v) => patchDef({ indentFirst: v })} />
-                        <NumberField label="Left indent" minValue={0} value={cur.indentLeft ?? 0} onCommit={(v) => patchDef({ indentLeft: v })} />
-                      </div>
-                      <NumberField label="Heading level (contents, running heads)" minValue={0} value={cur.outlineLevel ?? 0}
-                        onCommit={(v) => patchDef({ outlineLevel: v === 0 ? undefined : Math.min(9, Math.round(v)) })} />
-                      <span className={cls.label}>{t("List")}</span>
+                  <Group key={cur.id + ":list"} title={t("List")} inUse={!!(cur.listKind || cur.style.listKind || cur.style.indent)}>
                       <div className="grid grid-cols-2 gap-2">
                         <select aria-label={t("List")} className={cls.select} value={cur.listKind ?? ""}
                           onChange={(e) => patchDef({ listKind: e.target.value === "" ? undefined : (e.target.value as "bullet" | "number") })}>
@@ -288,7 +336,20 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                         )}
                         {cur.listKind && <NumberField label="Text indent" minValue={0} value={cur.listIndent ?? 0} placeholder="18" onCommit={(v) => patchDef({ listIndent: v })} />}
                       </div>
-                      <span className={cls.label}>{t("Breaks between frames")}</span>
+                  <div className="grid grid-cols-2 items-end gap-2">
+                    <Field label={t("Text list")}>
+                        <select aria-label={t("Text list")} className={cls.select} value={cur.style.listKind ?? ""}
+                          onChange={(e) => patchStyle({ listKind: e.target.value === "" ? undefined : e.target.value as TextStyleLite["listKind"] })}>
+                          <option value="">{t("No list")}</option>
+                          <option value="bullet">{t("Bulleted")}</option>
+                          <option value="numbered">{t("Numbered")}</option>
+                        </select>
+                    </Field>
+                        <NumberField label="Indent" minValue={0} value={cur.style.indent ?? 0}
+                          onCommit={(v) => patchStyle({ indent: v > 0 ? v : undefined })} />
+                  </div>
+                  </Group>
+                  <Group key={cur.id + ":breaks"} title={t("Breaks between frames")} inUse={!!(cur.keepWithNext || cur.keepLinesTogether || cur.keepFirstLines || cur.keepLastLines)}>
                       <div className="grid grid-cols-2 gap-2">
                         <label className="flex items-center gap-1.5"><input type="checkbox" aria-label={t("Keep with next")} checked={cur.keepWithNext === true}
                           onChange={(e) => patchDef({ keepWithNext: e.target.checked ? true : undefined })} /> {t("Keep with next")}</label>
@@ -297,7 +358,8 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                         <NumberField label="Orphans (lines at the bottom)" minValue={0} value={cur.keepFirstLines ?? 0} onCommit={(v) => patchDef({ keepFirstLines: v === 0 ? undefined : Math.min(6, Math.round(v)) })} />
                         <NumberField label="Widows (lines at the top)" minValue={0} value={cur.keepLastLines ?? 0} onCommit={(v) => patchDef({ keepLastLines: v === 0 ? undefined : Math.min(6, Math.round(v)) })} />
                       </div>
-                      <span className={cls.label}>{t("Rules, shading and border")}</span>
+                  </Group>
+                  <Group key={cur.id + ":rules,"} title={t("Rules, shading and border")} inUse={!!(cur.ruleAbove || cur.ruleBelow || cur.shading || cur.borderColor)}>
                       {(["ruleAbove", "ruleBelow"] as const).map((key) => {
                         const r = cur[key];
                         const name = key === "ruleAbove" ? t("Rule above") : t("Rule below");
@@ -323,17 +385,17 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                         {cur.borderColor ? <NumberField label="Weight|stroke" minValue={0.25} value={cur.borderWeight ?? 1} onCommit={(v) => patchDef({ borderWeight: v })} /> : <span />}
                         {cur.borderColor ? <input type="color" aria-label={t("Border colour")} value={hexOf(cur.borderColor)} onChange={(e) => patchDef({ borderColor: colorOf(e.target.value) })} /> : <span />}
                       </div>
-                      <label className="flex items-center gap-1.5"><input type="checkbox" aria-label={t("Optical margin alignment")} checked={cur.opticalMargin === true}
-                        onChange={(e) => patchDef({ opticalMargin: e.target.checked ? true : undefined })} /> {t("Optical margin alignment (hanging punctuation)")}</label>
-                      <span className={cls.label}>{t("Tabs and drop cap")}</span>
-                      <input aria-label={t("Tab stops")} className={cls.input} defaultValue={formatTabs(cur.tabStops)} key={cur.id + ":tabs"}
+                  </Group>
+                  <Group key={cur.id + ":tabs"} title={t("Tabs and drop cap")} inUse={!!(cur.tabStops?.length || cur.dropCapLines)}>
+                      <Field label={t("Tab stops")}><input aria-label={t("Tab stops")} className={cls.input} defaultValue={formatTabs(cur.tabStops)} key={cur.id + ":tabs"}
                         placeholder="40, 300 right ."
-                        onBlur={(e) => { const tabs = parseTabs(e.target.value); if (formatTabs(tabs) !== formatTabs(cur.tabStops)) patchDef({ tabStops: tabs.length > 0 ? tabs : undefined }); }} />
+                        onBlur={(e) => { const tabs = parseTabs(e.target.value); if (formatTabs(tabs) !== formatTabs(cur.tabStops)) patchDef({ tabStops: tabs.length > 0 ? tabs : undefined }); }} /></Field>
                       <div className="grid grid-cols-2 gap-2">
                         <NumberField label="Drop cap lines" minValue={0} value={cur.dropCapLines ?? 0} onCommit={(v) => patchDef({ dropCapLines: v === 0 ? undefined : Math.round(v) })} />
                         <NumberField label="Drop cap letters" minValue={0} value={cur.dropCapChars ?? 0} placeholder="1" onCommit={(v) => patchDef({ dropCapChars: v === 0 ? undefined : Math.round(v) })} />
                       </div>
-                      <span className={cls.label}>{t("Nested styles (the start of each paragraph)")}</span>
+                  </Group>
+                  <Group key={cur.id + ":nested"} title={t("Nested styles (the start of each paragraph)")} inUse={!!cur.nestedStyles?.length}>
                       {(cur.nestedStyles ?? []).map((n, i) => (
                         <div key={i} className="grid grid-cols-[1fr_60px_60px_auto_auto] items-center gap-1.5">
                           <select aria-label={t("Nested style {n}", { n: i + 1 })} className={cls.select} value={n.styleId}
@@ -349,17 +411,8 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                         </div>
                       ))}
                       <Button isDisabled={characters.length === 0} onPress={() => patchDef({ nestedStyles: [...(cur.nestedStyles ?? []), { styleId: characters[0].id, delimiter: ":", count: 1, inclusive: true }] })}>{t("Add a nested style")}</Button>
+                  </Group>
                     </>
-                  )}
-                  <select aria-label={t("Based on")} className={cls.select} value={cur.basedOn ?? ""} onChange={(e) => patchDef({ basedOn: e.target.value })}>
-                    <option value="">{t("Not based on another style")}</option>
-                    {bases.map((d) => <option key={d.id} value={d.id}>{t("Based on {name}", { name: d.name })}</option>)}
-                  </select>
-                  {!isChar && (
-                    <select aria-label={t("Next style")} className={cls.select} value={cur.nextStyleId ?? ""} onChange={(e) => patchDef({ nextStyleId: e.target.value })}>
-                      <option value="">{t("Next paragraph: same style")}</option>
-                      {paragraphs.filter((d) => d.id !== cur.id).map((d) => <option key={d.id} value={d.id}>{t("Next paragraph: {name}", { name: d.name })}</option>)}
-                    </select>
                   )}
                   {error && <p role="alert" className="text-danger">{error}</p>}
                   <div className="flex justify-between">
