@@ -36,8 +36,8 @@ export function StoryDialog({ id, isOpen, onOpenChange }: { id: string; isOpen: 
             value={value} onChange={(e) => setDraft(e.target.value)} />
           <p className="text-[11px] text-fg-subtle">{t("Character and paragraph styles stay with the text around your changes.")}</p>
           <div className="flex justify-end gap-2">
-            <Button variant="primary" onPress={save}>{t("Save")}</Button>
             <Button onPress={() => { setDraft(null); onOpenChange(false); }}>{t("Cancel")}</Button>
+            <Button variant="primary" onPress={save}>{t("Save")}</Button>
           </div>
         </Dialog>
       </Modal>

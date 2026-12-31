@@ -204,8 +204,8 @@ export function PageSetupDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
           {valid && tight.length > 0 && <p role="alert" className="text-danger">{t("These values leave no room on: {names}.", { names: tight.map((p) => p.name).join(", ") })}</p>}
           {!valid && <p role="alert" className="text-danger">{t("These values do not fit: margins must leave room on the sheet, and columns with their gutters must fit between the margins.")}</p>}
           <div className="flex justify-end gap-2">
-            <Button variant="primary" isDisabled={!valid || tight.length > 0} onPress={apply}>{t("Apply")}</Button>
             <Button onPress={() => onOpenChange(false)}>{t("Cancel")}</Button>
+            <Button variant="primary" isDisabled={!valid || tight.length > 0} onPress={apply}>{t("Apply")}</Button>
           </div>
         </Dialog>
       </Modal>

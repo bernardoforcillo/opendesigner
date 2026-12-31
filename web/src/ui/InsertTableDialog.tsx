@@ -67,8 +67,8 @@ export function InsertTableDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
           </div>
           {!valid && <p role="alert" className="text-danger">{t("A table has 1 to {n} rows and columns.", { n: MAX_TABLE_SIDE })}</p>}
           <div className="flex justify-end gap-2">
-            <Button variant="primary" type="submit" isDisabled={!valid}>{t("Insert")}</Button>
             <Button onPress={() => onOpenChange(false)}>{t("Cancel")}</Button>
+            <Button variant="primary" type="submit" isDisabled={!valid}>{t("Insert")}</Button>
           </div>
           </form>
         </Dialog>
