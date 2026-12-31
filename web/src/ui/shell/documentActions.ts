@@ -37,6 +37,7 @@ const ALSO: Record<string, MessageKey | readonly MessageKey[]> = {
   "menu:plugins": "extensions, add-ons",
   "menu:board": "sticky note, post-it, retrospective, mind map, brainstorming",
   "menu:data-merge": "csv, mail merge",
+  "menu:place-image": "picture, photo, upload an image",
   "menu:place-document": "docx, xlsx, import",
   "menu:contents": "toc, chapters, summary",
   "menu:endnotes": "footnotes, notes",
@@ -77,6 +78,7 @@ const MENU_ENTRIES: readonly (readonly [id: string, label: MessageKey, group: Me
   ["export-pdf-bleed", "Export PDF for print (with bleed)…", "Export"],
   // The imports open the file picker. The browser allows that from here because the palette's Enter or click
   // is still the user's own gesture when the menu runs the entry.
+  ["place-image", "Place image…", "Import"],
   ["import-svg", "Import SVG…", "Import"],
   ["import-fig", "Import .fig file…", "Import"],
   ["import-pdf", "Import PDF…", "Import"],

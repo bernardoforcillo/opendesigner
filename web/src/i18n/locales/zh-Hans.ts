@@ -16,6 +16,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Rectangle": "矩形", "Ellipse": "椭圆", "Polygon": "多边形", "Star": "星形",
   "Text": "文字", "Pen": "钢笔", "Node": "节点", "Hand": "抓手", "Comment": "评论",
   "Document menu": "文档菜单", "Home": "首页", "New document": "新建文档", "Rename document": "重命名文档",
+  "Place image…": "置入图片…", "picture, photo, upload an image": "照片, 上传图片",
   "Import SVG…": "导入 SVG…", "Import .fig file…": "导入 .fig 文件…", "experimental": "实验性",
   "Import PDF…": "导入 PDF…", "editable text and shapes": "可编辑的文字和形状", "Import PDF as pictures…": "将 PDF 作为图片导入…",
   "Export all pages as PDF": "将所有页面导出为 PDF",

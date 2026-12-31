@@ -17,6 +17,7 @@ export const fr: Record<MessageKey, Message> = {
   "Rectangle": "Rectangle", "Ellipse": "Ellipse", "Polygon": "Polygone", "Star": "Étoile",
   "Text": "Texte", "Pen": "Plume", "Node": "Nœud", "Hand": "Main", "Comment": "Commentaire",
   "Document menu": "Menu du document", "Home": "Accueil", "New document": "Nouveau document", "Rename document": "Renommer le document",
+  "Place image…": "Importer une image…", "picture, photo, upload an image": "photo, téléverser une image",
   "Import SVG…": "Importer un SVG…", "Import .fig file…": "Importer un fichier .fig…", "experimental": "expérimental",
   "Import PDF…": "Importer un PDF…", "editable text and shapes": "texte et formes modifiables", "Import PDF as pictures…": "Importer le PDF en images…",
   "Export all pages as PDF": "Exporter toutes les pages en PDF",

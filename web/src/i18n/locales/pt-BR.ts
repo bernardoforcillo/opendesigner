@@ -16,6 +16,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Rectangle": "Retângulo", "Ellipse": "Elipse", "Polygon": "Polígono", "Star": "Estrela",
   "Text": "Texto", "Pen": "Caneta", "Node": "Nó", "Hand": "Mão", "Comment": "Comentário",
   "Document menu": "Menu do documento", "Home": "Início", "New document": "Novo documento", "Rename document": "Renomear documento",
+  "Place image…": "Inserir imagem…", "picture, photo, upload an image": "foto, enviar uma imagem",
   "Import SVG…": "Importar SVG…", "Import .fig file…": "Importar arquivo .fig…", "experimental": "experimental",
   "Import PDF…": "Importar PDF…", "editable text and shapes": "texto e formas editáveis", "Import PDF as pictures…": "Importar PDF como imagens…",
   "Export all pages as PDF": "Exportar todas as páginas como PDF",

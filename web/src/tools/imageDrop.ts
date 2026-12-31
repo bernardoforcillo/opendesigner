@@ -6,9 +6,10 @@ import { useScene } from "@/store/store";
 import { nextOrderKey, orderKeyBetween } from "@/store/orderKey";
 import { uploadAsset, type AssetRef } from "@/rpc/assets";
 import { makeCreateNodeOp, uuid } from "@/tools/ops";
-import { importSvgFile, isSvgFile } from "@/tools/svgImport";
+import { importSvgFile, isSvgFile, viewportCenter } from "@/tools/svgImport";
 import { currentT } from "@/i18n";
 import { shownError } from "@/i18n/errors";
+import { pickFiles } from "@/ui/pickFile";
 
 // DROP AN IMAGE ONTO THE CANVAS (track 3, task 3).
 //
@@ -249,6 +250,23 @@ export async function dropImages(
   useScene.getState().endGesture(ops);
   if (failures.length > 0) useScene.setState({ notice: failures.join(" · ") });
   return ids;
+}
+
+/** `at`, or a step aside while something is centred exactly there: the same picture twice would hide the first. */
+export function freeCenter(at: { x: number; y: number }): { x: number; y: number } {
+  const nodes = [...(useScene.getState().scene?.nodes.values() ?? [])];
+  let { x, y } = at;
+  while (nodes.some((n) => Math.abs(n.x + n.width / 2 - x) < 0.5 && Math.abs(n.y + n.height / 2 - y) < 0.5)) { x += STACK_OFFSET; y += STACK_OFFSET; }
+  return { x, y };
+}
+
+/**
+ * "Place image…" (document menu, command palette): the chosen files land in the middle of the view, as pasted ones
+ * do. Until here a picture could only be dragged in or pasted, and nothing on screen said so.
+ */
+export async function placeImages(picker: () => Promise<File[]> = () => pickFiles("image/*"), deps: ImageDropDeps = defaultDeps): Promise<string[]> {
+  const files = await picker();
+  return files.length === 0 ? [] : dropImages(files, freeCenter(viewportCenter()), deps);
 }
 
 // The minimum needed to hook in: the tests pass a double instead of a

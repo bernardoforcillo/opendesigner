@@ -7,6 +7,7 @@ import {
   attachImageDrop,
   dropImages,
   imageFilesOf,
+  placeImages,
   type ImageDropDeps,
 } from "@/tools/imageDrop";
 
@@ -323,5 +324,29 @@ describe("attachImageDrop", () => {
     expect(Object.keys(t.handlers).sort()).toEqual(["dragover", "drop"]);
     detach();
     expect(Object.keys(t.handlers)).toEqual([]);
+  });
+});
+
+describe("placeImages", () => {
+  beforeEach(installScene);
+
+  it("puts the chosen pictures in the middle of the view, in one undo step", async () => {
+    const ids = await placeImages(async () => [fakeFile("a.png", "image/png"), fakeFile("b.png", "image/png")], deps());
+    expect(ids).toHaveLength(2);
+    expect(ids.map((id) => useScene.getState().scene!.nodes.get(id)?.name)).toEqual(["a.png", "b.png"]);
+    expect(useScene.getState().undoStack).toHaveLength(1);
+  });
+
+  it("does not hide a picture under the same one placed again", async () => {
+    const pick = async () => [fakeFile("a.png", "image/png")];
+    await placeImages(pick, deps());
+    await placeImages(pick, deps());
+    const [a, b] = nodes();
+    expect(Math.abs(b.x - a.x)).toBe(STACK_OFFSET);
+  });
+
+  it("does nothing when the chooser is cancelled", async () => {
+    expect(await placeImages(async () => [], deps())).toEqual([]);
+    expect(nodes()).toEqual([]);
   });
 });

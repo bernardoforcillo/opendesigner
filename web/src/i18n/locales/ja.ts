@@ -16,6 +16,7 @@ export const ja: Record<MessageKey, Message> = {
   "Rectangle": "長方形", "Ellipse": "楕円", "Polygon": "多角形", "Star": "星",
   "Text": "テキスト", "Pen": "ペン", "Node": "ノード", "Hand": "手のひら", "Comment": "コメント",
   "Document menu": "ドキュメントメニュー", "Home": "ホーム", "New document": "新規ドキュメント", "Rename document": "ドキュメント名を変更",
+  "Place image…": "画像を配置…", "picture, photo, upload an image": "写真, 画像をアップロード",
   "Import SVG…": "SVGを読み込む…", "Import .fig file…": ".figファイルを読み込む…", "experimental": "実験的",
   "Import PDF…": "PDFを読み込む…", "editable text and shapes": "編集可能なテキストと図形", "Import PDF as pictures…": "PDFを画像として読み込む…",
   "Export all pages as PDF": "すべてのページをPDFで書き出す",

@@ -10,6 +10,7 @@ import { LANGUAGES, useLanguage, useT, type LanguageChoice, currentT } from "@/i
 import { limitList } from "@/i18n/limits";
 import { useDocNameEditing } from "@/ui/shell/DocName";
 import { pickSvgFile } from "@/tools/svgImport";
+import { placeImages } from "@/tools/imageDrop";
 import { importFigFile, pickFigFile } from "@/fig/importFig";
 import { importPdfFile, pickPdfFile } from "@/pdf/importPdf";
 import { pickFile } from "@/ui/pickFile";
@@ -109,6 +110,7 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
           if (k === "home") navigate("/");
           else if (k === "new") onNewDocument();
           else if (k === "rename") useDocNameEditing.getState().setEditing(true);
+          else if (k === "place-image") void placeImages();
           else if (k === "import-svg") void pickSvgFile();
           else if (k === "import-fig") {
             void pickFigFile().then(async (f) => {
@@ -198,6 +200,9 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
                   <Icon name="pen" size={14} /> {t("Rename document")}
                 </MenuItem>
               )}
+              <MenuItem id="place-image" className={ITEM}>
+                <Icon name="image" size={14} /> {t("Place image…")}
+              </MenuItem>
               <MenuItem id="import-svg" className={ITEM}>
                 <Icon name="image" size={14} /> {t("Import SVG…")}
               </MenuItem>
@@ -448,7 +453,7 @@ function generateContents(kind: "toc" | "index" | "endnotes"): void {
 // link the server refuses the change. The menu of a viewer is what is left: go home, export, find, share, the
 // view settings. (Disabled, and `ITEM` hides a disabled entry: a third of the menu greyed out is noise.)
 export const EDIT_ONLY: readonly string[] = [
-  "import-svg", "import-fig", "import-pdf", "import-pdf-image", "import-idml", "place-document", "page-setup", "diagram",
+  "place-image", "import-svg", "import-fig", "import-pdf", "import-pdf-image", "import-idml", "place-document", "page-setup", "diagram",
   "board", "variables", "fonts", "styles", "swatches", "object-styles", "layers", "ink-manager", "object-tools",
   "long-document", "book-metadata", "data-merge", "table", "contents", "index", "endnotes", "plugins",
   // Saving a version and branching from one both need the edit role.

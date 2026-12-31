@@ -28,7 +28,7 @@ import { META_KEYS, withMeta } from "@/flow/meta";
 import { META_NEXT } from "@/store/threads";
 import { makeCreateNodeOp, makeSetFlowOp, makeSetTextOp, makeSetTransitionOp, uuid } from "@/tools/ops";
 import { isInDialog, isTypingField } from "@/tools/toolManager";
-import { dropImages } from "@/tools/imageDrop";
+import { dropImages, freeCenter } from "@/tools/imageDrop";
 import { pasteTextAt } from "@/tools/textTool";
 import { drawTarget } from "@/tools/drawParent";
 import { placeTableOps } from "@/tools/placeDocument";
@@ -1089,12 +1089,7 @@ export async function pasteClipboard(): Promise<string[]> {
     if (fromSystem === null || fromSystem.trim() === "") {
       const images = await readSystemImages();
       if (images.length > 0) {
-        // The same picture pasted again would cover the first exactly: step aside while something is centred there.
-        const at = viewportCenter();
-        const nodes = [...(useScene.getState().scene?.nodes.values() ?? [])];
-        const centred = (x: number, y: number) => nodes.some((n) => Math.abs(n.x + n.width / 2 - x) < 0.5 && Math.abs(n.y + n.height / 2 - y) < 0.5);
-        while (centred(at.x, at.y)) { at.x += 16; at.y += 16; }
-        await dropImages(images, at);
+        await dropImages(images, freeCenter(viewportCenter()));
         return [...useScene.getState().selection];
       }
     }
