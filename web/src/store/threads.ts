@@ -5,7 +5,7 @@ import { anchoredSize } from "@/store/groups";
 import { paragraphCount, resolveRich } from "@/store/richText";
 import { keepBreak } from "@/store/keeps";
 import { StoryNotes, footNodes, pageOf } from "@/store/footnotes";
-import { tokensOf } from "@/store/textTokens";
+import { tokensOf, type Token } from "@/store/textTokens";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { makeSetPropsOp, makeSetTextOp } from "@/tools/ops";
 import { recordDelta } from "@/store/sceneDelta";
@@ -51,11 +51,15 @@ function linkedTargets(scene: SceneState): Set<string> {
  * Where, in a story's text, what each of its frames holds ENDS. `flowed` is the scene as it is drawn (resolveScene),
  * the only one in which the frames have their share of the text; `content` is the story (the first frame's text in
  * the document). The
- * last frame ends with the story. [] when the frames cannot be matched to the text.
+ * last frame ends with the story. [] when the frames cannot be matched to the text. `reference`: what a reference in it
+ * is drawn as (store/storyPages::frameEndsOf passes it): those characters are in the frames and not in the story.
  */
 const isSpace = (c: number) => c === 32 || c === 10 || c === 13 || c === 9 || c === 160 || c === 0x2028 || c === 0x2029;
-const isDrawnMark = (c: string) => /[⁰¹²³⁴⁵⁶⁷⁸⁹\uFFFC]/.test(c);
-export function storyFrameEnds(flowed: SceneState, headId: string, content: string): { id: string; end: number }[] {
+const MARKS = new Set([..."⁰¹²³⁴⁵⁶⁷⁸⁹\uFFFC"].map((c) => c.charCodeAt(0)));
+const isDrawnMark = (c: string) => isMark(c.charCodeAt(0));
+/** Compared by number, the letters of every language left out at once: this runs over a whole novel at each key. */
+const isMark = (c: number) => (c === 0xb2 || c === 0xb3 || c === 0xb9 || c >= 0x2070) && MARKS.has(c);
+export function storyFrameEnds(flowed: SceneState, headId: string, content: string, reference?: (tok: Token) => string): { id: string; end: number }[] {
   const head = flowed.nodes.get(headId);
   if (!head) return [];
   const chain = chainFrom(flowed, head);
@@ -63,19 +67,26 @@ export function storyFrameEnds(flowed: SceneState, headId: string, content: stri
   let pos = 0;
   // A marker is drawn as a number, or not at all: neither side counts it.
   const tokens = tokensOf(content);
-  let ti = 0;
-  const skip = () => { while (ti < tokens.length && tokens[ti]!.at <= pos) { if (tokens[ti]!.end > pos) pos = tokens[ti]!.end; ti++; } };
+  let ti = 0, owed = 0;
+  const skip = () => {
+    while (owed === 0 && ti < tokens.length && tokens[ti]!.at <= pos) {
+      const tok = tokens[ti++]!;
+      if (tok.end > pos) pos = tok.end;
+      if (tok.kind === "xref" && reference) for (const c of reference(tok)) if (!isSpace(c.charCodeAt(0)) && !isDrawnMark(c)) owed++;
+    }
+  };
   for (const f of chain) {
     // Counted in characters that are not white space: those are the story's, in order, whatever the flow did
     // to the spaces and line breaks between them.
     const piece = f.text?.content ?? "";
     let left = 0;
-    for (let i = 0; i < piece.length; i++) if (!isSpace(piece.charCodeAt(i)) && !isDrawnMark(piece[i]!)) left++;
+    for (let i = 0; i < piece.length; i++) { const c = piece.charCodeAt(i); if (!isSpace(c) && !isMark(c)) left++; }
     while (left > 0) {
       skip();
+      if (owed > 0) { const n = Math.min(owed, left); owed -= n; left -= n; continue; }
       if (pos >= content.length) break;
-      const c = content[pos++]!;
-      if (!isSpace(c.charCodeAt(0)) && !isDrawnMark(c)) left--;
+      const c = content.charCodeAt(pos++);
+      if (!isSpace(c) && !isMark(c)) left--;
     }
     // The number the frame ends with is its own.
     if (piece !== "" && isDrawnMark(piece.trimEnd().slice(-1))) skip();

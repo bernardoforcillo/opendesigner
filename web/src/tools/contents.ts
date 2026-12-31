@@ -9,6 +9,7 @@ import { endnoteEntries, headingsOf, indexEntries } from "@/store/textTokens";
 import { pageAtOf } from "@/store/storyPages";
 import { useScene } from "@/store/store";
 import { childrenOf } from "@/store/tree";
+import { resolveScene } from "@/store/variables";
 import { toPbNode, type NodeLite, type PageLite, type SceneState, type TextStyleDefLite, type TextStyleLite } from "@/store/types";
 import { makeCreateNodeOp, makeSetPropsOp, makeSetTextOp, makeSetTextStyleDefOp, uuid } from "@/tools/ops";
 
@@ -102,7 +103,7 @@ function freeTop(scene: SceneState, pageId: string, area: Area, width: number, h
 }
 
 /** The lines the contents, the index or the endnotes have as the document stands, and the style of each. */
-function linesOf(scene: SceneState, kind: ContentsKind, maxLevel: number, headings = kind === "toc" ? headingsOf(scene, pageAtOf(scene)) : []): { lines: string[]; styles: string[] } {
+function linesOf(scene: SceneState, kind: ContentsKind, maxLevel: number, headings = kind === "toc" ? headingsOf(scene, pageAtOf(scene, () => resolveScene(scene))) : []): { lines: string[]; styles: string[] } {
   const labels = pageNumbers(scene.pages);
   let lines: string[];
   let styles: string[];
@@ -115,7 +116,7 @@ function linesOf(scene: SceneState, kind: ContentsKind, maxLevel: number, headin
     lines = notes.map((e) => `${e.n}. ${e.text}`);
     styles = notes.map(() => contentsStyleId("endnotes"));
   } else {
-    const entries = indexEntries(scene, pageAtOf(scene));
+    const entries = indexEntries(scene, pageAtOf(scene, () => resolveScene(scene)));
     // A sub-entry is indented; a heading-only parent has no page list.
     lines = entries.map((e) => (e.pages.length > 0 ? `${e.label}\t${e.pages.join(", ")}` : e.label));
     styles = entries.map((e) => contentsStyleId("index", e.level));
@@ -132,7 +133,7 @@ export function outdatedContents(scene: SceneState): { kind: ContentsKind; node:
     const node = contentsNode(scene, kind);
     if (!node) return [];
     // How many levels of heading it was asked to list is not written down: it is up to date if it is right for any.
-    const headings = kind === "toc" ? headingsOf(scene, pageAtOf(scene)) : undefined;
+    const headings = kind === "toc" ? headingsOf(scene, pageAtOf(scene, () => resolveScene(scene))) : undefined;
     const right = (kind === "toc" ? [3, 1, 2, 4, 5, 6, 7, 8, 9] : [3]).map((level) => linesOf(scene, kind, level, headings).lines);
     return right[0]!.length === 0 || right.some((lines) => lines.join("\n") === node.text!.content) ? [] : [{ kind, node }];
   });

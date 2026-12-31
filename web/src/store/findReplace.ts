@@ -4,7 +4,8 @@ import { worldTransformOf } from "@/canvas/transform";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { makeSetTextOp } from "@/tools/ops";
 import { expandReplacement, translateGrep, translateReplacement } from "@/store/grep";
-import { META_NEXT, nextOf, storyFrameEnds } from "@/store/threads";
+import { frameEndsOf } from "@/store/storyPages";
+import { META_NEXT, nextOf } from "@/store/threads";
 import { resolveScene } from "@/store/variables";
 import { reconcileRich } from "@/store/richText";
 import type { NodeLite, SceneState, TextLite, TextRunLite } from "@/store/types";
@@ -93,7 +94,7 @@ export function findAll(scene: SceneState, opts: FindOptions, max = MAX_MATCHES)
       const from = Math.max(0, m.index - 20), to = Math.min(content.length, m.index + m[0].length + 20);
       let pageId = headPage, frameId: string | undefined;
       if (n.meta?.[META_NEXT] !== undefined) {
-        frames ??= storyFrameEnds(resolveScene(scene), n.id, content).map((f) => ({ ...f, pageId: pageIdOf(scene, scene.nodes.get(f.id) ?? n, pageIds) ?? headPage }));
+        frames ??= frameEndsOf(scene, resolveScene(scene), n.id, content).map((f) => ({ ...f, pageId: pageIdOf(scene, scene.nodes.get(f.id) ?? n, pageIds) ?? headPage }));
         while (fi < frames.length - 1 && frames[fi]!.end <= m.index) fi++;
         if (frames[fi]) { frameId = frames[fi]!.id; pageId = frames[fi]!.pageId; }
       }

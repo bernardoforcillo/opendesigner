@@ -11,6 +11,7 @@ import { resolveTextStyleNode } from "@/store/typography";
 import { resolvePaintStylesNode, usesPaintStyle } from "@/store/paintStyles";
 import { hasRich, resolveRichNode } from "@/store/richText";
 import { deriveTextTokens } from "@/store/textTokens";
+import { misplaced } from "@/store/storyPages";
 import { deriveWrap } from "@/store/wrap";
 import { deriveLayers, isValidSwatch, resolveObjectStyleNode } from "@/store/graphics";
 import { deriveTextPaths } from "@/store/textPath";
@@ -322,6 +323,24 @@ const resolved = new WeakMap<SceneState, SceneState>();
  * variables, which is every document that does not use the feature.
  */
 export function resolveScene(raw: SceneState): SceneState {
+  const first = drawOnce(raw);
+  const hit = settled.get(first);
+  if (hit) return hit;
+  // A page number in the text ("see page 7") and the chapter title at the top of a page depend on where a story's
+  // words fall, which is known only once it has flowed: then those are drawn again.
+  const placed = misplaced(raw, first);
+  let out = first;
+  if (placed) {
+    const again: SceneState = { ...raw, placed };
+    recordDelta(again, raw, []);
+    out = drawOnce(again);
+  }
+  settled.set(first, out);
+  return out;
+}
+const settled = new WeakMap<SceneState, SceneState>();
+
+function drawOnce(raw: SceneState): SceneState {
   // Threaded text flows last, over the final styles.
   const whole = resolveBase(raw);
   return deriveAnchored(deriveThreads(deriveColumns(deriveTextPaths(deriveWrap(whole)))), whole);

@@ -1,3 +1,4 @@
+import type { Placed } from "@/store/storyPages";
 import { NodeMap } from "@/store/nodeMap";
 import { create } from "@bufbuild/protobuf";
 import { AnnotationSchema, ReadyForDevSchema, BlendMode, ImageScaleMode, TextStyleKind, ArrowHead, PaintStyleDefSchema, EffectStyleDefSchema, LayoutGridKind, CommentSchema, ClipSchema, Constraint, LayoutPositioning, LayoutSizing, ComponentPropertySchema, ComponentPropertyType, ComponentSetSchema, FlowSchema, FontFaceSchema, TextStyleDefSchema, VariableCollectionSchema, VariableSchema, VariableType, TransitionSchema, LayoutAlign, LayoutDirection, NodeSchema, StrokeAlign, TextAlign, TextCase, TextScript, ListKind, TextVAlign, TextDirection, WritingMode, NoiseMode, LayoutMode, GridTrackKind, BrushKind, BrushTip, LayerSchema, ObjectStyleDefSchema, TabAlign, ParagraphRuleSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -650,6 +651,8 @@ export interface SceneState {
   comments: Record<string, CommentLite>;
   // Dev mode (annotations and ready frames); absent when the document has none.
   dev?: DevLite;
+  // Only in the scene as it is drawn: where the words of the stories fell (store/storyPages).
+  placed?: Placed;
   // Only in scenes derived from playback (animation/pose.ts): see AnimInfo.
   anim?: AnimInfo;
   // M4 — components indexed by id (componentId -> master). It is part of the

@@ -23,7 +23,8 @@ import {
 } from "@/renderer/text";
 import type { NodeLite, SceneState, TextRunLite, TextStyleDefLite } from "@/store/types";
 import { applyParagraphRange, applyRun, paragraphsTouched, reconcileRich } from "@/store/richText";
-import { META_NEXT, headOf, isThreaded, storyFrameEnds } from "@/store/threads";
+import { frameEndsOf } from "@/store/storyPages";
+import { META_NEXT, headOf, isThreaded } from "@/store/threads";
 import { toPbNode } from "@/store/types";
 import { dropTextDraft, keepTextDraft } from "@/store/textDraft";
 import { resolveScene, seenScene } from "@/store/variables";
@@ -71,7 +72,7 @@ function contentOf(n: NodeLite | undefined): string {
  * The frames' own texts are the story cut at the line breaks, a space or a newline dropped at each cut.
  */
 export function storyOffsetAfter(scene: SceneState, headId: string, frameId: string, content: string): number {
-  return storyFrameEnds(resolveScene(scene), headId, content).find((f) => f.id === frameId)?.end ?? content.length;
+  return frameEndsOf(scene, resolveScene(scene), headId, content).find((f) => f.id === frameId)?.end ?? content.length;
 }
 
 export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {

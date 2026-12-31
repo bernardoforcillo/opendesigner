@@ -256,7 +256,7 @@ export function runningHeads(scene: SceneState): Map<string, Record<number, stri
   const hit = heads.get(scene);
   if (hit) return hit;
   const byPage = new Map<string, Heading[]>();
-  for (const h of headingsOf(scene)) byPage.set(h.pageId, [...(byPage.get(h.pageId) ?? []), h]);
+  for (const h of scene.placed?.headings ?? headingsOf(scene)) byPage.set(h.pageId, [...(byPage.get(h.pageId) ?? []), h]);
   const out = new Map<string, Record<number, string>>();
   const current: Record<number, string> = {};
   for (const page of scene.pages) {
@@ -322,8 +322,7 @@ export function deriveTextTokens(scene: SceneState): SceneState {
   const changed: string[] = [];
   const notes = new Map<string, { label: string; node: NodeLite }[]>();
   const hidden = hiddenConditions(scene);
-  const dests = destinationsOf(scene, hidden);
-  const labels = pageNumbers(scene.pages);
+  const reference = referenceText(scene, hidden);
   let counter = 0, endCounter = 0;
   for (const { node, pageId } of textNodesInReadingOrder(scene)) {
     if (!hasTokens(node.text!.content)) continue;
@@ -341,11 +340,7 @@ export function deriveTextTokens(scene: SceneState): SceneState {
           inline.push({ at: offset, id: target.id });
           return OBJECT_CHAR;
         }
-        case "xref": {
-          const d = dests.get(tok.text);
-          if (!d) return "??";
-          return tok.format === "text" ? d.paragraph : labels.get(d.pageId)?.label ?? "??";
-        }
+        case "xref": return reference(tok);
         case "endnote":
           endCounter++;
           return superscript(endCounter);
@@ -374,8 +369,20 @@ export function deriveTextTokens(scene: SceneState): SceneState {
 
 export interface Destination { pageId: string; paragraph: string }
 
-/** The text anchors of the document ([=name]) with the page and the paragraph they are in; the first of a name wins. */
-export function destinationsOf(scene: SceneState, hidden: ReadonlySet<string> = hiddenConditions(scene)): Map<string, Destination> {
+/** What a reference ([>name]) is drawn as: the number of the page its anchor is on, or the paragraph the anchor is in. */
+export function referenceText(scene: SceneState, hidden: ReadonlySet<string> = hiddenConditions(scene)): (tok: Token) => string {
+  const dests = destinationsOf(scene, hidden), labels = pageNumbers(scene.pages);
+  return (tok) => {
+    const d = dests.get(tok.text);
+    return !d ? "??" : tok.format === "text" ? d.paragraph : labels.get(d.pageId)?.label ?? "??";
+  };
+}
+
+/**
+ * The text anchors of the document ([=name]) with the page and the paragraph they are in; the first of a name wins.
+ * `pageAt`: the page of each, in a story that runs over several.
+ */
+export function destinationsOf(scene: SceneState, hidden: ReadonlySet<string> = hiddenConditions(scene), pageAt?: PageAt): Map<string, Destination> {
   const out = new Map<string, Destination>();
   for (const { node, pageId } of textNodesInReadingOrder(scene)) {
     const t = hideConditions(node.text!, hidden);
@@ -385,7 +392,7 @@ export function destinationsOf(scene: SceneState, hidden: ReadonlySet<string> = 
       const from = t.content.lastIndexOf("\n", tok.at - 1) + 1;
       const to = t.content.indexOf("\n", tok.end);
       const paragraph = t.content.slice(from, to < 0 ? undefined : to).replace(TOKEN_RE, "").replace(/\s+/g, " ").trim().slice(0, 80);
-      out.set(tok.text, { pageId, paragraph });
+      out.set(tok.text, { pageId: pageAt?.(node, t.content, tok.at) ?? scene.placed?.anchors.get(tok.text) ?? pageId, paragraph });
     }
   }
   return out;
