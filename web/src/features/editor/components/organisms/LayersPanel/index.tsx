@@ -744,7 +744,9 @@ export function LayersPanel() {
                   e.stopPropagation();
                   toggleCollapse(n.id);
                 }}
-                className="relative z-[1] flex h-5 w-4 shrink-0 items-center justify-center rounded text-fg-subtle outline-none hover:bg-surface-3 hover:text-fg focus-visible:text-accent"
+                // The arrow is small, what answers around it is not: the row's height by 24px (after:), or a near miss
+                // selected the layer in place of opening it.
+                className="relative z-[1] flex h-5 w-4 shrink-0 items-center justify-center rounded text-fg-subtle outline-none after:absolute after:-inset-1 hover:bg-surface-3 hover:text-fg focus-visible:text-accent"
               >
                 <Icon name={row.expanded ? "chevronDown" : "chevronRight"} size={12} />
               </button>
