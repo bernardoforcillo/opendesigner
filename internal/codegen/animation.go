@@ -256,7 +256,7 @@ func (b *builder) planAnimations(screen *opendesignerv1.Node) {
 				continue
 			}
 			if strings.HasPrefix(t.GetProp(), "fx.") {
-				b.warn("clip %q: effect track %s on %q has no code equivalent (effects are drawn by the editor and the prototype player only): ignored", label, t.GetProp(), nameOrID(d, n.GetId()))
+				b.warn("clip %q: effect track %s on %q has no code equivalent (effects are drawn by the editor only): ignored", label, t.GetProp(), nameOrID(d, n.GetId()))
 				continue
 			}
 			if t.GetProp() == "draw" {
