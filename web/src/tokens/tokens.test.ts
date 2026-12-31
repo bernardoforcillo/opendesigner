@@ -36,6 +36,24 @@ describe("tokens out", () => {
     );
     expect(toCssVariables(emptyScene("d", "t"))).toBe("");
   });
+
+  it("two variables of the same name both reach the file, under two names", () => {
+    const s = scene();
+    s.variables = {
+      a: { id: "a", collectionId: "c1", name: "Brand", type: "number", values: { m1: 1 } },
+      b: { id: "b", collectionId: "c1", name: "Brand", type: "number", values: { m1: 2 } },
+      c: { id: "c", collectionId: "c2", name: "Brand", type: "number", values: { x: 3 } },
+      d: { id: "d", collectionId: "c1", name: "色", type: "number", values: { m1: 4 } },
+      e: { id: "e", collectionId: "c1", name: "文字", type: "number", values: { m1: 5 } },
+    };
+    s.collections = { ...s.collections, c2: { id: "c2", name: "Theme", modes: [{ id: "x", name: "One" }] } };
+    const css = toCssVariables(s);
+    const names = [...css.matchAll(/(--[\w-]+): \d;/g)].map((m) => m[1]);
+    expect(names).toHaveLength(5);
+    expect(new Set(names).size).toBe(5);
+    const t = JSON.parse(toDtcg(s));
+    expect([t.Theme.Brand.$value, t.Theme["Brand 2"].$value, t["Theme 2"].Brand.$value]).toEqual([1, 2, 3]);
+  });
 });
 
 describe("tokens in", () => {

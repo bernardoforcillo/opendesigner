@@ -48,27 +48,38 @@ function put(root: Json, path: string[], leaf: Json): void {
   else cur[last] = leaf;
 }
 
+/** `name`, or the first "name 2", "name 3" not in `used`, which it joins: two of the same name overwrote each other in the file. */
+export function unusedName(used: Set<string>, name: string, gap = " "): string {
+  let out = name;
+  for (let i = 2; used.has(out); i++) out = `${name}${gap}${i}`;
+  used.add(out);
+  return out;
+}
+
 /** The document's variables as a DTCG token tree. */
 export function toDtcg(scene: SceneState): string {
   const root: Json = {};
   const cols = Object.values(scene.collections).sort((a, b) => a.name.localeCompare(b.name));
+  const colNames = new Set<string>();
   for (const col of cols) {
     const group: Json = {};
+    const names = new Set<string>(), modeNames = new Set<string>();
+    const modes = col.modes.map((m) => ({ id: m.id, name: unusedName(modeNames, m.name) }));
     const vars = Object.values(scene.variables).filter((v) => v.collectionId === col.id).sort((a, b) => a.name.localeCompare(b.name));
     const first = col.modes[0]?.id ?? "";
     for (const v of vars) {
       const fmt = (x: Value | undefined) => (typeof x === "number" || typeof x === "string" || typeof x === "boolean" ? x : x ? colorToHex(x) : undefined);
       const leaf: Json = { $type: v.type, $value: fmt(valueOf(scene, v, first)) };
       const extra: Json = {};
-      for (const m of col.modes.slice(1)) {
+      for (const m of modes.slice(1)) {
         const x = fmt(v.aliasOf !== undefined || m.id in v.values ? valueOf(scene, v, m.id) : undefined);
         if (x !== undefined) extra[m.name] = x;
       }
       if (Object.keys(extra).length > 0) leaf.$extensions = { [EXT]: { modes: extra } };
-      put(group, v.name.split("/").filter((s) => s !== ""), leaf);
+      put(group, unusedName(names, v.name.split("/").filter((s) => s !== "").join("/")).split("/"), leaf);
     }
-    if (col.modes.length > 0) group.$extensions = { [EXT]: { modes: col.modes.map((m) => m.name) } };
-    root[col.name] = group;
+    if (col.modes.length > 0) group.$extensions = { [EXT]: { modes: modes.map((m) => m.name) } };
+    root[unusedName(colNames, col.name)] = group;
   }
   return JSON.stringify(root, null, 2) + "\n";
 }
@@ -79,11 +90,19 @@ const cssIdent = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-
 export function toCssVariables(scene: SceneState): string {
   const rootLines: string[] = [];
   const blocks: string[] = [];
+  const names = new Set<string>();
   const cols = Object.values(scene.collections).sort((a, b) => a.name.localeCompare(b.name));
   for (const col of cols) {
     const vars = Object.values(scene.variables).filter((v) => v.collectionId === col.id).sort((a, b) => a.name.localeCompare(b.name));
     const first = col.modes[0]?.id ?? "";
-    const name = (v: VariableLite) => `--${v.name.split("/").map(cssIdent).join("-")}`;
+    const named = new Map(vars.map((v) => {
+      const own = v.name.split("/").map(cssIdent).join("-");
+      // The same name in two collections says which one it is of; whatever is still the same is numbered.
+      return [v.id, unusedName(names, names.has(own) ? `${cssIdent(col.name)}-${own}` : own, "-")];
+    }));
+    const name = (v: VariableLite) => `--${named.get(v.id)}`;
+    const themes = new Set<string>();
+    const theme = new Map(col.modes.map((m) => [m.id, unusedName(themes, cssIdent(m.name), "-")]));
     const css = (x: Value | undefined) => (typeof x === "number" || typeof x === "boolean" ? String(x) : typeof x === "string" ? JSON.stringify(x) : x ? colorToHex(x) : undefined);
     for (const v of vars) {
       const x = css(valueOf(scene, v, first));
@@ -95,7 +114,7 @@ export function toCssVariables(scene: SceneState): string {
         const base = css(valueOf(scene, v, first));
         return x !== undefined && x !== base ? [`  ${name(v)}: ${x};`] : [];
       });
-      if (lines.length > 0) blocks.push(`[data-theme="${cssIdent(m.name)}"] {\n${lines.join("\n")}\n}`);
+      if (lines.length > 0) blocks.push(`[data-theme="${theme.get(m.id)}"] {\n${lines.join("\n")}\n}`);
     }
   }
   const head = rootLines.length > 0 ? `:root {\n${rootLines.join("\n")}\n}` : "";
