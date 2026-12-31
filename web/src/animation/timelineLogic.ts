@@ -463,6 +463,22 @@ export function isInside(scene: SceneState, nodeId: string, targetId: string): b
   return ancestorsOf(scene, nodeId).some((a) => a.id === targetId);
 }
 
+/**
+ * The clip as it takes tracks of `nodeIds`. One with no tracks yet follows the layers: "Create a clip" with nothing
+ * selected gives it the first screen, and what one then picks to animate is often elsewhere. One with tracks stays.
+ */
+export function clipFor(scene: SceneState, clip: ClipLite, nodeIds: readonly string[]): ClipLite {
+  if (clip.tracks.length > 0 || nodeIds.some((id) => isInside(scene, id, clip.targetId))) return clip;
+  const targetId = defaultTargetId(scene, nodeIds);
+  return targetId === "" ? clip : { ...clip, targetId };
+}
+
+/** Is none of `nodeIds` where `clip` can animate it? */
+export const isOutsideClip = (scene: SceneState, clip: ClipLite, nodeIds: readonly string[]): boolean => {
+  const { targetId } = clipFor(scene, clip, nodeIds);
+  return !nodeIds.some((id) => isInside(scene, id, targetId));
+};
+
 /** A free name "Clip N" for the document. */
 export function uniqueClipName(clips: Record<string, ClipLite>, base = "Clip"): string {
   const names = new Set(Object.values(clips).map((c) => c.name));

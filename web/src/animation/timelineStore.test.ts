@@ -204,6 +204,16 @@ describe("writes to the document: one op per gesture", () => {
     expect(isValidClip(sc(), sc().clips[created.id])).toBe(true);
   });
 
+  it("addPropertyTracks: a clip still empty follows the layer to where it is; one with tracks stays", () => {
+    commitClip(clip({ id: "k", tracks: [] }));
+    tl().openClip("k");
+    expect(addPropertyTracks(sc(), ["loose"], "opacity")).toBe(1);
+    expect(sc().clips.k.targetId).toBe("loose");
+    expect(isValidClip(sc(), sc().clips.k)).toBe(true);
+    expect(addPropertyTracks(sc(), ["btn"], "opacity")).toBe(0);
+    expect(sc().clips.k.targetId).toBe("loose");
+  });
+
   it("commitClip writes the whole clip (upsert)", () => {
     commitClip(clip({ name: "rinominata" }));
     expect(sc().clips.k.name).toBe("rinominata");

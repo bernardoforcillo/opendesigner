@@ -1,3 +1,4 @@
+import { isOutsideClip } from "@/animation/timelineLogic";
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { act, render, screen, fireEvent, cleanup, within } from "@testing-library/react";
@@ -394,6 +395,16 @@ describe("+ Property and presets", () => {
     expect(useScene.getState().undoStack).toHaveLength(1);
   });
 
+  it("+ Effect says why a layer elsewhere cannot join a clip that has tracks", async () => {
+    tl().openClip("k");
+    const other = Object.keys(Object.fromEntries([...sc().nodes.values()].map((n) => [n.id, n]))).find((id) => isOutsideClip(sc(), sc().clips.k, [id]))!;
+    useScene.getState().setSelection([other]);
+    render(<TimelinePanel />);
+    await userEvent.click(screen.getByRole("button", { name: "Add effect" }));
+    expect(await screen.findByText(/outside the clip's target/)).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem")).toBeNull();
+  });
+
   it("without a selection the menu is off", () => {
     tl().openClip("k");
     render(<TimelinePanel />);
@@ -530,6 +541,10 @@ describe("the timeline in another language", () => {
   it("follows a language switch while it is open", () => {
     render(<TimelinePanel />);
     expect(screen.getByRole("toolbar", { name: "Transport" })).toBeInTheDocument();
+    // On a phone its buttons are one line that scrolls; the way out is beside the line, not at its end.
+    const line = screen.getByRole("toolbar", { name: "Transport" }).firstElementChild!;
+    expect(line.className).toContain("max-sm:overflow-x-auto");
+    expect(line).not.toContainElement(screen.getByRole("button", { name: "Close the timeline" }));
     act(() => { useLanguage.getState().set("it"); });
     expect(screen.getByRole("toolbar", { name: "Controlli di riproduzione" })).toBeInTheDocument();
   });

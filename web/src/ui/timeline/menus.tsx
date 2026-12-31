@@ -3,7 +3,7 @@ import { Icon } from "@/ui/ds";
 import { AnimIcon } from "@/ui/ds/anim-parts";
 import { useScene } from "@/store/store";
 import { useTimeline, addPropertyTracks, applyPreset } from "@/animation/timelineStore";
-import { findTrack, fxPropsFor, isInside, propLabel, propsFor } from "@/animation/timelineLogic";
+import { findTrack, fxPropsFor, isOutsideClip, propLabel, propsFor } from "@/animation/timelineLogic";
 import { fxLayerProp, parseFxProp } from "@/animation/fx/props";
 import { FX_CATALOG } from "@/animation/fx/catalog";
 import { fxDef, hasFx } from "@/animation/fx/library";
@@ -28,6 +28,15 @@ const ITEM =
   "flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 outline-none data-[focused]:bg-surface-3 data-[hovered]:bg-surface-3 " +
   "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40";
 
+function OutsideNote() {
+  const { t } = useT();
+  return (
+    <p className="max-w-[220px] px-2 py-1.5 text-[12px] leading-snug text-warn">
+      {t("The layer is outside the clip's target: choose another target or another clip.")}
+    </p>
+  );
+}
+
 /** "+ Property": the animatable properties of the selected node. */
 export function AddPropertyMenu() {
   const { t, tx } = useT();
@@ -37,7 +46,7 @@ export function AddPropertyMenu() {
   const nodes = scene ? selection.map((id) => scene.nodes.get(id)).filter((n) => !!n) : [];
   const node = nodes[0];
   const clip = scene && clipId ? scene.clips[clipId] : undefined;
-  const outside = !!(scene && node && clip && !nodes.some((n) => n && isInside(scene, n.id, clip.targetId)));
+  const outside = !!(scene && node && clip && isOutsideClip(scene, clip, selection));
   const props: string[] = node ? [...propsFor(node)] : [];
   // The other parameters of the effects this node already has in the clip.
   if (node && clip) {
@@ -56,11 +65,7 @@ export function AddPropertyMenu() {
         {t("Property")}
       </RacButton>
       <Popover placement="bottom start" offset={6} className={POPOVER}>
-        {outside && (
-          <p className="max-w-[220px] px-2 py-1.5 text-[12px] leading-snug text-warn">
-            {t("The layer is outside the clip's target: choose another target or another clip.")}
-          </p>
-        )}
+        {outside && <OutsideNote />}
         <Menu
           aria-label={t("Property to animate")}
           className="outline-none"
@@ -126,6 +131,8 @@ export function AddEffectMenu() {
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   const node = scene && selection.length > 0 ? scene.nodes.get(selection[0]) : undefined;
+  const clip = useTimeline((s) => (s.clipId ? scene?.clips[s.clipId] : undefined));
+  const outside = !!(scene && node && clip && isOutsideClip(scene, clip, selection));
   // the layers an effect can use as its second layer: every other node, in document order, named
   const layers = scene && node
     ? [...scene.nodes.values()].filter((n) => n.id !== node.id && n.kind !== "unknown").map((n) => ({ id: n.id, name: n.name.trim() !== "" ? n.name : n.kind })).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 80)
@@ -138,7 +145,7 @@ export function AddEffectMenu() {
         {t("Effect")}
       </RacButton>
       <Popover placement="bottom start" offset={6} className={POPOVER}>
-        <Menu
+        {outside ? <OutsideNote /> : <Menu
           aria-label={t("Effect to add")}
           className="max-h-[360px] overflow-y-auto outline-none"
           onAction={(k) => {
@@ -187,7 +194,7 @@ export function AddEffectMenu() {
               </MenuSection>
             );
           })}
-        </Menu>
+        </Menu>}
         <Separator className="mx-1 my-1 border-t border-line" />
         <p className="max-w-[240px] px-2 py-1 text-[11px] leading-snug text-fg-subtle">
           {t("{n} of {total} EffectCraft effects can be drawn here; add more parameters with + Property.", { n: FX_AVAILABLE, total: FX_CATALOG.length })}

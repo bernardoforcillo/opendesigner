@@ -6,7 +6,7 @@ import { clipTimeline, type NodeAnim } from "@/animation/engine";
 import { asPlayed } from "@/animation/runtime";
 import { setRecordHook,propChangesOfOps, type RecordHook } from "@/animation/recordHook";
 import {
-  addPropertyTrack, baseValueOf, defaultTargetId, duplicateClip, findTrack, isInside, newClip, propsFor, recordChanges,
+  addPropertyTrack, baseValueOf, clipFor, defaultTargetId, duplicateClip, findTrack, isInside, newClip, propsFor, recordChanges,
   uniqueClipName, unwrapDegrees, valueAt, type KeyRef,
 } from "@/animation/timelineLogic";
 import { buildPreset, type PresetId } from "@/animation/presets";
@@ -260,7 +260,7 @@ export function duplicateClipOp(scene: SceneState, id: string): void {
 /**
  * "+ Property": adds the (node, property) track for each given node to the
  * open clip -- or, with no open clip, creates one for the default target and
- * opens it -- with ONE SetClip. Nodes outside the clip's target are skipped
+ * opens it -- with ONE SetClip. An open clip still empty moves to the nodes (see clipFor). Nodes outside the clip's target are skipped
  * (a track outside the target is not exported). Returns how many tracks it added.
  */
 const isFxTrack = (prop: string): boolean => {
@@ -273,7 +273,7 @@ export function addPropertyTracks(scene: SceneState, nodeIds: readonly string[],
   const props = typeof prop === "string" ? [prop] : prop;
   const tl = useTimeline.getState();
   const open = tl.clipId ? scene.clips[tl.clipId] : undefined;
-  const base = open ?? newClip(uuid(), uniqueClipName(scene.clips), defaultTargetId(scene, nodeIds));
+  const base = open ? clipFor(scene, open, nodeIds) : newClip(uuid(), uniqueClipName(scene.clips), defaultTargetId(scene, nodeIds));
   if (!scene.nodes.get(base.targetId)) return 0;
   let clip = base;
   let added = 0;
