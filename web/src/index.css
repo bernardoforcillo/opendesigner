@@ -14,6 +14,9 @@
     background-repeat: no-repeat;
   }
 }
+/* A name from the document (a file's, with no spaces) wraps inside a dialog instead of running out of it. */
+@layer base { [role="dialog"], [role="alertdialog"] { overflow-wrap: break-word; } }
+
 @layer base { input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); } }
 
 /* Inter, the model's default typeface (renderer/text.ts). The same file

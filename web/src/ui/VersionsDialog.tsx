@@ -1,3 +1,4 @@
+import { docNameFrom } from "@/shared/docName";
 import { useCallback, useEffect, useState } from "react";
 import { errorText } from "@/rpc/errorText";
 import { currentT, useT } from "@/i18n";
@@ -81,7 +82,7 @@ export function VersionsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
   });
 
   const branch = (v: VersionInfo | null) => guard(async () => {
-    const label = v ? `${docName} — ${v.name}` : t("{name} (copy)", { name: docName });
+    const label = docNameFrom(docName, (name) => (v ? `${name} — ${v.name}` : t("{name} (copy)", { name })));
     const info = await docClient.branchDocument(create(BranchRequestSchema, { docId, versionId: v?.id ?? "", name: label }));
     onOpenChange(false);
     navigate(pathForDoc(info.id));

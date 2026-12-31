@@ -1,3 +1,4 @@
+import { docNameFrom } from "@/shared/docName";
 import { fold } from "@/store/fold";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { errorText } from "@/rpc/errorText";
@@ -154,7 +155,7 @@ export function Home({
   // where it is, because the person asked for a copy, not to open one.
   async function duplicate(doc: DocSummary) {
     try {
-      await client.branchDocument?.({ docId: doc.id, versionId: "", name: t("{name} (copy)", { name: doc.name }) });
+      await client.branchDocument?.({ docId: doc.id, versionId: "", name: docNameFrom(doc.name, (name) => t("{name} (copy)", { name })) });
       await load();
     } catch (e) {
       setActionError(t("Could not duplicate “{name}” ({error}).", { name: doc.name, error: errText(e) }));
