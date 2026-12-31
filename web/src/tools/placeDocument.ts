@@ -712,6 +712,11 @@ export function runOnOps(scene: SceneState, fromId: string, guess = 1): { ops: O
   return { ops: groups.flatMap((g) => g.ops), pages: groups.length };
 }
 
+/** The smallest text a table is given to keep its words whole. */
+const SMALLEST_TABLE_TEXT = 9;
+/** The width a column asks for: its longest word, `ems` long, at this size. */
+const askedWidth = (ems: number, size: number, pad: number) => Math.min(220, Math.max(36, Math.ceil(ems * size) + pad));
+
 /**
  * A table with the rows of a sheet (the first row is the header). `fit`: the width it may take (a page's text
  * area) -- the columns share it when the usual 110 each would not fit: a sheet of 8 columns ran off the sheet.
@@ -727,11 +732,26 @@ export function placeTableOps(scene: SceneState, rows: readonly (readonly string
   for (const op of made.ops) cur = applyOp(cur, op);
   const tableId = made.selection[0]!;
   const t = readTable(cur, tableId)!;
+  const first = t.cells.get("0,0")?.text;
+  const pad = first ? Math.max(0, colWidth - first.width) : 0;
+  // The longest word of each column, in ems (a short value whole). `sizeBy`: the whole sheet, when this table is one
+  // part of it -- every part gets the same columns.
+  const words = Array.from({ length: cols }, (_, c) => Math.max(1, ...sizeBy.map((row) => {
+    const value = row[c] ?? "";
+    return value.length <= 12 ? lettersWidth(value) : Math.max(...value.split(/\s+/).map(lettersWidth));
+  })));
+  const usual = first?.text?.style.fontSize || 12;
+  // SMALLER LETTERS BEFORE BROKEN WORDS. Five columns at the usual 14 on a book page gave "Prodott-o": the text is as
+  // large as lets every column hold its longest word, down to a size that is still read.
+  let size = look.size ?? usual;
+  if (!look.size && fit && fit > 0) while (size > SMALLEST_TABLE_TEXT && words.reduce((sum, w) => sum + askedWidth(w, size, pad), 0) > fit) size = Math.max(SMALLEST_TABLE_TEXT, size - 0.5);
+  const resized = look.size !== undefined || size !== usual;
   const ops = [...made.ops];
-  rows.forEach((row, r) => row.forEach((value, c) => {
-    const cell = t.cells.get(`${r},${c}`)?.text;
-    if (cell && (value !== "" || look.size)) ops.push(makeSetTextOp(cell.id, value, look.size ? { ...cell.text!.style, fontSize: look.size } : cell.text!.style));
-  }));
+  // A resized table is resized whole, its empty cells too: what is typed there later is like the rest.
+  for (let r = 0; r < rows.length; r++) for (let c = 0; c < cols; c++) {
+    const cell = t.cells.get(`${r},${c}`)?.text, value = rows[r]![c] ?? "";
+    if (cell && (value !== "" || resized)) ops.push(makeSetTextOp(cell.id, value, resized ? { ...cell.text!.style, fontSize: size } : cell.text!.style));
+  }
   // ROWS AS TALL AS THEIR TEXT. A value longer than its cell wraps, and the row kept its 28: the second line was
   // cut off (a date in a narrow column, any sentence). Each row grows to the lines its fullest cell needs, by an
   // estimate of the width of the letters -- generous, so that the text is not clipped.
@@ -740,18 +760,7 @@ export function placeTableOps(scene: SceneState, rows: readonly (readonly string
   // broke inside the word ("Publis-hed"). Each column asks for its longest word (a short value whole), and the
   // widest give way first when the sheet cannot fit anyway.
   if (fit && fit > 0) {
-    const first = t.cells.get("0,0")?.text;
-    const size = look.size ?? (first?.text?.style.fontSize || 12);
-    const pad = first ? Math.max(0, colWidth - first.width) : 0;
-    const ask = Array.from({ length: cols }, (_, c) => {
-      let wide = 1;
-      // `sizeBy`: the whole sheet, when this table is one part of it -- every part gets the same columns.
-      for (const row of sizeBy) {
-        const value = row[c] ?? "";
-        wide = Math.max(wide, value.length <= 12 ? lettersWidth(value) : Math.max(...value.split(/\s+/).map(lettersWidth)));
-      }
-      return Math.min(220, Math.max(36, Math.ceil(wide * size) + pad));
-    });
+    const ask = words.map((w) => askedWidth(w, size, pad));
     const total = ask.reduce((a, b) => a + b, 0);
     // Too many columns for the page: the widest give way first (down to one common width), so the short words
     // stay whole and only the long values wrap.
