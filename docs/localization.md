@@ -60,17 +60,18 @@ returns stays English.
 | Code | Language | Status |
 | --- | --- | --- |
 | `en` | English | source |
-| `es` | Spanish | machine draft, needs native review |
+| `es` | Spanish (tú) | machine draft, needs native review |
 | `fr` | French | machine draft, needs native review |
 | `de` | German (Sie) | machine draft, needs native review |
-| `it` | Italian | machine draft, needs native review |
+| `it` | Italian (tu) | machine draft, needs native review |
 | `pt-BR` | Brazilian Portuguese | machine draft, needs native review |
 | `ja` | Japanese | machine draft, needs native review |
 | `zh-Hans` | Simplified Chinese | machine draft, needs native review |
 
 The non-English catalogs were drafted by a machine and nobody has reviewed them. Flip `draft` to `false`
 in `LANGUAGES` (`i18n/index.ts`) once a native speaker has approved a catalog. Style notes: French puts a
-no-break space before `: ; ? !`; German uses formal address; Brazilian Portuguese uses Brazilian words
+no-break space before `: ; ? !`; German uses formal address (Sie), Spanish and
+Italian the informal one (tú, tu); Brazilian Portuguese uses Brazilian words
 (arquivo, tela, você); Japanese is concise without です/ます and with full-width punctuation; Chinese uses
 full-width punctuation. Japanese and Chinese have no plural forms, so their plurals give only `other`.
 
