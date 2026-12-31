@@ -8,6 +8,7 @@ import { canWrite, useAccess } from "@/rpc/access";
 import { contentWorldBounds } from "@/store/groups";
 import { resolveScene } from "@/store/variables";
 import { movePageBy } from "@/tools/pageOps";
+import { withReseat } from "@/tools/pageSides";
 import { PAGE_NUMBER_TOKEN } from "@/store/masters";
 import { isRightPage, pageNumbers } from "@/store/pageNumbers";
 import type { FillLite, NodeLite, PageLite } from "@/store/types";
@@ -103,7 +104,7 @@ export function PagesPanel() {
     store.endGesture(ops);
   }
   function move(delta: number) {
-    if (current) submit(...movePageBy(pages, current.id, delta));
+    if (scene && current) submit(...withReseat(scene, movePageBy(pages, current.id, delta)));
   }
 
   const card = (p: PageLite, label: string) => {

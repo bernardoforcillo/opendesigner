@@ -11,6 +11,7 @@ import { withMeta } from "@/flow/meta";
 import { formatPageNumber } from "@/store/pageNumbers";
 import { pageTextArea, setupOf, verticalOf } from "@/store/docSettings";
 import { isLeftPage } from "@/store/masters";
+import { reseatOps, withReseat } from "@/tools/pageSides";
 import { META_NEXT, chainFrom, chainsOf, headOf, isThreaded } from "@/store/threads";
 import { resolveScene } from "@/store/variables";
 import { MAX_TABLE_SIDE, cellTextNeed, createTableOps, lettersWidth, mergeCellsOps, readTable, resizeTableOps } from "@/tools/tableOps";
@@ -814,19 +815,6 @@ function pageAfterOps(scene: SceneState, after: string, like: PageLite): { id: s
 }
 
 /**
- * The pages after those added in the middle of a book may have changed side. A text that sat on its page's text area
- * goes to where that is now: the inside margin of a right-hand page is on the left, of a left-hand one on the right.
- */
-function reseatOps(before: SceneState, after: SceneState): Op[] {
-  return before.pages.flatMap((page) => {
-    if (page.isMaster || (page.width ?? 0) <= 0) return [];
-    const was = pageTextArea(page, isLeftPage(before, page)), is = pageTextArea(page, isLeftPage(after, page));
-    return childrenOf(before, page.id).filter((n) => n.kind === "text" && !n.fromMaster && Math.abs(n.x - was.x) < 0.01 && Math.abs(n.width - was.width) < 0.01 && after.nodes.get(n.id)?.x !== is.x)
-      .map((n) => makeSetPropsOp(n.id, { x: is.x }, ["x"]));
-  });
-}
-
-/**
  * In a book, where a chapter placed from page `id` begins when that page is not for it: a cover, which has no margins
  * nor master while the pages inside do, or a page already written on. A new page like `like`, after `after`; null: there.
  */
@@ -933,7 +921,7 @@ export function runOnOps(scene: SceneState, fromId: string, guess = 1): { ops: O
   // Pages the text did not reach are not added.
   while (groups.length > 0 && (now.flowed.nodes.get(groups[groups.length - 1]!.id)?.text?.content ?? "").trim() === "") groups.pop();
   const ops = groups.flatMap((g) => g.ops);
-  return { ops: ops.some((op) => op.kind.case === "movePage") ? [...ops, ...reseatOps(scene, ops.reduce(applyOp, scene))] : ops, pages: groups.length };
+  return { ops: ops.some((op) => op.kind.case === "movePage") ? withReseat(scene, ops) : ops, pages: groups.length };
 }
 
 /** The smallest text a table is given to keep its words whole. */

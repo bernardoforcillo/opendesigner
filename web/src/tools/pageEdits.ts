@@ -8,6 +8,7 @@ import { keepStoryOps } from "@/tools/keepStory";
 import { anchoredGone, keepAnchoredOps } from "@/tools/anchoredCopies";
 import { setupOf } from "@/store/docSettings";
 import { makeCreatePageWithMasterOp, makeDeleteOp, makeDeletePageOp, makeRenamePageOp, makeUpdatePageOp, uuid } from "@/tools/ops";
+import { withReseat } from "@/tools/pageSides";
 import { detachMasterOps, duplicatePageOps } from "@/tools/pageOps";
 
 // WHAT CAN BE DONE TO A PAGE, for every list of pages (the pages above the layers, the Pages panel of a book, the
@@ -44,7 +45,7 @@ export function deletePage(id: string | null | undefined): boolean {
   }
   const roots = childrenOf(scene, id).map((n) => n.id);
   const kept = keepCopiesOps(scene, roots);
-  submit([...kept.ops, ...keepStoryOps(scene, roots), ...keepAnchoredOps(scene, id), ...anchoredGone(scene, roots).map(makeDeleteOp), ...detach, makeDeletePageOp(id)]);
+  submit(withReseat(scene, [...kept.ops, ...keepStoryOps(scene, roots), ...keepAnchoredOps(scene, id), ...anchoredGone(scene, roots).map(makeDeleteOp), ...detach, makeDeletePageOp(id)]));
   noteKeptCopies(kept.copies);
   return true;
 }
@@ -81,7 +82,7 @@ export function duplicatePage(): void {
   const page = scene?.pages.find((p) => p.id === store.currentPageId) ?? scene?.pages[0];
   if (!scene || !page || store.gesture) return;
   const id = uuid();
-  submit(duplicatePageOps(scene, page.id, id));
+  submit(withReseat(scene, duplicatePageOps(scene, page.id, id), { [id]: page.id }));
   store.setCurrentPage(id);
 }
 
