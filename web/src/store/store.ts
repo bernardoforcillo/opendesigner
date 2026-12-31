@@ -1,4 +1,4 @@
-import { isStickyText } from "@/store/stickyNote";
+import { isBoardText } from "@/store/stickyNote";
 import { uuid } from "@/shared/uuid";
 import { canWrite, useAccess } from "@/rpc/access";
 import { create as createStore } from "zustand";
@@ -1791,16 +1791,16 @@ export const useScene = createStore<SceneStore>((set, get) => ({
     set({ editingNodeId: null, editingFrameId: null });
     const scene = get().scene;
     const node = scene?.nodes.at(id);
-    // Once written, a sticky note is one thing again: with its text selected, the next drag pulled the words out of it.
-    if (scene && node && isStickyText(node) && get().selection.join() === id && scene.nodes.has(node.parentId)) get().setSelection([node.parentId]);
+    // Once written, a board object is one thing again: with its text selected, the next drag pulled the words out of it.
+    if (scene && node && isBoardText(scene, node) && get().selection.join() === id && scene.nodes.has(node.parentId)) get().setSelection([node.parentId]);
     if (!node || node.kind !== "text" || (node.text?.content ?? "").trim() !== "") return; // spaces alone are as invisible
     // An empty story in a chain is not a phantom: its frames are still there to be filled.
     if (scene && isThreaded(scene, id)) return;
     // Nor is the empty text of a table cell ("table.text", tools/tableOps.ts): it is where the cell is typed in.
     // Removing it meant that clicking into an empty cell and out again left a cell nothing could be written in.
     if (node.meta?.["table.text"] !== undefined) return;
-    // The same for a sticky note.
-    if (isStickyText(node)) return;
+    // The same for a note or a card of a board.
+    if (scene && isBoardText(scene, node)) return;
     const op: Op = create(OpSchema, {
       opId: uuid(),
       docId: scene?.id ?? "",

@@ -6,25 +6,48 @@ import type { NodeLite, SceneState } from "@/store/types";
 const BOX = "Sticky";
 const TEXT = "Sticky text";
 
-export const isStickyText = (n: { kind: string; name: string }): boolean => n.kind === "text" && n.name === TEXT;
+const isStickyText = (n: NodeLite) => n.kind === "text" && n.name === TEXT;
 
 const isBox = (n: NodeLite) => n.kind === "rect" && n.name === BOX;
-const isOn = (text: NodeLite, box: NodeLite) =>
-  isBox(box) && isStickyText(text) && text.x >= box.x && text.x < box.x + box.width && text.y >= box.y && text.y < box.y + box.height;
 
-/** The text to write in when `id`, a note's box or its text, is double-clicked; null when it is no note. */
-export function stickyTextOf(scene: SceneState, id: string): string | null {
+// The other things of a board that are a box with words on it (internal/board/board.go): the text's name, the box's,
+// and whether the box is only its words. A column or a zone is mostly room for notes, so there only the title writes.
+const WRITTEN: Record<string, { box: RegExp; whole: boolean }> = {
+  [TEXT]: { box: /^Sticky$/, whole: true },
+  "Card text": { box: /^Card$/, whole: true },
+  "Branch text": { box: /^Branch$/, whole: true },
+  "Center text": { box: /^Center$/, whole: true },
+  "Step text": { box: /^Step /, whole: true },
+  "Stage text": { box: /^Stage /, whole: true },
+  "Row label": { box: /^Row /, whole: true },
+  "Column title": { box: /^Column /, whole: false },
+  "Zone title": { box: /^Zone /, whole: false },
+};
+
+const isInside = (text: NodeLite, box: NodeLite) =>
+  text.x >= box.x && text.x < box.x + box.width && text.y >= box.y && text.y < box.y + box.height;
+const belongs = (text: NodeLite, box: NodeLite) =>
+  text.kind === "text" && box.kind === "rect" && !!WRITTEN[text.name]?.box.test(box.name) && isInside(text, box);
+
+/** Whether a text is the words of a board object: a note, a card, a step. The name is enough only for a note: the others are common words, so their box must be there. */
+export function isBoardText(scene: SceneState, n: NodeLite): boolean {
+  return isStickyText(n) || (n.kind === "text" && n.name in WRITTEN && childrenOf(scene, n.parentId).some((c) => belongs(n, c)));
+}
+
+/** The text to write in when `id`, a board object's box or its text, is double-clicked; null when it is neither. */
+export function boardTextOf(scene: SceneState, id: string): string | null {
   const n = scene.nodes.at(id);
   if (!n) return null;
-  if (isStickyText(n)) return id;
-  return isBox(n) ? (childrenOf(scene, n.parentId).find((c) => isOn(c, n))?.id ?? null) : null;
+  if (isBoardText(scene, n)) return id;
+  if (n.kind !== "rect") return null;
+  return childrenOf(scene, n.parentId).find((c) => belongs(c, n) && WRITTEN[c.name].whole)?.id ?? null;
 }
 
 /** The box and the text of a note that is alone in its group; null for a board with several, or for anything else. */
 export function singleNote(scene: SceneState, groupId: string): { box: NodeLite; text: NodeLite } | null {
   const inside = childrenOf(scene, groupId);
   const boxes = inside.filter(isBox), texts = inside.filter(isStickyText);
-  return boxes.length === 1 && texts.length === 1 && isOn(texts[0], boxes[0]) ? { box: boxes[0], text: texts[0] } : null;
+  return boxes.length === 1 && texts.length === 1 && belongs(texts[0], boxes[0]) ? { box: boxes[0], text: texts[0] } : null;
 }
 
 /** What to call a thing in a list: a note by its words (they are all named "Sticky note"), the rest by their name. */
