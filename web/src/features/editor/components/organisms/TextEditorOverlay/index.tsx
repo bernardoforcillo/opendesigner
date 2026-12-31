@@ -218,8 +218,9 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
         el.scrollTop = Math.max(0, upTo - el.clientHeight);
         setSelection({ start: at, end: at });
       } else {
-        const n = el.value.length;
-        el.setSelectionRange(n, n);
+        const n = el.value.length, from = st.editingWhole ? 0 : n;
+        el.setSelectionRange(from, n);
+        setSelection({ start: from, end: n });
       }
     }
     return () => {

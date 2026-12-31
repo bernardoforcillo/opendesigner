@@ -1,3 +1,4 @@
+import { isStickyText } from "@/store/stickyNote";
 import { uuid } from "@/shared/uuid";
 import { canWrite, useAccess } from "@/rpc/access";
 import { create as createStore } from "zustand";
@@ -1101,6 +1102,8 @@ interface SceneStore {
   // The frame the editing was asked on. For a threaded story `editingNodeId` is its FIRST frame, where the text
   // lives; this is the frame that was double-clicked, where the field is shown (null with editingNodeId).
   editingFrameId: string | null;
+  // The words already there are a placeholder (a new sticky note): editing opens with all of them selected.
+  editingWhole: boolean;
   // An UNDO/REDO stack, not of scenes: every entry is a whole gesture (the ops
   // that undo it, one or many), so a drag that moved ten nodes is
   // undone in one stroke. Filled ONLY by endGesture -- remote ops
@@ -1172,7 +1175,7 @@ interface SceneStore {
   // If a session was already open on ANOTHER node, it closes/cleans it first
   // (same logic as endTextEditing, empty node included) -- never two
   // sessions silently open, never a phantom node abandoned halfway.
-  beginTextEditing: (id: string) => void;
+  beginTextEditing: (id: string, whole?: boolean) => void;
   // Turns off the flag and, if the node being edited is a text left
   // EMPTY, deletes it -- standard behavior (do not leave phantom nodes
   // by clicking on empty space, see Task 4 brief). The deletion goes through a gesture
@@ -1235,6 +1238,7 @@ export const useScene = createStore<SceneStore>((set, get) => ({
   gesture: null,
   editingNodeId: null,
   editingFrameId: null,
+  editingWhole: false,
   undoStack: [],
   redoStack: [],
   canUndo: false,
@@ -1762,7 +1766,7 @@ export const useScene = createStore<SceneStore>((set, get) => ({
   // Same id already in editing = no-op: do NOT call endTextEditing again (which
   // would delete a still-empty node only to reopen it on an id that has
   // vanished from the scene).
-  beginTextEditing: (requested) => {
+  beginTextEditing: (requested, whole = false) => {
     // A link that cannot edit reads the text: no editing session opens for it.
     if (!canWrite(useAccess.getState().role)) return;
     // Editing any frame of a threaded chain edits the story, which lives in the first frame.
@@ -1770,7 +1774,7 @@ export const useScene = createStore<SceneStore>((set, get) => ({
     const current = get().editingNodeId;
     if (current === id) return;
     if (current !== null) get().endTextEditing();
-    set({ editingNodeId: id, editingFrameId: requested });
+    set({ editingNodeId: id, editingFrameId: requested, editingWhole: whole });
   },
 
   // Exits editing and, if the node was a text left empty, deletes it.
@@ -1787,12 +1791,16 @@ export const useScene = createStore<SceneStore>((set, get) => ({
     set({ editingNodeId: null, editingFrameId: null });
     const scene = get().scene;
     const node = scene?.nodes.at(id);
+    // Once written, a sticky note is one thing again: with its text selected, the next drag pulled the words out of it.
+    if (scene && node && isStickyText(node) && get().selection.join() === id && scene.nodes.has(node.parentId)) get().setSelection([node.parentId]);
     if (!node || node.kind !== "text" || (node.text?.content ?? "").trim() !== "") return; // spaces alone are as invisible
     // An empty story in a chain is not a phantom: its frames are still there to be filled.
     if (scene && isThreaded(scene, id)) return;
     // Nor is the empty text of a table cell ("table.text", tools/tableOps.ts): it is where the cell is typed in.
     // Removing it meant that clicking into an empty cell and out again left a cell nothing could be written in.
     if (node.meta?.["table.text"] !== undefined) return;
+    // The same for a sticky note.
+    if (isStickyText(node)) return;
     const op: Op = create(OpSchema, {
       opId: uuid(),
       docId: scene?.id ?? "",

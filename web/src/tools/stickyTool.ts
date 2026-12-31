@@ -1,10 +1,13 @@
 import { insertDiagram } from "@/diagram/insert";
 import { renderBoard, type BoardClient } from "@/board/board";
+import { useScene } from "@/store/store";
 import type { Tool } from "@/tools/types";
 
 // "STICKY" (N, in the Board). A click drops a sticky note centered on the pointer. The note is drawn
 // by the server (the same function as the Whiteboard dialog and the MCP tool), so it is the same
-// object whichever way it was made; one gesture, one undo step, the note is selected.
+// object whichever way it was made; one gesture, one undo step, the note is selected in the end. Its text opens for typing,
+// with the placeholder selected, and the tool is put down like the others: what one typed after dropping a note
+// used to land on the canvas, a shortcut per letter.
 
 export function createStickyTool(client?: BoardClient): Tool {
   return {
@@ -14,8 +17,15 @@ export function createStickyTool(client?: BoardClient): Tool {
     onPointerUp(e, ctx) {
       const at = ctx.toWorld(e);
       void renderBoard({ kind: "sticky" }, client)
-        .then((res) => { insertDiagram(res, at); })
+        .then((res) => {
+          if (insertDiagram(res, at) === null) return;
+          const text = res.nodes.find((n) => n.shape.case === "text");
+          if (!text) return;
+          useScene.getState().setSelection([text.id]);
+          useScene.getState().beginTextEditing(text.id, true);
+        })
         .catch(() => { /* the server did not answer: nothing was drawn, nothing to undo */ });
+      ctx.toolDone?.();
     },
   };
 }

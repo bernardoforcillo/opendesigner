@@ -1,3 +1,4 @@
+import { stickyTextOf } from "@/store/stickyNote";
 import { hitTest, instanceTextAt, nodesIntersecting } from "@/renderer/canvasRenderer";
 import { canWrite, useAccess } from "@/rpc/access";
 import { normalizeRect, boundsOfNode, type Bounds } from "@/canvas/geometry";
@@ -845,7 +846,7 @@ export function createSelectTool(): Tool {
           // the cell it lands (its text or its box). Going in a level first meant two double clicks to write a
           // word, and a first one that seemed to do nothing.
           const at = cellOf(scene, hitId);
-          const cellText = at ? readTable(scene, tableIdOf(scene, hitId) ?? "")?.cells.get(`${at[0]},${at[1]}`)?.text?.id : undefined;
+          const cellText = at ? readTable(scene, tableIdOf(scene, hitId) ?? "")?.cells.get(`${at[0]},${at[1]}`)?.text?.id : stickyTextOf(scene, hitId); // a sticky note likewise
           if (cellText) {
             store.setSelection([cellText]);
             pendingTextEdit = cellText;

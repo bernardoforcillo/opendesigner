@@ -1302,6 +1302,23 @@ describe("selectTool", () => {
       expect(useScene.getState().selection).toEqual([cell.id]);
     });
 
+    it("on a sticky note, one double click anywhere on it writes in it", () => {
+      const scene = emptyScene("doc-1", "u");
+      const text = { content: "Idea", style: { fontFamily: "", fontSize: 14, fontWeight: "", lineHeight: 0, align: "left" as const } };
+      for (const n of [
+        node("g", 0, "a", { kind: "group", width: 340, height: 160 }),
+        node("b1", 0, "a", { parentId: "g", name: "Sticky", width: 160, height: 160 }),
+        node("t1", 12, "b", { parentId: "g", name: "Sticky text", kind: "text", y: 12, width: 136, height: 20, text }),
+        node("b2", 180, "c", { parentId: "g", name: "Sticky", width: 160, height: 160 }),
+        node("t2", 192, "d", { parentId: "g", name: "Sticky text", kind: "text", y: 12, width: 136, height: 20, text }),
+      ]) scene.nodes = scene.nodes.set(n.id, n);
+      useScene.getState().setScene(scene);
+      const tool = createSelectTool();
+      const ctx = fakeCtx();
+      for (const t of [0, 200]) { tool.onPointerDown!(atT(250, 140, t), ctx); tool.onPointerUp!(atT(250, 140, t), ctx); }
+      expect(useScene.getState().editingNodeId).toBe("t2");
+    });
+
     describe("on a component instance", () => {
       const label = (id: string, y: number, content: string) => node(id, 0, id, {
         parentId: "m", y, width: 100, height: 20, kind: "text",
