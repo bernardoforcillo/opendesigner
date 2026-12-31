@@ -1168,6 +1168,7 @@ const PLAIN = [
   "Repeated words, double spaces, spaces before punctuation, straight quotes, three dots, spaced hyphens. Not a dictionary: your browser underlines misspelt words as you type.",
   "Check the text",
   "No slips found.",
+  "There is already a condition with this name.", "Use letters without accents, digits, spaces, - and _.", "Cyan", "Magenta", "Yellow", "Black",
   "Slips",
   "Book metadata",
   "Book metadata (ONIX 3.1)",

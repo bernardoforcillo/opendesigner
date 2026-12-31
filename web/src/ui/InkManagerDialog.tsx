@@ -58,7 +58,7 @@ function Form({ onDone }: { onDone: () => void }) {
       <section aria-label={t("Separations")} className="flex flex-col gap-1">
         <h3 className="text-[12px] font-semibold">{t("Separations")}</h3>
         {plates.length === 0 && <p className="text-fg-subtle">{t("Nothing is painted yet.")}</p>}
-        {plates.map((p) => <p key={p.name}>{p.name} <span className="text-fg-subtle">· {tn("{n} objects on this plate", p.objects)}</span></p>)}
+        {plates.map((p) => <p key={p.name}>{tx(p.name)} <span className="text-fg-subtle">· {tn("{n} objects on this plate", p.objects)}</span></p>)}
       </section>
 
       <section aria-label={t("Trapping")} className="flex flex-col gap-1">

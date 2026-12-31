@@ -30,6 +30,21 @@ describe("LongDocumentDialog", () => {
     expect(useScene.getState().scene!.settings?.conditions).toBeUndefined();
   });
 
+  it("says why a condition is not added", () => {
+    render(<LongDocumentDialog isOpen onOpenChange={() => {}} />);
+    const add = (value: string) => {
+      fireEvent.change(screen.getByLabelText("New condition"), { target: { value } });
+      fireEvent.keyDown(screen.getByLabelText("New condition"), { key: "Enter" });
+    };
+    add("Edición");
+    expect(screen.getByRole("alert").textContent).toMatch(/without accents/);
+    add("Web");
+    expect(screen.queryByRole("alert")).toBeNull();
+    add("Web");
+    expect(screen.getByRole("alert").textContent).toMatch(/already/);
+    expect(useScene.getState().scene!.settings!.conditions).toHaveLength(1);
+  });
+
   it("creates a table style", () => {
     render(<LongDocumentDialog isOpen onOpenChange={() => {}} />);
     fireEvent.click(screen.getByText("New table style"));
@@ -56,6 +71,7 @@ describe("LongDocumentDialog", () => {
       fireEvent.click(screen.getByText("Controlla il testo"));
       const list = screen.getByLabelText("Controlli del testo").textContent ?? "";
       expect(list).toContain("Parola ripetuta.");
+      expect(list).toContain("the the end"); // where it is
       expect(list).not.toContain("Repeated word.");
     } finally {
       act(() => { useLanguage.getState().set("system"); });

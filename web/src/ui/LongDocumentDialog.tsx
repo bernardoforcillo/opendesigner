@@ -28,6 +28,7 @@ function Form({ onDone }: { onDone: () => void }) {
   const scene = useScene((s) => s.scene)!;
   const selection = useScene((s) => s.selection);
   const [name, setName] = useState("");
+  const [refused, setRefused] = useState<string | null>(null);
   const [issues, setIssues] = useState<TextIssue[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const settings = scene.settings ?? {};
@@ -42,7 +43,10 @@ function Form({ onDone }: { onDone: () => void }) {
   const setCondition = (i: number, patch: Partial<TextConditionLite>) => write({ conditions: conditions.map((c, k) => (k === i ? { ...c, ...patch } : c)) });
   const addCondition = () => {
     const n = name.trim();
-    if (n === "" || conditions.some((c) => c.name === n) || !/^[A-Za-z0-9_ -]{1,40}$/.test(n)) return;
+    if (n === "") return;
+    // It did nothing, and did not say why.
+    if (conditions.some((c) => c.name === n)) return setRefused(t("There is already a condition with this name."));
+    if (!/^[A-Za-z0-9_ -]{1,40}$/.test(n)) return setRefused(t("Use letters without accents, digits, spaces, - and _."));
     write({ conditions: [...conditions, { name: n, visible: true }] });
     setName("");
   };
@@ -78,9 +82,11 @@ function Form({ onDone }: { onDone: () => void }) {
           </div>
         ))}
         <div className="grid grid-cols-[1fr_auto] gap-2">
-          <input aria-label={t("New condition")} className={cls.input} value={name} maxLength={40} placeholder={t("Print, Web, Draft…")} onChange={(e) => setName(e.target.value)} />
-          <Button onPress={addCondition}>{t("Add condition")}</Button>
+          <input aria-label={t("New condition")} className={cls.input} value={name} maxLength={40} placeholder={t("Print, Web, Draft…")} onChange={(e) => { setName(e.target.value); setRefused(null); }}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) addCondition(); }} />
+          <Button isDisabled={name.trim() === ""} onPress={addCondition}>{t("Add condition")}</Button>
         </div>
+        {refused && <p role="alert" className="text-danger">{refused}</p>}
       </section>
 
       <section aria-label={t("Table styles")} className="flex flex-col gap-1.5">
@@ -133,7 +139,8 @@ function Form({ onDone }: { onDone: () => void }) {
         {issues && issues.length > 0 && (
           <ul aria-label={t("Slips")} className="flex max-h-48 flex-col gap-1 overflow-auto">
             {issues.map((x, i) => (
-              <li key={i}><button type="button" className="w-full rounded-md border border-line p-1.5 text-left" onClick={() => goTo(x.nodeId, x.pageId)}>{tx(x.message)} <code>{JSON.stringify(x.text)}</code></button></li>
+              <li key={i}><button type="button" className="w-full rounded-md border border-line p-1.5 text-left" onClick={() => goTo(x.nodeId, x.pageId)}><span className="block">{tx(x.message)}</span>
+                <span className="block whitespace-pre-wrap text-[12px] text-fg-subtle">…{x.before}<mark className="rounded-sm bg-accent-soft text-accent">{x.text}</mark>{x.after}…</span></button></li>
             ))}
           </ul>
         )}

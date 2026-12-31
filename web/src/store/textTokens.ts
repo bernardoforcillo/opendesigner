@@ -390,7 +390,7 @@ export function editorialNotes(scene: SceneState): EditorialNote[] {
     for (const tok of tokensOf(c)) {
       if (tok.kind !== "note") continue;
       const from = Math.max(0, tok.at - 25);
-      out.push({ nodeId: node.id, pageId, at: tok.at, text: tok.text.trim(), context: c.slice(from, tok.at).replace(TOKEN_RE, "").replace(/\s+/g, " ").trim() });
+      out.push({ nodeId: node.id, pageId, at: tok.at, text: tok.text.trim(), context: tokensOf(c).filter((x) => x.at < tok.at && x.end > from).reduceRight((s, x) => s.slice(0, Math.max(0, x.at - from)) + s.slice(x.end - from), c.slice(from, tok.at)).replace(/\s+/g, " ").trim() });
     }
   }
   return out;
