@@ -35,6 +35,7 @@ import { CHECK_CODES, checkText, type CheckCode } from "@/tools/textChecks";
 import { editorialNotes } from "@/store/textTokens";
 import { generateContentsOps } from "@/tools/contents";
 import { overrideMasterItemOps } from "@/tools/pageOps";
+import { withRoomForText } from "@/tools/tableFit";
 import { MAX_TABLE_SIDE, addColumnOps, addRowOps, createTableOps, deleteColumnOps, deleteRowOps, resizeTableOps, tableIdOf } from "@/tools/tableOps";
 import type { JobResult } from "@/jobs/editorJobs";
 import { MAX_BURST } from "@/rpc/syncClient";
@@ -283,6 +284,7 @@ export async function runCommand(o: Record<string, unknown>, file: File | null =
         case "resize_column":
           if (!isNum(o.size)) return fail("size is required");
           ops = resizeTableOps(scene, id, o.action === "resize_row" ? "row" : "col", index, o.size);
+          if (ops.length > 0) ops = withRoomForText(scene, id, ops);
           break;
         default: return fail("action must be add_row, add_column, delete_row, delete_column, resize_row or resize_column");
       }

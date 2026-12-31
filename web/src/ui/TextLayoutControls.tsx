@@ -5,6 +5,7 @@ import { useT } from "@/i18n";
 import { DEFAULT_WRAP_OFFSET, isWrapper, wrapOffsetOf, wrapOps } from "@/store/wrap";
 import { META_TEXT_PATH, textOnPathOps } from "@/store/textPath";
 import { addColumnOps, addRowOps, cellOf, deleteColumnOps, deleteRowOps, mergeCellsOps, readTable, resizeTableOps, selectionCellRange, spanOf, splitCellOps, tableIdOf } from "@/tools/tableOps";
+import { withRoomForText } from "@/tools/tableFit";
 import { anchorHolding, anchorOps, anchorsOf, releaseAnchorOps } from "@/store/anchored";
 import { isAnchored, seenScene } from "@/store/variables";
 import { Button, cls } from "@/ui/ds";
@@ -146,7 +147,7 @@ export function TableControls() {
     return (
       <Box title={t("Table")}>
         <p className="text-[12px] text-fg-subtle">{tn("{n} cells selected", (range.r1 - range.r0 + 1) * (range.c1 - range.c0 + 1))}</p>
-        <Button isDisabled={ops.length === 0} onPress={() => run(ops)}>Merge cells</Button>
+        <Button isDisabled={ops.length === 0} onPress={() => run(withRoomForText(scene, range.tableId, ops))}>Merge cells</Button>
         {ops.length === 0 && <p className="text-[12px] text-fg-subtle">{t("A merged cell that sticks out of the block is in the way: select the whole of it, or split it first.")}</p>}
       </Box>
     );
@@ -167,7 +168,7 @@ export function TableControls() {
   return (
     <Box title={t("Table")}>
       <p className="text-[12px] text-fg-subtle">{summary}</p>
-      {(rs > 1 || cs > 1) && <Button onPress={() => run(splitCellOps(scene, tableId, r, c))}>Split cell</Button>}
+      {(rs > 1 || cs > 1) && <Button onPress={() => run(withRoomForText(scene, tableId, splitCellOps(scene, tableId, r, c)))}>Split cell</Button>}
       <div className="grid grid-cols-2 gap-1.5">
         <Button className={cls.wraps} isDisabled={!cell} onPress={() => run(addRowOps(scene, tableId, r - 1))}>Row above</Button>
         <Button className={cls.wraps} isDisabled={!cell} onPress={() => run(addRowOps(scene, tableId, r))}>Row below</Button>
@@ -178,7 +179,7 @@ export function TableControls() {
       </div>
       {cell && (
         <div className="grid gap-1.5">
-          <NumberField label="Column width" minValue={8} value={table.cols[c]} onCommit={(v) => run(resizeTableOps(scene, tableId, "col", c, v))} />
+          <NumberField label="Column width" minValue={8} value={table.cols[c]} onCommit={(v) => run(withRoomForText(scene, tableId, resizeTableOps(scene, tableId, "col", c, v)))} />
           <NumberField label="Row height" minValue={8} value={table.rows[r]} onCommit={(v) => run(resizeTableOps(scene, tableId, "row", r, v))} />
         </div>
       )}
