@@ -93,6 +93,19 @@ describe("useDocumentActions", () => {
     useScene.getState().setScene(null);
   });
 
+  it("offers the page setup and the PDF for the press to a design on a sheet, as a poster is", async () => {
+    const { useScene } = await import("@/store/store");
+    const { emptyScene } = await import("@/store/types");
+    const design = { ...emptyScene("d", "d"), settings: { vertical: "design" as const } };
+    useScene.getState().setScene(design);
+    expect(get()["menu:export-pdf-bleed"]).toBeUndefined();
+    useScene.getState().setScene({ ...design, pages: [{ ...design.pages[0]!, width: 842, height: 1191 }] });
+    expect(get()["menu:export-pdf-bleed"]).toBeDefined();
+    expect(get()["doc:page-setup"]).toBeDefined();
+    expect(get()["menu:data-merge"]).toBeUndefined();
+    useScene.getState().setScene(null);
+  });
+
   it("names a document-menu entry for the menu to run, and only where the menu shows it", async () => {
     const { useScene } = await import("@/store/store");
     const { emptyScene } = await import("@/store/types");

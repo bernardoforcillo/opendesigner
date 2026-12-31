@@ -160,6 +160,11 @@ export function pointsPerUnit(p: { width?: number; height?: number } | undefined
   return (p?.width ?? 0) > 0 && (p?.height ?? 0) > 0 ? 1 : 0.75;
 }
 
+/** The document has a sheet: a page with a size, that can be printed. */
+export function hasSheet(scene: { pages: readonly { width?: number; height?: number }[] } | null): boolean {
+  return scene?.pages.some((p) => pointsPerUnit(p) === 1) ?? false;
+}
+
 /** Common sheet sizes in points (1/72 in), portrait. */
 export const PAGE_PRESETS: readonly { id: string; name: string; width: number; height: number }[] = [
   { id: "a3", name: "A3", width: 842, height: 1191 },

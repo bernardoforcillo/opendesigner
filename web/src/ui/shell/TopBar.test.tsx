@@ -44,7 +44,7 @@ describe("TopBar", () => {
   });
 
   it("shows the document name in the middle", () => {
-    useScene.setState({ scene: { ...(useScene.getState().scene ?? ({} as never)), name: "Project" } as never });
+    useScene.setState({ scene: { ...(useScene.getState().scene ?? ({ pages: [] } as never)), name: "Project" } as never });
     renderTopBar();
     expect(screen.getByRole("button", { name: "Rename document: Project" })).toHaveTextContent("Project");
   });

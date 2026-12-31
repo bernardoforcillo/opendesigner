@@ -39,7 +39,7 @@ import { PluginsDialog } from "@/ui/PluginsDialog";
 import { ShareDialog } from "@/ui/ShareDialog";
 import { BoardDialog } from "@/ui/BoardDialog";
 import { useAppNavigate } from "@/home/nav";
-import { verticalOf } from "@/store/docSettings";
+import { hasSheet, verticalOf } from "@/store/docSettings";
 import { makeSetDocSettingsOp } from "@/tools/ops";
 import { menuShows, VERTICAL_LIST } from "@/verticals";
 
@@ -102,7 +102,8 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
   }, [asked]);
   // What this kind of document needs: entries of other kinds of work are tucked away, not removed.
   const vertical = useScene((s) => verticalOf(s.scene));
-  const show = (id: string) => menuShows(vertical, id);
+  const sheet = useScene((s) => hasSheet(s.scene));
+  const show = (id: string) => menuShows(vertical, id, sheet);
   // What an entry does, by its id: run by a click in the menu, and by the command palette through useMenuCommand.
   const runEntry = (k: Key) => {
           if (k === "home") navigate("/");

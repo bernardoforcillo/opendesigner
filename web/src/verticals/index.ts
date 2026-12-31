@@ -109,7 +109,10 @@ export function panelShows(v: Vertical, id: string): boolean {
   return !verticalDef(v).hiddenPanel.includes(id);
 }
 
-/** Is the document-menu entry `id` offered in this vertical? */
-export function menuShows(v: Vertical, id: string): boolean {
-  return !verticalDef(v).hiddenMenu.includes(id);
+// What a sheet of paper needs whatever the document is: a poster is a design, and goes to a printer with its bleed.
+const SHEET_MENU: readonly string[] = ["page-setup", "export-pdf-bleed"];
+
+/** Is the document-menu entry `id` offered in this vertical? `sheet`: the document has a page with a size. */
+export function menuShows(v: Vertical, id: string, sheet = false): boolean {
+  return !verticalDef(v).hiddenMenu.includes(id) || (sheet && SHEET_MENU.includes(id));
 }

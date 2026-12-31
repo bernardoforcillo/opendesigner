@@ -49,6 +49,9 @@ describe("vertical definitions", () => {
     expect(menuShows("publishing", "page-setup")).toBe(true);
     expect(menuShows("design", "page-setup")).toBe(false);
     expect(menuShows("product", "export-epub")).toBe(false);
+    // A poster is a design on a sheet of paper: it is set up and printed as one, and is still no book.
+    for (const id of ["page-setup", "export-pdf-bleed"]) expect(menuShows("design", id, true)).toBe(true);
+    expect(menuShows("design", "export-epub", true)).toBe(false);
     expect(menuShows("publishing", "board")).toBe(false);
     // The book trade's entries are a book's: offered in publishing, left out of the two screen verticals.
     for (const id of ["import-idml", "place-document", "export-idml", "object-styles", "links", "ink-manager", "long-document", "book-metadata", "data-merge"]) {

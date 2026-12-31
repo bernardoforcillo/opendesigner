@@ -8,7 +8,7 @@ import type { PaletteAction } from "@/store/actions";
 import { useMenuCommand, useBookMetadataDialog, useFindDialog, useFontsDialog, usePageSetupDialog, useShareDialog, useStylesDialog, useVariablesDialog, useVersionsDialog } from "@/store/dialogs";
 import { useViewPrefs } from "@/store/viewPrefs";
 import { useScene } from "@/store/store";
-import { verticalOf } from "@/store/docSettings";
+import { hasSheet, verticalOf } from "@/store/docSettings";
 import { menuShows } from "@/verticals";
 import { useTheme } from "@/ui/shell/theme";
 import { useDocNameEditing } from "@/features/editor/components/atoms/DocName";
@@ -86,6 +86,7 @@ export function useDocumentActions(): PaletteAction[] {
   const navigate = useAppNavigate();
   const setTheme = useTheme((s) => s.set);
   const vertical = useScene((s) => verticalOf(s.scene));
+  const sheet = useScene((s) => hasSheet(s.scene));
   return useMemo(() => {
     const tr = translator(lang);
     const en = translator("en");
@@ -110,9 +111,9 @@ export function useDocumentActions(): PaletteAction[] {
       act("doc:styles", "Styles (paragraph, character)…", "Document", () => useStylesDialog.getState().setOpen(true)),
       act("doc:find", "Find and change…", "Document", () => useFindDialog.getState().setOpen(true)),
       // Offered where the document menu offers them: a screen design has no page setup and no ISBN.
-      ...(menuShows(vertical, "page-setup") ? [act("doc:page-setup", "Page setup…", "Document", () => usePageSetupDialog.getState().setOpen(true))] : []),
+      ...(menuShows(vertical, "page-setup", sheet) ? [act("doc:page-setup", "Page setup…", "Document", () => usePageSetupDialog.getState().setOpen(true))] : []),
       ...(menuShows(vertical, "book-metadata") ? [act("doc:book-metadata", "Book metadata (ONIX)…", "Document", () => useBookMetadataDialog.getState().setOpen(true))] : []),
-      ...MENU_ENTRIES.filter(([id]) => menuShows(vertical, id)).map(([id, label, group]) => act(`menu:${id}`, label, group, () => useMenuCommand.getState().ask(id))),
+      ...MENU_ENTRIES.filter(([id]) => menuShows(vertical, id, sheet)).map(([id, label, group]) => act(`menu:${id}`, label, group, () => useMenuCommand.getState().ask(id))),
       // Named as in the document menu: one command had two names, and the menu's words found nothing here.
       ...exp("pdf", "Export all pages as PDF", "pdf"),
       ...exp("html", "Export all pages as HTML", "html"),
@@ -133,5 +134,5 @@ export function useDocumentActions(): PaletteAction[] {
       act("lang:system", "System language", "Language", () => useLanguage.getState().set("system")),
       ...LANGUAGES.map((l): PaletteAction => ({ ...act(`lang:${l.code}`, "Language", "Language", () => useLanguage.getState().set(l.code)), label: l.name, alt: { label: l.name, group: en.t("Language") }, also: languageWords(l.code, lang) })),
     ];
-  }, [lang, navigate, setTheme, vertical]);
+  }, [lang, navigate, setTheme, vertical, sheet]);
 }
