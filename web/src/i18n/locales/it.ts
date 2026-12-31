@@ -61,7 +61,7 @@ export const it: Record<MessageKey, Message> = {
   "Show hotspots": "Mostra le aree attive",
   "Device frame": "Cornice del dispositivo",
   "End of the path: no exit from this screen.": "Fine del percorso: questa schermata non ha uscite.",
-  "No screen to present: add a top-level frame or set the flow's start.": "Nessuna schermata da presentare: aggiungi un frame di primo livello o imposta l’inizio del flusso.",
+  "No screen to present: add a top-level frame or set the flow's start.": "Nessuna schermata da presentare: disegna un riquadro sulla pagina o imposta l’inizio del flusso.",
   // Share dialog
   "Share": "Condividi",
   "Loading…": "Caricamento…",
@@ -129,7 +129,7 @@ export const it: Record<MessageKey, Message> = {
   "align vertical centers, align middle": "allinea al centro verticale, allinea a metà",
   "distribute horizontal spacing, space evenly": "spaziatura orizzontale, spazi uguali",
   "distribute vertical spacing, space evenly": "spaziatura verticale, spazi uguali",
-  "Frame selection": "Racchiudi in un frame",
+  "Frame selection": "Racchiudi in un riquadro",
   "Deselect": "Deseleziona",
   "play, preview": "riproduci, anteprima",
   "dark mode": "modalità scura",
