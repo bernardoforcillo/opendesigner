@@ -141,7 +141,7 @@ describe("PagesPanel", () => {
     render(<PagesPanel />);
     expect(screen.queryByText(/<#>/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Open A-Master" }));
-    expect(screen.getByText(/Use <#> in a text for the page number/)).toBeInTheDocument();
+    expect(screen.getByText(/use <#> for the page number and <h1> for the title of the chapter/)).toBeInTheDocument();
   });
 
   it("lays the pages out as spreads with facing pages, numbered by section", () => {

@@ -671,7 +671,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Duplicate page": "Duplicar página",
   "add page, insert page": "adicionar página, inserir página",
   "Rename {name}": "Renomear {name}",
-  "Master page: its content is drawn behind the pages that apply it. Use {token} in a text for the page number.": "Página mestra: seu conteúdo é desenhado atrás das páginas que a aplicam. Use {token} em um texto para o número da página.",
+  "Master page: its content is drawn behind the pages that apply it. In a text, use {token} for the page number and {title} for the title of the chapter.": "Página mestra: seu conteúdo é desenhado atrás das páginas que a aplicam. Em um texto, use {token} para o número da página e {title} para o título do capítulo.",
   "Properties": "Propriedades",
   "No selection": "Nenhuma seleção",
   "Select an element on the canvas or in the layers to read and edit its properties.": "Selecione um elemento na tela ou nas camadas para ver e editar suas propriedades.",

@@ -671,7 +671,7 @@ export const it: Record<MessageKey, Message> = {
   "Duplicate page": "Duplica pagina",
   "add page, insert page": "aggiungi pagina, inserisci pagina",
   "Rename {name}": "Rinomina {name}",
-  "Master page: its content is drawn behind the pages that apply it. Use {token} in a text for the page number.": "Pagina mastro: il suo contenuto è disegnato dietro le pagine che la applicano. Usa {token} in un testo per il numero di pagina.",
+  "Master page: its content is drawn behind the pages that apply it. In a text, use {token} for the page number and {title} for the title of the chapter.": "Pagina mastro: il suo contenuto è disegnato dietro le pagine che la applicano. In un testo, usa {token} per il numero di pagina e {title} per il titolo del capitolo.",
   "Properties": "Proprietà",
   "No selection": "Nessuna selezione",
   "Select an element on the canvas or in the layers to read and edit its properties.": "Seleziona un elemento sul canvas o nei livelli per vedere e modificare le sue proprietà.",

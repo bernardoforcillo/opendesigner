@@ -671,7 +671,7 @@ export const ja: Record<MessageKey, Message> = {
   "Duplicate page": "ページを複製",
   "add page, insert page": "ページを追加, ページを挿入",
   "Rename {name}": "{name} の名前を変更",
-  "Master page: its content is drawn behind the pages that apply it. Use {token} in a text for the page number.": "マスターページ: その内容は、適用しているページの背面に描画されます。テキストに {token} と書くとページ番号になります。",
+  "Master page: its content is drawn behind the pages that apply it. In a text, use {token} for the page number and {title} for the title of the chapter.": "マスターページ: その内容は、適用しているページの背面に描画されます。テキストに {token} と書くとページ番号、{title} と書くと章のタイトルになります。",
   "Properties": "プロパティ",
   "No selection": "選択なし",
   "Select an element on the canvas or in the layers to read and edit its properties.": "キャンバスまたはレイヤーで要素を選ぶと、プロパティを確認・編集できます。",

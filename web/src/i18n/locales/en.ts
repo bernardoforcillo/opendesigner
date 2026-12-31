@@ -609,7 +609,7 @@ const PLAIN = [
   "Duplicate page",
   "add page, insert page",
   "Rename {name}",
-  "Master page: its content is drawn behind the pages that apply it. Use {token} in a text for the page number.",
+  "Master page: its content is drawn behind the pages that apply it. In a text, use {token} for the page number and {title} for the title of the chapter.",
   "Properties",
   "No selection",
   "Select an element on the canvas or in the layers to read and edit its properties.",

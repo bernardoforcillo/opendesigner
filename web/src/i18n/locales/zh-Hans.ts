@@ -671,7 +671,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Duplicate page": "复制页面",
   "add page, insert page": "添加页面, 插入页面",
   "Rename {name}": "重命名 {name}",
-  "Master page: its content is drawn behind the pages that apply it. Use {token} in a text for the page number.": "母版页面：其内容绘制在应用它的页面后方。在文本中使用 {token} 表示页码。",
+  "Master page: its content is drawn behind the pages that apply it. In a text, use {token} for the page number and {title} for the title of the chapter.": "母版页面：其内容绘制在应用它的页面后方。在文本中使用 {token} 表示页码，使用 {title} 表示章节标题。",
   "Properties": "属性",
   "No selection": "未选择",
   "Select an element on the canvas or in the layers to read and edit its properties.": "在画布或图层中选择一个元素，即可查看和编辑其属性。",

@@ -176,10 +176,10 @@ export function PagesPanel() {
           </>
         )}
       </div>
-      {/* The only place that says how a page number is written. */}
+      {/* The only place that says how a page number and the chapter of a page are written. */}
       {writable && current?.isMaster && (
         <p className="shrink-0 border-t border-line p-2 text-[12px] text-fg-muted">
-          {t("Master page: its content is drawn behind the pages that apply it. Use {token} in a text for the page number.", { token: PAGE_NUMBER_TOKEN })}
+          {t("Master page: its content is drawn behind the pages that apply it. In a text, use {token} for the page number and {title} for the title of the chapter.", { token: PAGE_NUMBER_TOKEN, title: "<h1>" })}
         </p>
       )}
       {writable && current && choices.length > 0 && (

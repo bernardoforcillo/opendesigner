@@ -671,7 +671,7 @@ export const de: Record<MessageKey, Message> = {
   "Duplicate page": "Seite duplizieren",
   "add page, insert page": "Seite hinzufügen, Seite einfügen",
   "Rename {name}": "{name} umbenennen",
-  "Master page: its content is drawn behind the pages that apply it. Use {token} in a text for the page number.": "Musterseite: Ihr Inhalt wird hinter den Seiten gezeichnet, die sie verwenden. Verwenden Sie {token} in einem Text für die Seitenzahl.",
+  "Master page: its content is drawn behind the pages that apply it. In a text, use {token} for the page number and {title} for the title of the chapter.": "Musterseite: Ihr Inhalt wird hinter den Seiten gezeichnet, die sie verwenden. Verwenden Sie in einem Text {token} für die Seitenzahl und {title} für den Kapiteltitel.",
   "Properties": "Eigenschaften",
   "No selection": "Keine Auswahl",
   "Select an element on the canvas or in the layers to read and edit its properties.": "Wählen Sie ein Element auf der Arbeitsfläche oder in den Ebenen aus, um seine Eigenschaften zu sehen und zu bearbeiten.",
