@@ -1,3 +1,4 @@
+import { NameField } from "@/shared/components/atoms/NameField";
 import { useRef, useState } from "react";
 import { type Translator, useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
@@ -151,8 +152,7 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
                 <p className="text-fg-subtle">{t("Select a swatch to edit it, or make one. Swatches can be used for any fill or stroke.")}</p>
               ) : (
                 <>
-                  <input aria-label={t("Swatch name")} className={cls.input} defaultValue={cur.name} key={cur.id + ":name"} maxLength={80}
-                    onBlur={(e) => { const v = e.target.value.trim(); if (v !== "" && v !== cur.name) run(updateSwatchOps(scene, cur.id, { name: v })); }} />
+                  <NameField label={t("Swatch name")} key={cur.id + ":name"} name={cur.name} onRename={(name) => run(updateSwatchOps(scene, cur.id, { name }))} />
                   {isTint ? (
                     <NumberField label="Tint" suffix="%" minValue={1} value={cur.tint ?? 100}
                       onCommit={(v) => run(updateSwatchOps(scene, cur.id, { tint: Math.min(100, Math.max(1, Math.round(v))) }))} />
@@ -229,8 +229,7 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
             </div>
             {curGrad && (
               <div className="flex flex-wrap items-center gap-2">
-                <input aria-label={t("Gradient name")} className={cls.input} defaultValue={curGrad.name} key={curGrad.id + ":name"} maxLength={80}
-                  onBlur={(e) => run(renameGradientSwatchOps(scene, curGrad.id, e.target.value))} />
+                <NameField label={t("Gradient name")} key={curGrad.id + ":name"} name={curGrad.name} onRename={(name) => run(renameGradientSwatchOps(scene, curGrad.id, name))} />
                 <Button isDisabled={selection.length === 0} onPress={() => run(applyGradientSwatchOps(scene, selection, "fill", curGrad.id))}>{t("Use for fill")}</Button>
                 <Button isDisabled={selection.length === 0} onPress={() => run(applyGradientSwatchOps(scene, selection, "stroke", curGrad.id))}>{t("Use for stroke")}</Button>
                 <Button variant="danger" onPress={() => { run(deleteGradientSwatchOps(scene, curGrad.id)); setGradSel(null); }}>{t("Delete")}</Button>

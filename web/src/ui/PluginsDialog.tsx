@@ -4,7 +4,7 @@ import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { EXAMPLE_PLUGIN, loadPlugins, parsePlugin, savePlugins, type Plugin } from "@/plugins/manifest";
 import { runPlugin } from "@/plugins/run";
 import { exampleWasmPlugin } from "@/plugins/wasmExample";
-import { Button, cls, EmptyState } from "@/ui/ds";
+import { Button, cls, EmptyState, IconButton } from "@/ui/ds";
 
 // PLUGINS (document menu → Plugins…): small scripts that edit the document through a narrow API, run in
 // a sandbox with no network. They are installed in THIS browser (a JSON file or pasted text), shown
@@ -67,7 +67,7 @@ export function PluginsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
                     </span>
                   </span>
                   <Button isDisabled={running !== null} onPress={() => void run(p)} aria-label={t("Run {name}", { name: p.name })}>{running === p.id ? t("Running…") : t("Run")}</Button>
-                  <button type="button" aria-label={t("Remove {name}", { name: p.name })} className="text-fg-subtle hover:text-danger" onClick={() => store(plugins.filter((q) => q.id !== p.id))}>×</button>
+                  <IconButton icon="trash" size={24} label={t("Remove {name}", { name: p.name })} onPress={() => store(plugins.filter((q) => q.id !== p.id))} />
                 </li>
               ))}
             </ul>

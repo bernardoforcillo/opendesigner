@@ -1,3 +1,4 @@
+import { NameField } from "@/shared/components/atoms/NameField";
 import { useState } from "react";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
@@ -7,7 +8,7 @@ import { makeSetDocSettingsOp, uuid } from "@/tools/ops";
 import { applyTableStyleOps, tableIdOf } from "@/tools/tableOps";
 import { checkText, type TextIssue } from "@/tools/textChecks";
 import type { DocSettingsLite, TableStyleLite, TextConditionLite } from "@/store/types";
-import { Button, cls } from "@/ui/ds";
+import { Button, cls, IconButton } from "@/ui/ds";
 
 // LONG DOCUMENTS (document menu): the settings that long text needs -- the conditions of conditional text, the table
 // styles -- and the lists of what is hidden in the text: editorial notes, and the typographic slips a proofreader
@@ -73,7 +74,7 @@ function Form() {
           <div key={c.name} className="grid grid-cols-[1fr_auto_auto] items-center gap-2">
             <span>{c.name}</span>
             <label className="flex items-center gap-1.5"><input type="checkbox" aria-label={t("Show {name}", { name: c.name })} checked={c.visible} onChange={(e) => setCondition(i, { visible: e.target.checked })} /> {t("Show")}</label>
-            <Button aria-label={t("Delete condition {name}", { name: c.name })} onPress={() => write({ conditions: conditions.filter((_, k) => k !== i) })}>×</Button>
+            <IconButton icon="trash" size={24} label={t("Delete condition {name}", { name: c.name })} onPress={() => write({ conditions: conditions.filter((_, k) => k !== i) })} />
           </div>
         ))}
         <div className="grid grid-cols-[1fr_auto] gap-2">
@@ -95,7 +96,7 @@ function Form() {
           <div className="flex flex-col gap-1.5 rounded-md border border-line p-2">
             <label className="flex flex-col gap-0.5">
               <span className={cls.label}>{t("Name")}</span>
-              <input aria-label={t("Table style name")} className={cls.input} key={cur.id} defaultValue={cur.name} onBlur={(e) => { const v = e.target.value.trim(); if (v !== "" && v !== cur.name) patchStyle(cur.id, { name: v }); }} />
+              <NameField label={t("Table style name")} key={cur.id} name={cur.name} onRename={(name) => patchStyle(cur.id, { name })} />
             </label>
             <div className="grid grid-cols-2 gap-2">
               {pick("Header cells", "headerObjectStyleId", objects)}

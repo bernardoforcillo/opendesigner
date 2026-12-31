@@ -1,3 +1,4 @@
+import { NameField } from "@/shared/components/atoms/NameField";
 import { stretchOf } from "@/renderer/text";
 import { withTextBoxes } from "@/ui/textBox";
 import { useEffect, useState } from "react";
@@ -7,7 +8,7 @@ import { useStylesDialog } from "@/store/dialogs";
 import { useScene } from "@/store/store";
 import { makeDeleteTextStyleDefOp, makeSetTextStyleDefOp, uuid } from "@/tools/ops";
 import type { NestedStyleLite, NumberStyle, TabStopLite, TextStyleDefLite, TextStyleLite } from "@/store/types";
-import { Button, cls } from "@/ui/ds";
+import { Button, cls, IconButton } from "@/ui/ds";
 import { NumberField } from "@/ui/fields/NumberField";
 import { familyChoices } from "@/ui/typographyOps";
 import { isValidFontFeatures } from "@/store/typography";
@@ -167,8 +168,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                 <p className="text-fg-subtle">{t("Select a style to edit it, or create one.")}</p>
               ) : (
                 <>
-                  <input aria-label={t("Style name")} className={cls.input} defaultValue={cur.name} key={cur.id + ":name"} maxLength={80}
-                    onBlur={(e) => { const v = e.target.value.trim(); if (v !== "" && v !== cur.name) patchDef({ name: v }); }} />
+                  <NameField label={t("Style name")} key={cur.id + ":name"} name={cur.name} onRename={(name) => patchDef({ name })} />
                   <select aria-label={t("Font")} className={cls.select} value={cur.style.fontFamily} onChange={(e) => patchStyle({ fontFamily: e.target.value })}>
                     <option value="">{isChar ? t("Keep the font") : t("From the text")}</option>
                     {cur.style.fontFamily !== "" && !choices.some((c) => c.value === cur.style.fontFamily) && <option value={cur.style.fontFamily}>{cur.style.fontFamily}</option>}
@@ -345,7 +345,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                           <NumberField label="Count" minValue={1} value={n.count} onCommit={(v) => patchNested(i, { count: Math.max(1, Math.round(v)) })} />
                           <label className="flex items-center gap-1"><input type="checkbox" aria-label={t("Include delimiter {n}", { n: i + 1 })} checked={n.inclusive === true}
                             onChange={(e) => patchNested(i, { inclusive: e.target.checked ? true : undefined })} /> {t("incl.")}</label>
-                          <Button aria-label={t("Remove nested style {n}", { n: i + 1 })} onPress={() => patchDef({ nestedStyles: (cur.nestedStyles ?? []).filter((_, k) => k !== i) })}>×</Button>
+                          <IconButton icon="trash" size={24} label={t("Remove nested style {n}", { n: i + 1 })} onPress={() => patchDef({ nestedStyles: (cur.nestedStyles ?? []).filter((_, k) => k !== i) })} />
                         </div>
                       ))}
                       <Button isDisabled={characters.length === 0} onPress={() => patchDef({ nestedStyles: [...(cur.nestedStyles ?? []), { styleId: characters[0].id, delimiter: ":", count: 1, inclusive: true }] })}>{t("Add a nested style")}</Button>

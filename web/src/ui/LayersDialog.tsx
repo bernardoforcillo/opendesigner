@@ -1,8 +1,9 @@
+import { NameField } from "@/shared/components/atoms/NameField";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useScene } from "@/store/store";
 import { createLayerOps, deleteLayerOps, moveToLayerOps, updateLayerOps } from "@/tools/layers";
-import { Button, cls } from "@/ui/ds";
+import { Button } from "@/ui/ds";
 
 // LAYERS (document menu): layers shared by all pages. Put objects on a layer, then hide or lock it — on every page at
 // once — or keep it out of the print. Objects on no layer are unaffected. See docs/graphics-colour.md.
@@ -32,8 +33,7 @@ export function LayersDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
             {scene.layers.map((l) => (
               <li key={l.id} className="grid grid-cols-[1fr_auto] items-center gap-2 rounded-md border border-line p-1.5">
                 <div className="flex min-w-0 flex-col gap-1">
-                  <input aria-label={t("Name of {name}", { name: l.name })} className={cls.input} defaultValue={l.name} key={l.id + l.name} maxLength={80}
-                    onBlur={(e) => { const v = e.target.value.trim(); if (v !== "" && v !== l.name) run(updateLayerOps(scene, l.id, { name: v })); }} />
+                  <NameField label={t("Name of {name}", { name: l.name })} name={l.name} onRename={(name) => run(updateLayerOps(scene, l.id, { name }))} />
                   <div className="flex flex-wrap items-center gap-3 text-[12px]">
                     {([["Hidden", "hidden"], ["Locked", "locked"], ["Don't print", "noPrint"]] as const).map(([label, key]) => (
                       <label key={key} className="flex items-center gap-1">

@@ -7,7 +7,7 @@ import { bookOf, bookToMsg, type BookLite, type DocSettingsLite } from "@/store/
 import { makeSetDocSettingsOp } from "@/tools/ops";
 import { buildOnix, onixProblems, type OnixRelease } from "@/export/onix";
 import { downloadBlob } from "@/export/exportScene";
-import { Button, cls } from "@/ui/ds";
+import { Button, cls, IconButton } from "@/ui/ds";
 
 // BOOK METADATA (document menu): the bibliographic record of the document -- ISBN, title, contributors,
 // language, publisher, date, subjects, prices, description -- stored in the document settings. It feeds
@@ -110,7 +110,7 @@ function Form({ onClose }: { onClose: () => void }) {
           </select>
           <input aria-label={t("Contributor name {n}", { n: i + 1 })} className={cls.input} value={c.personName} placeholder={t("Name")}
             onChange={(e) => set("contributors", (b.contributors ?? []).map((x, k) => (k === i ? { ...x, personName: e.target.value } : x)))} />
-          <Button aria-label={t("Remove contributor {n}", { n: i + 1 })} onPress={() => set("contributors", (b.contributors ?? []).filter((_, k) => k !== i))}>×</Button>
+          <IconButton icon="trash" size={24} label={t("Remove contributor {n}", { n: i + 1 })} onPress={() => set("contributors", (b.contributors ?? []).filter((_, k) => k !== i))} />
         </div>
       ))}
       <Button onPress={() => set("contributors", [...(b.contributors ?? []), { role: "A01", personName: "" }])}>{t("Add a contributor")}</Button>
@@ -126,7 +126,7 @@ function Form({ onClose }: { onClose: () => void }) {
             onChange={(e) => set("subjects", (b.subjects ?? []).map((x, k) => (k === i ? { ...x, code: e.target.value } : x)))} />
           <input aria-label={t("Subject heading {n}", { n: i + 1 })} className={cls.input} value={s.heading ?? ""} placeholder={t("Heading (optional)")}
             onChange={(e) => set("subjects", (b.subjects ?? []).map((x, k) => (k === i ? { ...x, heading: e.target.value || undefined } : x)))} />
-          <Button aria-label={t("Remove subject {n}", { n: i + 1 })} onPress={() => set("subjects", (b.subjects ?? []).filter((_, k) => k !== i))}>×</Button>
+          <IconButton icon="trash" size={24} label={t("Remove subject {n}", { n: i + 1 })} onPress={() => set("subjects", (b.subjects ?? []).filter((_, k) => k !== i))} />
         </div>
       ))}
       <Button onPress={() => set("subjects", [...(b.subjects ?? []), { scheme: "10", code: "" }])}>{t("Add a subject")}</Button>
@@ -143,7 +143,7 @@ function Form({ onClose }: { onClose: () => void }) {
             onChange={(e) => set("prices", (b.prices ?? []).map((x, k) => (k === i ? { ...x, amount: e.target.value } : x)))} />
           <input aria-label={t("Price currency {n}", { n: i + 1 })} className={cls.input} value={p.currency} placeholder="EUR" maxLength={3}
             onChange={(e) => set("prices", (b.prices ?? []).map((x, k) => (k === i ? { ...x, currency: e.target.value.toUpperCase() } : x)))} />
-          <Button aria-label={t("Remove price {n}", { n: i + 1 })} onPress={() => set("prices", (b.prices ?? []).filter((_, k) => k !== i))}>×</Button>
+          <IconButton icon="trash" size={24} label={t("Remove price {n}", { n: i + 1 })} onPress={() => set("prices", (b.prices ?? []).filter((_, k) => k !== i))} />
         </div>
       ))}
       <Button onPress={() => set("prices", [...(b.prices ?? []), { priceType: "02", amount: "", currency: "EUR" }])}>{t("Add a price")}</Button>

@@ -6,7 +6,7 @@ import { uploadAsset } from "@/rpc/assets";
 import { missingFamilies } from "@/export/preflight";
 import { useScene } from "@/store/store";
 import { makeDeleteFontOp } from "@/tools/ops";
-import { Button, cls, EmptyState } from "@/ui/ds";
+import { Button, cls, EmptyState, IconButton } from "@/ui/ds";
 import { addFontOp, guessFontFromFilename } from "@/ui/typographyOps";
 
 // THE FONTS DIALOG (document menu → Fonts…): upload a TTF/OTF/WOFF/WOFF2 file and
@@ -95,8 +95,8 @@ export function FontsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
                 <li key={f.id} className="flex items-center gap-2 rounded-md bg-surface-2 px-2 py-1">
                   <span className="min-w-0 flex-1 truncate" style={{ fontFamily: `"${f.family}"`, fontWeight: f.weight, fontStyle: f.style }}>{f.family}</span>
                   <span className="text-fg-subtle tabular-nums">{f.weight}{f.style === "italic" ? ` ${t("italic")}` : ""}</span>
-                  <button type="button" aria-label={t("Delete {name}", { name: `${f.family} ${f.weight}${f.style === "italic" ? ` ${t("italic")}` : ""}` })}
-                    className="text-fg-subtle hover:text-danger" onClick={() => run([makeDeleteFontOp(f.id)])}>×</button>
+                  <IconButton icon="trash" size={24} label={t("Delete {name}", { name: `${f.family} ${f.weight}${f.style === "italic" ? ` ${t("italic")}` : ""}` })}
+                    onPress={() => run([makeDeleteFontOp(f.id)])} />
                 </li>
               ))}
             </ul>

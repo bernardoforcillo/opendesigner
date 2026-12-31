@@ -4,7 +4,7 @@ import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { WidthPointLite } from "@/store/types";
 import { WIDTH_PRESETS, presetNameOf } from "@/vector/widthProfile";
 import { addWidthPointInGap, profileOf, removeWidthPoint, setWidthPoint, setWidthProfileOps, widthStrokeOf } from "@/vector/widthEdit";
-import { cls } from "@/ui/ds";
+import { cls, IconButton } from "@/ui/ds";
 import { NumberField } from "@/ui/fields/NumberField";
 
 const lookup = (id: string) => useScene.getState().scene?.nodes.at(id);
@@ -71,7 +71,7 @@ export function WidthControls({ run }: { run: Run }) {
             label="Right" glyph="%" minValue={0} value={Math.round(p.right * 100)}
             onCommit={(v) => write(setWidthPoint(profile, i, { right: v / 100 }))}
           />
-          <button type="button" className={BTN} aria-label={t("Remove width point {n}", { n: i + 1 })} onClick={() => write(removeWidthPoint(profile, i))}>×</button>
+          <IconButton icon="trash" size={24} label={t("Remove width point {n}", { n: i + 1 })} onPress={() => write(removeWidthPoint(profile, i))} />
         </div>
       ))}
       <button

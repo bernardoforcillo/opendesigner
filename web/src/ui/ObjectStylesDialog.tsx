@@ -1,3 +1,4 @@
+import { NameField } from "@/shared/components/atoms/NameField";
 import { useState } from "react";
 import { useT, type MessageKey } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
@@ -59,8 +60,7 @@ export function ObjectStylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; 
             <div className="flex min-w-0 flex-col gap-2">
               {!cur ? <p className="text-fg-subtle">{t("Select a style, or make one from a shape.")}</p> : (
                 <>
-                  <input aria-label={t("Object style name")} className={cls.input} defaultValue={cur.name} key={cur.id + ":name"} maxLength={80}
-                    onBlur={(e) => { const v = e.target.value.trim(); if (v !== "" && v !== cur.name) run(updateObjectStyleOps(scene, cur.id, { name: v })); }} />
+                  <NameField label={t("Object style name")} key={cur.id + ":name"} name={cur.name} onRename={(name) => run(updateObjectStyleOps(scene, cur.id, { name }))} />
                   <span className={cls.label}>{t("It sets")}</span>
                   <div className="grid grid-cols-2 gap-1.5">
                     {OBJECT_STYLE_PROPS.map((p) => (

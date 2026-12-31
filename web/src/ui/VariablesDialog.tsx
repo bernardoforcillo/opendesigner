@@ -1,3 +1,4 @@
+import { NameField } from "@/shared/components/atoms/NameField";
 import { withTextBoxes } from "@/ui/textBox";
 import { shownError } from "@/i18n/errors";
 import { useRef, useState } from "react";
@@ -116,18 +117,15 @@ export function VariablesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
 
 function CollectionEditor({ col, vars, onDeleted }: { col: CollectionLite; vars: VariableLite[]; onDeleted: () => void }) {
   const { t } = useT();
-  const rename = (name: string) => { if (name.trim() !== "" && name !== col.name) run([makeSetCollectionOp({ ...col, name: name.trim() })]); };
-  const renameMode = (id: string, name: string) => {
-    if (name.trim() === "" || col.modes.find((m) => m.id === id)?.name === name) return;
-    run([makeSetCollectionOp({ ...col, modes: col.modes.map((m) => (m.id === id ? { ...m, name: name.trim() } : m)) })]);
-  };
+  const rename = (name: string) => run([makeSetCollectionOp({ ...col, name })]);
+  const renameMode = (id: string, name: string) => run([makeSetCollectionOp({ ...col, modes: col.modes.map((m) => (m.id === id ? { ...m, name } : m)) })]);
   const addVariable = (type: VariableTypeLite) => run(setVariableOps(newVariable(col, type, newVariableName(type, vars))));
   const cols = `minmax(9rem,1.2fr) repeat(${col.modes.length}, minmax(7rem,1fr)) minmax(7rem,1fr) 1.75rem`;
 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
-        <NameField key={col.id + col.name} label={t("Collection name")} className={`${cls.input} max-w-60`} name={col.name} onRename={rename} />
+        <NameField key={col.id} label={t("Collection name")} className={`${cls.input} max-w-60`} name={col.name} onRename={rename} />
         <Button icon="plus" onPress={() => run([makeSetCollectionOp(withMode(col))])}>{t("Add mode")}</Button>
         <Button variant="danger" className="ml-auto" onPress={() => { run([makeDeleteCollectionOp(col.id)]); onDeleted(); }}>
           {t("Delete collection")}
@@ -139,7 +137,7 @@ function CollectionEditor({ col, vars, onDeleted }: { col: CollectionLite; vars:
           <span role="columnheader" className={cls.label}>{t("Name")}</span>
           {col.modes.map((m) => (
             <span role="columnheader" key={m.id} className="flex items-center gap-1">
-              <NameField key={m.id + m.name} label={t("Mode name {name}", { name: m.name })} className={`${cls.input} h-6 text-[12px] font-medium`} name={m.name}
+              <NameField key={m.id} label={t("Mode name {name}", { name: m.name })} className={`${cls.input} h-6 text-[12px] font-medium`} name={m.name}
                 onRename={(name) => renameMode(m.id, name)} />
               {col.modes.length > 1 && (
                 <IconButton icon="trash" size={24} label={t("Remove mode {name}", { name: m.name })} onPress={() => run(removeModeOps(col, m.id))} />
@@ -162,19 +160,10 @@ function CollectionEditor({ col, vars, onDeleted }: { col: CollectionLite; vars:
   );
 }
 
-/** A name that is confirmed on leaving. An empty one is no name: the field takes back the one it had, instead of staying blank over it. */
-function NameField({ label, name, className, onRename }: { label: string; name: string; className: string; onRename: (name: string) => void }) {
-  return (
-    <input aria-label={label} className={className} defaultValue={name}
-      onBlur={(e) => { if (e.target.value.trim() === "") e.target.value = name; else onRename(e.target.value); }}
-      onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) e.currentTarget.blur(); }} />
-  );
-}
-
 function VariableRow({ v, col }: { v: VariableLite; col: CollectionLite }) {
   const { t } = useT();
   const scene = useScene((s) => s.scene);
-  const rename = (name: string) => { if (name.trim() !== "" && name !== v.name) run(setVariableOps({ ...v, name: name.trim() })); };
+  const rename = (name: string) => run(setVariableOps({ ...v, name }));
   const targets = scene ? aliasCandidates(scene, v) : [];
   const setAlias = (id: string) => {
     if (!scene) return;
@@ -182,7 +171,7 @@ function VariableRow({ v, col }: { v: VariableLite; col: CollectionLite }) {
   };
   return (
     <div role="row" className="contents">
-      <NameField key={v.id + v.name} label={t("Variable name {name}", { name: v.name })} className={cls.input} name={v.name} onRename={rename} />
+      <NameField key={v.id} label={t("Variable name {name}", { name: v.name })} name={v.name} onRename={rename} />
       {col.modes.map((m) => {
         // A mode with no value of its own shows the default mode's, which is what it resolves to.
         // An alias has none: it shows the target's value for this mode, read-only.

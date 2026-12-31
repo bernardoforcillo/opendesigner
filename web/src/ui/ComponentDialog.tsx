@@ -1,9 +1,10 @@
+import { NameField } from "@/shared/components/atoms/NameField";
 import { useState } from "react";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useScene } from "@/store/store";
 import { makeSetComponentSetOp } from "@/tools/ops";
-import { Button, cls } from "@/ui/ds";
+import { Button, cls, IconButton } from "@/ui/ds";
 import {
   NUMBER_ATTRIBUTES, addAxisOps, addOptionOps, addPropertyOps, createSetOps, duplicateVariantOps, leaveSetOps, membersOf, removePropertyOps,
   renameAxisOps, renameOptionOps, selectionInMaster, setPropertyDefaultOps, setPropertyOptionsOps, setVariantOps, swapChoices,
@@ -74,9 +75,7 @@ function Body({ scene, componentId, selection, onClose }: {
           </div>
         ) : (
           <>
-            <input key={set.id + set.name} aria-label={t("Set name")} className={`${cls.input} max-w-60`} defaultValue={set.name}
-              onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== set.name) run([makeSetComponentSetOp({ ...set, name: v })]); }}
-              onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+            <NameField key={set.id} label={t("Set name")} className={`${cls.input} max-w-60`} name={set.name} onRename={(name) => run([makeSetComponentSetOp({ ...set, name })])} />
             {set.axes.map((a) => (
               <div key={a.name} className="flex flex-col gap-1">
               <div className="grid grid-cols-[6rem_1fr_auto] items-center gap-2">
@@ -180,8 +179,7 @@ function Body({ scene, componentId, selection, onClose }: {
                 }}
                 onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
             )}
-            <button type="button" aria-label={t("Remove {name}", { name: p.name })} className="text-fg-subtle hover:text-danger"
-              onClick={() => run(removePropertyOps(scene, componentId, p.name))}>×</button>
+            <IconButton icon="trash" size={24} label={t("Remove {name}", { name: p.name })} onPress={() => run(removePropertyOps(scene, componentId, p.name))} />
             {p.type === "text" && (
               <input key={p.name + (p.options ?? []).join("\n")} aria-label={t("{name} options", { name: p.name })} className={`${cls.input} col-span-full`}
                 placeholder={t("Allowed values, comma separated (empty = free text)")} defaultValue={(p.options ?? []).join(", ")}
