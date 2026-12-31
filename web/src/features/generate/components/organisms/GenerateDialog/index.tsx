@@ -63,7 +63,7 @@ export function GenerateDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
           </label>
           <div className="flex flex-wrap items-center gap-4 text-[12px]">
             <label className="flex items-center gap-1">{t("Width")}
-              <NumberInput label={t("Width")} min={1} value={width} onChange={(v) => { setWidth(v); setCopied(null); }} className={`${cls.input} h-7 w-20`} />
+              <NumberInput label={t("Width")} min={1} value={width} onChange={(v) => { setWidth(v); setCopied(null); }} className={`${cls.input} h-7 !w-20`} />
             </label>
             <label className="flex items-center gap-1.5">
               <input type="checkbox" checked={screenshot} onChange={(e) => { setScreenshot(e.target.checked); setCopied(null); }} />

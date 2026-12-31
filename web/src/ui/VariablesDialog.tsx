@@ -81,11 +81,12 @@ export function VariablesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
             <h2 className="text-[14px] font-semibold">{t("Variables")}</h2>
             <div className="ml-auto flex items-center gap-2">
               {collections.length > 0 && (
-                <select aria-label={t("Collection")} className={`${cls.select} w-44`} value={col?.id ?? ""} onChange={(e) => setPicked(e.target.value)}>
+                <select aria-label={t("Collection")} className={`${cls.select} !w-44`} value={col?.id ?? ""} onChange={(e) => setPicked(e.target.value)}>
                   {collections.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               )}
-              <Button icon="plus" onPress={addCollection}>{t("New collection")}</Button>
+              {/* With none yet the button is in the empty state below: twice was one too many. */}
+              {col && <Button icon="plus" onPress={addCollection}>{t("New collection")}</Button>}
             </div>
           </div>
 
@@ -107,7 +108,7 @@ export function VariablesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
             <Button onPress={() => fileInput.current?.click()}>{t("Import tokens…")}</Button>
             <Button isDisabled={collections.length === 0} onPress={() => exportAs("json")}>{t("Export JSON")}</Button>
             <Button isDisabled={collections.length === 0} onPress={() => exportAs("css")}>{t("Export CSS")}</Button>
-            <Button variant="primary" className="ml-auto" onPress={() => onOpenChange(false)}>{t("Done")}</Button>
+            <Button className="ml-auto" onPress={() => onOpenChange(false)}>{t("Done")}</Button>
           </div>
         </Dialog>
       </Modal>

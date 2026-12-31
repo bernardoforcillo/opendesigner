@@ -96,7 +96,7 @@ function Body({ scene, componentId, selection, onClose }: {
                   {a.options.map((o) => <option key={o} value={o}>{o}</option>)}
                 </select>
                 <span className="flex items-center gap-1">
-                  <input aria-label={t("New {name} option", { name: a.name })} className={`${cls.input} w-28`} placeholder={t("New option")} value={newOption[a.name] ?? ""}
+                  <input aria-label={t("New {name} option", { name: a.name })} className={`${cls.input} !w-36`} placeholder={t("New option")} value={newOption[a.name] ?? ""}
                     onChange={(e) => setNewOption({ ...newOption, [a.name]: e.target.value })} />
                   <Button aria-label={t("Add {name} option", { name: a.name })} onPress={() => {
                     const ops = addOptionOps(scene, set.id, a.name, newOption[a.name] ?? "");
@@ -107,7 +107,7 @@ function Body({ scene, componentId, selection, onClose }: {
               </div>
               <div className="flex flex-wrap items-center gap-1 pl-[6.5rem]">
                 {a.options.map((o) => (
-                  <input key={o} aria-label={t("Rename {name} option {option}", { name: a.name, option: o })} className={`${cls.input} w-24`} defaultValue={o}
+                  <input key={o} aria-label={t("Rename {name} option {option}", { name: a.name, option: o })} className={`${cls.input} !w-24`} defaultValue={o}
                     onBlur={(e) => {
                       if (e.target.value.trim() === o) { e.target.value = o; return; }
                       const ops = renameOptionOps(scene, set.id, a.name, o, e.target.value);
@@ -120,8 +120,8 @@ function Body({ scene, componentId, selection, onClose }: {
               </div>
             ))}
             <div className="flex items-center gap-2">
-              <input aria-label={t("New axis name")} className={`${cls.input} w-32`} placeholder={t("New axis")} value={newAxis} onChange={(e) => setNewAxis(e.target.value)} />
-              <input aria-label={t("First option of the new axis")} className={`${cls.input} w-32`} placeholder={t("First option")} value={newAxisOption} onChange={(e) => setNewAxisOption(e.target.value)} />
+              <input aria-label={t("New axis name")} className={`${cls.input} !w-44`} placeholder={t("New axis")} value={newAxis} onChange={(e) => setNewAxis(e.target.value)} />
+              <input aria-label={t("First option of the new axis")} className={`${cls.input} !w-44`} placeholder={t("First option")} value={newAxisOption} onChange={(e) => setNewAxisOption(e.target.value)} />
               <Button onPress={() => {
                 const ops = addAxisOps(scene, set.id, newAxis, newAxisOption);
                 setNote(ops.length === 0 ? t("give the axis a name and a first option") : null);
@@ -189,13 +189,13 @@ function Body({ scene, componentId, selection, onClose }: {
           </div>
         ))}
         <div className="flex items-center gap-2">
-          <input aria-label={t("Property name")} className={`${cls.input} w-36`} placeholder={t("Property name")} value={propName} onChange={(e) => setPropName(e.target.value)} />
-          <select aria-label={t("Property type")} className={`${cls.select} w-32`} value={propType} onChange={(e) => setPropType(e.target.value as ComponentPropertyLite["type"])}>
+          <input aria-label={t("Property name")} className={`${cls.input} !w-52`} placeholder={t("Property name")} value={propName} onChange={(e) => setPropName(e.target.value)} />
+          <select aria-label={t("Property type")} className={`${cls.select} !w-auto max-w-56`} value={propType} onChange={(e) => setPropType(e.target.value as ComponentPropertyLite["type"])}>
             <option value="boolean">{t("Show / hide")}</option><option value="text">{t("Text")}</option>
             <option value="number">{t("Number")}</option><option value="swap">{t("Instance swap")}</option>
           </select>
           {propType === "number" && (
-            <select aria-label={t("Property attribute")} className={`${cls.select} w-36`} value={propAttribute} onChange={(e) => setPropAttribute(e.target.value)}>
+            <select aria-label={t("Property attribute")} className={`${cls.select} !w-auto max-w-56`} value={propAttribute} onChange={(e) => setPropAttribute(e.target.value)}>
               {NUMBER_ATTRIBUTES.map((a) => <option key={a.value} value={a.value}>{tx(a.label)}</option>)}
             </select>
           )}
