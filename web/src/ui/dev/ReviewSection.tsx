@@ -41,11 +41,11 @@ export function ReviewSection() {
 
   return (
     <section className="border-t border-line pb-2" aria-label={t("Design review")}>
-      <div className="flex items-center gap-2 px-3 pb-1 pt-3">
-        <h3 className={cls.sectionTitle}>{t("Design review")}</h3>
-        <span className="ml-auto" />
-        {issues !== null && (issues.length === 0 ? <Badge tone="ok">{t("Clean")}</Badge> : <Badge tone="danger">{issues.length}</Badge>)}
-        <Button isDisabled={busy || docId === ""} onPress={() => void run()}>{busy ? t("Reviewing…") : issues === null ? t("Review") : t("Review again")}</Button>
+      {/* On two lines where they do not fit on one: in most languages the outcome pushed the button out of the panel. */}
+      <div className="flex flex-wrap items-center gap-2 px-3 pb-1 pt-3">
+        <h3 className={`${cls.sectionTitle} whitespace-nowrap`}>{t("Design review")}</h3>
+        {issues !== null && (issues.length === 0 ? <Badge tone="ok" className="whitespace-nowrap">{t("Clean")}</Badge> : <Badge tone="danger">{issues.length}</Badge>)}
+        <Button className="ml-auto" isDisabled={busy || docId === ""} onPress={() => void run()}>{busy ? t("Reviewing…") : issues === null ? t("Review") : t("Review again")}</Button>
       </div>
       {error && <p role="alert" className="px-3 text-[12px] text-danger">{error}</p>}
       {issues !== null && issues.length === 0 && (
