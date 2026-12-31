@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useScene } from "@/store/store";
 import { useAccess } from "@/rpc/access";
@@ -7,7 +7,7 @@ import { nodesOf } from "@/store/nodeMap";
 import { emptyScene } from "@/store/types";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { CommentsPanel } from "@/ui/CommentsPanel";
-import { createCommentTool } from "@/tools/commentTool";
+import { createCommentTool, withCommentPins } from "@/tools/commentTool";
 import type { ToolContext } from "@/tools/types";
 
 const sync = {
@@ -71,6 +71,18 @@ describe("CommentsPanel", () => {
     expect(screen.getByRole("button", { name: "Send" }).textContent).toContain("Ctrl+↵");
     fireEvent.keyDown(box, { key: "Enter", ctrlKey: true });
     expect(Object.values(useScene.getState().scene!.comments)).toHaveLength(1);
+  });
+
+  it("a long comment shows its first lines, and all of them once its thread is open", () => {
+    act(() => useCommentsUi.getState().setDraft({ nodeId: "", pageId: "page1", x: 0, y: 0 }));
+    render(<CommentsPanel />);
+    const long = "word ".repeat(300).trim();
+    fireEvent.change(screen.getByLabelText("New comment"), { target: { value: long } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    act(() => useCommentsUi.getState().setActive(null));
+    expect(screen.getByText(long)).toHaveClass("line-clamp-5");
+    fireEvent.click(screen.getByText(long));
+    expect(screen.getByText(long)).not.toHaveClass("line-clamp-5");
   });
 
   it("moving the pin keeps the words and takes the cursor back to them", () => {
@@ -165,6 +177,37 @@ describe("CommentsPanel", () => {
     expect(Object.values(useScene.getState().scene!.comments).some((c) => c.resolved)).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Delete thread" }));
     expect(Object.keys(useScene.getState().scene!.comments)).toHaveLength(0);
+  });
+});
+
+describe("a pin with the Select tool", () => {
+  const ctx = { getScene: () => useScene.getState().scene, getCamera: () => ({ x: 0, y: 0, zoom: 1 }), toWorld: (e: PointerEvent) => ({ x: e.clientX, y: e.clientY }) } as unknown as ToolContext;
+  const at = (x: number, y: number) => ({ clientX: x, clientY: y }) as PointerEvent;
+
+  it("a click opens its thread; a drag, and a click elsewhere, go to the tool below", () => {
+    useCommentsUi.getState().setDraft({ nodeId: "", pageId: "page1", x: 900, y: 900 });
+    render(<CommentsPanel />);
+    fireEvent.change(screen.getByLabelText("New comment"), { target: { value: "Here" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    const [id] = Object.keys(useScene.getState().scene!.comments);
+    act(() => useCommentsUi.getState().setActive(null));
+    const base = { id: "select" as const, cursor: "default", onPointerDown: vi.fn(), onPointerMove: vi.fn(), onPointerUp: vi.fn() };
+    const tool = withCommentPins(base);
+
+    act(() => { tool.onPointerDown!(at(900, 890), ctx); tool.onPointerMove!(at(901, 890), ctx); tool.onPointerUp!(at(901, 890), ctx); });
+    expect(useCommentsUi.getState().activeId).toBe(id);
+    expect(base.onPointerDown).not.toHaveBeenCalled();
+    expect(base.onPointerUp).not.toHaveBeenCalled();
+
+    act(() => useCommentsUi.getState().setActive(null));
+    const down = at(900, 890);
+    tool.onPointerDown!(down, ctx); tool.onPointerMove!(at(930, 890), ctx); tool.onPointerUp!(at(930, 890), ctx);
+    expect(base.onPointerDown).toHaveBeenCalledWith(down, ctx);
+    expect(base.onPointerUp).toHaveBeenCalledTimes(1);
+    expect(useCommentsUi.getState().activeId).toBeNull();
+
+    tool.onPointerDown!(at(10, 10), ctx);
+    expect(base.onPointerDown).toHaveBeenCalledTimes(2);
   });
 });
 

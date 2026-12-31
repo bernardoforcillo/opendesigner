@@ -43,7 +43,7 @@ import { drawLayoutDrop, drawPeers, drawVotes } from "@/renderer/peersRenderer";
 import { drawCommentPins } from "@/renderer/commentsRenderer";
 import { draftWorld, pinsOf } from "@/comments/pins";
 import { useCommentsUi } from "@/store/commentsUi";
-import { commentTool } from "@/tools/commentTool";
+import { commentTool, withCommentPins } from "@/tools/commentTool";
 import { CommentsPanel } from "@/ui/CommentsPanel";
 import { PresenceBar } from "@/ui/PresenceBar";
 import { useScene } from "@/store/store";
@@ -116,7 +116,8 @@ import { withFlowArrows } from "@/tools/flowSelect";
 export const TOOLS: Partial<Record<ToolId, Tool>> = {
   // In Flows mode the click first looks for an arrow (tools/flowSelect.ts); in
   // Design the wrapper delegates without changing anything.
-  select: withFlowArrows(selectTool),
+  // Comment pins are on top of everything, so a click asks them first.
+  select: withCommentPins(withFlowArrows(selectTool)),
   connect: connectTool,
   frame: frameTool,
   rect: rectTool,

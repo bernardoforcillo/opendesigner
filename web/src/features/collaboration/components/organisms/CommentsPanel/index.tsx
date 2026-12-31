@@ -103,7 +103,8 @@ function Composer({
   );
 }
 
-function Message({ c }: { c: CommentLite }) {
+/** `brief`: the first lines only, for a thread that is closed. One long comment pushed all the others off the list. */
+function Message({ c, brief = false }: { c: CommentLite; brief?: boolean }) {
   const { t } = useT();
   return (
     <div className="flex flex-col gap-0.5">
@@ -111,7 +112,7 @@ function Message({ c }: { c: CommentLite }) {
         <span className="text-[12px] font-semibold text-fg">{c.author || t("Someone")}</span>
         <span className="text-[11px] text-fg-subtle">{when(c.createdAt)}</span>
       </div>
-      <p className="whitespace-pre-wrap break-words text-[12px] text-fg-muted">{c.text}</p>
+      <p className={`whitespace-pre-wrap break-words text-[12px] text-fg-muted ${brief ? "line-clamp-5" : ""}`}>{c.text}</p>
     </div>
   );
 }
@@ -134,6 +135,11 @@ export function CommentsPanel() {
     () => (scene ? threadsOf(scene, pageId ?? scene.pages[0]?.id ?? "") : []),
     [scene?.comments, scene?.nodes, scene?.pages, pageId],
   );
+  // Opened from its pin, a thread may be far down the list.
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (activeId) list.current?.querySelector("[data-open]")?.scrollIntoView?.({ block: "nearest" });
+  }, [activeId]);
   if (!scene) return null;
   const visible = threads.filter((t) => showResolved || !t.root.resolved || t.root.id === activeId);
   const hiddenCount = threads.length - visible.length;
@@ -165,7 +171,7 @@ export function CommentsPanel() {
           {t("Show resolved")}
         </label>
       </div>
-      <div className="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
+      <div ref={list} className="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
         {draft && (
           <div className="rounded-lg border border-accent p-2">
             <Composer id={unsentKey(scene.id)} label={t("New comment")} placeholder={t("Add a comment… (Ctrl+Enter to send)")} focusFor={draft} onLeave={() => useCommentsUi.getState().setDraft(null)} onSend={create} />
@@ -179,7 +185,8 @@ export function CommentsPanel() {
           return (
             <div
               key={root.id}
-              className={`flex flex-col gap-2 rounded-lg border p-2 ${open ? "border-accent" : "border-line"} ${root.resolved ? "bg-surface-2" : ""}`}
+              data-open={open || undefined}
+              className={`flex shrink-0 flex-col gap-2 rounded-lg border p-2 ${open ? "border-accent" : "border-line"} ${root.resolved ? "bg-surface-2" : ""}`}
             >
               <button
                 type="button"
@@ -190,7 +197,7 @@ export function CommentsPanel() {
                 <span className="text-[11px] text-fg-subtle">
                   {[targetName(scene, root, orphan, t), root.resolved ? t("resolved") : "", replies.length > 0 ? tn("{n} replies", replies.length) : ""].filter(Boolean).join(" · ")}
                 </span>
-                <Message c={root} />
+                <Message c={root} brief={!open} />
               </button>
               {open && (
                 <>
