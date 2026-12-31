@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { attachAudioPlayer } from "@/animation/audio/player";
 import { Button as RacButton } from "react-aria-components";
 import { cls } from "@/ui/ds";
 import { AnimIcon, AnimIconButton } from "@/ui/ds/anim-parts";
@@ -26,6 +28,8 @@ export function Transport({ clip }: { clip: ClipLite | null }) {
   const playhead = useTimeline((s) => s.playhead);
   const tl = () => useTimeline.getState();
   const has = clip !== null;
+  // The sound follows the timeline while this is on screen, for whoever plays it: in the Sound menu, only editors heard it.
+  useEffect(() => attachAudioPlayer(), []);
   const strip = useScrollFade<HTMLDivElement>([writable, has]);
 
   return (

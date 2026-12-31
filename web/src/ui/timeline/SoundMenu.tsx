@@ -4,12 +4,11 @@ import { Button as RacButton, Menu, MenuItem, MenuTrigger, Popover } from "react
 import { AnimIcon } from "@/ui/ds/anim-parts";
 import { useScene } from "@/store/store";
 import { attachAudioFile, removeAudio } from "@/animation/audio/attach";
-import { attachAudioPlayer } from "@/animation/audio/player";
 import { soundOf } from "@/animation/audio/library";
 import { useT } from "@/i18n";
 
 // "Sound": attach an audio file to the selected layer (the audio effects work on it and it plays with the timeline), or take it off. The
-// player itself is mounted here too: it follows the timeline for as long as the transport is on screen. See animation/audio.
+// player itself is mounted by the transport, which people who only look have too. See animation/audio.
 
 const TRIGGER =
   "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-surface-2 px-2 text-[12px] font-medium text-fg outline-none " +
@@ -31,8 +30,6 @@ export function SoundMenu() {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // the player follows the timeline while this is on screen
-  useEffect(() => attachAudioPlayer(), []);
   useEffect(() => {
     if (status === "") return;
     const t = setTimeout(() => setStatus(""), 6000);
