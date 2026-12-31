@@ -1,5 +1,5 @@
 import { deleteTransitionOp, submit } from "@/flow/commands";
-import { flowLayout, hitArrow, labelCentres, LABEL_HIT, type Arrow } from "@/flow/layout";
+import { flowLayoutOn, hitArrow, labelCentres, LABEL_HIT, type Arrow } from "@/flow/layout";
 import { resolveFlow, useFlowUi } from "@/store/flowUi";
 import { useScene } from "@/store/store";
 import { usingFinger } from "@/selection/finger";
@@ -24,10 +24,11 @@ export function pickArrow(ctx: ToolContext, x: number, y: number): Arrow | null 
   const ui = useFlowUi.getState();
   const flow = resolveFlow(scene, ui.currentFlowId);
   const z = ctx.getCamera().zoom || 1;
+  const layout = flowLayoutOn(scene, useScene.getState().currentPageId);
   return hitArrow(
-    flowLayout(scene), x, y, (usingFinger() ? FINGER_ARROW_HIT_PX : ARROW_HIT_PX) / z, { w: LABEL_HIT.w / z, h: LABEL_HIT.h / z },
+    layout, x, y, (usingFinger() ? FINGER_ARROW_HIT_PX : ARROW_HIT_PX) / z, { w: LABEL_HIT.w / z, h: LABEL_HIT.h / z },
     (a) => ui.showAllFlows || a.flowId === flow?.id,
-    labelCentres(flowLayout(scene), z, flow?.id),
+    labelCentres(layout, z, flow?.id),
   );
 }
 

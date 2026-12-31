@@ -188,6 +188,18 @@ describe("FlowPanel: transitions", () => {
     expect(r2).toHaveAccessibleName("Transition B to C. Click. if cart=full. paid=true");
   });
 
+  it("a row, or a flow, whose screens are on another page goes to that page", () => {
+    const s = useScene.getState().scene!;
+    act(() => useScene.setState({ scene: { ...s, pages: [...s.pages, { ...s.pages[0]!, id: "other", name: "Other" }] }, currentPageId: "other" }));
+    render(<FlowPanel />);
+    const list = screen.getByRole("list", { name: "Transitions" });
+    fireEvent.click(within(list).getAllByRole("button")[0]!);
+    expect(useScene.getState().currentPageId).toBe("page1");
+    act(() => useScene.getState().setCurrentPage("other"));
+    fireEvent.click(within(screen.getByRole("list", { name: "Flows" })).getAllByRole("button")[0]!);
+    expect(useScene.getState().currentPageId).toBe("page1");
+  });
+
   it("clicking a row selects it and opens the editor; again closes it", () => {
     render(<FlowPanel />);
     const row = screen.getByRole("button", { name: /^Transition A to B\b/ });

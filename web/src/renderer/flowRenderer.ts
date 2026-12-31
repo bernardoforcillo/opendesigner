@@ -4,7 +4,7 @@ import { worldBoundsOfNode } from "@/canvas/transform";
 import type { NodeLite, SceneState } from "@/store/types";
 import type { ConnectPreview } from "@/store/flowUi";
 import { arrowFromRectToPoint, arrowhead, type Bezier, type Pt } from "@/flow/geometry";
-import { arrowsInView, flowLayout, labelCentres, type Arrow } from "@/flow/layout";
+import { arrowsInView, flowLayoutOn, labelCentres, type Arrow } from "@/flow/layout";
 import { kindOf, metaValue, META_KEYS, statusOf, type FlowKind } from "@/flow/meta";
 import { topLevelScreens } from "@/flow/screens";
 import { themeColors, withAlpha, type ThemeColors } from "@/renderer/themeColors";
@@ -384,7 +384,7 @@ export function drawFlows(
     }
   }
 
-  const layout = flowLayout(scene);
+  const layout = flowLayoutOn(scene, currentPageId);
   if (layout.arrows.length > 0) {
     const visible = arrowsInView(layout, view, pad);
     const labels = cam.zoom >= LABEL_MIN_ZOOM;

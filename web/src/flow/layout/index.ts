@@ -1,10 +1,12 @@
 import type { Bounds } from "@/canvas/geometry";
 import { worldBoundsOfNode } from "@/canvas/transform";
 import type { SceneState, TransitionLite } from "@/store/types";
+import { screenName } from "@/flow/screens";
 import { TRIGGER_LABELS } from "@/flow/words";
+import { pageOf } from "@/store/instanceOps";
 import { currentT, useLanguage } from "@/i18n";
 import {
-  arrowBetween, bezierBounds, bezierPoint, distanceToBezier, inflate, laneShift, overlaps,
+  arrowBetween, arrowFromRectToPoint, bezierBounds, bezierPoint, distanceToBezier, inflate, laneShift, overlaps,
   type Bezier, type Pt,
 } from "@/flow/geometry";
 
@@ -16,6 +18,8 @@ import {
 export interface Arrow {
   id: string;
   flowId: string;
+  /** The page of the screen it leaves, the only one it is drawn on. */
+  pageId: string;
   fromId: string;
   toId: string;
   curve: Bezier;
@@ -29,6 +33,9 @@ export interface Arrow {
   trigger: string;
   guarded: boolean;
 }
+
+// How far (world) an arrow to another page sticks out of its screen.
+const AWAY = 60;
 
 export interface FlowLayout {
   arrows: Arrow[];
@@ -92,10 +99,16 @@ export function flowLayout(scene: SceneState): FlowLayout {
     // of the screen: that is where the user would read it.
     const start = hotspot ?? fromScreen;
     const count = counts.get(k) ?? 1;
-    const curve = arrowBetween(start, toScreen, laneShift(lane, count), t.fromId === t.toId);
+    const pageId = pageOf(scene, t.fromId);
+    // To a screen of another page: its place there means nothing here, so the arrow just steps out and names it.
+    const away = pageOf(scene, t.toId) !== pageId;
+    const curve = away
+      ? arrowFromRectToPoint(start, { x: fromScreen.x + fromScreen.width + AWAY, y: start.y + start.height / 2 })
+      : arrowBetween(start, toScreen, laneShift(lane, count), t.fromId === t.toId);
     const arrow: Arrow = {
       id: t.id,
       flowId: t.flowId,
+      pageId,
       fromId: t.fromId,
       toId: t.toId,
       curve,
@@ -104,7 +117,7 @@ export function flowLayout(scene: SceneState): FlowLayout {
       // is staggered along the curve, so the labels do not cover each other.
       mid: bezierPoint(curve, count <= 1 ? 0.5 : Math.min(0.72, Math.max(0.28, 0.5 + (lane - (count - 1) / 2) * 0.16))),
       hotspot,
-      label: arrowLabel(t),
+      label: away ? `${arrowLabel(t)} → ${screenName(scene, t.toId)}` : arrowLabel(t),
       trigger: t.trigger,
       guarded: t.guard.trim() !== "",
     };
@@ -113,6 +126,19 @@ export function flowLayout(scene: SceneState): FlowLayout {
   }
   const layout = { arrows, byId };
   memo = { nodes: scene.nodes, transitions: scene.transitions, words, layout };
+  return layout;
+}
+
+let pageMemo: { of: FlowLayout; pageId: string; layout: FlowLayout } | null = null;
+
+/** The arrows of one page (null: the first): each page has its own space, and those of another floated over this one. */
+export function flowLayoutOn(scene: SceneState, currentPageId: string | null | undefined): FlowLayout {
+  const of = flowLayout(scene);
+  const pageId = currentPageId ?? scene.pages[0]?.id ?? "";
+  if (pageMemo && pageMemo.of === of && pageMemo.pageId === pageId) return pageMemo.layout;
+  const arrows = of.arrows.filter((a) => a.pageId === pageId);
+  const layout = arrows.length === of.arrows.length ? of : { arrows, byId: new Map(arrows.map((a) => [a.id, a])) };
+  pageMemo = { of, pageId, layout };
   return layout;
 }
 

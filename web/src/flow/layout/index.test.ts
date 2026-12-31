@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { arrowLabel, arrowsInView, flowLayout, hitArrow, labelCentres, LABEL_HIT, LABEL_PILL_H } from "@/flow/layout";
-import { baseScene, flowOf, transition, withFlows } from "@/flow/testSupport";
+import { arrowLabel, arrowsInView, flowLayout, flowLayoutOn, hitArrow, labelCentres, LABEL_HIT, LABEL_PILL_H } from "@/flow/layout";
+import { baseScene, flowOf, frame, transition, withFlows } from "@/flow/testSupport";
 
 const f1 = flowOf("f1", "A");
 
@@ -39,6 +39,17 @@ describe("flowLayout", () => {
     expect(a.curve.p0.y).not.toBe(b.curve.p0.y);
     // and the pills do not overlap at the same point
     expect(a.mid).not.toEqual(b.mid);
+  });
+
+  it("a page has only the arrows that leave its screens, and one to another page steps out and names it", () => {
+    const base = baseScene();
+    const two: typeof base = { ...base, pages: [{ id: "page1", name: "1" }, { id: "page2", name: "2" }] as typeof base.pages, nodes: base.nodes.set("D", frame("D", 5000, 0, { parentId: "page2" })) };
+    const s = withFlows(two, [f1], [transition("t1", "f1", "A", "B"), transition("t2", "f1", "A", "D", { elementId: "btn", label: "Go" }), transition("t3", "f1", "D", "D")]);
+    const on = (page: string | null) => flowLayoutOn(s, page).arrows.map((a) => a.id);
+    expect([on(null), on("page1"), on("page2"), on("gone")]).toEqual([["t1", "t2"], ["t1", "t2"], ["t3"], []]);
+    const away = flowLayoutOn(s, "page1").byId.get("t2")!;
+    expect(away.label).toBe("Go → D");
+    expect(away.curve.p3).toEqual({ x: 260, y: 215 });
   });
 
   it("transitions to vanished nodes produce no arrows", () => {

@@ -15,7 +15,7 @@ import {
   renameFlowOp, setStartOp, submit,
 } from "@/flow/commands";
 import { chainOf, evalGuard } from "@/flow/prototype";
-import { flowLayout } from "@/flow/layout";
+import { flowLayout, flowLayoutOn } from "@/flow/layout";
 import { transitionsInWalkOrder } from "@/flow/order";
 import { TRIGGER_LABELS, issueSentence } from "@/flow/words";
 import { EASING_LABELS } from "@/ui/timeline/labels";
@@ -70,15 +70,22 @@ function zoomTo(b: { x: number; y: number; width: number; height: number }): voi
   if (!isFullyVisible(b, st.camera, w, h)) st.setCamera(cameraToFit(b, w, h));
 }
 
+const showPage = (pageId: string) => useScene.getState().setCurrentPage(pageId);
+
+/** Makes `f` the current flow, on a page where it can be seen: the one shown if it has any of it, else that of its entry. */
+function chooseFlow(scene: SceneState, f: FlowLite): void {
+  useFlowUi.getState().setCurrentFlow(f.id);
+  const here = useScene.getState().currentPageId;
+  const start = screenOf(scene, f.startId);
+  if (start && start.parentId !== here && !flowLayoutOn(scene, here).arrows.some((a) => a.flowId === f.id)) showPage(start.parentId);
+}
+
 // Selects a node (changing page if it is elsewhere) and frames it.
 function focusNode(scene: SceneState, id: string): void {
   const n = scene.nodes.at(id);
   if (!n) return;
   const screen = screenOf(scene, id);
-  if (screen) {
-    const st = useScene.getState();
-    if (st.currentPageId !== screen.parentId) st.setCurrentPage(screen.parentId);
-  }
+  if (screen) showPage(screen.parentId);
   useFlowUi.getState().selectTransition(null);
   useScene.getState().setSelection([id]);
   zoomTo(worldBoundsOfNode(scene, n));
@@ -88,7 +95,7 @@ function focusTransition(scene: SceneState, id: string): void {
   useFlowUi.getState().selectTransition(id);
   useScene.getState().clearSelection();
   const a = flowLayout(scene).byId.get(id);
-  if (a) zoomTo(a.bounds);
+  if (a) { showPage(a.pageId); zoomTo(a.bounds); }
 }
 
 // --- TRANSIZIONI -------------------------------------------------------------
@@ -479,7 +486,7 @@ export function FlowPanel() {
                   <li key={f.id}>
                     <RacButton
                       aria-current={current ? "true" : undefined}
-                      onPress={() => useFlowUi.getState().setCurrentFlow(f.id)}
+                      onPress={() => chooseFlow(scene, f)}
                       className={
                         `flex h-8 w-full items-center gap-2 rounded-md px-2 text-left ${ROW_FOCUS} ` +
                         (current ? "bg-flow-soft text-flow" : "text-fg hover:bg-surface-3")
