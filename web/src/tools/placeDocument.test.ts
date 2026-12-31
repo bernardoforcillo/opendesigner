@@ -43,6 +43,17 @@ describe("place Word", () => {
 });
 
 describe("placed character styles", () => {
+  it("a second file keeps the styles as they were changed after the first", async () => {
+    const read = await parseDocx(fx("sample.docx"));
+    const base = emptyScene("d", "d");
+    const first = (placeTextOps(base, read, "page1", 0, 0, 300) as PlacedText).ops.reduce(applyOp, base);
+    const body = first.textStyles["placed-body"];
+    const mine = { ...body, spaceAfter: 0, style: { ...body.style, fontFamily: "Lora", fontSize: 10 } };
+    const restyled = { ...first, textStyles: { ...first.textStyles, "placed-body": mine } };
+    const second = (placeTextOps(restyled, read, "page1", 0, 500, 300) as PlacedText).ops.reduce(applyOp, restyled);
+    expect(second.textStyles["placed-body"]).toEqual(mine);
+    expect(Object.keys(second.textStyles).sort()).toEqual(Object.keys(first.textStyles).sort());
+  });
   it("names the frame by the first words of the file, without its notes", () => {
     const base = emptyScene("d", "d");
     const read = [{ text: "", level: 0, runs: [] }, { text: "Chapter one[^A note.] begins[*Another.]", level: 1, runs: [] }, { text: "It was late.", level: 0, runs: [] }];

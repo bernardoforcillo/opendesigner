@@ -590,7 +590,9 @@ export function placeTextOps(scene: SceneState, read: readonly PlacedParagraph[]
     ...node, id: q.node!.id, orderKey: key(), name: q.alt || q.name, ...box, fills: [], kind: "image", text: undefined,
     image: { assetHash: q.node!.assetHash, originalName: q.name }, ...(q.alt ? { meta: { alt: q.alt } } : {}),
   })));
-  const ops: Op[] = [...[...styleDefs(), ...lists.defs].map(makeSetTextStyleDefOp), ...tables, ...images, makeCreateNodeOp(toPbNode(node)), makeSetTextOp(node.id, content, BODY, { paragraphStyles: styles, runs })];
+  // A style already there stays as somebody made it: a second chapter put the first back in the font it came in with.
+  const styleOps = [...styleDefs(), ...lists.defs].filter((d) => !scene.textStyles[d.id]).map(makeSetTextStyleDefOp);
+  const ops: Op[] = [...styleOps, ...tables, ...images, makeCreateNodeOp(toPbNode(node)), makeSetTextOp(node.id, content, BODY, { paragraphStyles: styles, runs })];
   return { ops, nodeId: node.id, paragraphs: paragraphs.length, estimatedHeight: height, tablesAsLines: paragraphs.filter((p) => p.wasTable).length };
 }
 
