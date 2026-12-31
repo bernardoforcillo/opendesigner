@@ -21,8 +21,8 @@ import { validatePdfUa, validatePdfX, type Validation } from "@/pdf/write/pdfVal
 
 export type PdfXMode = "none" | "x1a" | "x3" | "x4";
 
-/** `label` says where it leads, and `nodeId` what carries it: for the reader of a tagged PDF. */
-export interface PdfLink { rect: Bounds; url?: string; page?: number; label?: string; nodeId?: string }
+/** `area` is the part of `page` to show, all of it when absent. `label` says where it leads, and `nodeId` what carries it: for the reader of a tagged PDF. */
+export interface PdfLink { rect: Bounds; url?: string; page?: number; area?: Bounds; label?: string; nodeId?: string }
 export interface PdfOutlineItem { title: string; level: number; page: number; top: number }
 
 export interface PdfPageSpec {
@@ -165,7 +165,9 @@ export async function buildPdf(b: PdfBuild): Promise<{ bytes: Uint8Array; report
     const contentId = file.stream("", content);
     const annots = (spec.links ?? []).map((l) => {
       const rect = box(l.rect, spec.media, unitOf(spec)).slice(1, -1);
-      const action = l.url !== undefined ? `/A<</S/URI/URI${pdfText(l.url)}>>` : `/Dest[${pageIds[l.page ?? 0]} 0 R/Fit]`;
+      const to = b.pages[l.page ?? 0];
+      const view = l.area && to ? `/FitR ${box(l.area, to.media, unitOf(to)).slice(1, -1)}` : "/Fit";
+      const action = l.url !== undefined ? `/A<</S/URI/URI${pdfText(l.url)}>>` : `/Dest[${pageIds[l.page ?? 0]} 0 R${view}]`;
       const key = b.pages.length + linkAnnots.length;
       const id = file.add(`<</Type/Annot/Subtype/Link/Rect[${rect}]/Border[0 0 0]${action}${b.tagged ? `/Contents${pdfText(l.label || l.url || spec.name)}/StructParent ${key}` : ""}>>`);
       if (b.tagged) linkAnnots.push({ page: i, id, key, nodeId: l.nodeId });

@@ -931,6 +931,19 @@ describe("the contents in the PDF", () => {
     expect(await linksOf(s, 1)).toEqual([{ to: "https://example.com/", x: 110, right: 160, top: 210 }]);
   });
 
+  it("a prototype link shows the screen it leads to, not the page both are on", async () => {
+    const screen = (id: string, x: number) => node({ id, parentId: "page1", kind: "frame", x, y: 50, width: 100, height: 200 });
+    const s = threePages(screen("s1", 10), screen("s2", 150), node({ id: "go", parentId: "s1", x: 5, y: 5, width: 40, height: 20 }), words("b", "p2", "b"), words("c", "p3", "c"));
+    s.transitions = { t: { id: "t", flowId: "f", fromId: "s1", toId: "s2", elementId: "go" } } as unknown as SceneState["transitions"];
+    install(s);
+    const d = fakeDeps2();
+    expect(await runDocumentExport("pdf", d)).toBe(true);
+    const doc = await openPdf(d.saved[0].blob);
+    const [link] = await (await doc.getPage(1)).getAnnotations();
+    expect(link.rect.map(Math.round)).toEqual([15, 325, 55, 345]);
+    expect(link.dest.slice(1)).toEqual([{ name: "FitR" }, 150, 150, 250, 350]);
+  });
+
   it("a bookmark aims at its heading, wherever that is held", async () => {
     const s = threePages(
       node({ id: "box", parentId: "p2", kind: "frame", x: 30, y: 150, width: 200, height: 100 }),

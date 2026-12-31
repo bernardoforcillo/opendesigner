@@ -310,7 +310,7 @@ function addInteractivity(scene: SceneState, specs: PdfPageSpec[], pageIndex: Ma
   const labelOf = (n: NodeLite) => (n.text ? visibleText(scene, n.text).content.trim() : n.meta?.["alt"]) || n.name;
   const shown = (n: NodeLite) => { for (let c: NodeLite | undefined = n, i = 0; c && i < 64; c = scene.nodes.get(c.parentId), i++) if (!c.visible) return false; return true; };
   /** `box`, in the space `n` is placed in, as a link on the page `n` is drawn on. */
-  const link = (n: NodeLite, box: Bounds, to: Pick<PdfLink, "url" | "page" | "label">) => {
+  const link = (n: NodeLite, box: Bounds, to: Pick<PdfLink, "url" | "page" | "area" | "label">) => {
     const pid = pageOf(n.id), page = pid ? pageIndex.get(pid) : undefined;
     const spec = page === undefined ? undefined : specs[page];
     if (!spec || !shown(n)) return;
@@ -371,7 +371,10 @@ function addInteractivity(scene: SceneState, specs: PdfPageSpec[], pageIndex: Ma
   for (const t of Object.values(scene.transitions)) {
     const el = t.elementId ? scene.nodes.get(t.elementId) : undefined;
     const to = pageOf(t.toId) ?? (scene.pages.some((p) => p.id === t.toId) ? t.toId : null);
-    if (el && to && pageIndex.has(to)) link(el, undividedOf(el), { page: pageIndex.get(to)!, label: labelOf(el) });
+    if (!el || !to || !pageIndex.has(to)) continue;
+    // The screens of an app are all on one page: "go to its page" is staying where one is. The link shows the screen.
+    const screen = scene.nodes.get(t.toId), at = screen && onPage(scene, screen, undividedOf(screen));
+    link(el, undividedOf(el), { page: pageIndex.get(to)!, ...(at ? { area: { ...at, x: at.x + (offsetOf.get(to) ?? 0) } } : {}), label: labelOf(el) });
   }
 }
 
