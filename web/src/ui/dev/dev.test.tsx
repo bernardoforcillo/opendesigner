@@ -383,7 +383,7 @@ describe("in another language", () => {
     expect(within(nav).getByText("Disegna")).toBeInTheDocument();
     const routes = screen.getByTestId("ready-routes");
     expect(within(routes).getByText("Ogni schermata ha una route")).toBeInTheDocument();
-    expect(within(routes).getByText("3 schermate senza code.route")).toBeInTheDocument();
+    expect(within(routes).getByText("3 schermate senza route")).toBeInTheDocument();
     expect(within(routes).getByRole("button", { name: "Assegna le route" })).toBeInTheDocument();
     expect(screen.getByText("Avvia l’app")).toBeInTheDocument();
     expect(screen.getByText("problemi e percorsi dei flussi")).toBeInTheDocument();

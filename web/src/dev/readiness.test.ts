@@ -255,6 +255,6 @@ describe("the texts handed to the interface", () => {
     }
     expect(seen.size).toBeGreaterThan(20);
     const it0 = computeReadiness(s, null).items.find((i) => i.id === "routes")!;
-    expect(refText(translator("it"), it0.detailMsg)).toBe("3 schermate senza code.route");
+    expect(refText(translator("it"), it0.detailMsg)).toBe("3 schermate senza route");
   });
 });

@@ -270,11 +270,11 @@ export function computeReadiness(scene: SceneState, reports: Readonly<Record<str
   const missing = screens.filter((n) => normalizeRoute(n.meta?.[META_KEYS.route] ?? "") === "");
   items.push(
     missing.length === 0
-      ? { id: "routes", title: "Every screen has a route", state: "pass", blocking: true, count: 0, detail: "code.route set everywhere", detailMsg: { key: "code.route set everywhere" }, rows: [] }
+      ? { id: "routes", title: "Every screen has a route", state: "pass", blocking: true, count: 0, detail: "a route on every screen", detailMsg: { key: "a route on every screen" }, rows: [] }
       : {
           id: "routes", title: "Every screen has a route", state: "fail", blocking: true, count: missing.length,
-          detail: `${plural(missing.length, "screen without", "screens without")} code.route`,
-          detailMsg: counted("{n} screens without code.route", missing.length),
+          detail: `${plural(missing.length, "screen without", "screens without")} a route`,
+          detailMsg: counted("{n} screens without a route", missing.length),
           rows: missing.map((n) => ({ label: screenName(scene, n.id), nodeId: n.id })),
           fix: { kind: "assign-routes", label: "Assign routes" },
         },
@@ -374,11 +374,11 @@ export function computeReadiness(scene: SceneState, reports: Readonly<Record<str
   }
   items.push(
     hot.length === 0
-      ? { id: "hotspots", title: "Links recognizable in tests", state: "pass", blocking: false, count: 0, detail: "label, test.id or test.text everywhere", detailMsg: { key: "label, test.id or test.text everywhere" }, rows: [] }
+      ? { id: "hotspots", title: "Links recognizable in tests", state: "pass", blocking: false, count: 0, detail: "a label, test id or test text on every link", detailMsg: { key: "a label, test id or test text on every link" }, rows: [] }
       : {
           id: "hotspots", title: "Links recognizable in tests", state: "warn", blocking: false, count: hot.length,
-          detail: `${plural(hot.length, "link without", "links without")} a label or test.id / test.text`,
-          detailMsg: counted("{n} links without a label or test.id / test.text", hot.length),
+          detail: `${plural(hot.length, "link without", "links without")} a label, test id or test text`,
+          detailMsg: counted("{n} links without a label, test id or test text", hot.length),
           rows: hot,
           fix: unlabelled.length > 0
             ? { kind: "label-links", label: "Label the links", transitionIds: unlabelled }
