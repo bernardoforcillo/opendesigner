@@ -321,12 +321,27 @@ const shownAt = (state: SceneState, sheet: (SheetSide & { page: PageLite }) | nu
 };
 const shifted = (b: Bounds, dx: number): Bounds => (dx === 0 ? b : { ...b, x: b.x + dx });
 
+/** The nodes these marks are drawn on, out of the whole document: few or none, and looked for once per document
+ *  instead of at every frame, since the marks are redrawn at each move of the pointer. */
+const marked = new WeakMap<SceneState["nodes"], { grids: NodeLite[]; ports: NodeLite[] }>();
+function markedOf(state: SceneState): { grids: NodeLite[]; ports: NodeLite[] } {
+  const known = marked.get(state.nodes);
+  if (known) return known;
+  const found = { grids: [] as NodeLite[], ports: [] as NodeLite[] };
+  state.nodes.forEach((n) => {
+    if (!n.visible) return;
+    if (n.kind === "frame" && n.layoutGrids && n.layoutGrids.length > 0) found.grids.push(n);
+    if (n.kind === "text" && (n.meta?.[META_NEXT] !== undefined || n.overset)) found.ports.push(n);
+  });
+  marked.set(state.nodes, found);
+  return found;
+}
+
 function drawLayoutGrids(ctx: CanvasRenderingContext2D, state: SceneState, cam: Camera, shown: ShownAt): void {
   const dpr = devicePixelRatio();
   const viewW = ctx.canvas.width / dpr;
   const viewH = ctx.canvas.height / dpr;
-  for (const n of state.nodes.values()) {
-    if (n.kind !== "frame" || !n.visible || !n.layoutGrids || n.layoutGrids.length === 0) continue;
+  for (const n of markedOf(state).grids) {
     const dx = shown(n.id);
     if (dx === null) continue;
     const t = worldTransformOf(state, n.id);
@@ -345,7 +360,7 @@ function drawLayoutGrids(ctx: CanvasRenderingContext2D, state: SceneState, cam: 
       ctx.lineTo(d.x, d.y);
       ctx.closePath();
     };
-    for (const g of n.layoutGrids) {
+    for (const g of n.layoutGrids ?? []) {
       const css = `rgb(${Math.round(g.color.r * 255)} ${Math.round(g.color.g * 255)} ${Math.round(g.color.b * 255)} / ${g.color.a})`;
       if (g.kind === "grid") {
         // Lines closer than 4 screen px are noise: the grid is not drawn that small.
@@ -507,8 +522,7 @@ function drawThreadPorts(ctx: CanvasRenderingContext2D, state: SceneState, cam: 
   };
   const linked = new Set<string>();
   const outs: { from: ReturnType<typeof worldBoundsToScreen>; to: ReturnType<typeof worldBoundsToScreen>; hot: boolean }[] = [];
-  for (const n of state.nodes.values()) {
-    if (!n.visible || n.kind !== "text" || (n.meta?.[META_NEXT] === undefined && !n.overset)) continue;
+  for (const n of markedOf(state).ports) {
     const next = n.meta?.[META_NEXT] !== undefined ? nextOf(state, n) : null;
     // Its text goes on in a frame of this page, even when it comes from another.
     if (next) linked.add(next.id);
