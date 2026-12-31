@@ -122,9 +122,9 @@ export function VersionsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
             {t("Save a named copy of the document as it is now. A version never changes; open it as a copy to look at it or to branch from it without touching this document.")}
           </p>
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <input
-              aria-label={t("Version name")} className={`${cls.input} flex-1`} value={name} maxLength={120}
+              aria-label={t("Version name")} className={`${cls.input} w-auto! min-w-60 flex-1`} value={name} maxLength={120}
               placeholder={t("e.g. Before the redesign")} onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && name.trim() !== "" && !busy) void save(); }}
             />
