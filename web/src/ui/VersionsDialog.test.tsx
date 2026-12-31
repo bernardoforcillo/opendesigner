@@ -132,6 +132,25 @@ describe("VersionsDialog — merging a branch back", () => {
     fireEvent.click(screen.getByRole("button", { name: "Merge into Main" }));
     await waitFor(() => expect(client.mergeBranch).toHaveBeenCalledWith(expect.objectContaining({ docId: "doc-1", preferBranch: false })));
     expect(await screen.findByRole("status")).toHaveTextContent("1 change merged into Main; 1 conflict left as the original has them.");
+    // Undo in the original cannot take a merge back: the original is saved as a version, and before the merge.
+    expect(client.createVersion).toHaveBeenCalledWith(expect.objectContaining({ docId: origin.sourceDocId, name: expect.stringMatching(/^Before merging/) }));
+    expect(client.createVersion.mock.invocationCallOrder.at(-1)!).toBeLessThan(client.mergeBranch.mock.invocationCallOrder.at(-1)!);
+    expect(screen.getByRole("status")).toHaveTextContent("The original as it was is in its versions");
+  });
+
+  it("does not merge when the original cannot be saved first", async () => {
+    client.getBranchOrigin.mockResolvedValue(origin);
+    client.reviewMerge.mockResolvedValue({
+      sourceDocId: origin.sourceDocId, sourceName: "Main", warnings: [],
+      changes: [{ entity: "node", id: "b", name: "Button", kind: "changed", paths: ["x"], conflict: false, conflictPaths: [] }],
+    });
+    client.createVersion.mockRejectedValueOnce(new Error("disk full"));
+    client.mergeBranch.mockClear();
+    render(<VersionsDialog isOpen onOpenChange={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Review changes" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Merge into Main" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(client.mergeBranch).not.toHaveBeenCalled();
   });
 
   it("can prefer the branch on conflicts", async () => {

@@ -95,12 +95,17 @@ export function VersionsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
   });
 
   const mergeBack = () => guard(async () => {
+    // Nothing in the original can undo a merge (its edits come from the server, not from anyone's hand there): the way
+    // back is a version. If it cannot be saved, the merge does not start.
+    const before = t("Before merging {name}", { name: docName }).slice(0, 120);
+    await docClient.createVersion(create(CreateVersionRequestSchema, { docId: origin?.sourceDocId ?? "", name: before }));
     const r = await docClient.mergeBranch(create(MergeBranchRequestSchema, { docId, preferBranch }));
     setReview(null);
     const into = { name: origin?.sourceName ?? t("the original") };
-    setMerged(r.skippedConflicts > 0
+    const done = r.skippedConflicts > 0
       ? `${tn("{n} changes merged into {name};", r.applied, into)} ${tn("{n} conflicts left as the original has them.", r.skippedConflicts)}`
-      : tn("{n} changes merged into {name}.", r.applied, into));
+      : tn("{n} changes merged into {name}.", r.applied, into);
+    setMerged(`${done} ${t("The original as it was is in its versions, as “{name}”.", { name: before })}`);
   });
 
   const remove = (v: VersionInfo) => guard(async () => {
@@ -163,7 +168,7 @@ export function VersionsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
               <h3 className="font-semibold">{t("Merge back")}</h3>
               <p className="text-fg-subtle">
                 {branchBefore}<strong>{origin.sourceName}</strong>{branchAfter}{" "}
-                {t("Review what it changed, then merge it back: the original gets the changes as ordinary edits (one undo step each), and what you both changed the same way is left as the original has it unless you choose otherwise.")}
+                {t("Review what it changed, then merge it back. The original as it is now is saved as a version first, so there is a way back. What you both changed is left as the original has it, unless you choose otherwise.")}
               </p>
               {origin.sourceExists && (
                 <div className="flex items-center gap-2">
