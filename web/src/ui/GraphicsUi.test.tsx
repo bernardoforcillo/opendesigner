@@ -181,7 +181,7 @@ describe("LayersDialog and controls", () => {
 describe("links", () => {
   const img = node({ id: "img", kind: "image", fills: [], width: 144, height: 72, image: { assetHash: "a".repeat(64), originalName: "photo.jpg", pixelWidth: 288, pixelHeight: 144 } });
   it("shows the file, the size and a low-resolution warning, and fits the image", () => {
-    install([img]);
+    install([img], { pages: [{ id: "page1", name: "One", width: 595, height: 842 }] });
     useScene.setState({ selection: ["img"] });
     render(<ImageLinkControls />);
     expect(screen.getByText("photo.jpg")).toBeInTheDocument();
@@ -190,8 +190,15 @@ describe("links", () => {
     fireEvent.click(screen.getByRole("button", { name: "Print size (300 ppi)" }));
     expect(scene().nodes.get("img")).toMatchObject({ width: 69.12, height: 34.56 });
   });
+  it("does not judge a picture on a screen by its print", () => {
+    install([{ ...img, width: 288, height: 144 }]);
+    useScene.setState({ selection: ["img"] });
+    render(<ImageLinkControls />);
+    expect(screen.getByText(/288 × 144 px · 96 ppi/)).toBeInTheDocument();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
   it("lists every image and opens it on its page", () => {
-    install([img, node({ id: "img2", kind: "image", fills: [], parentId: "page2", image: { assetHash: "b".repeat(64), originalName: "two.png" } })], { pages: [{ id: "page1", name: "One" }, { id: "page2", name: "Two" }] });
+    install([img, node({ id: "img2", kind: "image", fills: [], parentId: "page2", image: { assetHash: "b".repeat(64), originalName: "two.png" } })], { pages: [{ id: "page1", name: "One", width: 595, height: 842 }, { id: "page2", name: "Two", width: 595, height: 842 }] });
     render(<LinksDialog isOpen onOpenChange={() => {}} />);
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getByRole("status")).toHaveTextContent(/1 image is under 150 ppi/);

@@ -3,20 +3,28 @@ import { shownError } from "@/i18n/errors";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { defaultDeps, type ImageDropDeps } from "@/tools/imageDrop";
 import { makeSetImageOp, makeSetPropsOp } from "@/tools/ops";
+import { pointsPerUnit } from "@/store/docSettings";
+import { pageOf } from "@/store/instanceOps";
 import { useScene } from "@/store/store";
 import type { NodeLite, SceneState } from "@/store/types";
 
 // LINKED IMAGES. An image node is a reference to a file in the document's asset store plus what is known about the
 // file it was placed from: its name and its size in pixels (recorded when it is dropped). That is what the
-// "link" shows -- the name, the size, the EFFECTIVE RESOLUTION (pixels per inch at the size it is placed: 72 world
-// units are one inch) and a way to RELINK to another file, replacing the source and keeping the frame. The editor
+// "link" shows -- the name, the size, the EFFECTIVE RESOLUTION (pixels per inch at the size it is placed: 72 units
+// of a sheet are one inch, 96 of a page without a size) and a way to RELINK to another file, replacing the source and keeping the frame. The editor
 // cannot watch the file on disk (a browser has no path to it), so "update" is relinking to the new version.
 
-/** Pixels per inch of an image at its placed size, or null when its pixel size is unknown. */
-export function effectivePpi(n: NodeLite): number | null {
+/** Pixels per inch of an image at its placed size, or null when its pixel size is unknown. `points`: of a unit of its page. */
+export function effectivePpi(n: NodeLite, points = 1): number | null {
   const px = n.image?.pixelWidth ?? 0;
   if (n.kind !== "image" || px <= 0 || !(n.width > 0)) return null;
-  return (px / n.width) * 72;
+  return (px / (n.width * points)) * 72;
+}
+
+/** The points a unit of the page of node `id` is worth (store/docSettings.ts). */
+export function pointsAt(scene: SceneState, id: string): number {
+  const page = pageOf(scene, id);
+  return pointsPerUnit(scene.pages.find((p) => p.id === page));
 }
 
 export type PpiStatus = "unknown" | "low" | "ok";
@@ -29,18 +37,12 @@ export interface ImageLink { id: string; name: string; originalName: string; pix
 
 /** Every image of the document with what its link says, in document order. */
 export function imageLinks(scene: SceneState): ImageLink[] {
-  const pageIds = new Set(scene.pages.map((p) => p.id));
-  const pageOf = (n: NodeLite): string => {
-    let cur: NodeLite | undefined = n;
-    for (let i = 0; cur && i < 1000; i++) { if (pageIds.has(cur.parentId)) return cur.parentId; cur = scene.nodes.get(cur.parentId); }
-    return "";
-  };
   const index = new Map(scene.pages.map((p, i) => [p.id, i] as const));
   return [...scene.nodes.values()]
     .filter((n) => n.kind === "image" && !n.fromMaster)
     .map((n) => ({
       id: n.id, name: n.name, originalName: n.image?.originalName ?? "", pixelWidth: n.image?.pixelWidth ?? 0, pixelHeight: n.image?.pixelHeight ?? 0,
-      ppi: effectivePpi(n), pageId: pageOf(n), y: n.y, x: n.x,
+      ppi: effectivePpi(n, pointsAt(scene, n.id)), pageId: pageOf(scene, n.id), y: n.y, x: n.x,
     }))
     .sort((a, b) => ((index.get(a.pageId) ?? 0) - (index.get(b.pageId) ?? 0)) || a.y - b.y || a.x - b.x || (a.id < b.id ? -1 : 1))
     .map(({ y: _y, x: _x, ...rest }) => (void _y, void _x, rest));
@@ -50,7 +52,7 @@ export type FitMode = "proportions" | "actual" | "print";
 
 /**
  * Resizes an image node from its pixel size: `proportions` keeps the width and restores the image's shape, `actual`
- * places it at 72 ppi (one pixel = one world unit), `print` at 300 ppi.
+ * places it at one pixel = one world unit, `print` at 300 ppi.
  */
 export function fitImageOps(scene: SceneState, ids: readonly string[], mode: FitMode): Op[] {
   const ops: Op[] = [];
@@ -58,7 +60,7 @@ export function fitImageOps(scene: SceneState, ids: readonly string[], mode: Fit
     const n = scene.nodes.get(id);
     const pw = n?.image?.pixelWidth ?? 0, ph = n?.image?.pixelHeight ?? 0;
     if (!n || n.kind !== "image" || pw <= 0 || ph <= 0) continue;
-    const width = mode === "proportions" ? n.width : mode === "actual" ? pw : (pw * 72) / 300;
+    const width = mode === "proportions" ? n.width : mode === "actual" ? pw : (pw * 72) / 300 / pointsAt(scene, id);
     const height = (width * ph) / pw;
     if (Math.abs(width - n.width) < 1e-9 && Math.abs(height - n.height) < 1e-9) continue;
     ops.push(makeSetPropsOp(id, { width, height }, ["width", "height"]));

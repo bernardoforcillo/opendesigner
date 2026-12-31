@@ -4,7 +4,7 @@ import { useScene } from "@/store/store";
 import { useT } from "@/i18n";
 import { applyObjectStyleOps, createObjectStyleOps, redefineObjectStyleOps, stylable } from "@/tools/objectStyles";
 import { layerOf, moveToLayerOps } from "@/tools/layers";
-import { effectivePpi, fitImageOps, pickImageFile, ppiStatus, relinkImage } from "@/tools/imageLinks";
+import { effectivePpi, fitImageOps, pickImageFile, pointsAt, ppiStatus, relinkImage } from "@/tools/imageLinks";
 import { Button, cls } from "@/ui/ds";
 
 // CONTROLS of the properties panel for shared looks and links:
@@ -94,8 +94,10 @@ export function ImageLinkControls() {
   if (!scene || selection.length !== 1) return null;
   const n = scene.nodes.get(selection[0]);
   if (!n || n.kind !== "image") return null;
-  const ppi = effectivePpi(n);
-  const status = ppiStatus(ppi);
+  const points = pointsAt(scene, n.id);
+  const ppi = effectivePpi(n, points);
+  // A picture on a screen is not printed: at its own size it is 96 ppi, and right.
+  const status = points === 1 ? ppiStatus(ppi) : "ok";
   const grows = "!h-auto min-h-7 py-1 leading-tight"; // "Print size (300 ppi)" takes two lines, more in other languages
   const known = (n.image?.pixelWidth ?? 0) > 0;
   return (

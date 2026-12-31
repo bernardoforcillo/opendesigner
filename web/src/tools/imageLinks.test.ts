@@ -9,7 +9,7 @@ const image = (id: string, over: Partial<NodeLite> = {}): NodeLite => ({
   fills: [], strokes: [], kind: "image", cornerRadius: 0, clipsContent: false,
   image: { assetHash: "a".repeat(64), originalName: "photo.jpg", pixelWidth: 1200, pixelHeight: 600 }, ...over,
 });
-const scene = (nodes: NodeLite[], pages = [{ id: "page1", name: "One" }, { id: "page2", name: "Two" }]): SceneState =>
+const scene = (nodes: NodeLite[], pages = [{ id: "page1", name: "One", width: 595, height: 842 }, { id: "page2", name: "Two", width: 595, height: 842 }]): SceneState =>
   nodes.reduce((s, n) => ({ ...s, nodes: s.nodes.set(n.id, n) }), { ...emptyScene("d", "d"), pages });
 const run = (s: SceneState, ops: Parameters<typeof applyOp>[1][]) => ops.reduce(applyOp, s);
 
@@ -21,6 +21,12 @@ describe("image links", () => {
     expect(ppiStatus(72)).toBe("low");
     expect(ppiStatus(300)).toBe("ok");
     expect(ppiStatus(null)).toBe("unknown");
+  });
+
+  it("counts 96 units to the inch on a page without a size", () => {
+    const s = scene([image("a", { width: 1200 })], [{ id: "page1", name: "Canvas" }] as never);
+    expect(imageLinks(s)[0]!.ppi).toBe(96);
+    expect(run(s, fitImageOps(s, ["a"], "print")).nodes.get("a")).toMatchObject({ width: 384, height: 192 }); // 4 inches
   });
 
   it("lists the images in document order with their link", () => {
