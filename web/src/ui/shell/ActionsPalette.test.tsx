@@ -184,6 +184,11 @@ describe("buildPaletteActions", () => {
     // it goes as soon as it is no longer true: another selection, or a change
     useScene.setState({ selection: ["a", "b"] });
     expect(useScene.getState().notice).toBeNull();
+    // or another mode: it stayed on top of what Develop shows
+    expect(run("edit:detach")).toMatch(/^Nothing changed/);
+    useFlowUi.setState({ mode: "dev" });
+    expect(useScene.getState().notice).toBeNull();
+    useFlowUi.setState({ mode: "design" });
     // one that acts stays quiet
     expect(run("align:left")).toBeNull();
     expect(useScene.getState().scene!.nodes.at("b")!.x).toBe(0);

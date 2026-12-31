@@ -44,15 +44,18 @@ const ACTS_ON_SELECTION = /^(align|arrange):|^zoom:selection$|^select:(parent|ch
 // Their effect is not in the document when they return: the clipboard, or an answer from the server.
 const NOT_SEEN_AT_ONCE = new Set(["edit:copy", "edit:cut", "edit:component", "zoom:selection"]);
 
-// It speaks of one command on one selection: with either changed it would be a lie, so it goes by itself.
+// It speaks of one command on one selection, in one mode: with any of them changed it would be a lie, so it goes by itself.
 function sayUntilNextChange(notice: string): void {
   useScene.setState({ notice });
   const { scene, selection } = useScene.getState();
-  const stop = useScene.subscribe((st) => {
-    if (st.notice === notice && st.scene === scene && st.selection === selection) return;
-    stop();
-    if (st.notice === notice) useScene.setState({ notice: null });
-  });
+  const { mode, presenting } = useFlowUi.getState();
+  const end = () => {
+    stopScene();
+    stopMode();
+    if (useScene.getState().notice === notice) useScene.setState({ notice: null });
+  };
+  const stopScene = useScene.subscribe((st) => { if (st.notice !== notice || st.scene !== scene || st.selection !== selection) end(); });
+  const stopMode = useFlowUi.subscribe((st) => { if (st.mode !== mode || st.presenting !== presenting) end(); });
 }
 
 function saysWhenIdle(run: () => void, tr: Translator, seenAtOnce: boolean): () => void {
