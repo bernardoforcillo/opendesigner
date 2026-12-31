@@ -2,6 +2,7 @@ import { cjkSplit } from "@/renderer/cjk";
 import { directionOf, effectiveAlign, isVertical, layoutVertical } from "@/renderer/textIntl";
 import type { NodeLite, TextAlignLite, TextLite, TextStyleLite } from "@/store/types";
 import { hyphenPoints } from "@/renderer/hyphenate";
+import { guessLanguage } from "@/store/documentLanguage";
 import type { Bounds } from "@/canvas/geometry";
 
 // The text defaults live HERE and nowhere else. The model keeps
@@ -1245,11 +1246,15 @@ function wrapPieces(measureFor: MeasureFor, pieces: Frag[], pr: ParagraphLite, l
   // The first stop beyond x (absolute, from the box's left edge): an explicit one, else the default grid.
   const stopAfter = (x: number) => tabs.find((t) => t.position > x + 0.5) ?? { position: (Math.floor(x / DEFAULT_TAB) + 1) * DEFAULT_TAB, align: undefined, leader: undefined };
 
+  // Asked once, and only by a paragraph with a word to split.
+  let spoken: string | null | undefined;
+  const language = () => (spoken === undefined ? (spoken = guessLanguage(pieces.map((p) => p.text).join(""))) : spoken);
+
   // The room for `head` + a hyphen on a line with `room` left, and the split that fits (the latest one).
   const hyphenSplit = (w: Word, room: number): { head: Frag[]; tail: Frag[]; hyphen: Frag } | null => {
     if (!pr.hyphenate) return null;
     const textOf = w.frags.map((f) => f.text).join("");
-    const points = hyphenPoints(textOf);
+    const points = hyphenPoints(textOf, language());
     if (points.length === 0) return null;
     const units: number[] = [0];
     for (const ch of Array.from(textOf)) units.push(units[units.length - 1] + ch.length);

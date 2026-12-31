@@ -96,6 +96,12 @@ describe("hyphenation", () => {
     expect(l.lines[0].end).toBe(texts[0].length - 1);
     expect(l.lines[1].frags[0].at).toBe(l.lines[0].end);
   });
+  it("splits by the rules of the language the paragraph is written in", () => {
+    const words = "il porto è di chi arriva con la nebbia e non ha una luce per la sera nel mare questo questo questo questo questo";
+    const heads = lay(words, { hyphenate: true }, 60).lines.map(textOf).filter((t) => t.endsWith("-"));
+    expect(heads.some((t) => t.endsWith("que-"))).toBe(true);
+    expect(heads.some((t) => t.endsWith("ques-"))).toBe(false);
+  });
   it("does not hyphenate without the setting", () => {
     expect(lay("computer", {}, 30).lines.map(textOf).join("").includes("-")).toBe(false);
   });
