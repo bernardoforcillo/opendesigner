@@ -227,6 +227,15 @@ describe("importSvg: dimensions and viewBox", () => {
     expect(nodes[1]).toMatchObject({ x: 5, y: 5 });
   });
 
+  it("a drawing measured in mm is that large on a sheet, and one in pixels is taken as before", () => {
+    const size = (attrs: string, pointsPerUnit?: number) => importSvg(`<svg ${NS} ${attrs} viewBox="0 0 210 297"><rect width="210" height="297"/></svg>`, { pointsPerUnit }).size;
+    const a4 = size('width="210mm" height="297mm"', 1);
+    expect(a4.width).toBeCloseTo(595.28, 1);
+    expect(a4.height).toBeCloseTo(841.89, 1);
+    expect(size('width="72pt" height="1in"', 1)).toEqual({ width: 72, height: 72 });
+    expect(size('width="100" height="100px"', 1)).toEqual({ width: 100, height: 100 });
+    expect(size('width="210mm" height="297mm"').height).toBe(512); // on a canvas it is only made to fit
+  });
   it("without viewBox or dimensions it uses the content size and warns", () => {
     const { r, nodes } = run(`<svg ${NS}><rect x="50" y="60" width="30" height="20"/></svg>`);
     expect(r.size).toEqual({ width: 30, height: 20 });

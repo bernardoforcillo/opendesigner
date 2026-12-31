@@ -8,6 +8,7 @@ import type { TextStyleLite } from "@/store/types";
 import { uploadAsset, type AssetRef } from "@/rpc/assets";
 import { fontString } from "@/renderer/text";
 import { SvgImportError, importSvg } from "@/svg/importSvg";
+import { pointsPerUnit } from "@/store/docSettings";
 
 // IMPORT AN SVG INTO THE DOCUMENT.
 //
@@ -120,6 +121,7 @@ export async function importSvgAt(
       orderKey: nextOrderKey(first.scene),
       name: opts.name,
       measureText: deps.measureText ?? canvasTextMeasure(),
+      pointsPerUnit: pointsPerUnit(first.scene.pages.find((p) => p.id === (first.currentPageId ?? first.scene!.pages[0]?.id))),
     });
   } catch (err) {
     failNotice(err instanceof SvgImportError ? shownError(err) : currentT().t("the file is not readable"));

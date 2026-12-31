@@ -96,6 +96,8 @@ export interface ImportOptions {
   maxSize?: number;
   /** Explicit scale (wins over maxSize). */
   scale?: number;
+  /** Points per unit of the page it lands on (default: a CSS pixel, 0.75). On a sheet, 1, a drawing measured in mm keeps its size. */
+  pointsPerUnit?: number;
   /** Top-left corner of the root group in the parent's space. */
   at?: { x: number; y: number };
   /** Width of a text line (serves to align text-anchor). */
@@ -1364,7 +1366,11 @@ export function importSvg(source: string, opts: ImportOptions = {}): ImportResul
   }
   const W0 = natW as number;
   const H0 = natH as number;
-  const scale = opts.scale ?? Math.min(1, (opts.maxSize ?? DEFAULT_MAX_SIZE) / Math.max(W0, H0, 1e-9));
+  // Pixels are taken as units, as the drawing programs that work at 72 to the inch write them.
+  const measured = ["width", "height"].some((a) => /(?:pt|pc|mm|cm|in)\s*$/i.test(root.getAttribute(a) ?? ""));
+  // On paper a drawing that says how large it is, is: a sticker of 80 mm, or a whole A4.
+  const real = measured && opts.pointsPerUnit === 1 ? 0.75 : undefined;
+  const scale = opts.scale ?? real ?? Math.min(1, (opts.maxSize ?? DEFAULT_MAX_SIZE) / Math.max(W0, H0, 1e-9));
   const W = W0 * scale;
   const H = H0 * scale;
   env.scale = scale;

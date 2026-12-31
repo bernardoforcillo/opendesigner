@@ -86,6 +86,13 @@ describe("importedNotice", () => {
 describe("importSvgAt", () => {
   beforeEach(installScene);
 
+  it("keeps the size of a drawing measured in mm when the page is a sheet", async () => {
+    const scene = useScene.getState().scene!;
+    useScene.setState({ scene: { ...scene, pages: scene.pages.map((p) => ({ ...p, width: 595, height: 842 })) } });
+    await importSvgAt(`<svg xmlns="http://www.w3.org/2000/svg" width="254mm" height="25.4mm" viewBox="0 0 100 10"><rect width="100" height="10"/></svg>`, { x: 360, y: 36 }, {}, deps());
+    expect(nodes().find((n) => n.kind === "rect")).toMatchObject({ width: 720, height: 72 });
+  });
+
   it("creates the nodes under the page, centered on the point, and selects the root", async () => {
     const id = await importSvgAt(SVG, { x: 500, y: 300 }, {}, deps());
     expect(id).not.toBeNull();
