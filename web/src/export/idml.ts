@@ -6,6 +6,7 @@ import { orderKeyBetween } from "@/store/orderKey";
 import { toPbNode, type AnchorLite, FillLite, NodeLite, SceneState, SubPathLite, TextStyleLite } from "@/store/types";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { makeCreateNodeOp, makeCreatePageWithMasterOp, uuid } from "@/tools/ops";
+import { MessageError } from "@/i18n/errors";
 import { openZip, readZipText } from "@/export/zipRead";
 import { isBold, isSmallCapsStyle, listGap, scriptOf, textParagraphs } from "@/export/textRuns";
 import { imageSizeOf } from "@/svg/importSvg";
@@ -212,7 +213,7 @@ function cmykToRgb(c: number, m: number, y: number, k: number) {
 /** Pages and items of an IDML package (see the top of the file for what is read). */
 export async function parseIdml(bytes: Uint8Array): Promise<{ pages: IdmlPage[]; notes: string[] }> {
   let zip;
-  try { zip = openZip(bytes); } catch { throw new IdmlError("that is not an IDML file (not a zip)"); }
+  try { zip = openZip(bytes); } catch (e) { throw e instanceof MessageError ? e : new IdmlError("that is not an IDML file (not a zip)"); }
   const mime = await readZipText(zip, "mimetype");
   const mapText = await readZipText(zip, "designmap.xml");
   if (mapText === null || (mime !== null && !mime.startsWith("application/vnd.adobe.indesign-idml-package"))) throw new IdmlError("that is not an IDML file");

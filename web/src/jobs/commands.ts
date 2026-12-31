@@ -1,3 +1,4 @@
+import { MessageError } from "@/i18n/errors";
 import { errorText } from "@/rpc/errorText";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { importFigFile } from "@/fig/importFig";
@@ -167,7 +168,7 @@ async function runFileCommand(o: Record<string, unknown>, file: File): Promise<J
         const left = notes.length > 0 ? ` Not carried over: ${notes.join(", ")}.` : "";
         return ok({ pages: made.pageIds.length, nodes: made.nodes, notes, message: `Imported ${made.pageIds.length} page(s) with rectangles, ovals, polygons, lines and text. Images, effects, styles and master pages are not carried over.${left}` });
       } catch (e) {
-        return fail(e instanceof IdmlError ? e.message : "the IDML file could not be read");
+        return fail(e instanceof IdmlError || e instanceof MessageError ? e.message : "the IDML file could not be read");
       }
     }
     case "place_document": {
@@ -212,7 +213,7 @@ async function runFileCommand(o: Record<string, unknown>, file: File): Promise<J
         commit([...made.ops, ...flow.ops]);
         return ok({ nodeId: made.nodeId, kind: "text", paragraphs: made.paragraphs, pagesAdded: flow.pages, ...(left > 0 ? { imagesLeftOut: left } : {}), ...(made.tablesAsLines > 0 ? { tablesAsLines: made.tablesAsLines } : {}), message: ext === "docx" ? "Text, headings, lists, notes, images and tables were placed; fonts and colours of the file were not carried over." : "Text, headings, lists and notes (bold, italic) were placed, a table as lines of text; images, fonts and colours of the file were not carried over." });
       } catch (e) {
-        return fail(e instanceof PlaceError ? e.message : "the file could not be read");
+        return fail(e instanceof PlaceError || e instanceof MessageError ? e.message : "the file could not be read");
       }
     }
     case "upload_font": {

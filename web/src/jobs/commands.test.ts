@@ -453,6 +453,9 @@ describe("place_document", () => {
     const csv = await cmd({ name: "place_document" }, { name: "list.csv", data: new TextEncoder().encode("Title;Price\nBook;12,50\n") });
     expect(csv.data).toMatchObject({ kind: "table", rows: 2, columns: 2 });
     expect((await cmd({ name: "place_document" }, { name: "bad.docx", data: new Uint8Array([1, 2, 3]) })).message).toMatch(/not a \.docx/);
+    // A download that stopped halfway.
+    const half = (await fx("sample.docx", "")).data.slice(0, 200);
+    expect((await cmd({ name: "place_document" }, { name: "half.docx", data: half })).message).toMatch(/the file is damaged/);
   });
 });
 

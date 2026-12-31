@@ -260,6 +260,7 @@ export const ja: Record<MessageKey, Message> = {
   "Saving changes…": "変更を保存中…",
   "the file's XML is damaged": "ファイルの XML が壊れています",
   "that is not a .docx file": ".docx ファイルではありません",
+  "the file is damaged: open it in the program that made it, save it again and retry": "ファイルが壊れています。作成したアプリで開いて保存し直してから、もう一度お試しください",
   "that is not a .docx file (no word/document.xml)": ".docx ファイルではありません (word/document.xml がありません)",
   "the document has no body": "文書に本文がありません",
   "the document has too many paragraphs": "文書の段落が多すぎます",

@@ -260,6 +260,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Saving changes…": "Salvando alterações…",
   "the file's XML is damaged": "o XML do arquivo está danificado",
   "that is not a .docx file": "não é um arquivo .docx",
+  "the file is damaged: open it in the program that made it, save it again and retry": "o arquivo está danificado: abra-o no programa que o criou, salve-o de novo e tente outra vez",
   "that is not a .docx file (no word/document.xml)": "não é um arquivo .docx (falta word/document.xml)",
   "the document has no body": "o documento não tem conteúdo",
   "the document has too many paragraphs": "o documento tem parágrafos demais",

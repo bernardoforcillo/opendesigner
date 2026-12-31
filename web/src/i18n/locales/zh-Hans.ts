@@ -260,6 +260,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Saving changes…": "正在保存更改…",
   "the file's XML is damaged": "文件的 XML 已损坏",
   "that is not a .docx file": "这不是 .docx 文件",
+  "the file is damaged: open it in the program that made it, save it again and retry": "文件已损坏：请在创建它的程序中打开并重新保存，然后重试",
   "that is not a .docx file (no word/document.xml)": "这不是 .docx 文件（缺少 word/document.xml）",
   "the document has no body": "文档没有正文",
   "the document has too many paragraphs": "文档段落过多",

@@ -260,6 +260,7 @@ export const it: Record<MessageKey, Message> = {
   "Saving changes…": "Salvataggio delle modifiche…",
   "the file's XML is damaged": "l'XML del file è danneggiato",
   "that is not a .docx file": "non è un file .docx",
+  "the file is damaged: open it in the program that made it, save it again and retry": "il file è danneggiato: aprilo nel programma che l’ha creato, salvalo di nuovo e riprova",
   "that is not a .docx file (no word/document.xml)": "non è un file .docx (manca word/document.xml)",
   "the document has no body": "il documento non ha contenuto",
   "the document has too many paragraphs": "il documento ha troppi paragrafi",

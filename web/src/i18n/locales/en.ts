@@ -88,6 +88,7 @@ const PLAIN = [
   "the IDML file could not be read",
   "the file's XML is damaged",
   "that is not a .docx file",
+  "the file is damaged: open it in the program that made it, save it again and retry",
   "that is not a .docx file (no word/document.xml)",
   "the document has no body",
   "the document has too many paragraphs",

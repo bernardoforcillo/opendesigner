@@ -1,6 +1,7 @@
 import { bookFont } from "@/tools/contents";
 import { parseTable } from "@/tools/dataMerge";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
+import { MessageError } from "@/i18n/errors";
 import { openZip, readZipText } from "@/export/zipRead";
 import { applyOp } from "@/store/applyOp";
 import { orderKeyBetween } from "@/store/orderKey";
@@ -141,7 +142,8 @@ async function readPictures(zip: ReturnType<typeof openZip>): Promise<Map<string
     if (!/\/image$/.test(rel.getAttribute("Type") ?? "") || rel.getAttribute("TargetMode") === "External") continue;
     const target = rel.getAttribute("Target") ?? "";
     const path = target.startsWith("/") ? target.slice(1) : `word/${target}`;
-    if (!files.has(path)) files.set(path, await zip.read(path));
+    // One picture that does not unpack is left out and counted, as one that is not in the file: the text is all there.
+    if (!files.has(path)) files.set(path, await zip.read(path).catch(() => null));
     const bytes = files.get(path);
     if (bytes) out.set(rel.getAttribute("Id") ?? "", { bytes, name: path.split("/").at(-1)! });
   }
@@ -248,7 +250,7 @@ async function readNotes(zip: ReturnType<typeof openZip>, styles: DocxStyles): P
 /** The paragraphs of a .docx (body only: headings, lists, text, notes, bold and italic, line breaks, tabs). */
 export async function parseDocx(bytes: Uint8Array, missed: () => void = () => {}): Promise<PlacedParagraph[]> {
   let zip;
-  try { zip = openZip(bytes); } catch { throw new PlaceError("that is not a .docx file"); }
+  try { zip = openZip(bytes); } catch (e) { throw e instanceof MessageError ? e : new PlaceError("that is not a .docx file"); }
   const xml = await readZipText(zip, "word/document.xml");
   if (xml === null) throw new PlaceError("that is not a .docx file (no word/document.xml)");
   const body = parseXml(xml).getElementsByTagName("w:body")[0] ?? [...parseXml(xml).getElementsByTagName("*")].find((e) => e.localName === "body");
@@ -512,7 +514,7 @@ export function parseDelimited(bytes: Uint8Array): string[][] {
 
 export async function parseXlsx(bytes: Uint8Array): Promise<string[][]> {
   let zip;
-  try { zip = openZip(bytes); } catch { throw new PlaceError("that is not an .xlsx file"); }
+  try { zip = openZip(bytes); } catch (e) { throw e instanceof MessageError ? e : new PlaceError("that is not an .xlsx file"); }
   const wb = await readZipText(zip, "xl/workbook.xml");
   if (wb === null) throw new PlaceError("that is not an .xlsx file (no xl/workbook.xml)");
   const shared: string[] = [];
