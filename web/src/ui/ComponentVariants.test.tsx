@@ -203,9 +203,15 @@ describe("ComponentDialog", () => {
     install();
     useScene.setState({ selection: ["i"] });                                       // the instance is not in the master
     render(<ComponentDialog componentId="c1" onClose={() => {}} />);
+    const add = () => fireEvent.click(screen.getByRole("button", { name: "Add from selection" }));
+    add();
+    expect(screen.getByRole("status")).toHaveTextContent("Give the property a name.");
     fireEvent.change(screen.getByLabelText("Property name"), { target: { value: "ShowIcon" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add from selection" }));
-    expect(screen.getByRole("status")).toHaveTextContent(/select, on the canvas/);
+    add();
+    expect(screen.getByRole("status")).toHaveTextContent("Select on the canvas the layers of this component to show or hide.");
+    fireEvent.change(screen.getByLabelText("Property type"), { target: { value: "swap" } });
+    add();
+    expect(screen.getByRole("status")).toHaveTextContent("Select on the canvas the instances inside this component to swap.");
     expect(useScene.getState().scene!.components.c1.properties).toBeUndefined();
   });
 

@@ -60,6 +60,17 @@ function Body({ scene, componentId, selection, onClose }: {
   const [note, setNote] = useState<string | null>(null);
   const targets = selectionInMaster(scene, componentId, selection);
 
+  /** The one thing missing for a new property: its name, or a layer it can control. */
+  const whyNoProperty = (): string => {
+    const name = propName.trim();
+    if (name === "") return t("Give the property a name.");
+    if ((comp.properties ?? []).some((p) => p.name === name)) return t("Another property already has that name.");
+    if (propType === "text") return t("Select on the canvas the texts of this component that change.");
+    if (propType === "swap") return t("Select on the canvas the instances inside this component to swap.");
+    if (propType === "number") return t("Select on the canvas the layers of this component whose value changes.");
+    return t("Select on the canvas the layers of this component to show or hide.");
+  };
+
   return (
     <>
       <h2 className="text-[14px] font-semibold">{comp.name || t("Unnamed component")}</h2>
@@ -202,9 +213,7 @@ function Body({ scene, componentId, selection, onClose }: {
           )}
           <Button onPress={() => {
             const ops = addPropertyOps(scene, componentId, propType, propName, targets, propAttribute);
-            setNote(ops.length === 0
-              ? t("select, on the canvas, the nodes of this component the property controls (text nodes for a text or font size property, rectangles for a corner radius, nested instances for a swap), and give it a unique name")
-              : null);
+            setNote(ops.length === 0 ? whyNoProperty() : null);
             if (ops.length > 0) { run(ops); setPropName(""); }
           }}>{t("Add from selection")}</Button>
         </div>
