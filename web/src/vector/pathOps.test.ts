@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   cornerAll, deleteAnchor, insertAnchor, isSmooth, joinSubpaths, makeCorner, makeSmooth, moveHandle,
-  nearestOnPath, offsetSubpaths, simplifySubpath, smoothAll, toggleClosed,
+  nearestOnPath, offsetSubpaths, simplifySubpath, smoothAll, canClose,
 } from "@/vector/pathOps";
 import { vectorBounds } from "@/store/vectorGeometry";
 import type { AnchorLite, SubPathLite } from "@/store/types";
@@ -81,8 +81,8 @@ describe("smooth and corner", () => {
   });
 
   it("closing and opening", () => {
-    expect(toggleClosed(line([0, 0], [1, 1], [2, 0])).closed).toBe(true);
-    expect(toggleClosed(line([0, 0])).closed).toBe(false);
+    expect(canClose(line([0, 0], [1, 1], [2, 0]))).toBe(true);
+    expect(canClose(line([0, 0], [1, 1]))).toBe(false);
   });
 });
 

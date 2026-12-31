@@ -2038,7 +2038,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Rect": "矩形",
   "Unknown": "未知",
   // Path tools
-  "Join paths": "连接路径",
+  "Join paths": "连接路径", "Close path": "闭合路径", "Open path": "断开路径",
   "Path tools": "路径工具",
   "Smooth": "平滑",
   "Simplify": "简化",

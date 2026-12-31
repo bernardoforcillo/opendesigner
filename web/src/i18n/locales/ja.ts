@@ -2038,7 +2038,7 @@ export const ja: Record<MessageKey, Message> = {
   "Rect": "長方形",
   "Unknown": "不明",
   // Path tools
-  "Join paths": "パスを連結",
+  "Join paths": "パスを連結", "Close path": "パスを閉じる", "Open path": "パスを開く",
   "Path tools": "パスツール",
   "Smooth": "スムーズ",
   "Simplify": "単純化",

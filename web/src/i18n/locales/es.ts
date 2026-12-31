@@ -2038,7 +2038,7 @@ export const es: Record<MessageKey, Message> = {
   "Rect": "Rectángulo",
   "Unknown": "Desconocido",
   // Path tools
-  "Join paths": "Unir trazados",
+  "Join paths": "Unir trazados", "Close path": "Cerrar trazado", "Open path": "Abrir trazado",
   "Path tools": "Herramientas de trazado",
   "Smooth": "Suavizar",
   "Simplify": "Simplificar",

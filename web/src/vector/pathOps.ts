@@ -165,9 +165,8 @@ export function cornerAll(sp: SubPathLite): SubPathLite {
   return withAnchors(sp, sp.anchors.map((a) => corner(a.x, a.y)));
 }
 
-export function toggleClosed(sp: SubPathLite): SubPathLite {
-  return sp.anchors.length < 2 ? sp : { ...sp, closed: !sp.closed };
-}
+/** An open path with a shape to close: two points close on themselves. */
+export const canClose = (sp: SubPathLite): boolean => !sp.closed && sp.anchors.length > 2;
 
 // ---- simplification ------------------------------------------------------------
 

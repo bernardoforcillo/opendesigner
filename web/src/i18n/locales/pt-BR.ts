@@ -2038,7 +2038,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Rect": "Retângulo",
   "Unknown": "Desconhecido",
   // Path tools
-  "Join paths": "Unir caminhos",
+  "Join paths": "Unir caminhos", "Close path": "Fechar caminho", "Open path": "Abrir caminho",
   "Path tools": "Ferramentas de caminho",
   "Smooth": "Suavizar",
   "Simplify": "Simplificar",

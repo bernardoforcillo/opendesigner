@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
 import { nodesOf } from "@/store/nodeMap";
@@ -42,6 +42,18 @@ describe("PathControls", () => {
     render(<PathControls />);
     fireEvent.click(screen.getByRole("button", { name: "Smooth" }));
     expect(useScene.getState().scene!.nodes.at("a").vector!.subpaths[0].anchors.some((q) => q.outX !== 0 || q.outY !== 0)).toBe(true);
+  });
+
+  it("closes a path left open, and opens it again; a line has nothing to close", () => {
+    load({ a: vec("a", 0, { ...sq, closed: false }), l: vec("l", 0, { anchors: [pt(0, 0), pt(9, 0)], closed: false }) }, ["a"]);
+    render(<PathControls />);
+    const closed = () => useScene.getState().scene!.nodes.at("a").vector!.subpaths[0].closed;
+    fireEvent.click(screen.getByRole("button", { name: "Close path" }));
+    expect([closed(), useScene.getState().undoStack.length]).toEqual([true, 1]);
+    fireEvent.click(screen.getByRole("button", { name: "Open path" }));
+    expect(closed()).toBe(false);
+    act(() => useScene.setState({ selection: ["l"] }));
+    expect(screen.queryByRole("button", { name: /(Close|Open) path/ })).toBeNull();
   });
 
   it("joins two open paths into the first", () => {

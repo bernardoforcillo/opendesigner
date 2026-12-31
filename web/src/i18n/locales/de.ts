@@ -2038,7 +2038,7 @@ export const de: Record<MessageKey, Message> = {
   "Rect": "Rechteck",
   "Unknown": "Unbekannt",
   // Path tools
-  "Join paths": "Pfade verbinden",
+  "Join paths": "Pfade verbinden", "Close path": "Pfad schließen", "Open path": "Pfad öffnen",
   "Path tools": "Pfadwerkzeuge",
   "Smooth": "Glätten",
   "Simplify": "Vereinfachen",

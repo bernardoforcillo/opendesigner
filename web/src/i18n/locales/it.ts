@@ -2038,7 +2038,7 @@ export const it: Record<MessageKey, Message> = {
   "Rect": "Rettangolo",
   "Unknown": "Sconosciuto",
   // Path tools
-  "Join paths": "Unisci tracciati",
+  "Join paths": "Unisci tracciati", "Close path": "Chiudi tracciato", "Open path": "Apri tracciato",
   "Path tools": "Strumenti tracciato",
   "Smooth": "Leviga",
   "Simplify": "Semplifica",

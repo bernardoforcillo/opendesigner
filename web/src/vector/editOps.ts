@@ -2,7 +2,7 @@ import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { normalizeVector } from "@/store/vectorGeometry";
 import type { NodeLite, SceneState, SubPathLite } from "@/store/types";
 import { makeDeleteOp, makeSetPropsOp, makeSetVectorPathOp } from "@/tools/ops";
-import { cornerAll, joinSubpaths, offsetSubpaths, simplifySubpath, smoothAll } from "@/vector/pathOps";
+import { canClose, cornerAll, joinSubpaths, offsetSubpaths, simplifySubpath, smoothAll } from "@/vector/pathOps";
 import { subpathFills } from "@/store/vectorGeometry";
 
 // The ops that apply a path edit to a vector node. The invariant (store/vectorGeometry.ts::
@@ -24,13 +24,18 @@ export function setPathOps(n: NodeLite, subpaths: readonly SubPathLite[]): Op[] 
   ];
 }
 
-export type PathTool = "smooth" | "corner" | "simplify";
+export type PathTool = "smooth" | "corner" | "simplify" | "close" | "open";
 
-/** Smooth every anchor, make them all corners, or thin the path out (`tolerance` in local units). */
+const TOOLS: Record<PathTool, (sp: SubPathLite, tolerance: number) => SubPathLite> = {
+  smooth: smoothAll, corner: cornerAll, simplify: simplifySubpath,
+  close: (sp) => (canClose(sp) ? { ...sp, closed: true } : sp),
+  open: (sp) => (sp.closed ? { ...sp, closed: false } : sp),
+};
+
+/** Smooth every anchor, make them all corners, thin the path out (`tolerance` in local units), or join its ends and part them. */
 export function pathToolOps(n: NodeLite, tool: PathTool, tolerance = 1): Op[] {
   if (!editable(n)) return [];
-  const f = tool === "smooth" ? smoothAll : tool === "corner" ? cornerAll : (sp: SubPathLite) => simplifySubpath(sp, tolerance);
-  const next = n.vector.subpaths.map(f);
+  const next = n.vector.subpaths.map((sp) => TOOLS[tool](sp, tolerance));
   if (JSON.stringify(next) === JSON.stringify(n.vector.subpaths)) return [];
   return setPathOps(n, next);
 }

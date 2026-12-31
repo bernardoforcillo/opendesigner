@@ -2039,7 +2039,7 @@ export const fr: Record<MessageKey, Message> = {
   "Rect": "Rectangle",
   "Unknown": "Inconnu",
   // Path tools
-  "Join paths": "Joindre les tracés",
+  "Join paths": "Joindre les tracés", "Close path": "Fermer le tracé", "Open path": "Ouvrir le tracé",
   "Path tools": "Outils de tracé",
   "Smooth": "Lisser",
   "Simplify": "Simplifier",

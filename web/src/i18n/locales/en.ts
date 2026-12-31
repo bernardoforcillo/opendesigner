@@ -1871,7 +1871,7 @@ const PLAIN = [
   "Rect",
   "Unknown",
   // Path tools
-  "Join paths",
+  "Join paths", "Close path", "Open path",
   "Path tools",
   "Smooth",
   "Simplify",

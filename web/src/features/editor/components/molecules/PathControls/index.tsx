@@ -2,6 +2,7 @@ import { useState } from "react";
 import { NumberInput } from "@/shared/components/atoms/NumberInput";
 import { useScene } from "@/store/store";
 import { useT } from "@/i18n";
+import { canClose } from "@/vector/pathOps";
 import { editable, joinNodesOps, offsetOps, pathToolOps, type PathTool } from "@/vector/editOps";
 
 const BTN = "h-7 flex-1 rounded-md px-2 text-[12px] text-fg-muted outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]";
@@ -40,7 +41,7 @@ export function runJoin(): void {
 
 /**
  * Path tools for the selected vector: smooth every point, make them corners, simplify, grow or shrink the
- * shape by a distance; and with two vectors selected, join them. Anchor-level editing is the Node tool (D).
+ * shape by a distance, close an open path or open a closed one; and with two vectors selected, join them. Anchor-level editing is the Node tool (D).
  */
 export function PathControls() {
   const single = useScene((s) => {
@@ -50,6 +51,12 @@ export function PathControls() {
   const pair = useScene((s) => {
     if (s.selection.length !== 2 || !s.scene) return false;
     return s.selection.every((id) => editable(s.scene!.nodes.at(id)));
+  });
+  // What the ends can do: close if something is open, else part.
+  const ends = useScene((s): "close" | "open" | null => {
+    const n = s.selection.length === 1 ? s.scene?.nodes.at(s.selection[0]) : undefined;
+    const paths = editable(n) ? n.vector.subpaths : [];
+    return paths.some(canClose) ? "close" : paths.some((sp) => sp.closed) ? "open" : null;
   });
   const [distance, setDistance] = useState(4);
   const { t } = useT();
@@ -66,6 +73,9 @@ export function PathControls() {
       <button type="button" className={BTN} onClick={() => runPathTool("smooth")}>{t("Smooth")}</button>
       <button type="button" className={BTN} onClick={() => runPathTool("corner")}>{t("Corners")}</button>
       <button type="button" className={BTN} onClick={() => runPathTool("simplify", 1)}>{t("Simplify")}</button>
+      {ends && (
+        <button type="button" className={`${BTN} basis-full`} onClick={() => runPathTool(ends)}>{ends === "close" ? t("Close path") : t("Open path")}</button>
+      )}
       <span className="flex w-full items-center gap-0.5">
         <button type="button" className={BTN} onClick={() => runOffset(distance)}>{t("Grow")}</button>
         <NumberInput
