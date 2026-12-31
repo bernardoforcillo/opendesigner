@@ -23,7 +23,7 @@ import { useDocNameEditing } from "@/features/editor/components/atoms/DocName";
 // The words people type for a command that its name does not contain, by action id.
 const ALSO: Record<string, MessageKey | readonly MessageKey[]> = {
   "doc:find": "search, replace",
-  "doc:page-setup": ["page size, margins, bleed", "guides, baseline grid", "page numbers, sections"],
+  "doc:page-setup": ["page size, margins, bleed", "guides, baseline grid", "page numbers, sections", "orientation, landscape, portrait"],
   "doc:book-metadata": ["isbn, publisher, author", "title, subtitle, series, edition"],
   "doc:versions": ["history, restore", "save", "branch, merge back"],
   "doc:styles": "Text styles",
@@ -39,6 +39,9 @@ const ALSO: Record<string, MessageKey | readonly MessageKey[]> = {
   "menu:data-merge": "csv, mail merge",
   "menu:place-image": "picture, photo, upload an image",
   "menu:place-document": "docx, xlsx, csv, import a document, manuscript, spreadsheet",
+  "menu:long-document": "typos, check the text, repeated words",
+  "menu:import-fig": "figma, open a figma file",
+  "menu:table": "create a table, add a table",
   "menu:contents": "toc, chapters, summary",
   "menu:endnotes": "footnotes, notes",
   "theme:dark": "dark mode",

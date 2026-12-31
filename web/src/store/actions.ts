@@ -33,10 +33,10 @@ function tierOf(labelText: string, group: string, q: string): number {
   return label.startsWith(q) ? 0 : label.includes(` ${q}`) ? 1 : label.includes(q) ? 2 : fold(group).includes(q) ? 3 : -1;
 }
 
-/** True when the query has several words and each of them begins some word of the given texts. */
+/** True when each word of the query begins some word of the given texts; a single word counts only if it is long, for its last letter. */
 function everyWordBegins(q: string, texts: readonly (string | undefined)[]): boolean {
   const asked = q.split(/\s+/).filter(Boolean);
-  if (asked.length < 2) return false;
+  if (asked.length === 0 || (asked.length === 1 && q.length < 6)) return false;
   // A hyphen stays in its word: with "post-it" cut in two, "do it" found the whiteboard ("Document", "it").
   const words = fold(texts.filter(Boolean).join(" ")).split(/[^\p{L}\p{N}-]+/u).filter(Boolean);
   // The last letter of a longer word may differ: "oggetto" finds "oggetti", "tools" finds "tool".
@@ -51,8 +51,22 @@ function everyWordBegins(q: string, texts: readonly (string | undefined)[]): boo
  * Then an action whose `also` has a term, or a word of one, that starts with the query (a term typed whole
  * comes before a label that has the query only inside a word); last, one where
  * every word of a several-word query begins a word of any of those texts.
+ *
+ * `filler`: the words that say "do" and not what ("add", "create", "the"), separated by commas. Only when nothing was
+ * found are they left out and the rest tried: "create a table" is "Insert table…".
  */
-export function rankActions(actions: readonly PaletteAction[], query: string, limit?: number): PaletteAction[] {
+export function rankActions(actions: readonly PaletteAction[], query: string, limit?: number, filler = ""): PaletteAction[] {
+  const found = ranked(actions, query, limit);
+  if (found.length > 0 || filler === "") return found;
+  const drop = new Set(fold(filler).split(/,\s*/));
+  const asked = fold(query.trim()).split(/[\s'’]+/).filter(Boolean);
+  const rest = asked.filter((w) => !drop.has(w));
+  if (rest.length === 0 || rest.length === asked.length) return found;
+  // Not Home: "create a home" is a screen somebody wants made, and one Enter would have left the document.
+  return ranked(actions, rest.join(" "), limit).filter((a) => a.id !== "doc:home");
+}
+
+function ranked(actions: readonly PaletteAction[], query: string, limit?: number): PaletteAction[] {
   const q = fold(query.trim());
   if (q === "") return actions.slice(0, limit ?? actions.length);
   const scored: { a: PaletteAction; tier: number; i: number }[] = [];

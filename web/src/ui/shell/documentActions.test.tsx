@@ -149,6 +149,16 @@ describe("useDocumentActions", () => {
     expect(rankActions(all, "footnotes")[0].id).toBe("menu:endnotes");
     // "csv" is in Data merge's own name: the name wins, and the search word adds nothing twice. A .csv is placed as a table too.
     expect(rankActions(all, "csv").map((a) => a.id)).toEqual(["menu:data-merge", "menu:place-document"]);
+    // A verb and an article in front of the thing: nobody types only "table".
+    const filler = "add, insert, create, change, the, a";
+    expect(rankActions(all, "change the margins")).toEqual([]);
+    expect(rankActions(all, "change the margins", undefined, filler)[0].id).toBe("doc:page-setup");
+    expect(rankActions(all, "create a table")[0].id).toBe("menu:table"); // not the table of contents
+    // What a command is found by as it was typed stays as it was; what asks for more than a command is a request.
+    expect(rankActions(all, "find", undefined, filler)).toEqual(rankActions(all, "find"));
+    expect(rankActions(all, "create a table of the best sellers", undefined, filler)).toEqual([]);
+    // "Create a home" is a screen to be made, not the way out of the document.
+    expect(rankActions(all, "create a home", undefined, filler).map((x) => x.id)).not.toContain("doc:home");
     for (const q of ["import a document", "manuscript", "spreadsheet"]) expect(rankActions(all, q)[0]?.id, q).toBe("menu:place-document");
     // A term matches from its start only: "sbn" is not "isbn".
     expect(rankActions(all, "sbn")).toEqual([]);

@@ -94,10 +94,10 @@ export function buildPaletteActions(o: {
   // tool or only an agent, "connect" and "link" only an agent.
   // The ordinary words are catalog keys, searched in the user's language and in English; the names of the
   // targets are the same everywhere.
-  const MODE_ALSO: Partial<Record<EditorMode, [MessageKey, string]>> = { board: ["whiteboard, vote, timer", ""], flows: ["connect, link, transition, route", ""], dev: ["code, download, handoff", "inspect, zip, react, html, swiftui, compose"] };
+  const MODE_ALSO: Partial<Record<EditorMode, [MessageKey, string, MessageKey?]>> = { board: ["whiteboard, vote, timer", ""], flows: ["connect, link, transition, route", "", "connect the screens"], dev: ["code, download, handoff", "inspect, zip, react, html, swiftui, compose", "export the code"] };
   for (const a of out) {
     const also = a.id.startsWith("mode:") ? MODE_ALSO[a.id.slice(5) as EditorMode] : undefined;
-    if (also) a.also = [...new Set([tr.t(also[0]), EN.t(also[0]), also[1]].filter(Boolean))].join(", ");
+    if (also) a.also = [...new Set([tr.t(also[0]), EN.t(also[0]), also[1], ...(also[2] ? [tr.t(also[2]), EN.t(also[2])] : [])].filter(Boolean))].join(", ");
   }
   if (o.modes.includes("flows")) {
     // "present", "prototype" or "try" typed here must open the player, not only an agent: the play button
@@ -166,7 +166,10 @@ export function buildPaletteActions(o: {
       st.endGesture(heads.flatMap((n) => setColumnsOps(n, count)));
     };
     add("text:columns:1", plain("Remove text columns", "Text"), columns(1));
-    for (const c of [2, 3]) add(`text:columns:${c}`, (x) => ({ label: x.t("Set text in {n} columns", { n: c }), group: x.t("Text") }), columns(c));
+    for (const c of [2, 3]) {
+      add(`text:columns:${c}`, (x) => ({ label: x.t("Set text in {n} columns", { n: c }), group: x.t("Text") }), columns(c));
+      out[out.length - 1]!.also = [tr, EN].map((x) => x.t("two columns, three columns").split(/,\s*/)[c - 2]).join(", ");
+    }
   }
   const undoOr = (can: "canUndo" | "canRedo", act: "undo" | "redo", nothing: MessageKey) => () => {
     const st = useScene.getState();
@@ -240,6 +243,7 @@ export function buildPaletteActions(o: {
     void import("@/export/exportScene").then((m) => m.runExport({ format, scope: "page", scale: 1 }));
   };
   add("export-page:png", plain("Export page as PNG", "Export"), exportPage("png"));
+  out[out.length - 1]!.also = [...new Set([tr.t("export image, save as image"), EN.t("export image, save as image")])].join(", ");
   add("export-page:svg", plain("Export page as SVG", "Export"), exportPage("svg"));
   for (const a of out) if (ACTS_ON_SELECTION.test(a.id)) a.run = saysWhenIdle(a.run, tr, !NOT_SEEN_AT_ONCE.has(a.id));
   return out;
