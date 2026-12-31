@@ -2015,7 +2015,7 @@ export const it: Record<MessageKey, Message> = {
   "Repeat forever": "Ripeti all’infinito",
   "Yoyo": "Yo-yo",
   "Yes: odd repeats play backwards": "Sì: le ripetizioni dispari vanno al contrario",
-  "No": "No",
+  "No": "No", "Yes": "Sì",
   "(target deleted)": "(destinazione eliminata)",
   "Paint pad": "Area di pittura",
   "Brush color": "Colore del pennello",

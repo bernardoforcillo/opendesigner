@@ -2015,7 +2015,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Repeat forever": "无限重复",
   "Yoyo": "往返",
   "Yes: odd repeats play backwards": "是：奇数次重复倒放",
-  "No": "否",
+  "No": "否", "Yes": "是",
   "(target deleted)": "（目标已删除）",
   "Paint pad": "绘画板",
   "Brush color": "画笔颜色",

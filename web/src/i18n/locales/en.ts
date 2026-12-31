@@ -1853,7 +1853,7 @@ const PLAIN = [
   "Repeat forever",
   "Yoyo",
   "Yes: odd repeats play backwards",
-  "No",
+  "No", "Yes",
   "(target deleted)",
   "Paint pad",
   "Brush color",

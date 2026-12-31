@@ -7,7 +7,7 @@ import { ANNOTATION_CATEGORIES, annotationsOf, categoryColor, categoryLabel, MAX
 import { submit } from "@/flow/commands";
 import { canWrite, useAccess } from "@/rpc/access";
 import {
-  annotateOps, deleteAnnotationOps, devFrameOf, groupChanges, markReadyOps, propertyMessage, unmarkOps, useReadyComparison,
+  annotateOps, changeValues, deleteAnnotationOps, devFrameOf, groupChanges, markReadyOps, propertyMessage, unmarkOps, useReadyComparison,
 } from "@/dev/devStatus";
 import { Badge, Button, cls } from "@/ui/ds";
 
@@ -56,12 +56,12 @@ function Changes({ frameId, markedAt }: { frameId: string; markedAt: number }) {
             </button>
             {g.rows.length > 0 && (
               <ul className="pl-2">
-                {g.rows.map((r) => (
+                {g.rows.map((r) => ({ property: r.property, ...changeValues(t, r) })).map((r) => (
                   <li key={r.property} className="flex flex-wrap items-baseline gap-x-1.5 text-[12px] leading-5">
                     <span className="text-fg-muted">{refText(tr, propertyMessage(r.property))}</span>
-                    <span className="font-mono text-[11px] text-fg-subtle line-through decoration-fg-subtle/60">{r.before === "" ? t("unset") : r.before}</span>
+                    <span className="font-mono text-[11px] text-fg-subtle line-through decoration-fg-subtle/60">{r.before}</span>
                     <span aria-hidden="true" className="text-fg-subtle">→</span>
-                    <span className="font-mono text-[11px] text-fg">{r.after === "" ? t("unset") : r.after}</span>
+                    <span className="font-mono text-[11px] text-fg">{r.after}</span>
                   </li>
                 ))}
               </ul>

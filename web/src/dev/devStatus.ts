@@ -7,6 +7,7 @@ import { useScene } from "@/store/store";
 import type { SceneState } from "@/store/types";
 import { readyOfScene } from "@/store/devMode";
 import { interpolate, type MessageRef } from "@/i18n/core";
+import type { Translator } from "@/i18n";
 import { makeClearReadyForDevOp, makeDeleteAnnotationOp, makeSetAnnotationOp, makeSetReadyForDevOp, uuid } from "@/tools/ops";
 
 // DEV STATUS: what Develop adds on top of a frame -- "ready for dev", the annotations a designer
@@ -82,6 +83,38 @@ export function groupChanges(rows: readonly ChangeRow[]): ChangeGroup[] {
   return out;
 }
 
+/** The names the Design panel gives these properties, whatever part of the node holds them. */
+const PROPERTY_NAMES: Record<string, string> = {
+  corner_radius: "Corner radius", corner_smoothing: "Smoothing", blend_mode: "Blend mode",
+  content: "Content", font_family: "Font", font_size: "Font size", font_weight: "Weight", line_height: "Line",
+  letter_spacing: "Tracking", align: "Alignment", italic: "Italic", underline: "Underline",
+  strikethrough: "Strikethrough", small_caps: "Small caps", indent: "Indent", inset: "Inset",
+  direction: "Direction", spacing: "Spacing", padding_left: "Padding left", padding_top: "Padding top",
+  padding_right: "Padding right", padding_bottom: "Padding bottom", main_align: "Main alignment",
+  cross_align: "Cross alignment", hug_width: "Hug width", hug_height: "Hug height", wrap: "Wrap",
+  column_gap: "Column gap", row_gap: "Row gap",
+};
+
+/** Properties where a value left out is a zero, not a choice nobody made. */
+const ZERO = /^(x|y|width|height|rotation|opacity)$|(^|[._])(corner_radius|corner_smoothing|letter_spacing|indent|inset|spacing|padding_(left|top|right|bottom)|(column|row)_gap)$/;
+
+/**
+ * The two values of a change as the panel shows them. The server leaves out a field at its default, so
+ * a layer moved to y = 0, or hidden, came as "unset"; and every plain colour is called "solid".
+ */
+export function changeValues(t: Translator["t"], r: Pick<ChangeRow, "property" | "before" | "after">): { before: string; after: string } {
+  // The words of a layer are shown as they are: they can be "true", or name a colour.
+  const words = r.property === "name" || r.property === "text.content";
+  const yesNo = !words && (r.before === "true" || r.after === "true");
+  const paint = /^(fills|strokes)\[/.test(r.property);
+  const show = (v: string): string => {
+    if (yesNo) return v === "true" ? t("Yes") : t("No");
+    if (v === "") return ZERO.test(r.property) ? "0" : t("unset");
+    return paint ? v.replace(/\bsolid (?=#)/, "") : v;
+  };
+  return { before: show(r.before), after: show(r.after) };
+}
+
 /**
  * A property path as a catalog key and its values: "fills[0]" -> "Fill {n}" with n = 1,
  * "corner_radius" -> "Corner radius", "text.font_size" -> "Text font size". The paths come from
@@ -94,6 +127,8 @@ export function propertyMessage(p: string): MessageRef {
     const singular: Record<string, string> = { fills: "Fill {n}", strokes: "Stroke {n}", effects: "Effect {n}", layout_grids: "Layout grid {n}" };
     return { key: singular[indexed[1]], args: { n: Number(indexed[2]) + 1 } };
   }
+  const named = PROPERTY_NAMES[p.replace(/^(rect|frame\.auto_layout|frame|text\.style|text)\./, "")];
+  if (named) return { key: named };
   const s = p.replace(/\[(\d+)\]/g, " $1").replace(/[._]/g, " ").trim();
   return { key: s.charAt(0).toUpperCase() + s.slice(1) };
 }

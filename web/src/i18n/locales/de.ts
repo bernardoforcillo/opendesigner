@@ -2015,7 +2015,7 @@ export const de: Record<MessageKey, Message> = {
   "Repeat forever": "Endlos wiederholen",
   "Yoyo": "Jo-Jo",
   "Yes: odd repeats play backwards": "Ja: ungerade Wiederholungen laufen rückwärts",
-  "No": "Nein",
+  "No": "Nein", "Yes": "Ja",
   "(target deleted)": "(Ziel gelöscht)",
   "Paint pad": "Malfläche",
   "Brush color": "Pinselfarbe",

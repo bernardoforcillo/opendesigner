@@ -2015,7 +2015,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Repeat forever": "Repetir para sempre",
   "Yoyo": "Ioiô",
   "Yes: odd repeats play backwards": "Sim: as repetições ímpares vão ao contrário",
-  "No": "Não",
+  "No": "Não", "Yes": "Sim",
   "(target deleted)": "(destino excluído)",
   "Paint pad": "Área de pintura",
   "Brush color": "Cor do pincel",

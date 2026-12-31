@@ -3,7 +3,7 @@ import { baseScene } from "@/flow/testSupport";
 import { annotationsInside, annotationsOf, categoryColor, readyFrames } from "@/store/devMode";
 import { applyOp } from "@/store/applyOp";
 import type { SceneState } from "@/store/types";
-import { annotateOps, deleteAnnotationOps, devFrameOf, groupChanges, humanProperty, markReadyOps, propertyMessage, unmarkOps } from "@/dev/devStatus";
+import { annotateOps, changeValues, deleteAnnotationOps, devFrameOf, groupChanges, humanProperty, markReadyOps, propertyMessage, unmarkOps } from "@/dev/devStatus";
 import { refText, translator } from "@/i18n";
 
 const run = (scene: SceneState, ops: ReturnType<typeof markReadyOps>) => ops.reduce(applyOp, scene);
@@ -93,7 +93,8 @@ describe("Compare changes: presentation", () => {
     expect(humanProperty("corner_radius")).toBe("Corner radius");
     expect(humanProperty("fills[0]")).toBe("Fill 1");
     expect(humanProperty("effects[2]")).toBe("Effect 3");
-    expect(humanProperty("text.font_size")).toBe("Text font size");
+    expect(humanProperty("text.style.font_size")).toBe("Font size");
+    expect(humanProperty("frame.auto_layout.padding_left")).toBe("Padding left");
     expect(humanProperty("meta.status")).toBe("Meta status");
     expect(humanProperty("width")).toBe("Width");
   });
@@ -103,6 +104,18 @@ describe("Compare changes: presentation", () => {
     const de = translator("de");
     expect(refText(de, propertyMessage("strokes[1]"))).toBe("Kontur 2");
     expect(refText(de, propertyMessage("width"))).toBe("Breite");
-    expect(refText(de, propertyMessage("text.font_size"))).toBe("Text font size");
+    expect(refText(de, propertyMessage("rect.corner_radius"))).toBe("Eckenradius");
+    expect(refText(de, propertyMessage("meta.status"))).toBe("Meta status");
+  });
+
+  it("shows what a value left out stands for, and a layer's own words untouched", () => {
+    const t = translator("en").t;
+    const v = (property: string, before: string, after: string) => { const r = changeValues(t, { property, before, after }); return `${r.before} > ${r.after}`; };
+    expect(v("y", "14", "")).toBe("14 > 0");
+    expect(v("frame.auto_layout.spacing", "", "8")).toBe("0 > 8");
+    expect(v("visible", "true", "")).toBe("Yes > No");
+    expect(v("fills[0]", "solid #2563eb", "")).toBe("#2563eb > unset");
+    expect(v("strokes[0]", "1px center solid #000000", "2px center solid #000000")).toBe("1px center #000000 > 2px center #000000");
+    expect(v("text.content", "true", "solid #fff")).toBe("true > solid #fff");
   });
 });

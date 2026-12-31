@@ -2015,7 +2015,7 @@ export const ja: Record<MessageKey, Message> = {
   "Repeat forever": "無限に繰り返す",
   "Yoyo": "ヨーヨー",
   "Yes: odd repeats play backwards": "はい：奇数回は逆再生",
-  "No": "いいえ",
+  "No": "いいえ", "Yes": "はい",
   "(target deleted)": "（ターゲットは削除済み）",
   "Paint pad": "ペイントパッド",
   "Brush color": "ブラシの色",
