@@ -1,15 +1,18 @@
 import { pointsPerUnit } from "@/store/docSettings";
+import { rotatedAabb } from "@/canvas/transform";
+import { unionBounds, type Bounds } from "@/canvas/geometry";
+import { topLevelScreens } from "@/flow/screens";
 import { linkAround, META_ALT } from "@/store/webLink";
 import type { MessageKey } from "@/i18n";
 import { simpleNodes } from "@/export/region";
 import { anchorPoint, inHandlePoint, outHandlePoint } from "@/store/vectorGeometry";
-import type { ArrowHeadLite, FillLite, NodeLite, SceneState, TextStyleLite } from "@/store/types";
+import type { ArrowHeadLite, FillLite, NodeLite, PageLite, SceneState, TextStyleLite } from "@/store/types";
 import { isBold, isSmallCapsStyle, listGap, scriptOf, textParagraphs } from "@/export/textRuns";
 import { xmlEscape } from "@/export/epub";
 import { imageSizeOf } from "@/svg/importSvg";
 import { zipStore, type ZipEntry } from "@/export/zip";
 
-// PPTX (PowerPoint, OOXML): one slide per page, in the page's own size. What is written: rectangles (with rounded corners) and
+// PPTX (PowerPoint, OOXML): one slide per page, in the page's own size; on a page without one, a slide per screen (`slidesOf`). What is written: rectangles (with rounded corners) and
 // the backgrounds of frames, ellipses, vectors, stars, polygons and arcs (as custom geometry), arrowheads, text boxes (a paragraph per line of the story with its lists and spacing, and
 // each run's font, size, weight, italic, colour and decorations), and PNG/JPEG images, also as the fill of a shape; solid and two-stop linear gradient fills, strokes, opacity and rotation. What is NOT: other
 // image types, effects (shadows, blurs), masks, auto layout, master pages (their content is drawn on each slide), and fonts are named, not embedded. Checked by reading the file back with python-pptx and by
@@ -172,33 +175,75 @@ const THEME = `${XML}<a:theme xmlns:a="http://schemas.openxmlformats.org/drawing
 
 export interface PptxResult { bytes: Uint8Array; slides: number; skipped: MessageKey[] }
 
-/** The deck. `images` holds the bytes of each image asset by hash. Pages without a size use `fallback` (width x height). */
+interface Slide { name: string; nodes: NodeLite[]; x: number; y: number; width: number; height: number; points: number; screen?: boolean }
+
+const middle = (n: NodeLite) => ({ x: n.x + n.width / 2, y: n.y + n.height / 2 });
+
+// The screens as one reads them: row by row, and in a row from the left.
+function inReadingOrder(screens: readonly NodeLite[]): NodeLite[] {
+  const rows: { top: number; height: number; screens: NodeLite[] }[] = [];
+  for (const s of [...screens].sort((a, b) => a.y - b.y)) {
+    const row = rows.at(-1);
+    if (row && s.y < row.top + row.height / 2) row.screens.push(s);
+    else rows.push({ top: s.y, height: s.height, screens: [s] });
+  }
+  return rows.flatMap((r) => r.screens.sort((a, b) => a.x - b.x));
+}
+
+// What a page becomes. A sheet is a slide. On a canvas without a size each screen is one, with what lies on it, and what is
+// beside the screens (all of it, when there are none) goes together on a last one.
+function slidesOf(scene: SceneState, page: PageLite, skipped: Set<MessageKey>): Slide[] {
+  const nodes = simpleNodes(scene, page.id, skipped), points = pointsPerUnit(page);
+  if (points === 1) return [{ name: page.name, nodes, x: 0, y: 0, width: page.width!, height: page.height!, points }];
+  const screens = inReadingOrder(topLevelScreens(scene, page.id).filter((s) => s.visible));
+  const of = new Map<string, NodeLite[]>(screens.map((s) => [s.id, []]));
+  const loose: NodeLite[] = [];
+  for (const n of nodes) {
+    let root = n.id;
+    while (!of.has(root) && scene.nodes.has(root)) root = scene.nodes.get(root)!.parentId;
+    const c = middle(n);
+    const under = of.has(root) ? root : [...screens].reverse().find((s) => c.x >= s.x && c.x <= s.x + s.width && c.y >= s.y && c.y <= s.y + s.height)?.id;
+    (under === undefined ? loose : of.get(under)!).push(n);
+  }
+  const slides = screens.map((s): Slide => ({ name: s.name || page.name, nodes: of.get(s.id)!, x: s.x, y: s.y, width: s.width, height: s.height, points, screen: true }));
+  const b: Bounds | null = unionBounds(loose.map((n) => rotatedAabb(n, n.rotation)));
+  if (b) slides.push({ name: page.name, nodes: loose, x: b.x, y: b.y, width: Math.max(1, b.width), height: Math.max(1, b.height), points });
+  return slides;
+}
+
+/** The deck. `images` holds the bytes of each image asset by hash. A document with nothing in it has one slide of `fallback` size, in pixels. */
 export function buildPptx(scene: SceneState, images: ReadonlyMap<string, PptxImage>, title: string, fallback = { width: 960, height: 540 }): PptxResult | null {
   const pages = scene.pages.filter((p) => !p.isMaster);
   if (pages.length === 0) return null;
-  const size = { width: pages[0]!.width || fallback.width, height: pages[0]!.height || fallback.height };
-  // A deck has one size, and one scale: those of its first page.
-  unit = Math.min(pointsPerUnit(pages[0]), MAX_SIDE / Math.max(size.width, size.height));
   const media = new Map<string, { name: string; img: PptxImage }>();
   const skipped = new Set<MessageKey>();
+  const slides = pages.flatMap((page) => slidesOf(scene, page, skipped));
+  if (slides.length === 0) slides.push({ name: pages[0]!.name, nodes: [], x: 0, y: 0, ...fallback, points: 0.75 });
+  // A deck has one size: the sheet it begins with, or the one every screen fits in. A slide of another size is put in its
+  // middle, smaller when it has to be.
+  const first = slides[0]!;
+  const like = first.points === 1 ? [first] : slides.some((s) => s.screen) ? slides.filter((s) => s.screen) : [first, { ...fallback, points: 0.75 }];
+  const deck = { width: Math.max(...like.map((s) => s.width * s.points)), height: Math.max(...like.map((s) => s.height * s.points)) };
+  const shrink = Math.min(1, MAX_SIDE / Math.max(deck.width, deck.height));
   const slideFiles: ZipEntry[] = [];
-  pages.forEach((page, i) => {
+  slides.forEach((slide, i) => {
     const ctx: Ctx = { nodes: scene.nodes, images, media, rels: [{ id: "rId1", target: "../slideLayouts/slideLayout1.xml", type: "slideLayout" }], nextId: 2, skipped };
-    const nodes = simpleNodes(scene, page.id, skipped);
-    const shapes = nodes.map((n) => shapeXml(n, ctx)).join("");
+    const scale = Math.min(slide.points, deck.width / slide.width, deck.height / slide.height);
+    const dx = (deck.width / scale - slide.width) / 2 - slide.x, dy = (deck.height / scale - slide.height) / 2 - slide.y;
+    unit = scale * shrink;
+    const shapes = slide.nodes.map((n) => shapeXml({ ...n, x: n.x + dx, y: n.y + dy }, ctx)).join("");
     slideFiles.push(
-      { name: `ppt/slides/slide${i + 1}.xml`, data: enc.encode(`${XML}<p:sld ${NS}><p:cSld name="${xmlEscape(page.name)}"><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${shapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`) },
+      { name: `ppt/slides/slide${i + 1}.xml`, data: enc.encode(`${XML}<p:sld ${NS}><p:cSld name="${xmlEscape(slide.name)}"><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${shapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`) },
       { name: `ppt/slides/_rels/slide${i + 1}.xml.rels`, data: enc.encode(rels(ctx.rels)) },
     );
   });
-  // Descendants of a page whose own width differs are drawn at the first page's slide size; pages of other sizes keep their content but
-  // share the deck's size (a deck has one).
+  unit = shrink;
   const entries: ZipEntry[] = [
-    { name: "[Content_Types].xml", data: enc.encode(`${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/><Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>${pages.map((_, i) => `<Override PartName="/ppt/slides/slide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join("")}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`) },
+    { name: "[Content_Types].xml", data: enc.encode(`${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/><Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>${slides.map((_, i) => `<Override PartName="/ppt/slides/slide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join("")}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`) },
     { name: "_rels/.rels", data: enc.encode(rels([{ id: "rId1", type: "officeDocument", target: "ppt/presentation.xml" }, { id: "rId2", type: "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties", target: "docProps/core.xml" }])) },
     { name: "docProps/core.xml", data: enc.encode(`${XML}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${xmlEscape(title)}</dc:title></cp:coreProperties>`) },
-    { name: "ppt/presentation.xml", data: enc.encode(`${XML}<p:presentation ${NS}><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>${pages.map((_, i) => `<p:sldId id="${256 + i}" r:id="rId${i + 2}"/>`).join("")}</p:sldIdLst><p:sldSz cx="${emu(size.width)}" cy="${emu(size.height)}"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>`) },
-    { name: "ppt/_rels/presentation.xml.rels", data: enc.encode(rels([{ id: "rId1", type: "slideMaster", target: "slideMasters/slideMaster1.xml" }, ...pages.map((_, i) => ({ id: `rId${i + 2}`, type: "slide", target: `slides/slide${i + 1}.xml` })), { id: `rId${pages.length + 2}`, type: "theme", target: "theme/theme1.xml" }])) },
+    { name: "ppt/presentation.xml", data: enc.encode(`${XML}<p:presentation ${NS}><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>${slides.map((_, i) => `<p:sldId id="${256 + i}" r:id="rId${i + 2}"/>`).join("")}</p:sldIdLst><p:sldSz cx="${emu(deck.width)}" cy="${emu(deck.height)}"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>`) },
+    { name: "ppt/_rels/presentation.xml.rels", data: enc.encode(rels([{ id: "rId1", type: "slideMaster", target: "slideMasters/slideMaster1.xml" }, ...slides.map((_, i) => ({ id: `rId${i + 2}`, type: "slide", target: `slides/slide${i + 1}.xml` })), { id: `rId${slides.length + 2}`, type: "theme", target: "theme/theme1.xml" }])) },
     { name: "ppt/slideMasters/slideMaster1.xml", data: enc.encode(`${XML}<p:sldMaster ${NS}><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst></p:sldMaster>`) },
     { name: "ppt/slideMasters/_rels/slideMaster1.xml.rels", data: enc.encode(rels([{ id: "rId1", type: "slideLayout", target: "../slideLayouts/slideLayout1.xml" }, { id: "rId2", type: "theme", target: "../theme/theme1.xml" }])) },
     { name: "ppt/slideLayouts/slideLayout1.xml", data: enc.encode(`${XML}<p:sldLayout ${NS} type="blank"><p:cSld name="Blank"><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`) },
@@ -207,5 +252,5 @@ export function buildPptx(scene: SceneState, images: ReadonlyMap<string, PptxIma
     ...slideFiles,
     ...[...media.values()].map((m) => ({ name: `ppt/media/${m.name}`, data: m.img.bytes })),
   ];
-  return { bytes: zipStore(entries), slides: pages.length, skipped: [...skipped] };
+  return { bytes: zipStore(entries), slides: slides.length, skipped: [...skipped] };
 }

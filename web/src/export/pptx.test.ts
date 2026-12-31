@@ -109,6 +109,31 @@ describe("buildPptx", () => {
     expect(slide).toContain('<a:srcRect l="0" t="25000" r="0" b="25000"/>');
     expect(r.skipped).toEqual([]);
   });
+  it("makes a slide of each screen of a canvas, as they are read, and a last one of what lies beside them", async () => {
+    let s = emptyScene("d", "Flow");
+    const text = (id: string, content: string, over: Partial<NodeLite>) => base({ id, name: id, kind: "text", ...over, text: { content, style: { fontFamily: "Inter", fontSize: 20, fontWeight: "400", lineHeight: 1.2, align: "left" } } });
+    for (const n of [
+      base({ id: "below", kind: "frame", name: "Below", x: 0, y: 1000, width: 400, height: 800 }),
+      base({ id: "right", orderKey: "a1", kind: "frame", name: "Right", x: 500, y: 30, width: 200, height: 400 }),
+      base({ id: "left", orderKey: "a2", kind: "frame", name: "Left", x: 0, y: 0, width: 400, height: 800 }),
+      base({ id: "hidden", orderKey: "a3", kind: "frame", name: "Hidden", x: 900, y: 0, width: 400, height: 800, visible: false }),
+      text("in", "inside", { parentId: "right", x: 10, y: 20 }),
+      text("on", "laid on it", { orderKey: "a4", x: 40, y: 40 }),
+      text("note", "a note", { orderKey: "a5", x: -900, y: 0, width: 800, height: 100 }),
+    ]) s = { ...s, nodes: s.nodes.set(n.id, n) };
+    const r = buildPptx(s, new Map(), "Deck")!;
+    expect(r.slides).toBe(4);
+    const zip = openZip(r.bytes);
+    expect(await readZipText(zip, "ppt/presentation.xml")).toContain(`cx="${400 * 9525}" cy="${800 * 9525}"`);
+    const slides = await Promise.all([1, 2, 3, 4].map(async (i) => (await readZipText(zip, `ppt/slides/slide${i}.xml`))!));
+    expect(slides.map((x) => [/cSld name="([^"]*)"/.exec(x)![1], ...[...x.matchAll(/<a:t>([^<]*)</g)].map((m) => m[1])])).toEqual([
+      ["Left", "laid on it"], ["Right", "inside"], ["Below"], [s.pages[0]!.name, "a note"],
+    ]);
+    // The smaller screen is in the middle of its slide; the wide note is half its size, to fit.
+    expect(slides[1]).toContain(`<a:off x="${100 * 9525}" y="${200 * 9525}"/>`);
+    expect(slides[3]).toContain(`<a:off x="0" y="${375 * 9525}"/><a:ext cx="${400 * 9525}" cy="${50 * 9525}"/>`);
+    expect(slides[3]).toContain('sz="750"');
+  });
   it("reports images it cannot carry", () => {
     const r = buildPptx(scene(), new Map(), "Deck")!;
     expect(r.skipped).toEqual(["missing images"]);
