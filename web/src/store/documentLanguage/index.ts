@@ -27,6 +27,14 @@ const COMMON: Record<string, string> = {
 const WORDS = Object.entries(COMMON).map(([lang, words]) => [lang, new Set(words.split(" "))] as const);
 const SAMPLE = 20_000;
 
+// Office names a language with its country: the one its own default is for that language.
+const COUNTRY: Record<string, string> = {
+  en: "US", it: "IT", fr: "FR", de: "DE", es: "ES", pt: "PT", ja: "JP", zh: "CN", nl: "NL", pl: "PL", ru: "RU", sv: "SE", da: "DK", fi: "FI", el: "GR", tr: "TR",
+  cs: "CZ", hu: "HU", ro: "RO", uk: "UA", ko: "KR", he: "IL", bg: "BG", hr: "HR", sk: "SK", sl: "SI", ca: "ES", id: "ID", th: "TH", vi: "VN",
+};
+/** "it" -> "it-IT", the form Office proofreads by. */
+export const officeLanguage = (tag: string): string => (COUNTRY[tag] ? `${tag}-${COUNTRY[tag]}` : tag);
+
 /** The language of a text, or null when there is too little of it or it is not clear. */
 export function guessLanguage(text: string): string | null {
   const sample = text.slice(0, SAMPLE);

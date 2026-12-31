@@ -60,6 +60,16 @@ describe("buildPptx", () => {
     expect(await deck({ width: 8064, height: 4000 })).toEqual([56 * 914400, 1200]);
   });
 
+  it("says the language of each text, so PowerPoint does not underline all of it", async () => {
+    const style = { fontFamily: "Inter", fontSize: 24, fontWeight: "400", lineHeight: 1.2, align: "left" as const };
+    const say = (id: string, content: string) => makeCreateNodeOp(toPbNode(base({ id, orderKey: id, kind: "text", text: { content, style } })));
+    let s = applyOp(emptyScene("d", "Deck"), makeUpdatePageOp({ id: "page1", name: "P", width: 800, height: 450 }));
+    s = applyOp(s, say("a0", "Risultati"));
+    s = applyOp(s, say("a1", "Il fatturato del trimestre è cresciuto più di quanto previsto dal piano, e la spesa per la pubblicità è scesa.\nIl secondo punto è la qualità del servizio, che i clienti dicono migliore."));
+    s = applyOp(s, say("a2", "The quote is from the report of the board, and it was not translated for this deck."));
+    const slide = (await readZipText(openZip(buildPptx(s, new Map(), "Deck")!.bytes), "ppt/slides/slide1.xml"))!;
+    expect([...slide.matchAll(/ lang="([^"]+)"/g)].map((m) => m[1])).toEqual(["it-IT", "it-IT", "it-IT", "en-US"]);
+  });
   it("keeps a screen's background, stars and arrows, and what is in a turned frame in its place", async () => {
     const blue = { r: 0, g: 0, b: 1, a: 1 }, line = { color: blue, weight: 4, align: "center" as const };
     let s = applyOp(emptyScene("d", "Deck"), makeUpdatePageOp({ id: "page1", name: "Page 1", width: 800, height: 450 }));

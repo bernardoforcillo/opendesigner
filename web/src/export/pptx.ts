@@ -1,5 +1,6 @@
 import { linkAround, META_ALT } from "@/store/webLink";
 import type { MessageKey } from "@/i18n";
+import { documentLanguage, guessLanguage, officeLanguage } from "@/store/documentLanguage";
 import { sheetsOf } from "@/export/sheets";
 import { anchorPoint, inHandlePoint, outHandlePoint } from "@/store/vectorGeometry";
 import type { ArrowHeadLite, FillLite, NodeLite, SceneState, TextStyleLite } from "@/store/types";
@@ -51,7 +52,7 @@ function lineXml(n: NodeLite): string {
 const HEADS = { triangle: "triangle", arrow: "arrow", diamond: "diamond", circle: "oval", square: "diamond" } as const;
 const head = (tag: string, cap: ArrowHeadLite | undefined) => (cap ? `<a:${tag} type="${HEADS[cap]}"/>` : "");
 
-interface Ctx { nodes: SceneState["nodes"]; images: ReadonlyMap<string, PptxImage>; media: Map<string, { name: string; img: PptxImage }>; rels: { id: string; target: string; type: string; external?: boolean }[]; nextId: number; skipped: Set<MessageKey> }
+interface Ctx { nodes: SceneState["nodes"]; images: ReadonlyMap<string, PptxImage>; media: Map<string, { name: string; img: PptxImage }>; rels: { id: string; target: string; type: string; external?: boolean }[]; nextId: number; skipped: Set<MessageKey>; lang: string }
 
 function geom(n: NodeLite): { xfrm: string; geometry: string } | null {
   const rot = n.rotation ? ` rot="${Math.round((((n.rotation % 360) + 360) % 360) * 60000)}"` : "";
@@ -133,6 +134,9 @@ function shapeXml(n: NodeLite, c: Ctx): string {
   if (!g) return "";
   if (n.kind === "text" && n.text) {
     const st = n.text.style;
+    // What PowerPoint checks the spelling by: this text's own language when it is plain, else the document's.
+    const said = guessLanguage(n.text.content);
+    const lang = xmlEscape(said ? officeLanguage(said) : c.lang);
     const color = n.fills[0] ?? { r: 0, g: 0, b: 0, a: 1 };
     const align = (s: TextStyleLite) => (s.align === "center" ? "ctr" : s.align === "right" ? "r" : s.align === "justify" ? "just" : "l");
     const size = (s: TextStyleLite) => Math.max(100, Math.round(s.fontSize * unit * 100));
@@ -142,7 +146,7 @@ function shapeXml(n: NodeLite, c: Ctx): string {
         `sz="${size(s)}"`, isBold(s) ? 'b="1"' : "", s.italic ? 'i="1"' : "", s.underline ? 'u="sng"' : "", s.strikethrough ? 'strike="sngStrike"' : "",
         isSmallCapsStyle(s) ? 'cap="small"' : "", script ? `baseline="${script === "super" ? 30000 : -25000}"` : "", s.letterSpacing ? `spc="${Math.round(s.letterSpacing * unit * 100)}"` : "",
       ].filter(Boolean).join(" ");
-      return `<a:rPr lang="en-US" ${at} dirty="0"><a:solidFill>${clr(s.color ?? color, n.opacity)}</a:solidFill>${s.fontFamily ? `<a:latin typeface="${xmlEscape(s.fontFamily)}"/>` : ""}</a:rPr>`;
+      return `<a:rPr lang="${lang}" ${at} dirty="0"><a:solidFill>${clr(s.color ?? color, n.opacity)}</a:solidFill>${s.fontFamily ? `<a:latin typeface="${xmlEscape(s.fontFamily)}"/>` : ""}</a:rPr>`;
     };
     const paras = textParagraphs(n).map((p) => {
       const left = p.indentLeft + (p.list ? listGap(p.style) : 0), first = p.list ? -listGap(p.style) : p.indentFirst;
@@ -150,7 +154,7 @@ function shapeXml(n: NodeLite, c: Ctx): string {
       const space = (tag: string, v: number) => (v > 0 ? `<a:${tag}><a:spcPts val="${Math.round(v * unit * 100)}"/></a:${tag}>` : "");
       const mark = p.list?.kind === "bullet" ? `<a:buChar char="${xmlEscape(p.list.sign)}"/>` : p.list ? `<a:buAutoNum type="arabicPeriod" startAt="${p.list.value}"/>` : "";
       const pPr = `<a:pPr ${at}>${p.style.lineHeight ? `<a:lnSpc><a:spcPct val="${Math.round(p.style.lineHeight * 100000)}"/></a:lnSpc>` : ""}${space("spcBef", p.spaceBefore)}${space("spcAft", p.spaceAfter)}${mark}</a:pPr>`;
-      return `<a:p>${pPr}${p.pieces.length === 0 ? `<a:endParaRPr lang="en-US" sz="${size(p.style)}"/>` : p.pieces.map((r) => `<a:r>${rPr(r.style)}<a:t>${xmlEscape(r.text)}</a:t></a:r>`).join("")}</a:p>`;
+      return `<a:p>${pPr}${p.pieces.length === 0 ? `<a:endParaRPr lang="${lang}" sz="${size(p.style)}"/>` : p.pieces.map((r) => `<a:r>${rPr(r.style)}<a:t>${xmlEscape(r.text)}</a:t></a:r>`).join("")}</a:p>`;
     });
     const pad = emu(Math.max(0, st.inset ?? 0));
     const anchor = st.verticalAlign === "middle" ? ' anchor="ctr"' : st.verticalAlign === "bottom" ? ' anchor="b"' : "";
@@ -173,6 +177,7 @@ export interface PptxResult { bytes: Uint8Array; slides: number; skipped: Messag
 
 /** The deck. `images` holds the bytes of each image asset by hash. A document with nothing in it has one slide of `fallback` size, in pixels. */
 export function buildPptx(scene: SceneState, images: ReadonlyMap<string, PptxImage>, title: string, fallback = { width: 960, height: 540 }): PptxResult | null {
+  const lang = officeLanguage(documentLanguage(scene));
   const pages = scene.pages.filter((p) => !p.isMaster);
   if (pages.length === 0) return null;
   const media = new Map<string, { name: string; img: PptxImage }>();
@@ -187,7 +192,7 @@ export function buildPptx(scene: SceneState, images: ReadonlyMap<string, PptxIma
   const shrink = Math.min(1, MAX_SIDE / Math.max(deck.width, deck.height));
   const slideFiles: ZipEntry[] = [];
   slides.forEach((slide, i) => {
-    const ctx: Ctx = { nodes: scene.nodes, images, media, rels: [{ id: "rId1", target: "../slideLayouts/slideLayout1.xml", type: "slideLayout" }], nextId: 2, skipped };
+    const ctx: Ctx = { nodes: scene.nodes, images, media, rels: [{ id: "rId1", target: "../slideLayouts/slideLayout1.xml", type: "slideLayout" }], nextId: 2, skipped, lang };
     const scale = Math.min(slide.points, deck.width / slide.width, deck.height / slide.height);
     const dx = (deck.width / scale - slide.width) / 2 - slide.x, dy = (deck.height / scale - slide.height) / 2 - slide.y;
     unit = scale * shrink;
