@@ -386,9 +386,12 @@ describe("fill", () => {
     expect(screen.getByRole("textbox", { name: "Fill" })).toHaveValue("");
     expect(node().fillStyleId ?? "").toBe("");
     expect(useScene.getState().undoStack).toHaveLength(before + 1);
+    // Without a fill there is no kind of fill to choose.
+    expect(screen.queryByRole("group", { name: "Fill type" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Add fill" }));
     expect(node().fills).toMatchObject([{ a: 1 }]);
     expect(screen.getByRole("button", { name: "Remove fill" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Fill type" })).toBeInTheDocument();
   });
 
   it("shows the current tint in hexadecimal", () => {
@@ -1106,14 +1109,14 @@ describe("stroke", () => {
     expect(radioIn("Position", "Outside")).toBeChecked();
   });
 
-  it("a node WITHOUT strokes shows the empty field, thickness 0 and position at the center", () => {
+  it("a node WITHOUT strokes shows the empty field and thickness 0, and nothing to place until there is one", () => {
     installScene(rectNode("a", "a0", { strokes: [] }));
     useScene.getState().setSelection(["a"]);
     render(<PropertiesPanel />);
 
     expect(screen.getByRole("textbox", { name: "Stroke" })).toHaveValue("");
     expect(field("Thickness")).toHaveValue("0");
-    expect(radioIn("Position", "Center")).toBeChecked();
+    expect(screen.queryByRole("radiogroup", { name: "Position" })).toBeNull();
   });
 
   it("writing a color on a node without strokes CREATES a visible one (1 px, centered)", async () => {

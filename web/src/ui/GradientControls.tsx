@@ -89,7 +89,8 @@ export function GradientControls({
   const ordered = g ? [...g.stops].sort((a, b) => a.position - b.position) : [];
   return (
     <div className="flex flex-col gap-2">
-      {!inStyle && <SegButtons
+      {/* What kind of paint it is, once there is one: seven kinds of nothing were on every text and picture without a fill. */}
+      {!inStyle && fill && <SegButtons
         label={target === "fill" ? "Fill type" : "Stroke type"}
         value={kind}
         options={KINDS}

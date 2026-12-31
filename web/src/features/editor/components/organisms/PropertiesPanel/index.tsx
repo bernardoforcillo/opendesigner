@@ -1124,7 +1124,7 @@ function PropertiesPanelBody() {
                 isDisabled={boundFill !== undefined}
                 onCommit={(rgb) => runGesture((ids) => fillOps(ids, rgb))}
               />
-              <PrintColor><CmykField value={boundFill !== undefined ? null : fill} onCommit={(rgb) => runGesture((ids) => fillOps(ids, rgb))} /></PrintColor>
+              {fill && <PrintColor><CmykField value={boundFill !== undefined ? null : fill} onCommit={(rgb) => runGesture((ids) => fillOps(ids, rgb))} /></PrintColor>}
               </>
             }
           />
@@ -1180,15 +1180,13 @@ function PropertiesPanelBody() {
               onScrubEnd={(v) => scrubStrokeEnd({ weight: v })}
             />
           </div>
-          <SegRadio
+          {(stroke || strokesMixed) && <SegRadio
             label="Position" showLabel={false}
-            // On MIXED no choice selected (null, like for the text
-            // weights); on a node without strokes the default is shown, which is also
-            // the one that would be written.
+            // On MIXED no choice selected (null, like for the text weights). Without a stroke there is nothing to place.
             value={strokesMixed ? null : (stroke?.align ?? DEFAULT_STROKE.align)}
             options={STROKE_ALIGNMENTS}
             onChange={(v) => runGesture((ids) => strokeOps(ids, { align: v as StrokeAlignLite }))}
-          />
+          />}
           {/* A stroke can carry a gradient too: the same controls, aimed at the stroke's paint. */}
           {stroke && !strokesMixed && !strokeStyled && <GradientControls fill={stroke.color} run={runGesture} target="stroke" />}
           {stroke && !strokesMixed && stroke.weight > 0 && <StrokeStyleControls run={runGesture} />}
