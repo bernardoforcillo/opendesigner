@@ -1,7 +1,7 @@
 import { documentLanguage } from "@/store/documentLanguage";
 import { pointsPerUnit } from "@/store/docSettings";
 import { linkOf } from "@/store/webLink";
-import { drawnStyles, mainFamily } from "@/renderer/text";
+import { drawnStyles, mainFamily, placeTextLines } from "@/renderer/text";
 import { outlineLevelOf } from "@/store/richText";
 import type { FontLite, NodeLite, PageLite, SceneState } from "@/store/types";
 import type { Bounds } from "@/canvas/geometry";
@@ -12,6 +12,7 @@ import { dataUrlBytes, prepareImage, type PreparedImage, type Rasterize } from "
 import type { MeasureText } from "@/renderer/text";
 import { loadStoredProfile, type LoadedProfile } from "@/color/profileAsset";
 import { contributorNames } from "@/export/onix";
+import { META_CONTENTS, contentsTargets, contentsTitle } from "@/tools/contents";
 import { readTable, spanOf } from "@/tools/tableOps";
 import type { ExportRegion } from "@/export/region";
 
@@ -245,7 +246,7 @@ export async function buildDocumentPdf(
   const allNodes = specs.flatMap((s) => s.nodes);
   const [{ images, missing }, { faces, missing: missingFonts }, profile] = await Promise.all([loadImages(allNodes, scene.id, deps), loadFaces(scene.fonts, scene.id, deps, usesBuiltinFont(allNodes)), loadOutputProfile(scene, deps)]);
 
-  if (opts.interactive !== false) addInteractivity(scene, specs, pageIndex, offsetOf);
+  if (opts.interactive !== false) addInteractivity(scene, specs, pageIndex, offsetOf, deps.measure);
   const outline: PdfOutlineItem[] = opts.interactive === false ? [] : headingsOf(scene).flatMap((h) => {
     const page = pageIndex.get(h.pageId);
     const n = scene.nodes.get(h.nodeId);
@@ -286,7 +287,7 @@ function headingLevelOf(scene: SceneState, n: NodeLite, para: number): number {
 }
 
 /** Link annotations: URLs from a node's `link.url`, and prototype transitions from an element to another page. */
-function addInteractivity(scene: SceneState, specs: PdfPageSpec[], pageIndex: Map<string, number>, offsetOf: Map<string, number>): void {
+function addInteractivity(scene: SceneState, specs: PdfPageSpec[], pageIndex: Map<string, number>, offsetOf: Map<string, number>, measure: MeasureText): void {
   const pageOf = (id: string): string | null => {
     for (let cur = scene.nodes.get(id), guard = 0; cur && guard < 64; cur = scene.nodes.get(cur.parentId), guard++) {
       if (scene.pages.some((p) => p.id === cur!.parentId)) return cur.parentId;
@@ -300,6 +301,23 @@ function addInteractivity(scene: SceneState, specs: PdfPageSpec[], pageIndex: Ma
     const url = linkOf(n);
     const pid = url ? pageOf(n.id) : null;
     if (url && pid && pageIndex.has(pid)) add(pageIndex.get(pid)!, { rect: rect(n, offsetOf.get(pid) ?? 0), url, label: labelOf(n), nodeId: n.id });
+  }
+  // Each line of the contents leads to the page of its heading.
+  const headings = headingsOf(scene);
+  for (const n of scene.nodes.values()) {
+    if (n.meta?.[META_CONTENTS] !== "toc" || !n.text || !n.visible) continue;
+    const pid = pageOf(n.id), from = pid ? pageIndex.get(pid) : undefined;
+    if (from === undefined) continue;
+    const titles = n.text.content.split("\n");
+    const lines = placeTextLines((s) => measure(s, n.text!.style), n, (st) => (s) => measure(s, st));
+    for (const [i, at] of contentsTargets(titles, headings).entries()) {
+      const page = at === null ? undefined : pageIndex.get(headings[at]!.pageId);
+      const own = lines.filter((l) => (l.para ?? 0) === i);
+      if (page === undefined || own.length === 0) continue;
+      const size = n.text.rich?.paragraphs[i]?.style.fontSize || n.text.style.fontSize || 14;
+      const top = own[0]!.y - size, bottom = own.at(-1)!.y + size * 0.3;
+      add(from, { rect: { x: n.x + (offsetOf.get(pid!) ?? 0), y: top, width: n.width, height: bottom - top }, page, label: contentsTitle(titles[i]!), nodeId: n.id });
+    }
   }
   for (const t of Object.values(scene.transitions)) {
     const el = t.elementId ? scene.nodes.get(t.elementId) : undefined;

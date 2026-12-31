@@ -831,3 +831,29 @@ describe("runPackage", () => {
     expect(useScene.getState().notice).toMatch(/Package written without: image gone/);
   });
 });
+
+describe("the contents in the PDF", () => {
+  it("each line leads to the page of its heading, where the line is", async () => {
+    const style = { fontFamily: "", fontSize: 10, fontWeight: "", lineHeight: 1.2, align: "left" as const };
+    const words = (id: string, parentId: string, content: string, paragraphStyles: string[], more: Partial<NodeLite> = {}) =>
+      node({ id, parentId, kind: "text", x: 20, y: 40, width: 200, height: 60, text: { content, style, paragraphStyles }, ...more });
+    const s = sceneWith("Book",
+      words("toc", "page1", "One\t2\nTwo\t3\nMine\t9", [], { meta: { "contents.kind": "toc" } }),
+      words("a", "p2", "One", ["h"]), words("b", "p3", "Two", ["h"]),
+    );
+    s.textStyles = { h: { id: "h", name: "H", style, outlineLevel: 1 } };
+    s.pages = ["page1", "p2", "p3"].map((id) => ({ id, name: id, width: 300, height: 400 }));
+    install(s);
+    const d = fakeDeps2();
+    expect(await runDocumentExport("pdf", d)).toBe(true);
+    const doc = await openPdf(d.saved[0].blob);
+    const links = (await (await doc.getPage(1)).getAnnotations()).filter((a: { subtype: string }) => a.subtype === "Link");
+    expect(links).toHaveLength(2);
+    const pages = await Promise.all(links.map(async (l: { dest: [never] }) => (await doc.getPageIndex(l.dest[0])) + 1));
+    expect(pages).toEqual([2, 3]);
+    // One under the other, over the first two lines of a frame that begins 40 under the top.
+    const [one, two] = links.map((l: { rect: number[] }) => [400 - l.rect[3]!, 400 - l.rect[1]!]);
+    expect(one![0]).toBeGreaterThan(36); expect(one![1]).toBeLessThan(55);
+    expect(two![0]! - one![0]!).toBeCloseTo(12, 0);
+  });
+});
