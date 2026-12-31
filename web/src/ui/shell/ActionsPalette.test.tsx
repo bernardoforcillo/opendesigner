@@ -165,6 +165,11 @@ describe("buildPaletteActions", () => {
     // a rectangle is not an instance, and has no stroke
     useScene.setState({ selection: ["a"] });
     for (const id of ["edit:detach", "edit:outline", "edit:ungroup"]) expect(run(id), id).toBe("Nothing changed: this command has no effect on the selection.");
+    // a rectangle has no words to underline, but it casts a shadow
+    expect(run("text:underline")).toBe("Nothing changed: this command has no effect on the selection.");
+    expect(run("edit:shadow")).toBeNull();
+    expect(useScene.getState().scene!.nodes.at("a")!.effects?.map((e) => e.kind)).toEqual(["dropShadow"]);
+    expect(run("edit:detach")).toBe("Nothing changed: this command has no effect on the selection.");
     // it goes as soon as it is no longer true: another selection, or a change
     useScene.setState({ selection: ["a", "b"] });
     expect(useScene.getState().notice).toBeNull();

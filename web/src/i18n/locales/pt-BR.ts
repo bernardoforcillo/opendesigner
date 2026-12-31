@@ -162,6 +162,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "export the code": "exportar o código",
   "connect the screens": "conectar as telas",
   "two columns, three columns": "duas colunas, três colunas",
+  "lock, unlock, do not print": "bloquear, desbloquear, não imprimir",
   "docx, xlsx, csv, import a document, manuscript, spreadsheet": "docx, xlsx, csv, importar documento, manuscrito, planilha",
   "toc, chapters, summary": "sumário, capítulos, índice",
   "footnotes, notes": "notas de rodapé, notas",

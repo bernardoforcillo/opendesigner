@@ -162,6 +162,7 @@ export const ja: Record<MessageKey, Message> = {
   "export the code": "コードを書き出す",
   "connect the screens": "画面をつなぐ",
   "two columns, three columns": "2段組, 3段組",
+  "lock, unlock, do not print": "ロック, ロック解除, 印刷しない",
   "docx, xlsx, csv, import a document, manuscript, spreadsheet": "docx, xlsx, csv, 文書を読み込む, 原稿, 表計算",
   "toc, chapters, summary": "目次, 章, 概要",
   "footnotes, notes": "脚注, 注",

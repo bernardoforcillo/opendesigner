@@ -162,6 +162,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "export the code": "导出代码",
   "connect the screens": "连接屏幕",
   "two columns, three columns": "两栏, 三栏",
+  "lock, unlock, do not print": "锁定, 解锁, 不打印",
   "docx, xlsx, csv, import a document, manuscript, spreadsheet": "docx, xlsx, csv, 导入文档, 手稿, 电子表格",
   "toc, chapters, summary": "目录, 章节, 摘要",
   "footnotes, notes": "脚注, 注释",

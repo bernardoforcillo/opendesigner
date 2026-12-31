@@ -194,6 +194,7 @@ const PLAIN = [
   "export the code",
   "connect the screens",
   "two columns, three columns",
+  "lock, unlock, do not print",
   "docx, xlsx, csv, import a document, manuscript, spreadsheet", "toc, chapters, summary", "footnotes, notes",
   // Words people type for a command that its name does not contain: searched by the palette, never shown.
   "search, replace",

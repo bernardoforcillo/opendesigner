@@ -4,7 +4,7 @@ import { useAccess } from "@/rpc/access";
 import { emptyScene, type NodeLite } from "@/store/types";
 import { applyOp } from "@/store/applyOp";
 import { createTableOps, readTable } from "@/tools/tableOps";
-import { BIG_NUDGE, finishNudge, handleSelectionKey, nudgeOps, selectAllIds } from "@/tools/selectionKeys";
+import { BIG_NUDGE, finishNudge, handleSelectionKey, nudgeOps, selectAllIds, toggleTextLine } from "@/tools/selectionKeys";
 
 const node = (id: string, over: Partial<NodeLite> = {}): NodeLite => ({
   id, parentId: "page1", orderKey: id, name: id, kind: "rect", visible: true, opacity: 1,
@@ -236,6 +236,11 @@ describe("handleSelectionKey", () => {
     expect([style("t").fontWeight, style("u").fontWeight]).toEqual(["400", "400"]);
     press("KeyI");
     expect([style("t").italic, style("u").italic]).toEqual([true, true]);
+    // The palette's underline and strike work alike: one of two underlined, both become so; then neither.
+    toggleTextLine("underline");
+    expect([style("t").underline, style("u").underline]).toEqual([true, true]);
+    toggleTextLine("underline");
+    expect([Boolean(style("t").underline), Boolean(style("u").underline)]).toEqual([false, false]);
     // With no text in the selection the key is left to the browser.
     useScene.getState().setSelection(["r"]);
     expect(press("KeyB")).toBe(false);

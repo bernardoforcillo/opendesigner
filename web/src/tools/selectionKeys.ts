@@ -114,6 +114,18 @@ export function toggleSelectionVisible(): boolean {
   return true;
 }
 
+/** Underlines the selected texts, or strikes them through; off again when all of them already are. One undoable step. */
+export function toggleTextLine(line: "underline" | "strikethrough"): void {
+  const { scene, selection, gesture, beginGesture, endGesture } = useScene.getState();
+  if (!scene || gesture) return;
+  const ids = selection.filter((id) => scene.nodes.at(id)?.kind === "text");
+  const on = ids.every((id) => effectiveStyle(scene, scene.nodes.at(id)!)?.[line] === true);
+  const ops = styleOps(scene, ids, { [line]: !on });
+  if (ops.length === 0) return;
+  beginGesture();
+  endGesture(ops);
+}
+
 /** The keyboard is on the canvas, not on a control that has its own use for arrows (a tab list, a tree). */
 function onCanvas(e: KeyboardEvent): boolean {
   const el = e.target instanceof Element ? e.target : null;

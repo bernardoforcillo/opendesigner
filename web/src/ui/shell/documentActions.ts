@@ -32,6 +32,7 @@ const ALSO: Record<string, MessageKey | readonly MessageKey[]> = {
   "doc:home": "open, close, recent documents",
   "doc:share": "invite, collaborate",
   "export:pdf": "print, download",
+  "menu:layers": "lock, unlock, do not print",
   "menu:swatches": "colours, colors, cmyk, palette",
   "menu:object-tools": "qr code, repeat, clipping",
   "menu:plugins": "extensions, add-ons",

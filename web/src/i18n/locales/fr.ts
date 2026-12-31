@@ -163,6 +163,7 @@ export const fr: Record<MessageKey, Message> = {
   "export the code": "exporter le code",
   "connect the screens": "relier les écrans",
   "two columns, three columns": "deux colonnes, trois colonnes",
+  "lock, unlock, do not print": "verrouiller, déverrouiller, ne pas imprimer",
   "docx, xlsx, csv, import a document, manuscript, spreadsheet": "docx, xlsx, csv, importer un document, manuscrit, feuille de calcul",
   "toc, chapters, summary": "sommaire, chapitres, table",
   "footnotes, notes": "notes de bas de page, notes",

@@ -162,6 +162,7 @@ export const de: Record<MessageKey, Message> = {
   "export the code": "Code exportieren",
   "connect the screens": "Bildschirme verbinden",
   "two columns, three columns": "zwei Spalten, drei Spalten",
+  "lock, unlock, do not print": "sperren, entsperren, nicht drucken",
   "docx, xlsx, csv, import a document, manuscript, spreadsheet": "docx, xlsx, csv, Dokument importieren, Manuskript, Tabelle importieren",
   "toc, chapters, summary": "Inhalt, Kapitel, Übersicht",
   "footnotes, notes": "Fußnoten, Anmerkungen",

@@ -162,6 +162,7 @@ export const es: Record<MessageKey, Message> = {
   "export the code": "exportar el código",
   "connect the screens": "conectar las pantallas",
   "two columns, three columns": "dos columnas, tres columnas",
+  "lock, unlock, do not print": "bloquear, desbloquear, no imprimir",
   "docx, xlsx, csv, import a document, manuscript, spreadsheet": "docx, xlsx, csv, importar documento, manuscrito, hoja de cálculo",
   "toc, chapters, summary": "índice, capítulos, sumario",
   "footnotes, notes": "notas al pie, notas",

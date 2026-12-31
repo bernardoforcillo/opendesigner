@@ -10,8 +10,10 @@ import { toggleTimeline } from "@/ui/timeline/shortcuts";
 import { TOOL_KEYS } from "@/ui/shell/ToolDock";
 import type { ToolId } from "@/tools/types";
 import { translator, type MessageKey, type Translator } from "@/i18n";
+import { addShadowOps } from "@/ui/effectOps";
+import { effectsIntoStyles, withDrawnEffects } from "@/ui/styleOps";
 import { modKey } from "@/ui/modKey";
-import { handleSelectionKey, selectAllIds, toggleSelectionVisible } from "@/tools/selectionKeys";
+import { handleSelectionKey, selectAllIds, toggleSelectionVisible, toggleTextLine } from "@/tools/selectionKeys";
 import { arrangeSelection, type ArrangeMode } from "@/tools/arrange";
 import { copySelection, cutSelection, duplicateSelection, pasteClipboard } from "@/tools/clipboard";
 import { setColumnsOps } from "@/store/columns";
@@ -38,7 +40,7 @@ const MODE_LABEL: Record<EditorMode, MessageKey> = { board: "Board", design: "De
 
 // The commands that act on what is selected. A panel hides the button that cannot act; the palette lists them
 // all, so one that did nothing has to say so: silence reads as a broken command.
-const ACTS_ON_SELECTION = /^(align|arrange):|^zoom:selection$|^select:(parent|children)$|^text:(bold|italic)$|^edit:(?!undo$|redo$|selectAll$|paste$|(add|duplicate|delete)-page$)/;
+const ACTS_ON_SELECTION = /^(align|arrange):|^zoom:selection$|^select:(parent|children)$|^text:(bold|italic|underline|strikethrough)$|^edit:(?!undo$|redo$|selectAll$|paste$|(add|duplicate|delete)-page$)/;
 // Their effect is not in the document when they return: the clipboard, or an answer from the server.
 const NOT_SEEN_AT_ONCE = new Set(["edit:copy", "edit:cut", "edit:component", "zoom:selection"]);
 
@@ -202,6 +204,15 @@ export function buildPaletteActions(o: {
   add("edit:hide", plain("Hide or show the selection", "Edit"), () => { toggleSelectionVisible(); }, modKey("H", true));
   add("text:bold", plain("Bold", "Text"), press("b", { code: "KeyB", ctrlKey: true }), modKey("B"));
   add("text:italic", plain("Italic", "Text"), press("i", { code: "KeyI", ctrlKey: true }), modKey("I"));
+  for (const [line, label] of [["underline", "Underline"], ["strikethrough", "Strikethrough"]] as const) add(`text:${line}`, plain(label, "Text"), () => toggleTextLine(line));
+  // As the "+" of the Effects section: into the style, when the layer is drawn with one.
+  add("edit:shadow", plain("Add shadow", "Edit"), () => {
+    const st = useScene.getState();
+    const ops = effectsIntoStyles(st.scene, addShadowOps(st.selection, (id) => withDrawnEffects(st.scene, st.scene?.nodes.at(id)), "dropShadow"));
+    if (ops.length === 0 || st.gesture) return;
+    st.beginGesture();
+    st.endGesture(ops);
+  });
   const arrange: [ArrangeMode, MessageKey, string][] = [["front", "Bring to front", modKey("]", true)], ["forward", "Bring forward", modKey("]")], ["backward", "Send backward", modKey("[")], ["back", "Send to back", modKey("[", true)]];
   for (const [mode, label, keys] of arrange) add(`arrange:${mode}`, plain(label, "Edit"), () => { arrangeSelection(mode); }, keys);
   // What the context menu and the alignment row of the properties panel do, findable by name: "align",
