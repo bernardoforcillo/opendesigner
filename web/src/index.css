@@ -15,6 +15,10 @@
     background-position: right 6px center;
     background-repeat: no-repeat;
   }
+  /* The browser's own file field is a line of plain text once Tailwind has reset it: its button looks like the others. */
+  ::file-selector-button {
+    @apply mr-2 h-7 cursor-pointer rounded-md border border-line-strong bg-surface px-2.5 text-[12px] font-medium text-fg hover:bg-surface-3;
+  }
 }
 /* A name from the document (a file's, with no spaces) wraps inside a dialog instead of running out of it. */
 @layer base { [role="dialog"], [role="alertdialog"] { overflow-wrap: break-word; } }
