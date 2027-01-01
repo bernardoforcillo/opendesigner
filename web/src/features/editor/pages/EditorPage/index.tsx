@@ -61,6 +61,7 @@ import { drawBuilderPreview, drawWidthEdit } from "@/renderer/vectorToolsOverlay
 import { screenToWorld } from "@/canvas/camera";
 import { isInDialog, attachTools, eventToCanvasPoint, isTypingField, isUntouchedField } from "@/tools/toolManager";
 import { attachClipboardShortcuts } from "@/tools/clipboard";
+import { renameSelected } from "@/ui/shell/renameSelected";
 import { attachImageDrop } from "@/tools/imageDrop";
 import { HOME_TEMPLATES_PATH, docIdFromHash } from "@/home/route";
 import { useAppNavigate } from "@/home/nav";
@@ -750,6 +751,11 @@ export function App() {
       if (isTextField(e.target) || isInDialog(e.target) || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       if (useFlowUi.getState().presenting) return;
       const key = e.key.toLowerCase();
+      // F2 renames, as on a desktop. It did nothing, and the name typed next was taken for tools.
+      if (key === "f2") {
+        if (renameSelected()) e.preventDefault();
+        return;
+      }
       if (key === "f") {
         e.preventDefault();
         useFlowUi.getState().toggleMode();

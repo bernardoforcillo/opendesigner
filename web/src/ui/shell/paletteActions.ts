@@ -5,7 +5,7 @@ import { useFlowUi, type EditorMode } from "@/store/flowUi";
 import { useScene } from "@/store/store";
 import { useSpreadView } from "@/store/spread";
 import { showDockTab, type DockTab } from "@/store/dock";
-import { useRenameLayer } from "@/store/renameLayer";
+import { renameSelected } from "@/ui/shell/renameSelected";
 import { showLeftTab, usePanels, type LeftTab } from "@/ui/shell/panels";
 import { toggleTimeline } from "@/ui/timeline/shortcuts";
 import { TOOL_KEYS } from "@/ui/shell/ToolDock";
@@ -208,16 +208,7 @@ export function buildPaletteActions(o: {
   const press = (key: string, init: KeyboardEventInit = {}) => () => { handleSelectionKey(new KeyboardEvent("keydown", { key, ...init }), true); };
   add("select:parent", plain("Select the container", "Edit"), press("Enter", { shiftKey: true }), "⇧↵");
   add("select:children", plain("Select what is inside", "Edit"), press("Enter"), "↵");
-  add("edit:rename", plain("Rename", "Edit"), () => {
-    const [id] = useScene.getState().selection;
-    if (id === undefined) return;
-    const { mode, setMode } = useFlowUi.getState();
-    if (mode === "flows") setMode("design");
-    if (o.publishing) showDockTab("layers");
-    else showLeftTab("layers");
-    // After the palette has given the focus back: losing it closes the name.
-    setTimeout(() => useRenameLayer.getState().ask(id), 120);
-  });
+  add("edit:rename", plain("Rename", "Edit"), () => { renameSelected(120); }, "F2");
   out[out.length - 1]!.also = [...new Set([tr.t("layer name"), EN.t("layer name")])].join(", ");
   add("edit:hide", plain("Hide or show the selection", "Edit"), () => { toggleSelectionVisible(); }, modKey("H", true));
   add("text:bold", plain("Bold", "Text"), press("b", { code: "KeyB", ctrlKey: true }), modKey("B"));

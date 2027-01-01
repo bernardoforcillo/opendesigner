@@ -4,6 +4,7 @@ import { useScene } from "@/store/store";
 import { topmostOf } from "@/store/tree";
 import type { SceneState } from "@/store/types";
 import { arrangeOps, arrangeSelection } from "@/tools/arrange";
+import { renameSelected } from "@/ui/shell/renameSelected";
 import { copySelection, cutSelection, duplicateSelection, pasteClipboard } from "@/tools/clipboard";
 import { selectAllIds, toggleSelectionVisible } from "@/tools/selectionKeys";
 import { groupOps, ungroupOps } from "@/tools/grouping";
@@ -81,6 +82,7 @@ export function contextMenuEntries(scene: SceneState, selection: readonly string
     { id: "paste", label: "Paste", shortcut: `${mod}V`, onSelect: () => { void pasteClipboard(); } },
     { id: "hide", label: selection.every((id) => scene.nodes.at(id)?.visible === false) ? "Show" : "Hide", shortcut: `${mod}⇧H`, onSelect: () => toggleSelectionVisible() },
     { id: "duplicate", label: "Duplicate", shortcut: `${mod}D`, onSelect: () => { duplicateSelection(); } },
+    { id: "rename", label: "Rename", shortcut: "F2", disabled: selection.length !== 1, onSelect: () => { renameSelected(120); } },
     { id: "delete", label: "Delete", shortcut: "⌫", danger: true, onSelect: () => deleteSelection() },
   ];
 }
