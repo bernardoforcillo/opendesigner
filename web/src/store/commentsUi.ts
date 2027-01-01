@@ -30,7 +30,7 @@ export interface CommentsUiState {
   requestReveal: () => void;
 }
 
-/** The box of a new comment (no `threadId`) or of the reply to a thread, in one document. */
+/** The box of a new comment (no `threadId`), of the reply to a thread, or of a note to the developer (DevStatusSection), in one document. */
 export const unsentKey = (docId: string, threadId = "") => `${docId}/${threadId}`;
 
 export const useCommentsUi = create<CommentsUiState>((set) => ({

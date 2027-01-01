@@ -174,6 +174,22 @@ describe("DevStatusSection: annotations", () => {
     expect(screen.getByText(/Nothing yet/)).toBeInTheDocument();
   });
 
+  it("what is written and not added yet stays with its layer, and its frame", () => {
+    render(<DevStatusSection />);
+    select("btn"); // inside A
+    fireEvent.change(screen.getByLabelText("Annotation text"), { target: { value: "half a thought" } });
+    fireEvent.change(screen.getByLabelText("Note for the developer"), { target: { value: "about A" } });
+    select("B");
+    expect(screen.getByLabelText("Annotation text")).toHaveValue("");
+    expect(screen.getByLabelText("Note for the developer")).toHaveValue("");
+    select("A");
+    expect(screen.getByLabelText("Note for the developer")).toHaveValue("about A");
+    fireEvent.click(screen.getByRole("button", { name: "Mark ready for dev" }));
+    expect(screen.getByLabelText("Note for the developer")).toHaveValue("");
+    select("btn");
+    expect(screen.getByLabelText("Annotation text")).toHaveValue("half a thought");
+  });
+
   it("each layer has its own annotations", () => {
     select("btn");
     const { rerender } = render(<DevStatusSection />);

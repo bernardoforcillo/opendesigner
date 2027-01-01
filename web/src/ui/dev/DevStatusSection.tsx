@@ -3,6 +3,7 @@ import { refText, useT } from "@/i18n";
 import { formatDate } from "@/i18n/format";
 import { showNode } from "@/canvas/zoomCommands";
 import { useScene } from "@/store/store";
+import { unsentKey, useCommentsUi } from "@/store/commentsUi";
 import { loadNickname } from "@/store/presence";
 import { ANNOTATION_CATEGORIES, annotationsOf, categoryColor, categoryLabel, MAX_ANNOTATION_RUNES, MAX_READY_NOTE_RUNES, readyOfScene, CATEGORY_INK } from "@/store/devMode";
 import { submit } from "@/flow/commands";
@@ -70,10 +71,20 @@ function Changes({ frameId, markedAt }: { frameId: string; markedAt: number }) {
   );
 }
 
+/**
+ * Words written for one layer and not added yet: kept apart for each, as with comments. Selecting another layer lost a
+ * half-written annotation, and a note for one frame went with the next one that was marked.
+ */
+function useUnsent(box: string): [string, (text: string) => void] {
+  const key = unsentKey(useScene((s) => s.scene?.id) ?? "", box);
+  const text = useCommentsUi((s) => s.unsent[key]) ?? "";
+  return [text, (v) => useCommentsUi.getState().setUnsent(key, v)];
+}
+
 function Annotations({ nodeId }: { nodeId: string }) {
   const scene = useScene((s) => s.scene);
   const [category, setCategory] = useState<string>("note");
-  const [text, setText] = useState("");
+  const [text, setText] = useUnsent(`annotation ${nodeId}`);
   const { t, tx, lang } = useT();
   const writable = canWrite(useAccess((s) => s.role));
   if (!scene) return null;
@@ -146,7 +157,8 @@ function Annotations({ nodeId }: { nodeId: string }) {
 export function DevStatusSection() {
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
-  const [note, setNote] = useState("");
+  const frameId = scene ? devFrameOf(scene, selection) : null;
+  const [note, setNote] = useUnsent(`ready ${frameId ?? ""}`);
   const { t } = useT();
   // A link that cannot edit reads the status and the annotations: nothing here to mark or write with.
   const writable = canWrite(useAccess((s) => s.role));
@@ -158,7 +170,6 @@ export function DevStatusSection() {
       </section>
     );
   }
-  const frameId = devFrameOf(scene, selection);
   const frame = frameId ? scene.nodes.get(frameId) : undefined;
   const ready = frameId ? readyOfScene(scene)[frameId] : undefined;
   const layerId = selection[0];
