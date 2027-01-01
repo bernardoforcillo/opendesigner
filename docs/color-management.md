@@ -12,7 +12,7 @@ and ink work is in [graphics-colour.md](graphics-colour.md).
   server's closed allowlist recognises files by their first bytes and a profile's own signature (`acsp`) sits at byte 36.
   The server accepts only the wrapped form and serves it as `application/x-opendesigner-icc` with `nosniff`. The
   core checks that the field is empty or a 64-digit lowercase hash.
-- **Loading.** Swatches dialog > Load ICC profile. The file must be an ICC profile (header signature) and at most 4 MB.
+- **Loading.** Swatches dialog > Print colours (CMYK, ICC profile) > Load ICC profile. The file must be an ICC profile (header signature) and at most 4 MB.
   If the output condition name is empty it takes the profile's own description.
 - **Reading** (`web/src/color/icc.ts`). For a CMYK output profile with `mft1` / `mft2` tables, a Lab connection space and
   both `A2B0` and `B2A0`, the reader gives `rgbToCmyk` and `cmykToRgb` (input curves, 4-D and 3-D multilinear CLUT
