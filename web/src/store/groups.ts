@@ -1,5 +1,6 @@
 import { intersectBounds, unionBounds, worldAabbOfNode, type Bounds } from "@/canvas/geometry";
 import { IDENTITY, compose, localTransformOf, mapBounds, type Transform, worldBoundsOfNode, worldToLocal, worldTransformOf } from "@/canvas/transform";
+import { verticalOf } from "@/store/docSettings";
 import { booleanBounds } from "@/store/booleans";
 import { booleanOpOf } from "@/vector/regions";
 import { ancestorsOf, childrenOf } from "@/store/tree";
@@ -254,6 +255,25 @@ function pathTo(scene: SceneState, id: string): string[] {
   return up;
 }
 
+/** The shorter side from which a frame is a screen, or a part of one, to work inside. Below it is a button or a small card, grabbed as one thing. */
+export const SCREEN_MIN_SIDE = 160;
+
+/**
+ * The button, field or tag a text is the label of: a small painted frame with that text and nothing else in it.
+ *
+ * To who looks at it that is ONE object. Its label nearly fills it, so a click on a button took the words, and the
+ * colour changed next was theirs and not the button's. Not in a book, where a frame is a box of the layout.
+ */
+export function labelledBoxOf(scene: SceneState, id: string): string | null {
+  const text = scene.nodes.at(id);
+  if (text?.kind !== "text" || text.meta?.["text.next"]) return null;
+  const box = scene.nodes.at(text.parentId);
+  if (box?.kind !== "frame" || box.locked || Math.min(box.width, box.height) >= SCREEN_MIN_SIDE) return null;
+  if (box.fills.length === 0 && box.strokes.length === 0) return null;
+  if (verticalOf(scene) === "publishing") return null;
+  return childrenOf(scene, box.id).length === 1 ? box.id : null;
+}
+
 /**
  * The node that a CLICK on `id` must select.
  *
@@ -265,8 +285,8 @@ function pathTo(scene: SceneState, id: string): string[] {
  *  - clicking outside the group that was entered exits it, with no dedicated
  *    gesture: the new selection no longer has that group among its ancestors.
  *
- * Only GROUPS capture the click. A container that is not a group (today any
- * node with children, tomorrow a frame) lets it through: its children are
+ * Only GROUPS capture the click, and a button that of its label (labelledBoxOf).
+ * Any other container lets it through: its children are
  * selected directly, which is the frame/artboard convention.
  *
  * An `id` not present in the scene is returned unchanged: it is not this function's job to
@@ -278,11 +298,13 @@ export function selectionTargetOf(scene: SceneState, id: string, selection: read
   const entered = enteredContainers(scene, selection);
   // The PREFIX of containers we have already entered is skipped: they are
   // transparent to the click, as the page is.
+  const box = labelledBoxOf(scene, id);
   let i = 0;
-  while (i < path.length - 1 && entered.has(path[i])) i++;
+  // Not so for a button: after its words were written they are what is selected, and the next click is for the button.
+  while (i < path.length - 1 && entered.has(path[i]) && path[i] !== box) i++;
   for (; i < path.length; i++) {
     if (path[i] === id) return id;
-    if (isGroup(scene.nodes.at(path[i]))) return path[i];
+    if (path[i] === box || isGroup(scene.nodes.at(path[i]))) return path[i];
   }
   return id;
 }

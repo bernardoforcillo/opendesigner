@@ -1403,6 +1403,29 @@ describe("selectTool", () => {
       expect(useScene.getState().selection).toEqual([cell.id]);
     });
 
+    it("on a button, one click takes the button and one double click writes its words; the next click is for the button again", () => {
+      const scene = emptyScene("doc-1", "u");
+      const text = { content: "Sign in", style: { fontFamily: "", fontSize: 15, fontWeight: "", lineHeight: 0, align: "left" as const } };
+      for (const n of [
+        node("btn", 0, "a", { kind: "frame", width: 340, height: 48, fills: [{ r: 0, g: 0, b: 1, a: 1 }] }),
+        node("label", 16, "a", { parentId: "btn", kind: "text", y: 14, width: 308, height: 20, text }),
+      ]) scene.nodes = scene.nodes.set(n.id, n);
+      useScene.getState().setScene(scene);
+      const tool = createSelectTool();
+      const ctx = fakeCtx();
+      const click = (t: number) => { tool.onPointerDown!(atT(100, 24, t), ctx); tool.onPointerUp!(atT(100, 24, t), ctx); };
+      click(0);
+      expect(useScene.getState().selection).toEqual(["btn"]);
+      expect(useScene.getState().editingNodeId).toBeNull();
+      click(200);
+      expect(useScene.getState().editingNodeId).toBe("label");
+      useScene.setState({ editingNodeId: null });
+      tool.onPointerDown!(atT(900, 900, 2000), ctx);
+      tool.onPointerUp!(atT(900, 900, 2000), ctx);
+      click(3000);
+      expect(useScene.getState().selection).toEqual(["btn"]);
+    });
+
     it("on a sticky note, one double click anywhere on it writes in it", () => {
       const scene = emptyScene("doc-1", "u");
       const text = { content: "Idea", style: { fontFamily: "", fontSize: 14, fontWeight: "", lineHeight: 0, align: "left" as const } };

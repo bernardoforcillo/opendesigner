@@ -36,7 +36,7 @@ import { usePanels } from "@/ui/shell/panels";
 import { cellOf, readTable, removeInOneStep, tableIdOf } from "@/tools/tableOps";
 import { connectorOf } from "@/vector/connector";
 import { editable } from "@/vector/editOps";
-import { enterTargetOf, selectionTargetOf, selectionTargetsOf, transformTargetsOf } from "@/store/groups";
+import { enterTargetOf, labelledBoxOf, SCREEN_MIN_SIDE, selectionTargetOf, selectionTargetsOf, transformTargetsOf } from "@/store/groups";
 import { childrenOf, subtreeOf, topmostOf } from "@/store/tree";
 import { verticalOf } from "@/store/docSettings";
 import { useFlowUi } from "@/store/flowUi";
@@ -193,10 +193,6 @@ export function pickTarget(
 export function nodesInMarquee(scene: SceneState, bounds: Bounds, currentPageId?: string | null): string[] {
   return nodesIntersecting(scene, bounds, currentPageId);
 }
-
-// The shorter side from which a frame on the page is a SCREEN to work inside. Below it is a button or a small card,
-// grabbed as one thing.
-const SCREEN_MIN_SIDE = 160;
 
 /**
  * A screen with something in it, where a drag from its empty part draws a marquee over its content. Not in a book,
@@ -850,6 +846,10 @@ export function createSelectTool(): Tool {
           if (cellText) {
             store.setSelection([cellText]);
             pendingTextEdit = cellText;
+          } else if (enter && enter === hitId && labelledBoxOf(scene, hitId)) {
+            // A button's words: one double click writes them, there is nothing to go into first.
+            store.setSelection([hitId]);
+            pendingTextEdit = hitId;
           } else if (enter) {
             // IMMEDIATELY, not at pointerup: the drag prepared below must act
             // on the node just entered (double-click and drag

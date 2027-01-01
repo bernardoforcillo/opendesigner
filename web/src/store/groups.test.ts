@@ -358,6 +358,32 @@ describe("selectionTargetOf", () => {
 
 // The same policy on a LIST (a frame's children taken by a marquee):
 // no one is replaced by the frame, because the frame does not capture.
+describe("a button and its label", () => {
+  const label = (parent: string, extra: Partial<NodeLite> = {}) => node("label", parent, 16, 14, { kind: "text", text: { content: "Sign in", style: { fontFamily: "", fontSize: 15, fontWeight: "", lineHeight: 0, align: "left" } }, ...extra });
+  const button = (extra: Partial<NodeLite> = {}) => frame("btn", "page1", 0, 0, { width: 340, height: 48, fills: [{ r: 0, g: 0, b: 1, a: 1 }], strokes: [], ...extra });
+  const picked = (s: SceneState, selection: string[] = []) => selectionTargetOf(s, "label", selection);
+
+  it("is one object: a click on the words takes the button, also just after writing them", () => {
+    const s = scene([button(), label("btn")]);
+    expect(picked(s)).toBe("btn");
+    expect(picked(s, ["label"])).toBe("btn");
+    expect(enterTargetOf(s, "label", [])).toBe("label");
+  });
+
+  it("the words are picked by themselves in a card, in a part of a screen, in a frame that is not seen, in a locked one, in a book", () => {
+    expect(picked(scene([button(), label("btn"), node("icon", "btn", 0, 0)]))).toBe("label");
+    expect(picked(scene([button({ height: 400 }), label("btn")]))).toBe("label");
+    expect(picked(scene([button({ fills: [] }), label("btn")]))).toBe("label");
+    expect(picked(scene([button({ locked: true }), label("btn")]))).toBe("label");
+    expect(picked({ ...scene([button(), label("btn")]), settings: { vertical: "publishing" } })).toBe("label");
+  });
+
+  it("in a group, the group comes first", () => {
+    expect(picked(scene([group("g", "page1"), button({ parentId: "g" }), label("btn")]))).toBe("g");
+    expect(picked(scene([group("g", "page1"), button({ parentId: "g" }), label("btn")]), ["btn"])).toBe("btn");
+  });
+});
+
 describe("selectionTargetsOf with a frame", () => {
   it("leaves a frame's children as themselves: no frame is captured", () => {
     const s = scene([

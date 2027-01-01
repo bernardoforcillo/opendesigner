@@ -134,6 +134,10 @@ someone who has never seen it. It only removes the obstacles that would have was
   puts it on the canvas. Two differ and are worth a note when someone trips on them: F switches to Flows
   (the frame tool is A), and Alt while dragging turns snapping off instead of duplicating.
 - Right click: an object's menu has cut, copy and paste; an empty spot offers paste and select all.
+- A button is one object: a click anywhere on it, its words included, selects the button, and a double click
+  writes the words. It used to select the label, which nearly fills the button, so the colour changed next was
+  the label's. The same goes for a field or a tag: a small frame with a fill or a border and one text in it.
+  The label's own typeface is reached from Layers. Not in a book.
 - Editing a small or light text: a double click opens a label whose handles used to cover it (a button's
   label at the zoom a template opens at), a drag inside such a label moves it, and a light text is typed
   on a dark ground. Before this the book cover's white title was typed white on white: books task 2 would
