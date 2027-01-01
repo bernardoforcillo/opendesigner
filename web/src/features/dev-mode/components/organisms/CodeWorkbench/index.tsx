@@ -19,6 +19,7 @@ import { DevIcon } from "@/ui/ds/dev-parts";
 import { CopyButton } from "@/ui/dev/CopyButton";
 import { PipelineStepper } from "@/ui/dev/PipelineStepper";
 import { selectScreen, useReadiness } from "@/ui/dev/useReadiness";
+import { linesOfNode, type LineRange } from "@/features/dev-mode/components/organisms/CodeWorkbench/nodeLines";
 
 // THE CODE VIEW (center of Develop): tree of generated files, read-only
 // code with highlighting, and -- on request -- a preview of the same
@@ -91,17 +92,24 @@ function FileTree({
   );
 }
 
+// The height of a line of code and the room over the first one (leading-5, py-2).
+const LINE_H = 20, CODE_PAD = 8;
+
 // --- code --------------------------------------------------------------------
 
-const CodeLines = memo(function CodeLines({ file, showAll }: { file: CodeFile; showAll: boolean }) {
+const CodeLines = memo(function CodeLines({ file, showAll, from, to }: { file: CodeFile; showAll: boolean } & Partial<LineRange>) {
   const text = textOf(file);
   const lines = useMemo(() => highlight(text, langOf(file.path)), [text, file.path]);
   const shown = showAll ? lines : lines.slice(0, MAX_LINES);
   const gutter = useMemo(() => shown.map((_, i) => i + 1).join("\n"), [shown.length]);
   return (
-    <div className="flex min-w-max font-mono text-[12px] leading-5">
-      <pre aria-hidden="true" className="sticky left-0 select-none bg-surface py-2 pl-3 pr-3 text-right text-fg-subtle tabular-nums">{gutter}</pre>
-      <pre className="py-2 pr-6 text-fg" data-testid="code-text">
+    <div className="relative flex min-w-max font-mono text-[12px] leading-5">
+      {from !== undefined && to !== undefined && (
+        <div aria-hidden="true" data-testid="code-selected" className="absolute inset-x-0 bg-accent-soft"
+          style={{ top: CODE_PAD + from * LINE_H, height: (to - from + 1) * LINE_H }} />
+      )}
+      <pre aria-hidden="true" className="sticky left-0 z-[1] select-none bg-surface py-2 pl-3 pr-3 text-right text-fg-subtle tabular-nums">{gutter}</pre>
+      <pre className="relative py-2 pr-6 text-fg" data-testid="code-text">
         <code>
           {shown.map((line, i) => (
             <span key={i}>
@@ -115,7 +123,8 @@ const CodeLines = memo(function CodeLines({ file, showAll }: { file: CodeFile; s
   );
 });
 
-function CodeView({ file }: { file: CodeFile }) {
+/** `nodeId`: what is selected inside the screen. Its lines are marked, and brought into view. */
+function CodeView({ file, nodeId }: { file: CodeFile; nodeId: string | null }) {
   const [showAll, setShowAll] = useState(false);
   const { t, tn } = useT();
   useEffect(() => setShowAll(false), [file.path]);
@@ -125,6 +134,16 @@ function CodeView({ file }: { file: CodeFile }) {
   // Ctrl/Cmd+A takes the file on screen, all of it: a long one is opened in full first, so what is copied
   // next is never a cut file. A text field or a dialog keeps its own.
   const code = useRef<HTMLDivElement>(null);
+  const lines = useMemo(() => (nodeId && !binary ? linesOfNode(text, nodeId) : null), [nodeId, binary, text]);
+  const from = lines?.from, to = lines?.to;
+  useEffect(() => {
+    if (from === undefined) return;
+    if (from >= MAX_LINES) flushSync(() => setShowAll(true));
+    const box = code.current;
+    if (!box) return;
+    const top = CODE_PAD + from * LINE_H;
+    if (top < box.scrollTop || top + 3 * LINE_H > box.scrollTop + box.clientHeight) box.scrollTop = Math.max(0, top - box.clientHeight / 3);
+  }, [nodeId, file.path, from]);
   useEffect(() => {
     if (binary) return;
     const onKey = (e: KeyboardEvent) => {
@@ -150,7 +169,7 @@ function CodeView({ file }: { file: CodeFile }) {
           <EmptyState icon="image" title={t("Binary file")} hint={t("{size} KB: it goes into the zip, it is not shown here.", { size: (file.bytes.length / 1024).toFixed(1) })} />
         ) : (
           <>
-            <CodeLines file={file} showAll={showAll} />
+            <CodeLines file={file} showAll={showAll} from={from} to={to} />
             {!showAll && total > MAX_LINES && (
               <div className="border-t border-line p-2 text-center">
                 <Button variant="secondary" onPress={() => setShowAll(true)}>{t("Show all {n} lines", { n: total })}</Button>
@@ -339,7 +358,7 @@ export function CodeWorkbench() {
         ) : (
           <>
             <FileTree files={files} target={target} selected={effective?.path ?? ""} onPick={pick} />
-            {effective && <CodeView file={effective} />}
+            {effective && <CodeView file={effective} nodeId={selection.length > 0 && selection[0] !== screenId ? selection[0] : null} />}
             {preview && <Preview files={htmlFiles} path={previewPath} onNavigate={onNavigate} />}
           </>
         )}
