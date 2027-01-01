@@ -573,7 +573,7 @@ function OverrideTextField({
             settle();
           }
         }}
-        className={cls.input}
+        className={`${cls.input} font-sans`}
       />
     </div>
   );
@@ -1154,6 +1154,65 @@ function PropertiesPanelBody() {
         </div>
       </Section>}
 
+      {/* VARIANTS and PROPERTIES of a single selected instance (renders nothing otherwise). */}
+      <InstanceControls />
+
+      {/* WHAT THIS COPY SAYS, right under where it is, as the words of a text are: only for a SINGLE selected instance. Every row is a node
+          of the master (text or with a fill) with its EFFECTIVE value and a
+          "Reset" -- see the comment on OverrideTextField. */}
+      {instanceNode && (
+        <Section title="In this copy">
+          <div className="flex flex-col gap-2">
+            {overrideRows.length === 0 ? (
+              <p className="text-[12px] text-fg-subtle">{t("No overridable elements")}</p>
+            ) : (
+              // The words first, then the colours: they are what one copy has of its own.
+              [...overrideRows.filter((n) => n.kind === "text"), ...overrideRows.filter((n) => n.kind !== "text")].map((mn) => {
+                const name = layerDisplayName(mn);
+                const ov = overrideMap.get(mn.id);
+                return (
+                  <div key={mn.id} className="flex items-end gap-1">
+                    <div className="min-w-0 flex-1">
+                      {mn.kind === "text" ? (
+                        <OverrideTextField
+                          nodeId={mn.id}
+                          label={name}
+                          // Effective value: the override's text if there is one,
+                          // otherwise the master node's content.
+                          value={ov?.text ?? mn.text?.content ?? ""}
+                          onCommit={(v) => editOverrideText(mn.id, v)}
+                        />
+                      ) : (
+                        <ColorField
+                          // A layer's name is document content: shown as written.
+                          label={name}
+                          literal
+                          showLabel
+                          // Effective value: the override's first fill if there is one,
+                          // otherwise the master's.
+                          value={(ov?.fills ?? mn.fills)[0] ?? null}
+                          onCommit={(rgb) => editOverrideFill(mn.id, rgb)}
+                        />
+                      )}
+                    </div>
+                    {/* Reset: only when there is really an override to
+                        remove. Emitting a removal where there is nothing
+                        would cost an op and an empty undo entry. */}
+                    <IconButton
+                      icon="rotate"
+                      label={t("Reset {name}", { name })}
+                      isDisabled={ov === undefined}
+                      onPress={() => resetOverride(mn.id)}
+                    />
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </Section>
+      )}
+      <InstanceActions />
+
       {/* AUTO LAYOUT: for a frame, its controls; for any other
           selection, the "+" that wraps it in a frame with auto layout. */}
       {summary.kind === "frame" ? <AutoLayoutControls run={runGesture} /> : <WrapInAutoLayoutButton />}
@@ -1224,64 +1283,6 @@ function PropertiesPanelBody() {
           controls of a different nature than the basic appearance. */}
       {hasInk && <EffectStyleControls />}
       {hasInk && <EffectsControls run={runGesture} />}
-
-      {/* VARIANTS and PROPERTIES of a single selected instance (renders nothing otherwise). */}
-      <InstanceActions />
-      <InstanceControls />
-
-      {/* OVERRIDE: only for a SINGLE selected instance. Every row is a node
-          of the master (text or with a fill) with its EFFECTIVE value and a
-          "Reset" -- see the comment on OverrideTextField. */}
-      {instanceNode && (
-        <Section title="Override">
-          <div className="flex flex-col gap-2">
-            {overrideRows.length === 0 ? (
-              <p className="text-[12px] text-fg-subtle">{t("No overridable elements")}</p>
-            ) : (
-              overrideRows.map((mn) => {
-                const name = layerDisplayName(mn);
-                const ov = overrideMap.get(mn.id);
-                return (
-                  <div key={mn.id} className="flex items-end gap-1">
-                    <div className="min-w-0 flex-1">
-                      {mn.kind === "text" ? (
-                        <OverrideTextField
-                          nodeId={mn.id}
-                          label={name}
-                          // Effective value: the override's text if there is one,
-                          // otherwise the master node's content.
-                          value={ov?.text ?? mn.text?.content ?? ""}
-                          onCommit={(v) => editOverrideText(mn.id, v)}
-                        />
-                      ) : (
-                        <ColorField
-                          // A layer's name is document content: shown as written.
-                          label={name}
-                          literal
-                          showLabel
-                          // Effective value: the override's first fill if there is one,
-                          // otherwise the master's.
-                          value={(ov?.fills ?? mn.fills)[0] ?? null}
-                          onCommit={(rgb) => editOverrideFill(mn.id, rgb)}
-                        />
-                      )}
-                    </div>
-                    {/* Reset: only when there is really an override to
-                        remove. Emitting a removal where there is nothing
-                        would cost an op and an empty undo entry. */}
-                    <IconButton
-                      icon="rotate"
-                      label={t("Reset {name}", { name })}
-                      isDisabled={ov === undefined}
-                      onPress={() => resetOverride(mn.id)}
-                    />
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </Section>
-      )}
 
       {/* EXPORT: it sits here because this branch of the panel exists only with a
           non-empty selection (see the early return on `!summary` further

@@ -755,7 +755,7 @@ const PLAIN = [
   "Margin",
   "Grid opacity",
   // Panel section headings
-  "Size limits", "Variables", "Transitions", "Stroke", "Sizing", "Paths", "Override", "Layout", "Instance",
+  "Size limits", "Variables", "Transitions", "Stroke", "Sizing", "Paths", "In this copy", "Layout", "Instance",
   "Fill", "Export", "Effect style", "Current flow", "Corners", "Constraints", "Component", "Arc", "Appearance",
   // Output profile and gradient swatches
   "Load ICC profile",
@@ -1353,7 +1353,6 @@ const PLAIN = [
   "No components",
   "Select a layer and make it a component: change the original, and every copy follows.",
   "Create component",
-  "Instantiate",
   "Edit {name}",
   "Facilitation",
   "Timer",

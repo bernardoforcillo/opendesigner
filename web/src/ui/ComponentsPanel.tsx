@@ -86,9 +86,9 @@ export function ComponentsPanel() {
                   if (canWrite(role)) dragComponent(e, id, () => { dragged.current = true; });
                 }}
               >
-                {/* The whole card is the "Instantiate" button: the accessible name
-                    is the component's (aria-label), the "+ Instantiate" on the right
-                    is only the visual hint of the action and appears on hover. */}
+                {/* The whole card places the component: the accessible name
+                    is the component's (aria-label), the "+ Insert" on the right
+                    is only the visual hint of the action. */}
                 <RacButton
                   aria-label={label}
                   onPress={(e) => { if (!dragged.current || e.pointerType === "keyboard" || e.pointerType === "virtual") placeInstance(id); }}
@@ -103,12 +103,10 @@ export function ComponentsPanel() {
                     <span title={label} className={`${variants > 1 ? "line-clamp-1 break-all" : "line-clamp-2 break-words"} font-medium leading-tight`}>{label}</span>
                     {variants > 1 && <span className="block text-[11px] leading-tight text-fg-subtle">{tn("{n} variants", variants)}</span>}
                   </span>
-                  <span
-                    aria-hidden
-                    className="hidden shrink-0 items-center gap-1 text-[11px] font-medium text-fg-subtle [@media(hover:none)]:flex group-hover:flex group-data-[focus-visible]:flex"
-                  >
+                  {/* The sign of what a click does is always there; its word comes with the pointer, which has room for it. */}
+                  <span aria-hidden className="flex shrink-0 items-center gap-1 text-[11px] font-medium text-fg-subtle group-hover:text-fg">
                     <Icon name="plus" size={12} />
-                    {t("Instantiate")}
+                    <span className="hidden group-hover:inline group-data-[focus-visible]:inline">{t("Insert")}</span>
                   </span>
                 </RacButton>
                 <IconButton

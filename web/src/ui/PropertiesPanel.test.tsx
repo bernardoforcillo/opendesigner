@@ -1698,7 +1698,7 @@ describe("instance overrides", () => {
     installInstance();
     render(<PropertiesPanel />);
 
-    expect(screen.getByText("Override")).toBeInTheDocument();
+    expect(screen.getByText("In this copy")).toBeInTheDocument();
     // EFFECTIVE value inherited from the master: the rect's red and the text.
     expect(screen.getByRole("textbox", { name: "Background" })).toHaveValue("#FF0000");
     expect(screen.getByRole("textbox", { name: "Label" })).toHaveValue("Hello");

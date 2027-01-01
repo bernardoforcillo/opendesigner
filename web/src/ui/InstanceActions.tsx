@@ -25,11 +25,11 @@ export function InstanceActions() {
     .filter(([id]) => selection.every((sel) => swapInstance(scene, sel, id) !== null))
     .map(([id, c]) => ({ id, name: c.name || t("Unnamed") }))
     .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
-  // The "Override" section below has a field and a reset for each text and each filled layer of the component:
+  // The "In this copy" section above has a field and a reset for each text and each filled layer of the component:
   // here only the changes it cannot show (a layer of a component nested inside).
   const master = single ? scene.components[effectiveComponentId(scene, single.instance!)] : undefined;
-  const shownBelow = new Set(master ? subtreeOf(scene, master.rootNodeId).filter((n) => n.kind === "text" || n.fills.length > 0).map((n) => n.id) : []);
-  const overrides = (single?.instance?.overrides ?? []).filter((o) => !shownBelow.has(o.masterNodeId));
+  const shownAbove = new Set(master ? subtreeOf(scene, master.rootNodeId).filter((n) => n.kind === "text" || n.fills.length > 0).map((n) => n.id) : []);
+  const overrides = (single?.instance?.overrides ?? []).filter((o) => !shownAbove.has(o.masterNodeId));
   const hasChanges = nodes.some((n) => n!.instance!.overrides.length > 0 || Object.keys(n!.instance!.propertyValues ?? {}).length > 0 || Object.keys(n!.instance!.variantProps ?? {}).length > 0);
   return (
     <Section title="Instance">
