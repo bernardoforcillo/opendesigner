@@ -61,6 +61,37 @@ describe("CommentsPanel", () => {
     expect(screen.getByText("No open comments")).toBeInTheDocument();
   });
 
+  it("opening a thread brings its pin into view", () => {
+    const canvas = document.createElement("canvas");
+    canvas.id = "scene";
+    Object.defineProperty(canvas, "clientWidth", { value: 600 });
+    Object.defineProperty(canvas, "clientHeight", { value: 400 });
+    document.body.append(canvas);
+    try {
+      const c = { id: "c", parentId: "", nodeId: "f", pageId: "", x: 3000, y: 0, author: "", text: "Far", createdAt: 1, resolved: false };
+      useScene.setState({ scene: { ...useScene.getState().scene!, comments: { c } } });
+      render(<CommentsPanel />);
+      fireEvent.click(screen.getByRole("button", { name: /Far/ }));
+      const { x, zoom } = useScene.getState().camera;
+      expect(zoom).toBe(1);
+      expect(3100 + x).toBeCloseTo(300);
+    } finally {
+      canvas.remove();
+    }
+  });
+
+  it("says where the other comments are, and goes there", () => {
+    const at = (id: string, pageId: string, resolved = false) => ({ id, parentId: "", nodeId: "", pageId, x: 1, y: 1, author: "", text: id, createdAt: 1, resolved });
+    const pages = [{ id: "page1", name: "Cover" }, { id: "page2", name: "Chapter" }, { id: "page3", name: "End" }];
+    useScene.setState({ scene: { ...useScene.getState().scene!, pages, comments: { a: at("a", "page2"), b: at("b", "page2"), c: at("c", "page3", true) } } });
+    render(<CommentsPanel />);
+    expect(screen.getByText("No comments on this page")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /End/ })).toBeNull(); // only a resolved one there
+    fireEvent.click(screen.getByRole("button", { name: /Chapter.*2 threads/ }));
+    expect(useScene.getState().currentPageId).toBe("page2");
+    expect(screen.queryByRole("region", { name: "On other pages" })).toBeNull();
+  });
+
   it("a placed pin asks for its text; sending creates the thread and opens it", () => {
     useCommentsUi.getState().setDraft({ nodeId: "f", pageId: "", x: 10, y: 20 });
     render(<CommentsPanel />);

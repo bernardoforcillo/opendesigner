@@ -389,6 +389,8 @@ export const ja: Record<MessageKey, Message> = {
   "All {n} pages (masters too)": "全 {n} ページ (マスターも含む)",
   "These values do not fit: margins must leave room on the sheet, and columns with their gutters must fit between the margins.": "この値は収まりません。余白は用紙に収まる必要があり、段とそのガターは余白の間に収まる必要があります。",
   "Apply": "適用",
+  "No comments on this page": "このページにコメントはありません",
+  "On other pages": "他のページ",
   "{n} threads": { one: "{n} 件のスレッド", other: "{n} 件のスレッド" },
   "{n} replies": { one: "返信 {n} 件", other: "返信 {n} 件" },
   "{n} resolved hidden": { one: "解決済み {n} 件を非表示", other: "解決済み {n} 件を非表示" },

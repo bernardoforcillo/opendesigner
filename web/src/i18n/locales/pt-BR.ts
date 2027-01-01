@@ -389,6 +389,8 @@ export const ptBR: Record<MessageKey, Message> = {
   "All {n} pages (masters too)": "Todas as {n} páginas (inclusive as mestras)",
   "These values do not fit: margins must leave room on the sheet, and columns with their gutters must fit between the margins.": "Estes valores não cabem: as margens devem deixar espaço na folha, e as colunas com suas calhas devem caber entre as margens.",
   "Apply": "Aplicar",
+  "No comments on this page": "Nenhum comentário nesta página",
+  "On other pages": "Em outras páginas",
   "{n} threads": { one: "{n} conversa", other: "{n} conversas" },
   "{n} replies": { one: "{n} resposta", other: "{n} respostas" },
   "{n} resolved hidden": { one: "{n} resolvido oculto", other: "{n} resolvidos ocultos" },

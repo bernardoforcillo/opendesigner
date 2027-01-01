@@ -389,6 +389,8 @@ export const de: Record<MessageKey, Message> = {
   "All {n} pages (masters too)": "Alle {n} Seiten (auch Musterseiten)",
   "These values do not fit: margins must leave room on the sheet, and columns with their gutters must fit between the margins.": "Diese Werte passen nicht: Die Ränder müssen Platz auf dem Blatt lassen, und die Spalten samt Spaltenabstand müssen zwischen die Ränder passen.",
   "Apply": "Anwenden",
+  "No comments on this page": "Keine Kommentare auf dieser Seite",
+  "On other pages": "Auf anderen Seiten",
   "{n} threads": { one: "{n} Thread", other: "{n} Threads" },
   "{n} replies": { one: "{n} Antwort", other: "{n} Antworten" },
   "{n} resolved hidden": { one: "{n} gelöst ausgeblendet", other: "{n} gelöst ausgeblendet" },

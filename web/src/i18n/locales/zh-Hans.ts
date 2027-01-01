@@ -389,6 +389,8 @@ export const zhHans: Record<MessageKey, Message> = {
   "All {n} pages (masters too)": "全部 {n} 页（包括母版）",
   "These values do not fit: margins must leave room on the sheet, and columns with their gutters must fit between the margins.": "这些值不合适：页边距必须在纸张上留出空间，分栏及其栏间距必须能放进页边距之间。",
   "Apply": "应用",
+  "No comments on this page": "此页没有评论",
+  "On other pages": "其他页面",
   "{n} threads": { one: "{n} 个讨论", other: "{n} 个讨论" },
   "{n} replies": { one: "{n} 条回复", other: "{n} 条回复" },
   "{n} resolved hidden": { one: "已隐藏 {n} 个已解决", other: "已隐藏 {n} 个已解决" },

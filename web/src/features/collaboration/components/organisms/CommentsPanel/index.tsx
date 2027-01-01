@@ -6,11 +6,13 @@ import { canComment, useAccess } from "@/rpc/access";
 import { unsentKey, useCommentsUi } from "@/store/commentsUi";
 import { loadNickname } from "@/store/presence";
 import { threadsOf } from "@/store/comments";
+import { pinsOf } from "@/comments/pins";
+import { showBounds } from "@/canvas/zoomCommands";
 import { makeDeleteCommentOp, makeSetCommentOp, uuid } from "@/tools/ops";
 import { submit as submitOps } from "@/flow/commands";
 import { screenName } from "@/flow/screens";
 import type { CommentLite, SceneState } from "@/store/types";
-import { EmptyState, IconButton } from "@/ui/ds";
+import { cls, EmptyState, IconButton } from "@/ui/ds";
 import { IS_MAC, modKey } from "@/ui/modKey";
 
 // THE COMMENTS PANEL: the threads of the current page (plus the orphaned ones, whose node
@@ -36,6 +38,15 @@ function sendWords(op: ReturnType<typeof makeSetCommentOp>, id: string, lost: ()
   };
   if (settled()) return;
   const off = useScene.subscribe(() => { if (settled()) off(); });
+}
+
+/** Brings the pin of a thread into view, with some room around it. */
+function showPin(threadId: string): void {
+  const st = useScene.getState();
+  const pin = st.scene && pinsOf(st.scene, st.currentPageId ?? st.scene.pages[0]?.id ?? "", true).find((p) => p.threadId === threadId);
+  if (!pin) return;
+  const r = 40 / (st.camera.zoom || 1);
+  showBounds({ x: pin.x - r, y: pin.y - r, width: 2 * r, height: 2 * r });
 }
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -135,6 +146,12 @@ export function CommentsPanel() {
     () => (scene ? threadsOf(scene, pageId ?? scene.pages[0]?.id ?? "") : []),
     [scene?.comments, scene?.nodes, scene?.pages, pageId],
   );
+  // A page with none said "No comments", and nothing told of those left on the next one.
+  const elsewhere = useMemo(() => (scene && Object.keys(scene.comments).length > 0 ? scene.pages : [])
+    .filter((p) => p.id !== (pageId ?? scene?.pages[0]?.id))
+    .map((p) => ({ id: p.id, name: p.name, count: threadsOf(scene!, p.id).filter((x) => !x.orphan && !x.root.resolved).length }))
+    .filter((p) => p.count > 0),
+  [scene?.comments, scene?.nodes, scene?.pages, pageId]);
   // Opened from its pin, a thread may be far down the list.
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -179,7 +196,7 @@ export function CommentsPanel() {
           </div>
         )}
         {visible.length === 0 && !draft && (
-          <EmptyState icon="comment" title={threads.length > 0 ? t("No open comments") : t("No comments")} hint={canComment(role) ? t("Pick the comment tool (C) and click on the canvas to start a thread.") : t("Nobody has commented on this document yet.")} />
+          <EmptyState icon="comment" title={threads.length > 0 ? t("No open comments") : elsewhere.length > 0 ? t("No comments on this page") : t("No comments")} hint={canComment(role) ? t("Pick the comment tool (C) and click on the canvas to start a thread.") : elsewhere.length > 0 ? "" : t("Nobody has commented on this document yet.")} />
         )}
         {visible.map(({ root, replies, orphan }) => {
           const open = root.id === activeId;
@@ -193,7 +210,7 @@ export function CommentsPanel() {
                 type="button"
                 className="flex flex-col gap-1 text-left outline-none focus-visible:shadow-[var(--ring)]"
                 aria-expanded={open}
-                onClick={() => useCommentsUi.getState().setActive(open ? null : root.id)}
+                onClick={() => { useCommentsUi.getState().setActive(open ? null : root.id); if (!open) showPin(root.id); }}
               >
                 <span className="text-[11px] text-fg-subtle">
                   {[targetName(scene, root, orphan, t), root.resolved ? t("resolved") : "", replies.length > 0 ? tn("{n} replies", replies.length) : ""].filter(Boolean).join(" · ")}
@@ -243,6 +260,18 @@ export function CommentsPanel() {
             </div>
           );
         })}
+        {elsewhere.length > 0 && (
+          <section aria-label={t("On other pages")} className="flex flex-col gap-0.5 pt-1">
+            <h3 className={`${cls.label} px-2`}>{t("On other pages")}</h3>
+            {elsewhere.map((p) => (
+              <button key={p.id} type="button" onClick={() => useScene.getState().setCurrentPage(p.id)}
+                className="flex items-baseline gap-2 rounded-md px-2 py-1.5 text-left text-[12px] text-fg outline-none hover:bg-surface-2 focus-visible:shadow-[var(--ring)]">
+                <span className="min-w-0 flex-1 truncate">{p.name || t("Page")}</span>
+                <span className="shrink-0 text-[11px] text-fg-subtle">{tn("{n} threads", p.count)}</span>
+              </button>
+            ))}
+          </section>
+        )}
         {hiddenCount > 0 && <p className="px-1 text-[11px] text-fg-subtle">{tn("{n} resolved hidden", hiddenCount)}</p>}
       </div>
     </div>

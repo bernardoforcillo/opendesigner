@@ -390,6 +390,8 @@ export const fr: Record<MessageKey, Message> = {
   "All {n} pages (masters too)": "Les {n} pages (maquettes comprises)",
   "These values do not fit: margins must leave room on the sheet, and columns with their gutters must fit between the margins.": "Ces valeurs ne conviennent pas : les marges doivent laisser de la place sur la feuille, et les colonnes avec leurs gouttières doivent tenir entre les marges.",
   "Apply": "Appliquer",
+  "No comments on this page": "Aucun commentaire sur cette page",
+  "On other pages": "Sur d’autres pages",
   "{n} threads": { one: "{n} fil", other: "{n} fils" },
   "{n} replies": { one: "{n} réponse", other: "{n} réponses" },
   "{n} resolved hidden": { one: "{n} résolu masqué", other: "{n} résolus masqués" },
