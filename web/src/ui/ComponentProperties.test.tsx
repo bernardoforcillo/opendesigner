@@ -146,7 +146,7 @@ describe("controls", () => {
     fireEvent.change(screen.getByLabelText("Property name"), { target: { value: "Radius" } });
     fireEvent.change(screen.getByLabelText("Property type"), { target: { value: "number" } });
     fireEvent.change(screen.getByLabelText("Property attribute"), { target: { value: "corner_radius" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add from selection" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add property" }));
     expect(useScene.getState().scene!.components.c1.properties).toEqual([
       { name: "Radius", type: "number", attribute: "corner_radius", defaultValue: "6", targetNodeIds: ["icon"] },
     ]);

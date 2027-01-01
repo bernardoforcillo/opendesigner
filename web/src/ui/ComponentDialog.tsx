@@ -1,12 +1,12 @@
 import { NameField } from "@/shared/components/atoms/NameField";
 import { useState } from "react";
 import { useT } from "@/i18n";
-import { Dialog, Modal, ModalOverlay } from "react-aria-components";
+import { ListDialog } from "@/shared/components/molecules/ListDialog";
 import { useScene } from "@/store/store";
 import { makeSetComponentSetOp } from "@/tools/ops";
 import { Button, cls, IconButton } from "@/ui/ds";
 import {
-  NUMBER_ATTRIBUTES, addAxisOps, addOptionOps, addPropertyOps, createSetOps, duplicateVariantOps, leaveSetOps, membersOf, removePropertyOps,
+  NUMBER_ATTRIBUTES, addAxisOps, addOptionOps, addPropertyOps, createSetOps, duplicateVariantOps, layersFor, leaveSetOps, membersOf, removePropertyOps,
   renameAxisOps, renameOptionOps, selectionInMaster, setPropertyDefaultOps, setPropertyOptionsOps, setVariantOps, swapChoices,
 } from "@/ui/componentOps";
 import type { ComponentPropertyLite } from "@/store/types";
@@ -18,7 +18,8 @@ import type { ComponentPropertyLite } from "@/store/types";
 // that sets the content of its text nodes -- free or from an option list --, a number that
 // writes opacity / corner radius / font size, a swap that points a nested instance at
 // another component). Instances pick variants and set values in the properties panel
-// (InstanceControls). Every action is ONE gesture = one undo step.
+// (InstanceControls). Every action is ONE gesture = one undo step, and shows on the page at once: it stands at the side.
+// The layers of a new property are chosen here, from a list: the window keeps clicks from the page behind it.
 
 type Ops = Parameters<ReturnType<typeof useScene.getState>["endGesture"]>[0];
 function run(ops: Ops) {
@@ -29,26 +30,17 @@ function run(ops: Ops) {
 }
 
 export function ComponentDialog({ componentId, onClose }: { componentId: string | null; onClose: () => void }) {
-  const { t } = useT();
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   const comp = componentId && scene ? scene.components[componentId] : undefined;
-  return (
-    <ModalOverlay isDismissable isOpen={!!componentId && !!comp} onOpenChange={(o) => { if (!o) onClose(); }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Modal className="max-h-[85vh] w-full max-w-[640px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
-        <Dialog aria-label={t("Component")} className="flex flex-col gap-4 outline-none">
-          {scene && comp && componentId && <Body scene={scene} componentId={componentId} selection={selection} onClose={onClose} />}
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
-  );
+  if (!scene || !comp || !componentId) return null;
+  return <Body scene={scene} componentId={componentId} selection={selection} onClose={onClose} />;
 }
 
 function Body({ scene, componentId, selection, onClose }: {
   scene: NonNullable<ReturnType<typeof useScene.getState>["scene"]>; componentId: string; selection: readonly string[]; onClose: () => void;
 }) {
-  const { t, tn, tx } = useT();
+  const { t, tx } = useT();
   const comp = scene.components[componentId];
   const set = comp.setId ? scene.componentSets[comp.setId] : undefined;
   const [newAxis, setNewAxis] = useState("");
@@ -58,23 +50,23 @@ function Body({ scene, componentId, selection, onClose }: {
   const [propType, setPropType] = useState<ComponentPropertyLite["type"]>("boolean");
   const [propAttribute, setPropAttribute] = useState<string>("opacity");
   const [note, setNote] = useState<string | null>(null);
-  const targets = selectionInMaster(scene, componentId, selection);
+  const layers = layersFor(scene, componentId, propType, propAttribute);
+  // What is selected on the page is chosen already, until a choice is made here.
+  const [chosen, setChosen] = useState<readonly string[] | null>(null);
+  const picked = chosen ?? selectionInMaster(scene, componentId, selection).map((n) => n.id);
+  const targets = layers.filter((n) => picked.includes(n.id));
 
   /** The one thing missing for a new property: its name, or a layer it can control. */
   const whyNoProperty = (): string => {
     const name = propName.trim();
     if (name === "") return t("Give the property a name.");
     if ((comp.properties ?? []).some((p) => p.name === name)) return t("Another property already has that name.");
-    if (propType === "text") return t("Select on the canvas the texts of this component that change.");
-    if (propType === "swap") return t("Select on the canvas the instances inside this component to swap.");
-    if (propType === "number") return t("Select on the canvas the layers of this component whose value changes.");
-    return t("Select on the canvas the layers of this component to show or hide.");
+    return t("Choose the layers it changes.");
   };
 
   return (
-    <>
-      <h2 className="text-[14px] font-semibold">{comp.name || t("Unnamed component")}</h2>
-
+    <ListDialog side title={comp.name || t("Unnamed component")} width={480} isOpen onOpenChange={(o) => { if (!o) onClose(); }}
+      footer={note && <p role="status" className="min-w-0 flex-1 text-warn">{note}</p>}>
       <section aria-label={t("Variants")} className="flex flex-col gap-2">
         <h3 className={cls.sectionTitle}>{t("Variants")}</h3>
         {!set ? (
@@ -214,16 +206,21 @@ function Body({ scene, componentId, selection, onClose }: {
           <Button onPress={() => {
             const ops = addPropertyOps(scene, componentId, propType, propName, targets, propAttribute);
             setNote(ops.length === 0 ? whyNoProperty() : null);
-            if (ops.length > 0) { run(ops); setPropName(""); }
-          }}>{t("Add from selection")}</Button>
+            if (ops.length > 0) { run(ops); setPropName(""); setChosen(null); }
+          }}>{t("Add property")}</Button>
         </div>
-        <span className="text-fg-subtle">{targets.length === 1 && targets[0]!.id === comp.rootNodeId
-          ? t("To let instances change a layer, select it: the properties panel offers it under “Instances can change”.")
-          : tn("{n} layers of this component selected.", targets.length)}</span>
+        {layers.length === 0 ? <span className="text-fg-subtle">{t("No layer of this component can change this way.")}</span> : (
+          <div role="group" aria-label={t("Layers it changes")} className="flex flex-col gap-0.5">
+            <span className={cls.label}>{t("Layers it changes")}</span>
+            {layers.map((n) => (
+              <label key={n.id} className="flex items-center gap-2 py-0.5">
+                <input type="checkbox" className="size-3.5 shrink-0 cursor-pointer rounded accent-accent" checked={picked.includes(n.id)} onChange={(e) => setChosen(e.target.checked ? [...picked, n.id] : picked.filter((x) => x !== n.id))} />
+                <span className="truncate">{n.name || tx(n.kind)}</span>
+              </label>
+            ))}
+          </div>
+        )}
       </section>
-
-      {note && <p role="status" className="text-warn">{note}</p>}
-      <div className="flex justify-end"><Button variant="primary" onPress={onClose}>{t("Done")}</Button></div>
-    </>
+    </ListDialog>
   );
 }

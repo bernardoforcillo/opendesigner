@@ -4,6 +4,7 @@ import { render, screen, cleanup, fireEvent, within } from "@testing-library/rea
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
 import { emptyScene, type ComponentLite, type NodeLite, type SceneState } from "@/store/types";
+import { subtreeOf } from "@/store/tree";
 import { ComponentDialog } from "@/ui/ComponentDialog";
 import { InstanceControls } from "@/ui/InstanceControls";
 import {
@@ -204,7 +205,7 @@ describe("ComponentDialog", () => {
 
     fireEvent.change(screen.getByLabelText("Property name"), { target: { value: "Label" } });
     fireEvent.change(screen.getByLabelText("Property type"), { target: { value: "text" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add from selection" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add property" }));
     expect(useScene.getState().scene!.components.c1.properties).toEqual([
       { name: "Label", type: "text", defaultValue: "Button", targetNodeIds: ["label"] },
     ]);
@@ -213,20 +214,30 @@ describe("ComponentDialog", () => {
     expect(useScene.getState().scene!.components.c1.properties).toBeUndefined();
   });
 
-  it("explains what to select when a property has no valid target", () => {
+  it("offers the layers a property can change, and says when none is chosen", () => {
     install();
     useScene.setState({ selection: ["i"] });                                       // the instance is not in the master
     render(<ComponentDialog componentId="c1" onClose={() => {}} />);
-    const add = () => fireEvent.click(screen.getByRole("button", { name: "Add from selection" }));
+    const add = () => fireEvent.click(screen.getByRole("button", { name: "Add property" }));
     add();
     expect(screen.getByRole("status")).toHaveTextContent("Give the property a name.");
     fireEvent.change(screen.getByLabelText("Property name"), { target: { value: "ShowIcon" } });
     add();
-    expect(screen.getByRole("status")).toHaveTextContent("Select on the canvas the layers of this component to show or hide.");
+    expect(screen.getByRole("status")).toHaveTextContent("Choose the layers it changes.");
     fireEvent.change(screen.getByLabelText("Property type"), { target: { value: "swap" } });
-    add();
-    expect(screen.getByRole("status")).toHaveTextContent("Select on the canvas the instances inside this component to swap.");
+    expect(screen.getByText("No layer of this component can change this way.")).toBeInTheDocument();
     expect(useScene.getState().scene!.components.c1.properties).toBeUndefined();
+
+    // Back to showing and hiding: the component itself is not in the list, and a tick is enough.
+    fireEvent.change(screen.getByLabelText("Property type"), { target: { value: "boolean" } });
+    const ticks = within(screen.getByRole("group", { name: "Layers it changes" })).getAllByRole("checkbox");
+    expect(ticks).toHaveLength(subtreeOf(useScene.getState().scene!, useScene.getState().scene!.components.c1.rootNodeId).length - 1);
+    expect(ticks.some((x) => (x as HTMLInputElement).checked)).toBe(false);
+    fireEvent.click(ticks[0]!);
+    add();
+    expect(useScene.getState().scene!.components.c1.properties![0]).toMatchObject({ name: "ShowIcon", type: "boolean" });
+    expect(useScene.getState().scene!.components.c1.properties![0].targetNodeIds).toHaveLength(1);
+    expect(useScene.getState().selection).toEqual(["i"]);
   });
 
   it("lists the variants of the set and removes a component from it", () => {

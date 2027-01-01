@@ -267,6 +267,19 @@ const attributeOf = (attribute: string, n: NodeLite): number | undefined =>
     : attribute === "corner_radius" ? (n.kind === "rect" ? n.cornerRadius : undefined)
       : n.kind === "text" ? (n.text?.style.fontSize || 16) : undefined;
 
+/** Whether a property of this type can change `n`. */
+const canDrive = (type: ComponentPropertyLite["type"], attribute: string, n: NodeLite): boolean =>
+  type === "text" ? n.kind === "text" && !!n.text
+    : type === "swap" ? n.kind === "instance"
+      : type === "number" ? attributeOf(attribute, n) !== undefined : true;
+
+/** The layers of the component a new property can change. Hiding the component itself is not one of them. */
+export function layersFor(scene: SceneState, componentId: string, type: ComponentPropertyLite["type"], attribute: string): NodeLite[] {
+  const c = scene.components[componentId];
+  if (!c) return [];
+  return subtreeOf(scene, c.rootNodeId).filter((n) => canDrive(type, attribute, n) && !(type === "boolean" && n.id === c.rootNodeId));
+}
+
 /**
  * A property named `name` over `targets`: BOOLEAN shows/hides them, TEXT sets the content of
  * text nodes, NUMBER writes `attribute` of them (opacity of any node, corner radius of
@@ -280,10 +293,7 @@ export function addPropertyOps(
   const c = scene.components[componentId];
   const n = name.trim();
   if (!c || n === "" || (c.properties ?? []).some((p) => p.name === n)) return [];
-  const usable = type === "text" ? targets.filter((t) => t.kind === "text" && t.text)
-    : type === "swap" ? targets.filter((t) => t.kind === "instance")
-      : type === "number" ? targets.filter((t) => attributeOf(attribute, t) !== undefined)
-        : [...targets];
+  const usable = targets.filter((t) => canDrive(type, attribute, t));
   if (usable.length === 0) return [];
   const prop: ComponentPropertyLite = {
     name: n, type,
