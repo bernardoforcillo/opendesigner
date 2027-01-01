@@ -104,7 +104,7 @@ describe("TypographyControls", () => {
     install(text("a"), text("b"));
     useScene.setState({ selection: ["a"] });
     render(<TypographyControls />);
-    fireEvent.click(screen.getByRole("button", { name: "New style" }));
+    fireEvent.click(screen.getByRole("button", { name: "New style from this" }));
     const created = useScene.getState().scene!.nodes.at("a").textStyleId!;
     expect(useScene.getState().scene!.textStyles[created].name).toBe("Style 2");
     // A second node picks it from the list.
@@ -124,6 +124,15 @@ describe("TypographyControls", () => {
     useScene.getState().undo();
     expect(useScene.getState().scene!.textStyles[created]).toBeDefined();
     expect(useScene.getState().scene!.nodes.at("b").textStyleId).toBe(created);
+  });
+
+  it("offers the menu of styles only once there is one to choose", () => {
+    install(text("a"));
+    useScene.setState((st) => ({ scene: { ...st.scene!, textStyles: {} }, selection: ["a"] }));
+    render(<TypographyControls />);
+    expect(screen.queryByRole("combobox", { name: "Text style" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "New style from this" }));
+    expect(screen.getByRole("combobox", { name: "Text style" })).toHaveValue(useScene.getState().scene!.nodes.at("a").textStyleId);
   });
 
   it("keeps the rarer settings behind 'More type options', closed until one of them is in use", () => {

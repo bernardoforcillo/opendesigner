@@ -6,7 +6,7 @@ import { leaveTyped } from "@/shared/hooks/leaveField";
 import { useStylesDialog } from "@/store/dialogs";
 import { useScene } from "@/store/store";
 import type { NodeLite, TextStyleLite } from "@/store/types";
-import { Button, cls } from "@/ui/ds";
+import { Button, IconButton, cls } from "@/ui/ds";
 import { NumberField } from "@/ui/fields/NumberField";
 import { DEFAULT_LINE_HEIGHT, stretchOf } from "@/renderer/text";
 import {
@@ -127,6 +127,11 @@ export function TypographyControls({ size, weight, align }: { size?: ReactNode; 
 
   // Every paragraph has a style, and the style decides: its fields here wrote a size nobody read.
   const ruled = styledParagraphs(scene, selection) !== null;
+  const menu = showText && (styleList.length > 0 || shared !== null);
+  const newStyle = single && !single.textStyleId && !ruled ? () => {
+    const made = createStyleOps(scene, single, t("Style {n}", { n: styleList.length + 1 }));
+    if (made) run(book ? [made.ops[0], ...formatOps(scene, [single.id], { paragraph: made.id })] : made.ops);
+  } : null;
   const richSelects = showRich && (
           <>
             <select aria-label={t("Paragraph style")} className={cls.select}
@@ -296,22 +301,21 @@ export function TypographyControls({ size, weight, align }: { size?: ReactNode; 
       </div>
         </div>
       </details>
-      <div className="flex flex-col gap-1.5">
-        {showText && <select aria-label={t("Text style")} className={cls.select}
+      <div className="flex flex-col gap-1.5 empty:hidden">
+        {/* One row for the style: the menu once there is a style to choose, and a + beside it to make one from this text. */}
+        {menu && <div className="flex items-center gap-1">
+          <select aria-label={t("Text style")} className={`${cls.select} min-w-0 flex-1`}
           value={shared === undefined ? MIXED : (shared ?? "")}
           onChange={(e) => run(applyStyleOps(scene, selection, e.target.value === "" ? null : e.target.value))}>
           {shared === undefined && <option value={MIXED} disabled>{t("Mixed")}</option>}
           <option value="">{t("No text style")}</option>
           {styleList.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-        </select>}
+        </select>
+          {newStyle && <IconButton icon="plus" label="New style from this" onPress={newStyle} />}
+        </div>}
         {!ruled && richSelects}
-        <div className="flex flex-wrap gap-1.5">
-          {single && !single.textStyleId && !ruled && (
-            <Button onPress={() => {
-              const made = createStyleOps(scene, single, t("Style {n}", { n: styleList.length + 1 }));
-              if (made) run(book ? [made.ops[0], ...formatOps(scene, [single.id], { paragraph: made.id })] : made.ops);
-            }}>New style</Button>
-          )}
+        <div className="flex flex-wrap gap-1.5 empty:hidden">
+          {!menu && newStyle && <Button onPress={newStyle}>New style from this</Button>}
           {single && single.textStyleId && scene.textStyles[single.textStyleId] && (
             <>
               {/* "Update style" stood here and could never do anything: any change to the text detaches it first. */}
