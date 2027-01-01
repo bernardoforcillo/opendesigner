@@ -27,7 +27,7 @@ import {
   type HandleId,
   type SelectionFrame,
 } from "@/selection/handles";
-import { roundToGrid, useViewPrefs } from "@/store/viewPrefs";
+import { roundToGrid, snapStep } from "@/store/viewPrefs";
 import { type SnapIndex, prepareSnapTargets, snapBounds, snapMoving, snapTargets, spacingSnap, worldThreshold, type SnapGuide } from "@/selection/snap";
 import { useScene } from "@/store/store";
 import { useOverrideFocus } from "@/store/overrideFocus";
@@ -500,17 +500,28 @@ export function createSelectTool(): Tool {
     return onLine(onGrid(out, dragBox, mods));
   }
 
+  // The grid starts at the corner of what the moved nodes stand in, whose coordinates the panel and the code show:
+  // on a screen that is itself between two pixels, the page's grid would leave its content at fractions too.
+  let gridOrigin = { x: 0, y: 0 };
+  const gridLine = (v: number, step: number, origin: number) => roundToGrid(v - origin, step) + origin;
+  function setGridOrigin(scene: SceneState, ids: readonly string[]) {
+    const parents = new Set(ids.map((id) => scene.nodes.at(id)?.parentId ?? ""));
+    const [only] = parents;
+    const t = parents.size === 1 && scene.nodes.has(only!) ? worldTransformOf(scene, only!) : null;
+    gridOrigin = t && t.b === 0 && t.c === 0 ? { x: t.e, y: t.f } : { x: 0, y: 0 };
+  }
+
   // The pixel grid: where no node's line took the box (no guide on that axis), its corner goes to the
   // grid. A snap of a node always wins over the grid.
   function onGrid(d: { dx: number; dy: number; guides: SnapGuide[] }, box: { x: number; y: number }, mods: Mods): { dx: number; dy: number; guides: SnapGuide[] } {
-    const step = useViewPrefs.getState().pixelSnap;
+    const step = snapStep(useScene.getState().scene);
     if (step <= 0 || mods.alt) return d;
     const gx = d.guides.some((g) => g.axis === "x");
     const gy = d.guides.some((g) => g.axis === "y");
     return {
       ...d,
-      dx: gx ? d.dx : roundToGrid(box.x + d.dx, step) - box.x,
-      dy: gy ? d.dy : roundToGrid(box.y + d.dy, step) - box.y,
+      dx: gx ? d.dx : gridLine(box.x + d.dx, step, gridOrigin.x) - box.x,
+      dy: gy ? d.dy : gridLine(box.y + d.dy, step, gridOrigin.y) - box.y,
     };
   }
 
@@ -551,11 +562,11 @@ export function createSelectTool(): Tool {
       ? snapMoving(box, lines, resizeTargets, worldThreshold(ctx.getCamera()))
       : { dx: 0, dy: 0, guides: [] as SnapGuide[] };
     // The pixel grid takes the moving edge where no node's line did.
-    const step = useViewPrefs.getState().pixelSnap;
+    const step = snapStep(useScene.getState().scene);
     let gx = 0, gy = 0;
     if (step > 0) {
-      if (lines.x.length > 0 && !s.guides.some((g) => g.axis === "x")) gx = roundToGrid(lines.x[0] + s.dx, step) - (lines.x[0] + s.dx);
-      if (lines.y.length > 0 && !s.guides.some((g) => g.axis === "y")) gy = roundToGrid(lines.y[0] + s.dy, step) - (lines.y[0] + s.dy);
+      if (lines.x.length > 0 && !s.guides.some((g) => g.axis === "x")) gx = gridLine(lines.x[0] + s.dx, step, gridOrigin.x) - (lines.x[0] + s.dx);
+      if (lines.y.length > 0 && !s.guides.some((g) => g.axis === "y")) gy = gridLine(lines.y[0] + s.dy, step, gridOrigin.y) - (lines.y[0] + s.dy);
     }
     return { dx: dx + s.dx + gx, dy: dy + s.dy + gy, guides: s.guides };
   }
@@ -738,6 +749,7 @@ export function createSelectTool(): Tool {
         resizeStartFrame = frameOfSelection(ctx);
         resizeStartNodes = resizeStartOf(scene, store.selection);
         resizeStartScene = scene;
+        setGridOrigin(scene, store.selection);
         resizeTargets = prepareSnapTargets(snapTargets(scene, snapExclude(scene, store.selection), store.currentPageId));
         resizeStarted = false;
         setCursor(ctx, cursorForHandle(overlay.handle));
@@ -899,6 +911,7 @@ export function createSelectTool(): Tool {
       // It is the selection BOX that snaps, not the individual nodes: with a
       // multiple selection each node pulled by its own guide would break it apart.
       dragBox = selectionWorldBounds(scene, selection);
+      setGridOrigin(scene, selection);
       dragTargets = prepareSnapTargets(snapTargets(scene, snapExclude(scene, selection), useScene.getState().currentPageId));
     },
 

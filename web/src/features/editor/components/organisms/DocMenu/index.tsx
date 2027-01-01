@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type Key } from "react";
 import { Button as RacButton, Header, Menu, MenuSection, MenuItem, MenuTrigger, Popover, Separator } from "react-aria-components";
 import { Icon } from "@/ui/ds";
 import { useRenderer } from "@/store/rendererChoice";
-import { useViewPrefs } from "@/store/viewPrefs";
+import { snapStep, useViewPrefs } from "@/store/viewPrefs";
 import { useScene } from "@/store/store";
 import { useActionsPalette } from "@/store/actions";
 import { modKey } from "@/ui/modKey";
@@ -66,7 +66,8 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
   const setTheme = useTheme((s) => s.set);
   const renderer = useRenderer((s) => s.choice);
   const setRenderer = useRenderer((s) => s.setChoice);
-  const pixelSnap = useViewPrefs((s) => s.pixelSnap);
+  const chosenSnap = useViewPrefs((s) => s.pixelSnap);
+  const pixelSnap = useScene((s) => snapStep(s.scene, chosenSnap));
   const [open, setOpen] = useState(false);
   const [diagramOpen, setDiagramOpen] = useState(false);
   const variablesOpen = useVariablesDialog((s) => s.open);
@@ -186,7 +187,7 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
             st.endGesture([makeSetDocSettingsOp({ ...cur, vertical: v === "product" ? undefined : v })]);
           }
           else if (k === "commands") useActionsPalette.getState().setOpen(true);
-          else if (k === "pixel-snap") useViewPrefs.getState().cyclePixelSnap();
+          else if (k === "pixel-snap") useViewPrefs.getState().cyclePixelSnap(pixelSnap);
           else if (k === "renderer") setRenderer(renderer === "gpu" ? "cpu" : "gpu");
           else if (k === "system" || k === "light" || k === "dark") setTheme(k);
           else if (typeof k === "string" && k.startsWith("lang:")) useLanguage.getState().set(k.slice("lang:".length) as LanguageChoice);

@@ -1782,6 +1782,28 @@ describe("selectTool — snap", () => {
       }
     });
 
+    it("lands on whole pixels of the screen it stands in unless turned off, and not in a book", () => {
+      const drop = (settings?: { vertical: "publishing" }) => {
+        useScene.getState().setScene({ ...emptyScene("doc-1", "u"), settings, nodes: nodesOf({
+          s: node("s", 1000.4, "a0", { kind: "frame", width: 400, height: 400 }),
+          a: node("a", 50, "a1", { parentId: "s", y: 50, width: 40, height: 40 }),
+        }) });
+        useScene.getState().setSelection(["a"]);
+        const tool = createSelectTool(), ctx = fakeCtx();
+        tool.onPointerDown!(at(1070, 70), ctx);
+        tool.onPointerMove!(at(1103.3, 91.7), ctx);
+        tool.onPointerUp!(at(1103.3, 91.7), ctx);
+        return useScene.getState().scene!.nodes.at("a")!;
+      };
+      useViewPrefs.getState().setPixelSnap(null);
+      expect(drop().x).toBeCloseTo(83, 6);
+      expect(drop().y).toBeCloseTo(72, 6);
+      expect(drop({ vertical: "publishing" }).x).toBeCloseTo(83.3, 6);
+      useViewPrefs.getState().setPixelSnap(0);
+      expect(drop().x).toBeCloseTo(83.3, 6);
+      useViewPrefs.getState().setPixelSnap(null);
+    });
+
     it("Alt turns snapping off for that drag", () => {
       const tool = createSelectTool();
       const ctx = fakeCtx();

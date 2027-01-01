@@ -4,6 +4,7 @@ import { NodeSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { normalizeRect } from "@/canvas/geometry";
 import { nextOrderKey } from "@/store/orderKey";
 import { useScene } from "@/store/store";
+import { drawnOnGrid, snapStep } from "@/store/viewPrefs";
 import { makeCreateNodeOp, uuid } from "@/tools/ops";
 import type { Tool, ToolContext, ToolId } from "@/tools/types";
 import type { SceneState } from "@/store/types";
@@ -99,6 +100,7 @@ export function makeShapeTool(config: ShapeToolConfig): Tool {
       // The page is the CURRENT one (store view state), not a fixed "page1".
       // Drawn on a screen, it belongs to that screen (tools/drawParent.ts); elsewhere, to the current page.
       const target = drawTarget(ctx.getScene(), useScene.getState().currentPageId ?? "page1", pressed, { x: box.x, y: box.y, width, height }, box.width < slop && box.height < slop);
+      const drawn = drawnOnGrid({ x: target.x, y: target.y, width, height }, e.altKey ? 0 : snapStep(ctx.getScene()));
       const node = create(NodeSchema, {
         id: uuid(),
         parentId: target.parentId,
@@ -106,10 +108,7 @@ export function makeShapeTool(config: ShapeToolConfig): Tool {
         name: nextName(ctx.getScene(), config.name),
         visible: true,
         opacity: 1,
-        x: target.x,
-        y: target.y,
-        width,
-        height,
+        ...drawn,
         fills: config.fill === null
           ? []
           : [{ kind: { case: "solid", value: { color: config.fill ?? { r: 0.6, g: 0.6, b: 0.65, a: 1 } } } }],

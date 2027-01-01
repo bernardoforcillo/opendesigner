@@ -6,6 +6,7 @@ import { newInkColor } from "@/canvas/typingGround";
 import { normalizeRect } from "@/canvas/geometry";
 import { nextOrderKey } from "@/store/orderKey";
 import { useScene } from "@/store/store";
+import { drawnOnGrid, snapStep } from "@/store/viewPrefs";
 import { toPbTextStyle } from "@/store/types";
 import type { SceneState, TextStyleLite } from "@/store/types";
 import {
@@ -155,11 +156,15 @@ export function createTextTool(): Tool {
         name: "Text",
         visible: true,
         opacity: 1,
-        x: target.x,
-        y: target.y,
-        // A clicked text on a screen stops at the screen's edge instead of sticking out of it.
-        width: box.width < slop && target.room !== undefined ? Math.min(width, Math.max(MIN_TEXT_WIDTH, target.room)) : width,
-        height,
+        ...drawnOnGrid({
+          x: target.x,
+          y: target.y,
+          // A clicked text on a screen stops at the screen's edge instead of sticking out of it.
+          width: box.width < slop && target.room !== undefined ? Math.min(width, Math.max(MIN_TEXT_WIDTH, target.room)) : width,
+          height,
+        }, e.altKey ? 0 : snapStep(ctx.getScene())),
+        // Not dragged, the height is that of one line, which the box follows from then on.
+        ...(box.height < slop ? { height } : {}),
         fills: [textFill(ctx.getScene(), target.parentId, nextOrderKey(ctx.getScene()), target.x, target.y)],
         shape: { case: "text", value: { content: "", style: toPbTextStyle(DEFAULT_TEXT_STYLE) } },
       });

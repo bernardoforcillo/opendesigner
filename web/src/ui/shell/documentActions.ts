@@ -6,7 +6,7 @@ import { HOME_TEMPLATES_PATH } from "@/home/route";
 import { runDocumentExport } from "@/export/exportScene";
 import type { PaletteAction } from "@/store/actions";
 import { useMenuCommand, useBookMetadataDialog, useFindDialog, useFontsDialog, useLibrariesDialog, usePageSetupDialog, useShareDialog, useStylesDialog, useVariablesDialog, useVersionsDialog } from "@/store/dialogs";
-import { useViewPrefs } from "@/store/viewPrefs";
+import { snapStep, useViewPrefs } from "@/store/viewPrefs";
 import { useScene } from "@/store/store";
 import { hasSheet, verticalOf } from "@/store/docSettings";
 import { menuShows } from "@/verticals";
@@ -134,7 +134,7 @@ export function useDocumentActions(): PaletteAction[] {
       ...exp("epub", "Export all pages as EPUB", "epub"),
       ...exp("epub-reflow", "Export text as EPUB (reflowable)", "epub-reflow", "export-epub"),
       ...exp("html-text", "Export text as HTML (reflowable)", "html-text", "export-epub"),
-      act("view:snap", "Pixel snap", "View", () => useViewPrefs.getState().cyclePixelSnap()),
+      act("view:snap", "Pixel snap", "View", () => useViewPrefs.getState().cyclePixelSnap(snapStep(useScene.getState().scene))),
       // The renderer switch was only in the document menu; one entry per renderer, like the themes.
       act("renderer:gpu", "GPU renderer", "View", () => useRenderer.getState().setChoice("gpu")),
       act("renderer:cpu", "CPU renderer", "View", () => useRenderer.getState().setChoice("cpu")),
