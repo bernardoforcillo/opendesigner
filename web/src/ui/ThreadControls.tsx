@@ -89,6 +89,8 @@ export function ThreadControls() {
   }
 
   if (nodes.length >= 2) {
+    // A story runs through the pages of a book: two labels of a screen are not offered to become one.
+    if (!panelShows(verticalOf(scene), "text-thread") && !nodes.some((n) => isThreaded(scene, n.id))) return null;
     const ops = threadOps(scene, selection);
     return (
       <div className="flex flex-col gap-1.5" role="group" aria-label={t("Text thread")}>

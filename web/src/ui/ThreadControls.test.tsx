@@ -52,6 +52,15 @@ describe("ThreadControls", () => {
     expect(node("A").text!.content).toBe("alpha");
   });
 
+  it("two texts of a screen are not offered to become one story", () => {
+    install(["B", "A"], frame("A", {}, "alpha"), frame("B", { x: 200 }, "beta"));
+    const scene = useScene.getState().scene!;
+    useScene.getState().setScene({ ...scene, settings: { ...scene.settings!, vertical: undefined } });
+    useScene.setState({ selection: ["B", "A"] });
+    const { container } = render(<ThreadControls />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it("adds a linked empty frame beside a single frame and selects it", () => {
     install(["A"], frame("A", { x: 10, y: 20 }, "story"));
     render(<ThreadControls />);

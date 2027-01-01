@@ -73,6 +73,9 @@ describe("ShapeControls", () => {
   it("an ellipse has Start, Sweep (360 when full) and Ring", () => {
     install(node("a", { kind: "ellipse" }));
     render(<ShapeControls run={run} />);
+    // A whole ellipse keeps it closed; it opens by itself on an arc or a ring.
+    expect(screen.queryByRole("textbox", { name: "Sweep" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Arc" }));
     expect(screen.getByRole("textbox", { name: "Sweep" })).toHaveValue("360");
     commit("Sweep", "90");
     commit("Ring", "40");

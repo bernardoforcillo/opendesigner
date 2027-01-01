@@ -51,7 +51,7 @@ export function ShapeControls({ run }: { run: Run }) {
   }
   if (n.kind === "ellipse") {
     return (
-      <Section title="Arc">
+      <Section title="Arc" defaultOpen={(n.arcStart ?? 0) !== 0 || ![0, 360].includes(n.arcSweep ?? 0) || (n.innerRatio ?? 0) > 0}>
         <div className="grid grid-cols-2 gap-1.5">
           <NumberField label="Start" suffix="°" value={n.arcStart ?? 0} onCommit={(v) => run((ids) => arcOps(ids, lookup, { start: v }))} />
           <NumberField
