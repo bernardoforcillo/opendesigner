@@ -237,10 +237,12 @@ function EmptyCard({
   const product = vertical === "product";
   return (
     // Next to a panel opened on a phone the canvas is a strip, and the card was one word a line: it comes back with the room.
-    <div className="absolute inset-0 flex items-center justify-center p-4 @max-[220px]:hidden">
+    // On a short window it also leaves the tools their place: they float over the bottom edge, and covered its last button.
+    <div className={`absolute inset-0 flex items-center justify-center p-4 @max-[220px]:hidden ${vertical === "publishing" ? "" : "[@media(max-height:640px)]:pb-[76px]"}`}>
       <section
         aria-label={t("Where do you want to start?")}
-        className="pointer-events-auto relative w-full max-w-[460px] rounded-2xl glass p-5 text-fg"
+        // Centred, and as tall as the canvas at most: past it, its title and its cross were off the screen.
+        className="pointer-events-auto relative max-h-full w-full max-w-[460px] overflow-y-auto rounded-2xl glass p-5 text-fg"
       >
         <CloseButton onClose={onClose} label={t("Close and don't show again for this document")} />
         <h2 className="pr-6 text-[16px] font-semibold tracking-[-0.01em]">{t("Where do you want to start?")}</h2>
@@ -299,7 +301,7 @@ function ProgressCard({ steps, connecting = false, onClose, onStep }: { steps: C
     <section
       aria-label={t("Getting started")}
       // On a narrow Board canvas the facilitation bar takes the whole top edge: the card goes under it.
-      className="pointer-events-auto absolute right-3 top-3 w-[232px] max-w-[calc(100%-1.5rem)] rounded-2xl glass p-3 text-fg @max-[220px]:hidden @max-[639px]:in-data-board:top-[7.75rem]"
+      className="pointer-events-auto absolute right-3 top-3 max-h-[calc(100%-1.5rem)] w-[232px] max-w-[calc(100%-1.5rem)] overflow-y-auto rounded-2xl glass p-3 text-fg @max-[220px]:hidden @max-[639px]:in-data-board:top-[7.75rem]"
     >
       <CloseButton onClose={onClose} label={t("Close getting started")} />
       <h2 className="flex items-baseline gap-1.5 pr-6 text-[13px] font-semibold">
