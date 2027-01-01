@@ -127,4 +127,18 @@ describe("InstanceActions", () => {
     expect(useScene.getState().currentPageId).toBe("page2");
     expect(useScene.getState().selection).toEqual(["m2"]);
   });
+
+  it("brings the main component into view when it is off the screen", () => {
+    install();
+    const canvas = document.body.appendChild(document.createElement("canvas"));
+    canvas.id = "scene";
+    Object.defineProperties(canvas, { clientWidth: { value: 800 }, clientHeight: { value: 600 } });
+    useScene.setState({ selection: ["i"], camera: { x: -90000, y: 0, zoom: 1 } });
+    goToMainComponent();
+    const { camera, scene } = useScene.getState();
+    const m = scene!.nodes.at("m1");
+    expect(m.x + camera.x).toBeGreaterThanOrEqual(0);
+    expect(m.x + m.width + camera.x).toBeLessThanOrEqual(800);
+    canvas.remove();
+  });
 });

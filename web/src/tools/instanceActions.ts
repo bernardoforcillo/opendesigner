@@ -1,3 +1,4 @@
+import { showNode } from "@/canvas/zoomCommands";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { detachInstance, pageOf, resetInstance, swapInstance, swapSize } from "@/store/instanceOps";
 import { effectiveComponentId } from "@/store/components";
@@ -85,14 +86,13 @@ export const detachSelectedInstances = (): boolean => {
   return !!scene && run(detachInstanceOps(scene, selection));
 };
 
-/** Selects the master of the selected instance, switching to its page. */
+/** Shows the master of the selected instance: on its page, selected and in view. Selected alone, it could be out of sight. */
 export function goToMainComponent(): boolean {
   const store = useScene.getState();
   const scene = store.scene;
   const id = store.selection.length === 1 ? store.selection[0] : undefined;
   const main = scene && id ? mainComponentOf(scene, id) : null;
   if (!main) return false;
-  if (main.pageId && main.pageId !== store.currentPageId) store.setCurrentPage(main.pageId);
-  store.setSelection([main.rootId]);
+  showNode(main.rootId);
   return true;
 }
