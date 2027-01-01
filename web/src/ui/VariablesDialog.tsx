@@ -3,7 +3,7 @@ import { withTextBoxes } from "@/ui/textBox";
 import { shownError } from "@/i18n/errors";
 import { useRef, useState } from "react";
 import { useT } from "@/i18n";
-import { SideDialog } from "@/shared/components/molecules/SideDialog";
+import { ListDialog } from "@/shared/components/molecules/ListDialog";
 import { useScene } from "@/store/store";
 import type { CollectionLite, FillLite, VariableLite, VariableTypeLite } from "@/store/types";
 import { makeDeleteCollectionOp, makeDeleteVariableOp, makeSetCollectionOp, makeSetVariableOp } from "@/tools/ops";
@@ -74,7 +74,7 @@ export function VariablesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
   };
 
   return (
-    <SideDialog title={t("Variables")} width={720} isOpen={isOpen} onOpenChange={onOpenChange}
+    <ListDialog side title={t("Variables")} width={720} isOpen={isOpen} onOpenChange={onOpenChange}
       aside={
             <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
               {collections.length > 0 && (
@@ -104,7 +104,7 @@ export function VariablesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
         <CollectionEditor col={col} vars={vars} onDeleted={() => setPicked(null)} />
       )}
 
-    </SideDialog>
+    </ListDialog>
   );
 }
 

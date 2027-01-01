@@ -1,7 +1,7 @@
 import { NameField } from "@/shared/components/atoms/NameField";
 import { useState } from "react";
 import { useT, type MessageKey } from "@/i18n";
-import { SideDialog } from "@/shared/components/molecules/SideDialog";
+import { ListDialog } from "@/shared/components/molecules/ListDialog";
 import { useScene } from "@/store/store";
 import { OBJECT_STYLE_PROPS, type ObjectStyleProp } from "@/store/types";
 import { applyObjectStyleOps, createObjectStyleOps, deleteObjectStyleOps, redefineObjectStyleOps, updateObjectStyleOps, stylable } from "@/tools/objectStyles";
@@ -37,7 +37,7 @@ export function ObjectStylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; 
   const users = cur ? [...scene.nodes.values()].filter((n) => n.objectStyleId === cur.id).length : 0;
 
   return (
-    <SideDialog title={t("Object styles")} width={620} isOpen={isOpen} onOpenChange={onOpenChange}>
+    <ListDialog side title={t("Object styles")} width={620} isOpen={isOpen} onOpenChange={onOpenChange}>
       <p className="text-fg-subtle">{t("Make a style from the look of the selected shape, apply it to others, and change it once for all of them.")}</p>
       {/* One above the other on a phone: side by side the fields were left with a letter of their name. */}
       <div className={"grid grid-cols-[minmax(0,1fr)] gap-3" + (empty ? "" : " sm:grid-cols-[200px_minmax(0,1fr)]")}>
@@ -83,6 +83,6 @@ export function ObjectStylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; 
           )}
         </div>
       </div>
-    </SideDialog>
+    </ListDialog>
   );
 }

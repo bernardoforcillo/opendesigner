@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { shownError } from "@/i18n/errors";
 import { useT } from "@/i18n";
-import { Dialog, Modal, ModalOverlay } from "react-aria-components";
+import { ListDialog } from "@/shared/components/molecules/ListDialog";
 import { uploadAsset } from "@/rpc/assets";
 import { missingFamilies } from "@/export/preflight";
 import { useScene } from "@/store/store";
@@ -80,57 +80,50 @@ export function FontsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
   };
 
   return (
-    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Modal className="max-h-[85vh] w-full max-w-[560px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
-        <Dialog aria-label={t("Fonts")} className="flex flex-col gap-3 outline-none">
-          <h2 className="text-[14px] font-semibold">{t("Fonts")}</h2>
-          <p className="text-fg-subtle">
-            {t("Upload a font file and a text whose font is that family is drawn with it, in the editor, in exports and in the generated code. Only upload fonts you are licensed to embed.")}
-          </p>
+    <ListDialog title={t("Fonts")} width={560} isOpen={isOpen} onOpenChange={onOpenChange} error={error}>
+      <p className="text-fg-subtle">
+        {t("Upload a font file and a text whose font is that family is drawn with it, in the editor, in exports and in the generated code. Only upload fonts you are licensed to embed.")}
+      </p>
 
-          {fonts.length === 0 ? (
-            <EmptyState icon="plus" title={t("No uploaded fonts")} hint={t("The built-in fonts are always available.")} />
-          ) : (
-            <ul aria-label={t("Uploaded fonts")} className="flex flex-col gap-1">
-              {fonts.map((f) => (
-                <li key={f.id} className="flex items-center gap-2 rounded-md bg-surface-2 px-2 py-1">
-                  <span className="min-w-0 flex-1 truncate" style={{ fontFamily: `"${f.family}"`, fontWeight: f.weight, fontStyle: f.style }}>{f.family}</span>
-                  <span className="text-fg-subtle tabular-nums">{f.weight}{f.style === "italic" ? ` ${t("italic")}` : ""}</span>
-                  <IconButton icon="trash" size={24} label={t("Delete {name}", { name: `${f.family} ${f.weight}${f.style === "italic" ? ` ${t("italic")}` : ""}` })}
-                    onPress={() => run([makeDeleteFontOp(f.id)])} />
-                </li>
-              ))}
-            </ul>
-          )}
+      {fonts.length === 0 ? (
+        <EmptyState icon="plus" title={t("No uploaded fonts")} hint={t("The built-in fonts are always available.")} />
+      ) : (
+        <ul aria-label={t("Uploaded fonts")} className="flex flex-col gap-1">
+          {fonts.map((f) => (
+            <li key={f.id} className="flex items-center gap-2 rounded-md bg-surface-2 px-2 py-1">
+              <span className="min-w-0 flex-1 truncate" style={{ fontFamily: `"${f.family}"`, fontWeight: f.weight, fontStyle: f.style }}>{f.family}</span>
+              <span className="text-fg-subtle tabular-nums">{f.weight}{f.style === "italic" ? ` ${t("italic")}` : ""}</span>
+              <IconButton icon="trash" size={24} label={t("Delete {name}", { name: `${f.family} ${f.weight}${f.style === "italic" ? ` ${t("italic")}` : ""}` })}
+                onPress={() => run([makeDeleteFontOp(f.id)])} />
+            </li>
+          ))}
+        </ul>
+      )}
 
-          <div className="flex flex-col gap-2 border-t border-line pt-3">
-            {file && (
-              <div className="grid grid-cols-[1fr_6rem_auto] items-center gap-2">
-                <input aria-label={t("Family name")} className={cls.input} value={family} maxLength={64} onChange={(e) => setFamily(e.target.value)} />
-                <select aria-label={t("Weight")} className={cls.select} value={weight} onChange={(e) => setWeight(e.target.value)}>
-                  {WEIGHTS.map((w) => <option key={w} value={w}>{w}</option>)}
-                </select>
-                <label className="flex items-center gap-1.5">
-                  <input type="checkbox" checked={italic} onChange={(e) => setItalic(e.target.checked)} /> {t("Italic")}
-                </label>
-              </div>
-            )}
-            {missing.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {missing.map((m) => <Button key={m} onPress={() => setFamily(m)}>{t("Use it for the texts in {font}", { font: m })}</Button>)}
-              </div>
-            )}
-            {error && <p role="alert" className="text-danger">{error}</p>}
-            <div className="flex flex-wrap justify-end gap-2">
-              <FileButton label={t("Font file")} accept={ACCEPT} className="mr-auto" isDisabled={busy} onFile={(f) => void pick(f)}>{t("Choose a file…")}</FileButton>
-              {file && <Button variant="primary" isDisabled={busy || family.trim() === ""} onPress={() => void add()}>
-                {busy ? t("Uploading…") : t("Add font")}
-              </Button>}
-              <Button onPress={() => onOpenChange(false)}>{t("Done")}</Button>
-            </div>
+      <div className="flex flex-col gap-2 border-t border-line pt-3">
+        {file && (
+          <div className="grid grid-cols-[1fr_6rem_auto] items-center gap-2">
+            <input aria-label={t("Family name")} className={cls.input} value={family} maxLength={64} onChange={(e) => setFamily(e.target.value)} />
+            <select aria-label={t("Weight")} className={cls.select} value={weight} onChange={(e) => setWeight(e.target.value)}>
+              {WEIGHTS.map((w) => <option key={w} value={w}>{w}</option>)}
+            </select>
+            <label className="flex items-center gap-1.5">
+              <input type="checkbox" checked={italic} onChange={(e) => setItalic(e.target.checked)} /> {t("Italic")}
+            </label>
           </div>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+        )}
+        {missing.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {missing.map((m) => <Button key={m} onPress={() => setFamily(m)}>{t("Use it for the texts in {font}", { font: m })}</Button>)}
+          </div>
+        )}
+        <div className="flex flex-wrap justify-end gap-2">
+          <FileButton label={t("Font file")} accept={ACCEPT} className="mr-auto" isDisabled={busy} onFile={(f) => void pick(f)}>{t("Choose a file…")}</FileButton>
+          {file && <Button variant="primary" isDisabled={busy || family.trim() === ""} onPress={() => void add()}>
+            {busy ? t("Uploading…") : t("Add font")}
+          </Button>}
+        </div>
+      </div>
+    </ListDialog>
   );
 }

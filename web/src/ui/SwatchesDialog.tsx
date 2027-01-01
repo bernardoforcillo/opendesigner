@@ -1,7 +1,7 @@
 import { NameField } from "@/shared/components/atoms/NameField";
 import { useRef, useState } from "react";
 import { type Translator, useT } from "@/i18n";
-import { SideDialog } from "@/shared/components/molecules/SideDialog";
+import { ListDialog } from "@/shared/components/molecules/ListDialog";
 import { useScene } from "@/store/store";
 import { useCmykConverter } from "@/color/useCmykConverter";
 import { loadProfile, MAX_ICC_BYTES, wrapIccFile } from "@/color/profileAsset";
@@ -101,7 +101,7 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
   const firstFill = selection.map((id) => scene.nodes.get(id)).find((n) => n && n.fills[0])?.fills[0];
 
   return (
-    <SideDialog title={t("Swatches")} width={680} isOpen={isOpen} onOpenChange={onOpenChange}>
+    <ListDialog side title={t("Swatches")} width={680} isOpen={isOpen} onOpenChange={onOpenChange}>
 
       {/* One above the other on a phone: side by side the fields were left with a letter of their name. */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-[220px_minmax(0,1fr)]">
@@ -243,6 +243,6 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
             : t("The conversion between RGB and CMYK is the plain device one: load your printer's ICC profile to apply it.")}
         </p>
       </FoldedGroup>
-    </SideDialog>
+    </ListDialog>
   );
 }

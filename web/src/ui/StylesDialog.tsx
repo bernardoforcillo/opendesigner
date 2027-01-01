@@ -4,7 +4,7 @@ import { stretchOf } from "@/renderer/text";
 import { withTextBoxes } from "@/ui/textBox";
 import { useEffect, useState, type ReactNode } from "react";
 import { useT } from "@/i18n";
-import { SideDialog } from "@/shared/components/molecules/SideDialog";
+import { ListDialog } from "@/shared/components/molecules/ListDialog";
 import { useStylesDialog } from "@/store/dialogs";
 import { useScene } from "@/store/store";
 import { makeDeleteTextStyleDefOp, makeSetTextStyleDefOp, uuid } from "@/tools/ops";
@@ -137,7 +137,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
   const bases = all.filter((d) => cur && d.id !== cur.id && (d.kind === "character") === isChar);
 
   return (
-    <SideDialog title={t("Styles")} width={680} isOpen={isOpen} onOpenChange={onOpenChange}>
+    <ListDialog side title={t("Styles")} width={680} isOpen={isOpen} onOpenChange={onOpenChange}>
       <p className="text-fg-subtle">
         {t("A paragraph style sets whole paragraphs; a character style overrides a few fields over some characters. Apply them from the text editor (on the selection) or from the properties panel (on the whole text).")}
       </p>
@@ -408,6 +408,6 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
           )}
         </div>
       </div>
-    </SideDialog>
+    </ListDialog>
   );
 }

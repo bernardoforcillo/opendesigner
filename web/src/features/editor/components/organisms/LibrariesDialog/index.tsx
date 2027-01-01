@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { errorText } from "@/rpc/errorText";
-import { Dialog, Modal, ModalOverlay } from "react-aria-components";
+import { ListDialog } from "@/shared/components/molecules/ListDialog";
 import { create } from "@bufbuild/protobuf";
 import {
   CreateVersionRequestSchema, GetLibraryRequestSchema, ImportFromLibraryRequestSchema, LibraryItemKind, LibraryItemSchema, ListDocumentsRequestSchema,
@@ -125,75 +125,65 @@ export function LibrariesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
   });
 
   return (
-    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Modal className="max-h-[85vh] w-full max-w-[520px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
-        <Dialog aria-label={t("Libraries")} className="flex flex-col gap-3 outline-none">
-          <h2 className="text-[14px] font-semibold">{t("Libraries")}</h2>
+    <ListDialog title={t("Libraries")} width={520} isOpen={isOpen} onOpenChange={onOpenChange} error={error}>
 
-          <label className="flex items-start gap-2">
-            <input
-              type="checkbox" checked={me?.library ?? false} disabled={busy || me === undefined}
-              onChange={(e) => void publish(e.target.checked)}
-            />
-            <span>
-              <span className="block font-medium">{t("Publish as a library")}</span>
-              <span className="block text-fg-subtle">{t("Publish this document as a library so other documents can import its components, styles and variables.")}</span>
-            </span>
-          </label>
+      <label className="flex items-start gap-2">
+        <input
+          type="checkbox" checked={me?.library ?? false} disabled={busy || me === undefined}
+          onChange={(e) => void publish(e.target.checked)}
+        />
+        <span>
+          <span className="block font-medium">{t("Publish as a library")}</span>
+          <span className="block text-fg-subtle">{t("Publish this document as a library so other documents can import its components, styles and variables.")}</span>
+        </span>
+      </label>
 
-          <section aria-label={t("Import from a library")} className="flex flex-col gap-2 border-t border-line pt-3">
-            <h3 className="font-semibold">{t("Import from a library")}</h3>
-            {libraries.length === 0 ? (
-              <p className="text-fg-subtle">{t("No other document is published as a library yet.")}</p>
-            ) : (
-              <>
-                <select aria-label={t("Library")} className={cls.input} value={libraryId} onChange={(e) => setLibraryId(e.target.value)}>
-                  {libraries.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                </select>
-                {KINDS.map(({ kind, label }) => {
-                  const of = items.filter((i) => i.kind === kind);
-                  if (of.length === 0) return null;
-                  return (
-                    <fieldset key={kind} className="flex flex-col gap-0.5">
-                      <legend className="mb-0.5 text-[11px] uppercase tracking-wide text-fg-subtle">{t(label)}</legend>
-                      {of.map((i) => (
-                        <label key={keyOf(i)} className="flex items-center gap-2 rounded px-1 py-0.5 hover:bg-surface-2">
-                          <input type="checkbox" checked={picked.has(keyOf(i))} onChange={() => toggle(i)} />
-                          <span className="min-w-0 flex-1 truncate">{i.name || i.id}</span>
-                          {isHere(scene, i) && (
-                            <span className="shrink-0 text-[11px] text-fg-subtle">
-                              {i.kind === LibraryItemKind.COMPONENT ? t("already here: stays as it is") : t("already here: importing replaces it")}
-                            </span>
-                          )}
-                        </label>
-                      ))}
-                    </fieldset>
-                  );
-                })}
-                <div>
-                  <Button variant="primary" isDisabled={busy || picked.size === 0} onPress={() => void doImport()}>{t("Import selected")}</Button>
-                </div>
-              </>
+      <section aria-label={t("Import from a library")} className="flex flex-col gap-2 border-t border-line pt-3">
+        <h3 className="font-semibold">{t("Import from a library")}</h3>
+        {libraries.length === 0 ? (
+          <p className="text-fg-subtle">{t("No other document is published as a library yet.")}</p>
+        ) : (
+          <>
+            <select aria-label={t("Library")} className={cls.input} value={libraryId} onChange={(e) => setLibraryId(e.target.value)}>
+              {libraries.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+            {KINDS.map(({ kind, label }) => {
+              const of = items.filter((i) => i.kind === kind);
+              if (of.length === 0) return null;
+              return (
+                <fieldset key={kind} className="flex flex-col gap-0.5">
+                  <legend className="mb-0.5 text-[11px] uppercase tracking-wide text-fg-subtle">{t(label)}</legend>
+                  {of.map((i) => (
+                    <label key={keyOf(i)} className="flex items-center gap-2 rounded px-1 py-0.5 hover:bg-surface-2">
+                      <input type="checkbox" checked={picked.has(keyOf(i))} onChange={() => toggle(i)} />
+                      <span className="min-w-0 flex-1 truncate">{i.name || i.id}</span>
+                      {isHere(scene, i) && (
+                        <span className="shrink-0 text-[11px] text-fg-subtle">
+                          {i.kind === LibraryItemKind.COMPONENT ? t("already here: stays as it is") : t("already here: importing replaces it")}
+                        </span>
+                      )}
+                    </label>
+                  ))}
+                </fieldset>
+              );
+            })}
+            <div>
+              <Button variant="primary" isDisabled={busy || picked.size === 0} onPress={() => void doImport()}>{t("Import selected")}</Button>
+            </div>
+          </>
+        )}
+        {result && (
+          <div role="status" className="text-ok">
+            <p>{tn("Imported {n} items.", result.imported.length)}</p>
+            {result.skipped.length > 0 && <p className="text-fg-subtle">{tn("{n} components were already in the document and were left as they are.", result.skipped.length)}</p>}
+            {saved !== "" && <p className="text-fg-subtle">{t("The document as it was is in its versions, as “{name}”.", { name: saved })}</p>}
+            {/* What was imported is not on the page in view: without a way there it looked as if nothing had happened. */}
+            {hasPanel && [...result.imported, ...result.skipped].some((i) => i.kind === LibraryItemKind.COMPONENT) && (
+              <Button className="mt-2" onPress={() => { onOpenChange(false); showComponents(); }}>{t("Show {panel}", { panel: t("Components") })}</Button>
             )}
-            {result && (
-              <div role="status" className="text-ok">
-                <p>{tn("Imported {n} items.", result.imported.length)}</p>
-                {result.skipped.length > 0 && <p className="text-fg-subtle">{tn("{n} components were already in the document and were left as they are.", result.skipped.length)}</p>}
-                {saved !== "" && <p className="text-fg-subtle">{t("The document as it was is in its versions, as “{name}”.", { name: saved })}</p>}
-                {/* What was imported is not on the page in view: without a way there it looked as if nothing had happened. */}
-                {hasPanel && [...result.imported, ...result.skipped].some((i) => i.kind === LibraryItemKind.COMPONENT) && (
-                  <Button className="mt-2" onPress={() => { onOpenChange(false); showComponents(); }}>{t("Show {panel}", { panel: t("Components") })}</Button>
-                )}
-              </div>
-            )}
-          </section>
-
-          {error && <p role="alert" className="text-danger">{error}</p>}
-          <div className="flex justify-end border-t border-line pt-3">
-            <Button onPress={() => onOpenChange(false)}>{t("Done")}</Button>
           </div>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+        )}
+      </section>
+    </ListDialog>
   );
 }

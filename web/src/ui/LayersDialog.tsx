@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { NameField } from "@/shared/components/atoms/NameField";
 import { useT } from "@/i18n";
-import { SideDialog } from "@/shared/components/molecules/SideDialog";
+import { ListDialog } from "@/shared/components/molecules/ListDialog";
 import { useScene } from "@/store/store";
 import { createLayerOps, deleteLayerOps, moveToLayerOps, updateLayerOps } from "@/tools/layers";
 import { Button, IconButton } from "@/ui/ds";
@@ -31,7 +31,7 @@ export function LayersDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
   if (!scene || !isOpen) return null;
   const count = (id: string) => (isOpen ? [...scene.nodes.values()].filter((n) => n.layerId === id).length : 0);
   return (
-    <SideDialog title={t("Layers")} width={560} isOpen={isOpen} onOpenChange={onOpenChange}
+    <ListDialog side title={t("Layers")} width={560} isOpen={isOpen} onOpenChange={onOpenChange}
       footer={<Button onPress={() => { const made = createLayerOps(scene); if (made) run(made.ops); }}>{t("New layer")}</Button>}>
       <p className="text-fg-subtle">{t("Layers are shared by all pages. Hide or lock one and everything on it follows, on every page.")}</p>
       {scene.layers.length === 0 && <p className="text-fg-subtle">{t("No layers yet.")}</p>}
@@ -54,6 +54,6 @@ export function LayersDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
           </li>
         ))}
       </ul>
-    </SideDialog>
+    </ListDialog>
   );
 }
