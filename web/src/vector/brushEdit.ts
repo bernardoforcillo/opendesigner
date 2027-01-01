@@ -1,3 +1,4 @@
+import { firstStroke } from "@/vector/firstStroke";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { BrushLite, NodeLite, StrokeLite } from "@/store/types";
 import { toPbStrokes } from "@/store/types";
@@ -6,7 +7,6 @@ import { makeSetPropsOp } from "@/tools/ops";
 
 // The EDITING half of brushes: the stroke whose brush the panel edits, and the ops that write it (ui/BrushControls.tsx).
 
-const DEFAULT_STROKE: StrokeLite = { color: { r: 0, g: 0, b: 0, a: 1 }, weight: 4, align: "center" };
 
 /** The stroke whose brush is edited: the first with a positive weight. */
 export function brushStrokeOf(n: NodeLite): StrokeLite | undefined {
@@ -34,7 +34,7 @@ export function clampBrush(b: BrushLite): BrushLite {
 export function setBrushOps(n: NodeLite, brush: BrushLite | undefined): Op[] {
   if (n.kind !== "vector") return [];
   const at = n.strokes.findIndex((s) => s.weight > 0);
-  const base = at >= 0 ? n.strokes[at] : DEFAULT_STROKE;
+  const base = at >= 0 ? n.strokes[at] : firstStroke(n, 4);
   const next: StrokeLite = { ...base };
   if (brush) next.brush = clampBrush(brush); else delete next.brush;
   if (at >= 0 && JSON.stringify(next) === JSON.stringify(base)) return [];

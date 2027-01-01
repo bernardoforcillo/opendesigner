@@ -1,3 +1,4 @@
+import { firstStroke } from "@/vector/firstStroke";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { makeSetPropsOp } from "@/tools/ops";
 import { toPbStrokes } from "@/store/types";
@@ -96,7 +97,6 @@ export function cornerRadiiOps(ids: readonly string[], lookup: NodeLookup, radii
   });
 }
 
-const DEFAULT_STROKE: StrokeLite = { color: { r: 0, g: 0, b: 0, a: 1 }, weight: 1, align: "center" };
 
 function writeStrokes(n: NodeLite, first: StrokeLite): Op {
   return makeSetPropsOp(n.id, { strokes: toPbStrokes([first, ...n.strokes.slice(1)]) }, ["strokes"]);
@@ -110,7 +110,7 @@ export function arrowheadOps(ids: readonly string[], lookup: NodeLookup, patch: 
   return ids.flatMap((id) => {
     const n = lookup(id);
     if (!n || n.kind !== "vector") return [];
-    const base = n.strokes[0] ?? DEFAULT_STROKE;
+    const base = n.strokes[0] ?? firstStroke(n);
     const next: StrokeLite = { ...base };
     for (const [key, value] of [["startCap", patch.start], ["endCap", patch.end]] as const) {
       if (value === undefined) continue;
@@ -129,7 +129,7 @@ export function strokeSidesOps(ids: readonly string[], lookup: NodeLookup, sides
   return ids.flatMap((id) => {
     const n = lookup(id);
     if (!n || (n.kind !== "rect" && n.kind !== "frame")) return [];
-    const base = n.strokes[0] ?? DEFAULT_STROKE;
+    const base = n.strokes[0] ?? firstStroke(n);
     const next: StrokeLite = { ...base };
     if (sides === null) {
       if (!base.sides) return [];

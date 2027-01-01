@@ -1,3 +1,4 @@
+import { firstStroke } from "@/vector/firstStroke";
 import { booleanOpOf } from "@/vector/regions";
 import { isAnchored, seenScene } from "@/store/variables";
 import { cellOf, readTable } from "@/tools/tableOps";
@@ -237,7 +238,7 @@ type StrokePatch = Partial<Omit<StrokeLite, "color">> & { color?: RgbLite };
 //    panel: in a mixed selection, changing the weight must not flatten
 //    color and alignment too -- and changing the COLOR must not flatten
 //    the alpha, which is put back here from each node's stroke;
-//  - a node without strokes starts from DEFAULT_STROKE, that is writing any
+//  - a node without strokes starts from firstStroke, that is writing any
 //    field CREATES the stroke.
 //
 // The mask is `strokes` and replaces the WHOLE list (see store/applyOp.ts and
@@ -249,7 +250,7 @@ function strokeOps(ids: readonly string[], patch: StrokePatch): Op[] {
   return ids.flatMap((id) => {
     const n = scene.nodes.at(id);
     if (!n) return [];
-    const base = n.strokes[0] ?? DEFAULT_STROKE;
+    const base = n.strokes[0] ?? firstStroke(n);
     // The alpha of THIS NODE's stroke, resolved node by node inside the loop:
     // reading it from the selection summary would reset it to 1 every time
     // the nodes differ (the summary in that case is MIXED, that is no
@@ -1149,7 +1150,7 @@ function PropertiesPanelBody() {
               label="Stroke"
               // Like the fill: null on MIXED or on "no stroke". Writing
               // a color stays possible in both cases -- and it is the way
-              // a stroke is CREATED (see DEFAULT_STROKE).
+              // a stroke is CREATED (see firstStroke).
               value={boundStroke !== undefined ? boundStroke : (stroke?.color ?? null)}
               isDisabled={boundStroke !== undefined || strokeStyled}
               placeholder={boundStroke === null ? t("Variables") : strokesMixed ? tx(MIXED_LABEL) : t("None")}

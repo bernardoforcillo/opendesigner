@@ -1,3 +1,4 @@
+import { firstStroke } from "@/vector/firstStroke";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { NodeLite, StrokeLite, SubPathLite, WidthPointLite } from "@/store/types";
 import { toPbStrokes } from "@/store/types";
@@ -16,7 +17,6 @@ type Pt = { x: number; y: number };
 /** A point on a subpath: its fraction of the length, its position and the unit LEFT normal of travel there. */
 export interface PathSample { sub: number; t: number; x: number; y: number; nx: number; ny: number }
 
-const DEFAULT_STROKE: StrokeLite = { color: { r: 0, g: 0, b: 0, a: 1 }, weight: 4, align: "center" };
 
 /** The stroke whose profile is edited: the first with a positive weight. */
 export function widthStrokeOf(n: NodeLite): StrokeLite | undefined {
@@ -159,7 +159,7 @@ export function movePointAlong(profile: readonly WidthPointLite[], index: number
 export function setWidthProfileOps(n: NodeLite, profile: readonly WidthPointLite[]): Op[] {
   if (n.kind !== "vector") return [];
   const at = n.strokes.findIndex((s) => s.weight > 0);
-  const base = at >= 0 ? n.strokes[at] : DEFAULT_STROKE;
+  const base = at >= 0 ? n.strokes[at] : firstStroke(n, 4);
   const next: StrokeLite = { ...base };
   if (profile.length > 0) next.widthProfile = profile.map((p) => ({ ...p })); else delete next.widthProfile;
   if (at >= 0 && JSON.stringify(next) === JSON.stringify(base)) return [];
