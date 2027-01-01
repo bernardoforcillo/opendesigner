@@ -139,7 +139,7 @@ export function LayoutRelationControls() {
   return null;
 }
 
-/** Min/max width and height (0 = no limit), clamped by the auto layout engine. */
+/** Min/max width and height (0 = no limit, shown empty), clamped by the auto layout engine. */
 function LimitFields({ nodes }: { nodes: NodeLite[] }) {
   const { t } = useT();
   const scene = useScene((s) => s.scene);
@@ -148,13 +148,18 @@ function LimitFields({ nodes }: { nodes: NodeLite[] }) {
   return (
     // The side alone in each field: four whole names were cut to the same "Min wid…" twice over.
     <div className="grid grid-cols-[4rem_1fr_1fr] items-center gap-1.5">
-      {LIMITS.map(({ field, label, side }) => (
+      {LIMITS.map(({ field, label, side }) => {
+        const limit = limitOf(nodes, field);
+        return (
         <Fragment key={field}>
         {side === "Min" && <span aria-hidden className={cls.label}>{field === "minWidth" ? t("Width") : t("Height")}</span>}
-        <NumberField label={label} glyph={t(side)} value={limitOf(nodes, field) ?? NaN} minValue={0}
-          onCommit={(v) => run(limitOps(scene, selection, field, v))} />
+        <NumberField label={label} glyph={t(side)} value={limit || NaN} minValue={0}
+          // No limit is an empty field: written 0, it read as a layer that may not grow at all.
+          placeholder={limit === undefined ? t("Mixed") : "–"}
+          onCommit={(v) => run(limitOps(scene, selection, field, v))} onEmpty={() => run(limitOps(scene, selection, field, 0))} />
         </Fragment>
-      ))}
+        );
+      })}
     </div>
   );
 }

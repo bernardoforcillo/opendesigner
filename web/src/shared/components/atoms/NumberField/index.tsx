@@ -52,6 +52,8 @@ export interface NumberFieldProps {
    * on onChange below): no NaN can reach the caller.
    */
   onCommit: (value: number) => void;
+  /** The field was emptied and left, where "nothing" is a value of its own (no limit). Without it the number stays. */
+  onEmpty?: () => void;
   /** Continuous preview while dragging the label. */
   onScrub?: (value: number) => void;
   /** Release of the drag: the FINAL value of the same gesture that onScrub anticipated. */
@@ -136,6 +138,7 @@ export function NumberField({
   label: labelProp,
   value,
   onCommit,
+  onEmpty,
   onScrub,
   onScrubEnd,
   dragSensitivity = 1,
@@ -233,7 +236,10 @@ export function NumberField({
         // brief. An input that does not parse at all (e.g. "-" alone) does not
         // even get here: react-stately intercepts it first and does not call
         // onChange.
-        if (!Number.isFinite(v)) return;
+        if (!Number.isFinite(v)) {
+          if (Number.isFinite(value)) onEmpty?.();
+          return;
+        }
         // The field shows two decimals. Going through it with Tab read them back as a new value: the layer was
         // rounded, and Ctrl+Z had a step that changed nothing to see.
         if (written.format(v) === written.format(value)) return;
