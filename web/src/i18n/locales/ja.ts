@@ -2288,7 +2288,6 @@ export const ja: Record<MessageKey, Message> = {
   "Only the selection's clips": "選択範囲のクリップのみ",
   "New clip": "新規クリップ",
   "Clip list": "クリップ一覧",
-  "No clips. Create one with +.": "クリップはありません。+ で作成します。",
   "No clips for the selection.": "選択範囲のクリップはありません。",
   "Duplicate the clip": "クリップを複製",
   "Delete the clip": "クリップを削除",

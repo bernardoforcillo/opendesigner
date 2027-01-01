@@ -2288,7 +2288,6 @@ export const zhHans: Record<MessageKey, Message> = {
   "Only the selection's clips": "仅显示所选内容的片段",
   "New clip": "新建片段",
   "Clip list": "片段列表",
-  "No clips. Create one with +.": "没有片段。用 + 创建一个。",
   "No clips for the selection.": "所选内容没有片段。",
   "Duplicate the clip": "复制片段",
   "Delete the clip": "删除片段",

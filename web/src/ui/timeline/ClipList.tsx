@@ -51,7 +51,7 @@ export function ClipList() {
       <ul className="relative min-h-0 flex-1 overflow-y-auto px-1.5 pb-1.5" aria-label={t("Clip list")}>
         {clips.length === 0 && (
           <li className="px-2 py-3 text-[12px] leading-snug text-fg-subtle">
-            {total === 0 ? t("No clips. Create one with +.") : t("No clips for the selection.")}
+            {t("No clips for the selection.")}
           </li>
         )}
         {clips.map((c) => {

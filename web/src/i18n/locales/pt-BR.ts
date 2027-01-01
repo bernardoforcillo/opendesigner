@@ -2288,7 +2288,6 @@ export const ptBR: Record<MessageKey, Message> = {
   "Only the selection's clips": "Só os clipes da seleção",
   "New clip": "Novo clipe",
   "Clip list": "Lista de clipes",
-  "No clips. Create one with +.": "Nenhum clipe. Crie um com +.",
   "No clips for the selection.": "Nenhum clipe para a seleção.",
   "Duplicate the clip": "Duplicar o clipe",
   "Delete the clip": "Excluir o clipe",

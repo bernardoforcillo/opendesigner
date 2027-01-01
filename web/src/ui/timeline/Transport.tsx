@@ -18,7 +18,7 @@ import { useScrollFade } from "@/shared/hooks/useScrollFade";
 // the two actions that bring a layer into an animation (+ Property, Preset) and the
 // clip settings. SPACE plays/pauses only with focus inside the
 // timeline (see TimelinePanel): globally it stays the pan with the space bar.
-export function Transport({ clip }: { clip: ClipLite | null }) {
+export function Transport({ clip, playable = true }: { clip: ClipLite | null; playable?: boolean }) {
   const { t } = useT();
   const writable = canWrite(useAccess((s) => s.role));
   const playing = useTimeline((s) => s.playing);
@@ -30,7 +30,7 @@ export function Transport({ clip }: { clip: ClipLite | null }) {
   const has = clip !== null;
   // The sound follows the timeline while this is on screen, for whoever plays it: in the Sound menu, only editors heard it.
   useEffect(() => attachAudioPlayer(), []);
-  const strip = useScrollFade<HTMLDivElement>([writable, has]);
+  const strip = useScrollFade<HTMLDivElement>([writable, has, playable]);
 
   return (
     <div role="toolbar" aria-label={t("Transport")} className="flex shrink-0 items-start gap-1 border-b border-line px-2 py-1">
@@ -38,6 +38,8 @@ export function Transport({ clip }: { clip: ClipLite | null }) {
       <div ref={strip.ref} style={strip.style} className="flex min-w-0 flex-1 flex-wrap items-center gap-1 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0">
       <AnimIconButton icon="chevronDown" label={t("Collapse the timeline")} size={24} onPress={() => tl().setCollapsed(true)} />
       <span className="mx-0.5 h-5 w-px bg-line" />
+      {/* A document with no clip has nothing to play: what is left is what makes one. */}
+      {playable && <>
       <AnimIconButton icon="skipStart" label={t("Go to start")} isDisabled={!has} onPress={() => tl().setPlayhead(0)} />
       <AnimIconButton
         icon={playing ? "pause" : "play"}
@@ -57,12 +59,13 @@ export function Transport({ clip }: { clip: ClipLite | null }) {
       <output aria-label={t("Current time")} className="mx-1 min-w-[78px] rounded-md bg-surface-2 px-2 py-1 text-center text-[12px] tabular-nums text-fg">
         {formatClock(playhead)}
       </output>
+      </>}
 
       {/* Someone who cannot edit plays the clip: recording, adding and the clip's settings are not offered. */}
       {writable && <>
       {/* RECORD: with the clip open, changes to x, y, rotation and opacity
           write keyframes at the playhead instead of changing the layer. */}
-      <RacButton
+      {playable && <RacButton
         aria-label={t("Record")}
         aria-pressed={record}
         isDisabled={!has}
@@ -75,9 +78,9 @@ export function Transport({ clip }: { clip: ClipLite | null }) {
       >
         <AnimIcon name="record" size={12} className={record ? "text-danger" : ""} />
         {t("Record")}
-      </RacButton>
+      </RacButton>}
 
-      <span className="mx-0.5 h-5 w-px bg-line" />
+      {playable && <span className="mx-0.5 h-5 w-px bg-line" />}
       <AddPropertyMenu />
       <AddEffectMenu />
       <SoundMenu />

@@ -69,8 +69,13 @@ describe("TimelinePanel: opening", () => {
     install(baseScene());
     useScene.getState().setSelection(["btn"]);
     render(<TimelinePanel />);
-    expect(screen.getByText("No clips. Create one with +.")).toBeInTheDocument();
+    // Nothing to list and nothing to play yet: neither is shown.
+    expect(screen.queryByRole("list", { name: "Clip list" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Play" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Add property" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Create a clip" }));
+    expect(screen.getByRole("list", { name: "Clip list" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Play" })).toBeEnabled();
     expect(Object.keys(sc().clips)).toHaveLength(1);
     const c = Object.values(sc().clips)[0];
     expect(c.targetId).toBe("A");
@@ -105,8 +110,10 @@ describe("TimelinePanel: opening", () => {
   it("a clip without tracks shows the invitation to use + Property", () => {
     install({ ...baseScene(), clips: { k: clip({ tracks: [] }) } });
     tl().openClip("k");
-    render(<TimelinePanel />);
+    const { container } = render(<TimelinePanel />);
     expect(screen.getByText("Animate something: select a layer and press + Property")).toBeInTheDocument();
+    // No row to cross: the line of the current time ran over this sentence.
+    expect(container.querySelector("[data-playhead]")).toBeNull();
   });
 });
 

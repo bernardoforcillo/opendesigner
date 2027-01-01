@@ -2288,7 +2288,6 @@ export const de: Record<MessageKey, Message> = {
   "Only the selection's clips": "Nur die Clips der Auswahl",
   "New clip": "Neuer Clip",
   "Clip list": "Clip-Liste",
-  "No clips. Create one with +.": "Keine Clips. Erstellen Sie einen mit +.",
   "No clips for the selection.": "Keine Clips für die Auswahl.",
   "Duplicate the clip": "Clip duplizieren",
   "Delete the clip": "Clip löschen",

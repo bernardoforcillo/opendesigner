@@ -2121,7 +2121,6 @@ const PLAIN = [
   "Only the selection's clips",
   "New clip",
   "Clip list",
-  "No clips. Create one with +.",
   "No clips for the selection.",
   "Duplicate the clip",
   "Delete the clip",

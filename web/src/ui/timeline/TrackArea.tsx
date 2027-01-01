@@ -222,6 +222,9 @@ export function TrackArea({ clip }: { clip: ClipLite }) {
                 )}
               </span>
             ))}
+            <span aria-hidden="true" className="pointer-events-none absolute -bottom-1 -translate-x-1/2 text-accent" style={{ left: xOf(playhead) }}>
+              <Icon name="chevronDown" size={12} strokeWidth={2.5} />
+            </span>
           </div>
         </div>
 
@@ -339,13 +342,10 @@ export function TrackArea({ clip }: { clip: ClipLite }) {
           })
         )}
 
-        {/* THE PLAYHEAD: a line across all the rows and the head on the ruler. */}
-        <div className="pointer-events-none absolute bottom-0 top-0 z-10" style={{ left: LABEL_W + xOf(playhead), width: 0 }}>
-          <span className="absolute top-0 h-full w-px -translate-x-1/2 bg-accent forced-colors:bg-[Highlight]" />
-          <span className="absolute -translate-x-1/2 text-accent" style={{ top: RULER_H - 11 }}>
-            <Icon name="chevronDown" size={12} />
-          </span>
-        </div>
+        {/* THE PLAYHEAD: its head is in the ruler, which covered it from here; its line crosses the rows, and no help text. */}
+        {clip.tracks.length > 0 && (
+          <span data-playhead aria-hidden="true" className="pointer-events-none absolute bottom-0 top-0 z-10 w-px -translate-x-1/2 bg-accent forced-colors:bg-[Highlight]" style={{ left: LABEL_W + xOf(playhead) }} />
+        )}
       </div>
     </div>
   );

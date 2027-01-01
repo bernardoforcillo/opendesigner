@@ -86,6 +86,7 @@ function TimelineBody() {
   // The top edge resizes the height (by dragging or with the arrows).
   const resize = useRef<{ y: number; h: number } | null>(null);
 
+  const animated = Object.keys(scene?.clips ?? {}).length > 0;
   return (
     <section
       ref={root}
@@ -149,9 +150,10 @@ function TimelineBody() {
 
       {!collapsed && (
         <div className="flex min-h-0 flex-1 max-sm:flex-col">
-          <ClipList />
+          {/* Nothing animated yet: an empty list and a row of greyed players said so twice more, around the one button that starts. */}
+          {animated && <ClipList />}
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <Transport clip={clip} />
+            <Transport clip={clip} playable={animated} />
             {unrecorded && (
               <p role="status" className="shrink-0 border-b border-line px-3 py-1.5 text-[12px] leading-snug text-warn">
                 {t("This changed the layer itself, not its animation. To change the animation, turn on Record first.")}
@@ -169,7 +171,7 @@ function TimelineBody() {
               <div className="relative flex min-h-0 flex-1 items-center-safe justify-center overflow-auto">
                 <EmptyState
                   icon="sparkle"
-                  title={writable ? t("Animate something: select a layer and press + Property") : Object.keys(scene?.clips ?? {}).length > 0 ? t("Choose a clip in the list to play it.") : t("No animations in this document yet.")}
+                  title={writable ? t("Animate something: select a layer and press + Property") : animated ? t("Choose a clip in the list to play it.") : t("No animations in this document yet.")}
                   hint={writable ? t("Or create an empty clip, or start from a preset (Fade in, Slide up, Pop...).") : undefined}
                   action={writable &&
                     <Button variant="primary" icon="plus" onPress={() => scene && createClip(scene, useScene.getState().selection)}>
