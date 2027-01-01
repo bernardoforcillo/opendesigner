@@ -82,7 +82,7 @@ function numbered(prefix: string, taken: readonly { name: string }[]): string {
 }
 
 /** A name for a new variable of `type` beside `vars`: "color/3". */
-export const newVariableName = (type: VariableTypeLite, vars: readonly VariableLite[]): string => numbered(`${type}/`, vars);
+export const newVariableName = (type: VariableTypeLite, vars: readonly VariableLite[]): string => numbered(`${type}/`, vars.filter((v) => v.name.startsWith(`${type}/`)));
 
 /** A new collection with a single mode, named after how many there already are. */
 export function newCollection(scene: SceneState): CollectionLite {

@@ -179,6 +179,7 @@ describe("VariablesDialog", () => {
     fireEvent.blur(field);
     expect(field).toHaveValue("color/bg");
     expect(newVariableName("color", [{ ...scene.variables.bg, name: "color/2" }])).toBe("color/3");
+    expect(newVariableName("number", [{ ...scene.variables.bg, name: "color/1" }])).toBe("number/1");
   });
 
   it("creates a collection, a variable and a mode, then deletes the collection", () => {
