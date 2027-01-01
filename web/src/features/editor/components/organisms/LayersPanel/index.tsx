@@ -13,7 +13,7 @@ import { ancestorsOf, childIndexOf, childrenOf, isAncestorOf, subtreeOf, topmost
 import { showsItselfIn } from "@/store/instanceOps";
 import { reparentInPlaceOps } from "@/tools/reparentInPlace";
 import { sceneIndexOf } from "@/renderer/sceneIndex";
-import { makeSetPropsOp } from "@/tools/ops";
+import { makeReparentOp, makeSetPropsOp } from "@/tools/ops";
 import { applyOp } from "@/store/applyOp";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { canWrite, useAccess } from "@/rpc/access";
@@ -201,15 +201,17 @@ export function layersDrop(scene: SceneState, ids: readonly string[], overId: st
   const parentId = into ? overId : over.parentId;
   // Refused; the first one being in its place already is no reason to leave the others.
   if (!first && scene.nodes.get(ids[0]!)?.parentId !== parentId) return null;
-  const ops: Op[] = [];
+  const ops: Op[] = [], moves: { id: string; orderKey: string }[] = [];
   let at = scene, plan = first;
   ids.forEach((id, i) => {
     if (i > 0) plan = dropPlanFor(at, id, ids[i - 1]!, "below");
     if (!plan) return;
-    const step = plan.kind === "reorder" ? [makeSetPropsOp(id, { orderKey: plan.key }, ["order_key"])] : reparentInPlaceOps(at, id, plan.parentId, plan.key);
-    ops.push(...step);
-    at = step.reduce(applyOp, at);
+    const step = plan.kind === "reorder" ? makeSetPropsOp(id, { orderKey: plan.key }, ["order_key"]) : makeReparentOp(id, plan.parentId, plan.key);
+    if (plan.kind === "reorder") ops.push(step);
+    else moves.push({ id, orderKey: plan.key });
+    at = applyOp(at, step);
   });
+  if (moves.length > 0) ops.push(...reparentInPlaceOps(scene, moves, parentId));
   return ops.length > 0 ? { ops, parentId, into } : null;
 }
 

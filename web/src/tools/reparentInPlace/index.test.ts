@@ -13,7 +13,7 @@ const sceneOf = (...nodes: NodeLite[]): SceneState => {
   for (const n of nodes) s.nodes = s.nodes.set(n.id, n);
   return s;
 };
-const moved = (s: SceneState, to: string) => reparentInPlaceOps(s, "r", to, "a5").reduce(applyOp, s);
+const moved = (s: SceneState, to: string) => reparentInPlaceOps(s, [{ id: "r", orderKey: "a5" }], to).reduce(applyOp, s);
 
 describe("a layer put in another container", () => {
   it("stays where it is seen", () => {
@@ -29,15 +29,28 @@ describe("a layer put in another container", () => {
       box("in", "g", 30, 50));
     expect(moved(s, "b").nodes.at("r")).toMatchObject({ parentId: "b", x: 20, y: 700 });
     expect(moved(s, "small").nodes.at("r")).toMatchObject({ parentId: "small", x: 50, y: 80 });
-    const group = reparentInPlaceOps(s, "g", "small", "a5").reduce(applyOp, s).nodes.at("g");
+    const group = reparentInPlaceOps(s, [{ id: "g", orderKey: "a5" }], "small").reduce(applyOp, s).nodes.at("g");
     expect([group.x + 30, group.y + 50]).toEqual([50, 80]);
+  });
+
+  it("several keep the distances between them", () => {
+    const s = sceneOf(box("a", "page1", 0, 0, { width: 400, height: 800 }), box("small", "page1", 1000, 0, { width: 200, height: 200 }),
+      box("t", "a", 20, 600), box("u", "a", 20, 660));
+    const after = reparentInPlaceOps(s, [{ id: "t", orderKey: "a5" }, { id: "u", orderKey: "a4" }], "small").reduce(applyOp, s);
+    expect(after.nodes.at("t")).toMatchObject({ parentId: "small", x: 50, y: 50 });
+    expect(after.nodes.at("u")).toMatchObject({ parentId: "small", x: 50, y: 110 });
+    // Too far apart to be all in it: seen, each in a place of its own.
+    const far = { ...s, nodes: s.nodes.set("t", box("t", "a", 20, 100)) };
+    const apart = reparentInPlaceOps(far, [{ id: "t", orderKey: "a5" }, { id: "u", orderKey: "a4" }], "small").reduce(applyOp, far);
+    expect(apart.nodes.at("t")).toMatchObject({ x: 20, y: 100 });
+    expect(apart.nodes.at("u")).toMatchObject({ x: 50, y: 80 });
   });
 
   it("is not moved when the two spaces are the same, nor in an auto layout, which places it", () => {
     const s = sceneOf(box("g", "page1", 0, 0, { kind: "group", width: 0, height: 0 }), box("r", "page1", 10, 20),
       box("row", "page1", 300, 0, { autoLayout: { direction: "horizontal" } as NodeLite["autoLayout"] }));
-    expect(reparentInPlaceOps(s, "r", "g", "a5")).toHaveLength(1);
-    expect(reparentInPlaceOps(s, "r", "row", "a5")).toHaveLength(1);
+    expect(reparentInPlaceOps(s, [{ id: "r", orderKey: "a5" }], "g")).toHaveLength(1);
+    expect(reparentInPlaceOps(s, [{ id: "r", orderKey: "a5" }], "row")).toHaveLength(1);
   });
 
   it("keeps its turn out of a turned frame", () => {
