@@ -350,6 +350,8 @@ describe("downloadBlob", () => {
     // the URL is revoked AFTER the click, not before: revoking it right away cancels the
     // download in some browsers.
     expect(revoked).toEqual([]);
+    vi.advanceTimersByTime(5_000); // a big file, or a slow browser: the address is still good
+    expect(revoked).toEqual([]);
     vi.runAllTimers();
     expect(revoked).toEqual(["blob:fake"]);
 

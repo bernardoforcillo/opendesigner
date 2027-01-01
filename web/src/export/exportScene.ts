@@ -153,9 +153,9 @@ function onPage(scene: SceneState, pageId: string): SceneState {
  * Hands the blob to the user as a download.
  *
  * The anchor really enters the document before the click: in some browsers a detached
- * element does not trigger the download. The URL is revoked in a timer and not
- * right after the click, because the download starts asynchronously and revoking
- * the URL in the same event turn would cancel it.
+ * element does not trigger the download. The URL is let go of ten seconds
+ * later, as for the code packages (dev/zip.ts): the download starts after the click, and a browser that
+ * is slow to begin a big file would find nothing at an address already closed.
  */
 export function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
@@ -165,7 +165,7 @@ export function downloadBlob(blob: Blob, filename: string): void {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 /**
