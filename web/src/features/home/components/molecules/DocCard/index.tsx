@@ -163,7 +163,7 @@ export function DocCard({
         >
           <Icon name="more" size={16} />
         </RacButton>
-        <Popover placement="bottom end" offset={4} className="z-50 min-w-[160px] rounded-xl glass p-1 text-[13px] text-fg">
+        <Popover placement="bottom end" offset={4} className="z-50 min-w-[160px] overflow-y-auto rounded-xl glass p-1 text-[13px] text-fg">
           <Menu className="outline-none" onAction={(k) => {
             if (k === "rename") { setDraft(doc.name); setRenaming(true); }
             else if (k === "duplicate") onDuplicate?.(doc);

@@ -326,7 +326,7 @@ export function Home({
         isDismissable
         className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
       >
-        <Modal className="w-full max-w-[380px] rounded-xl glass-thick p-4 text-fg outline-none">
+        <Modal className="max-h-[85vh] w-full max-w-[380px] overflow-auto rounded-xl glass-thick p-4 text-fg outline-none">
           <Dialog role="alertdialog" className="outline-none">
             {({ close }) => (
               <>

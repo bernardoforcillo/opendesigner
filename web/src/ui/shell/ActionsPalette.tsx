@@ -135,8 +135,8 @@ export function ActionsPalette({ actions: given }: { actions: readonly PaletteAc
 
   return (
     <ModalOverlay isDismissable isOpen={open} onOpenChange={setOpen} className="fixed inset-0 z-50 flex items-start justify-center bg-black/30 p-4 pt-[15vh]">
-      <Modal className="w-full max-w-[520px] overflow-hidden rounded-xl glass-thick text-[13px] text-fg">
-        <Dialog aria-label={t("Actions")} className="flex flex-col outline-none">
+      <Modal className="flex max-h-full w-full max-w-[520px] flex-col overflow-hidden rounded-xl glass-thick text-[13px] text-fg">
+        <Dialog aria-label={t("Actions")} className="flex min-h-0 flex-col outline-none">
           <input
             autoFocus
             role="combobox"
@@ -155,7 +155,7 @@ export function ActionsPalette({ actions: given }: { actions: readonly PaletteAc
                 run((e.ctrlKey || e.metaKey) && request !== "" ? results[results.length - 1] : results[active]);
               }
             }}
-            className="h-11 border-b border-line bg-transparent px-4 text-[14px] outline-none placeholder:text-fg-subtle"
+            className="h-11 shrink-0 border-b border-line bg-transparent px-4 text-[14px] outline-none placeholder:text-fg-subtle"
           />
           <ul id="palette-list" ref={listRef} role="listbox" aria-label={t("Actions")} className="max-h-[50vh] overflow-y-auto p-1">
             {matches.length === 0 && <li className="px-3 py-3 text-center text-fg-subtle">{t("No matching action")}</li>}
