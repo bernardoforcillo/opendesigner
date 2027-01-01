@@ -11,8 +11,9 @@ import { useScene } from "@/store/store";
 import { orderKeyBetween } from "@/store/orderKey";
 import { ancestorsOf, childIndexOf, childrenOf, isAncestorOf, subtreeOf, topmostOf } from "@/store/tree";
 import { showsItselfIn } from "@/store/instanceOps";
+import { reparentInPlaceOps } from "@/tools/reparentInPlace";
 import { sceneIndexOf } from "@/renderer/sceneIndex";
-import { makeReparentOp, makeSetPropsOp } from "@/tools/ops";
+import { makeSetPropsOp } from "@/tools/ops";
 import { canWrite, useAccess } from "@/rpc/access";
 import { openContextMenu } from "@/ui/contextMenuItems";
 import type { NodeLite, SceneState } from "@/store/types";
@@ -149,7 +150,32 @@ function safeBetween(a: string | null, b: string | null): string | null {
   }
 }
 
-export function dropPlanFor(scene: SceneState, fromId: string, overId: string): DropPlan | null {
+/** The part of a row the pointer is on: its upper edge, its lower edge, or the middle of a row that can hold layers. */
+export type DropZone = "above" | "below" | "into";
+
+/** How much of a container's row, at each end, means "next to it" and not "inside". */
+const EDGE = 0.3;
+
+/**
+ * The zone of a pointer `at` (0 the top of the row, 1 its bottom). Letting go on a frame always put the layer in it:
+ * a screen could not be dragged above another, nor anything between two frames. Under the row of an OPEN container is
+ * its first child, so there the lower edge is inside too.
+ */
+export function dropZone(at: number, holds: boolean, open: boolean): DropZone {
+  if (!holds) return at < 0.5 ? "above" : "below";
+  return at < EDGE ? "above" : at > 1 - EDGE && !open ? "below" : "into";
+}
+
+export function dropPlanFor(scene: SceneState, fromId: string, overId: string, zone?: DropZone): DropPlan | null {
+  const plan = planFor(scene, fromId, overId, zone);
+  if (plan?.kind !== "reparent") return plan;
+  // A table's grid is its cells and nothing else: a cell is not dragged out of it, nor another layer into it.
+  if (cellOf(scene, fromId) !== null || readTable(scene, plan.parentId) !== null) return null;
+  // Nor an instance into the component it shows, which would contain itself.
+  return showsItselfIn(scene, fromId, plan.parentId) ? null : plan;
+}
+
+function planFor(scene: SceneState, fromId: string, overId: string, zone?: DropZone): DropPlan | null {
   if (fromId === overId) return null;
   const from = scene.nodes.at(fromId);
   const over = scene.nodes.at(overId);
@@ -159,6 +185,16 @@ export function dropPlanFor(scene: SceneState, fromId: string, overId: string): 
   // one of its own descendants would detach the subtree from the document, and the core
   // rejects it (ErrCycle) -- the UI does not even offer it.
   if (isAncestorOf(scene, fromId, overId)) return null;
+
+  if (zone === "above" || zone === "below") {
+    const rest = [...childrenOf(scene, over.parentId)].reverse().filter((n) => n.id !== fromId);
+    const i = rest.findIndex((n) => n.id === overId) + (zone === "above" ? 0 : 1);
+    const same = over.parentId === from.parentId;
+    // Where it already is.
+    if (same && [...childrenOf(scene, over.parentId)].reverse().findIndex((n) => n.id === fromId) === i) return null;
+    const key = safeBetween(rest[i]?.orderKey ?? null, rest[i - 1]?.orderKey ?? null);
+    return key === null ? null : same ? { kind: "reorder", key } : { kind: "reparent", parentId: over.parentId, key };
+  }
 
   if (isContainer(over)) {
     // INSIDE the container: at the top of its children (foreground side, right below
@@ -412,7 +448,7 @@ export function LayersPanel() {
   // The drag in progress: which row is being moved and which one the pointer is on
   // right now (`over` starts from the row itself, that is "not moved yet").
   // null = no drag in progress.
-  const [drag, setDrag] = useState<{ from: string; over: string } | null>(null);
+  const [drag, setDrag] = useState<{ from: string; over: string; zone?: DropZone } | null>(null);
 
   // The tree's visible rows. STABLE identity until scene, page or
   // expansion change (a selection alone does not touch them):
@@ -623,15 +659,11 @@ export function LayersPanel() {
   // ONE undo entry: reorder (SetProperties order_key) if it stays among siblings,
   // ReparentNode if it changes container. The plan is computed on the store's FRESH
   // scene (not on a closure that might have aged).
-  function performDrop(fromId: string, overId: string) {
+  function performDrop(fromId: string, overId: string, zone?: DropZone) {
     const cur = useScene.getState().scene;
     if (!cur) return;
-    const plan = dropPlanFor(cur, fromId, overId);
+    const plan = dropPlanFor(cur, fromId, overId, zone);
     if (!plan) return;
-    // A table's grid is its cells and nothing else: a cell is not dragged out of it, nor another layer into it.
-    if (plan.kind !== "reorder" && (cellOf(cur, fromId) !== null || readTable(cur, plan.parentId) !== null)) return;
-    // Nor an instance into the component it shows, which would contain itself.
-    if (plan.kind !== "reorder" && showsItselfIn(cur, fromId, plan.parentId)) return;
     const store = useScene.getState();
     store.beginGesture();
     if (plan.kind === "reorder") {
@@ -647,7 +679,7 @@ export function LayersPanel() {
       next.delete(plan.parentId);
       return next;
     });
-    store.endGesture([makeReparentOp(fromId, plan.parentId, plan.key)]);
+    store.endGesture(reparentInPlaceOps(cur, fromId, plan.parentId, plan.key));
   }
 
   // The release arrives on the WINDOW and not on the row: the pointer can
@@ -657,10 +689,10 @@ export function LayersPanel() {
   // drag is in progress.
   useEffect(() => {
     if (!drag) return;
-    const { from, over } = drag;
+    const { from, over, zone } = drag;
     const drop = () => {
       setDrag(null);
-      performDrop(from, over);
+      performDrop(from, over, zone);
     };
     // The browser cancelled the gesture (system gesture, lost capture):
     // it is abandoned without reordering, as the tools' onPointerCancel does
@@ -727,10 +759,10 @@ export function LayersPanel() {
         // "beside" = reorder/reparent next to it. Decided by the same
         // dropPlanFor that performs the drop, so the preview cannot lie about
         // what will happen.
-        let dropMode: "into" | "beside" | null = null;
+        let dropMode: "into" | "beside" | "under" | null = null;
         if (drag && drag.over === n.id && !dragging && !invalidTarget && scene) {
-          const plan = dropPlanFor(scene, drag.from, n.id);
-          if (plan) dropMode = plan.kind === "reparent" && plan.parentId === n.id ? "into" : "beside";
+          const plan = dropPlanFor(scene, drag.from, n.id, drag.zone);
+          if (plan) dropMode = plan.kind === "reparent" && plan.parentId === n.id ? "into" : drag.zone === "below" ? "under" : "beside";
         }
         return (
           <GridListItem
@@ -747,13 +779,15 @@ export function LayersPanel() {
             // Indentation by depth: the same space the renderer
             // expresses going down the tree, here rendered as a left indent.
             style={{ paddingLeft: BASE_PAD + row.depth * INDENT }}
-            // The drop target is decided from the row UNDER THE
-            // POINTER, not from a calculation on coordinates and heights: the
-            // pointermove already arrives on the right row, which is the only
-            // information needed. (No setPointerCapture, for this reason:
+            // The drop target is the row UNDER THE POINTER: the
+            // pointermove already arrives on the right one, and how far down it
+            // the pointer is says whether above, below or inside. (No setPointerCapture, for this reason:
             // capturing, all the moves would go back to the handle.)
-            onPointerMove={() => {
-              if (drag && drag.over !== n.id) setDrag({ from: drag.from, over: n.id });
+            onPointerMove={(e) => {
+              if (!drag) return;
+              const r = e.currentTarget.getBoundingClientRect();
+              const zone = r.height > 0 ? dropZone((e.clientY - r.top) / r.height, isContainer(n), row.hasChildren && row.expanded) : undefined;
+              if (drag.over !== n.id || drag.zone !== zone) setDrag({ from: drag.from, over: n.id, zone });
             }}
             className={[
               // h-7 = ROW_HEIGHT (28): the same fixed height that lets the
@@ -768,11 +802,11 @@ export function LayersPanel() {
               dropMode === "into" ? "bg-accent-soft! shadow-[inset_0_0_0_1.5px_var(--accent)]" : "",
             ].join(" ")}
           >
-            {/* "beside" DROP INDICATOR: a 2px accent line on the top
-                edge (absolute, so it does not change the row's height -- which for
+            {/* "beside" / "under" DROP INDICATOR: a 2px accent line on the top
+                or the bottom edge (absolute, so it does not change the row's height -- which for
                 virtualization is fixed) with a dot on the left. */}
-            {dropMode === "beside" && (
-              <span aria-hidden className="pointer-events-none absolute inset-x-0 -top-px z-10 h-0.5 rounded-full bg-accent">
+            {(dropMode === "beside" || dropMode === "under") && (
+              <span aria-hidden className={`pointer-events-none absolute inset-x-0 z-10 h-0.5 rounded-full bg-accent ${dropMode === "under" ? "-bottom-px" : "-top-px"}`}>
                 <span className="absolute -left-0.5 -top-[3px] h-2 w-2 rounded-full border-2 border-accent bg-surface" />
               </span>
             )}
@@ -829,7 +863,8 @@ export function LayersPanel() {
               // handle grab does not also become a click on the row.
               onPointerDown={(e) => {
                 e.stopPropagation();
-                setDrag({ from: n.id, over: n.id });
+                // `disabled` stops clicks, not this: the list of a search, or of who may only look, was still draggable.
+                if (!filtering && writable) setDrag({ from: n.id, over: n.id });
               }}
               onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => {

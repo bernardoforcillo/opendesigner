@@ -836,6 +836,44 @@ describe("tree: hierarchy of the current page", () => {
 });
 
 describe("albero: drag per riparentare", () => {
+  // Letting go on a frame always meant inside it: a screen could not be put above another.
+  it("the edges of a frame's row mean next to it, its middle inside", () => {
+    installScene(
+      frameNode("f2", "a2", { name: "Two", x: 500 }),
+      frameNode("f1", "a1", { name: "One", x: 100 }),
+      rectNode("r", "a0", { name: "Rect", x: 120, y: 30 }),
+    );
+    render(<LayersPanel />);
+    const dragAt = (from: string, onto: string, at: number) => {
+      const row = rowOf(onto);
+      row.getBoundingClientRect = () => ({ top: 100, height: 28, left: 0, width: 200, bottom: 128, right: 200, x: 0, y: 100, toJSON: () => ({}) });
+      const base = { pointerId: 1, pointerType: "mouse", isPrimary: true };
+      fireEvent.pointerDown(screen.getByRole("button", { name: `Reorder ${from}` }), { ...base, button: 0, pressure: 0.5 });
+      const move = new MouseEvent("pointermove", { bubbles: true, clientY: 100 + 28 * at });
+      act(() => { row.dispatchEvent(move); });
+      fireEvent.pointerUp(window, { ...base, pressure: 0 });
+    };
+    dragAt("One", "Two", 0.1);
+    expect(order()).toEqual(["f1", "f2", "r"]);
+    dragAt("One", "Two", 0.9);
+    expect(order()).toEqual(["f2", "f1", "r"]);
+    // Already there.
+    const sent = sync.sent.length;
+    dragAt("One", "Two", 0.9);
+    expect(sync.sent).toHaveLength(sent);
+    dragAt("Rect", "One", 0.5);
+    // Inside, and where it was seen.
+    expect(useScene.getState().scene!.nodes.at("r")).toMatchObject({ parentId: "f1", x: 20 });
+  });
+
+  it("is not dragged while the list shows the results of a search", () => {
+    installScene(frameNode("f", "a1", { name: "Frame" }), rectNode("r", "a0", { name: "Rect" }));
+    render(<LayersPanel />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Find layers" }), { target: { value: "r" } });
+    dragOnto("Rect", "Frame");
+    expect(sync.sent).toHaveLength(0);
+  });
+
   it("dragging INTO a group emits ONE ReparentNode to the new parent, one undo entry", () => {
     installScene(
       groupNode("g", "a1", { name: "Group" }),
