@@ -57,6 +57,17 @@ const demo = () =>
 describe("PrototypePlayer", () => {
   beforeEach(() => install(demo()));
 
+  it("draws again when a typeface arrives", () => {
+    const fonts = new EventTarget();
+    Object.defineProperty(document, "fonts", { value: fonts, configurable: true });
+    try {
+      render(<PrototypePlayer onClose={() => {}} />);
+      const before = vi.mocked(renderer.drawScene).mock.calls.length;
+      act(() => { fonts.dispatchEvent(new Event("loadingdone")); });
+      expect(vi.mocked(renderer.drawScene).mock.calls.length).toBeGreaterThan(before);
+    } finally { delete (document as { fonts?: unknown }).fonts; }
+  });
+
   it("starts from the flow's entry screen, with back disabled", () => {
     render(<PrototypePlayer onClose={() => {}} />);
     expect(screen.getByRole("dialog", { name: "Prototype" })).toBeInTheDocument();

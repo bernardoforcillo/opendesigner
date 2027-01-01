@@ -12,6 +12,7 @@ import { headOf } from "@/store/threads";
 import { NodeMap } from "@/store/nodeMap";
 import { isReachableFrom } from "@/store/tree";
 import { apart, exportRegion, type ExportRegion, type ExportScope } from "@/export/region";
+import { fontsReady } from "@/export/fontsReady";
 import { loadWebFonts } from "@/export/webFonts";
 import { buildHtml } from "@/export/htmlExport";
 import { pageImageAlts, pageReadingText } from "@/export/readingText";
@@ -377,6 +378,7 @@ export async function runExport(req: ExportRequest, deps: ExportDeps = {}): Prom
     // canvas too (see export/region.ts). It sits inside the try because building it
     // needs a 2D context, which may not exist: one more reason an
     // export can fail, and it goes through the channel of all the others.
+    await fontsReady(scene);
     const measure = deps.measure ?? canvasMeasure(createCanvas);
 
     // A sized page exports as its sheet (see PageSetupDialog); an unbounded one as what is drawn on it.
@@ -516,6 +518,7 @@ async function writeDocument(format: DocumentExportFormat, deps: DocumentExportD
   const scene = fileScene(raw);
   clearNotice();
   try {
+    await fontsReady(scene);
     const measure = deps.measure ?? canvasMeasure(deps.createCanvas ?? defaultCanvas);
 
     if (format === "pdf") {
@@ -635,6 +638,7 @@ export async function runPackage(deps: DocumentExportDeps = {}, opts: PrintPdfOp
   const scene = fileScene(raw);
   clearNotice();
   try {
+    await fontsReady(scene);
     const measure = deps.measure ?? canvasMeasure(deps.createCanvas ?? defaultCanvas);
     const pd = { ...printDeps(deps, measure), now: deps.now };
     const pdf = await buildDocumentPdf(scene, (pageId, sheet) => exportRegion(onPage(scene, pageId), [], "page", measure, sheet ?? sheetOf(scene.pages.find((p) => p.id === pageId))), opts, pd);
@@ -663,6 +667,7 @@ export async function runPreflight(deps: DocumentExportDeps = {}, opts: PrintPdf
   const { scene: raw } = useScene.getState();
   if (!raw) return null;
   const scene = fileScene(raw);
+  await fontsReady(scene);
   const measure = deps.measure ?? canvasMeasure(deps.createCanvas ?? defaultCanvas);
   const pdf = await buildDocumentPdf(scene, (pageId, sheet) => exportRegion(onPage(scene, pageId), [], "page", measure, sheet ?? sheetOf(scene.pages.find((p) => p.id === pageId))), opts, { ...printDeps(deps, measure), now: deps.now });
   if (!pdf) return null;

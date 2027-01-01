@@ -200,7 +200,14 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
     return () => ro.disconnect();
   }, []);
 
-  useEffect(() => imageCache.subscribe(() => setImgTick((n) => n + 1)), []);
+  // A picture or a typeface that arrives after the first drawing: a screen nobody had looked at up close was played
+  // in the substitute face, until something else redrew it.
+  useEffect(() => {
+    const again = () => setImgTick((n) => n + 1);
+    const stop = imageCache.subscribe(again);
+    document.fonts?.addEventListener?.("loadingdone", again);
+    return () => { stop(); document.fonts?.removeEventListener?.("loadingdone", again); };
+  }, []);
 
   // The document as resolved, with the component variants the person switched to while playing.
   const live = useMemo(() => (scene ? applyVariants(resolveScene(scene), state?.variants) : null), [scene, state?.variants]);
