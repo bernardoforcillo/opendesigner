@@ -4,7 +4,8 @@ import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { act, render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
-import { ControlPanel } from "@/ui/shell/ControlPanel";
+import { usePanels } from "@/ui/shell/panels";
+import { ControlBar, ControlPanel } from "@/ui/shell/ControlPanel";
 import { StatusBar } from "@/ui/shell/StatusBar";
 import { StylesPanel } from "@/ui/shell/StylesPanel";
 import { useDocNameEditing } from "@/features/editor/components/atoms/DocName";
@@ -86,6 +87,21 @@ describe("StylesPanel", () => {
     const none = screen.getAllByRole("button", { name: "None" })[1]; // the second list is the character styles
     fireEvent.click(none);
     expect(useScene.getState().scene!.nodes.at("t")!.text!.runs ?? []).toEqual([]);
+  });
+});
+
+describe("ControlBar", () => {
+  it("is there while the Properties, which hold the same fields, are not", () => {
+    useDock.getState().setTab("properties");
+    render(<ControlBar />);
+    expect(screen.queryByRole("group", { name: "Control" })).toBeNull();
+    act(() => useDock.getState().setTab("pages"));
+    expect(screen.getByRole("group", { name: "Control" })).toBeInTheDocument();
+    act(() => useDock.getState().setTab("properties"));
+    expect(screen.queryByRole("group", { name: "Control" })).toBeNull();
+    act(() => usePanels.getState().toggle("right"));
+    expect(screen.getByRole("group", { name: "Control" })).toBeInTheDocument();
+    act(() => usePanels.getState().toggle("right"));
   });
 });
 

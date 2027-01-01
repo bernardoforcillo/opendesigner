@@ -10,7 +10,7 @@ import { Tab, TabList, TabPanel, Tabs } from "react-aria-components";
 import { Banner, Icon } from "@/ui/ds";
 import { translator, useT } from "@/i18n";
 import { ToolDock } from "@/ui/shell/ToolDock";
-import { ControlPanel } from "@/ui/shell/ControlPanel";
+import { ControlBar } from "@/ui/shell/ControlPanel";
 import { useZoomShortcuts } from "@/canvas/zoomCommands";
 import { facingPartner, partnerSheet, pointOnFacingPage, useSpreadView } from "@/store/spread";
 import { StatusBar } from "@/ui/shell/StatusBar";
@@ -899,7 +899,7 @@ export function App() {
           `contents`, so they take no part in the layout. */}
       <header className="contents">
         <TopBar presence={vertical === "publishing" ? presenceBar : null} onNewDocument={() => navigate(HOME_TEMPLATES_PATH)} connection={connection} statusLabel={statusLabel} />
-        {publishing && <ControlPanel />}
+        {publishing && <ControlBar />}
       </header>
       {/* THE THREE COLUMNS: left panel, canvas in the middle, properties on the right.
           `min-h-0` on the row and `min-w-0` on the central column are not

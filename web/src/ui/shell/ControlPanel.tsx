@@ -2,7 +2,9 @@ import { isAnchored, seenScene } from "@/store/variables";
 import { cellOf } from "@/tools/tableOps";
 import { useMemo, useRef } from "react";
 import { useScrollFade } from "@/shared/hooks/useScrollFade";
+import { useDock } from "@/store/dock";
 import { useScene } from "@/store/store";
+import { usePanels } from "@/ui/shell/panels";
 import { canWrite, useAccess } from "@/rpc/access";
 import { MIXED, selectionSummary } from "@/store/selectors";
 import { NumberField } from "@/ui/fields/NumberField";
@@ -71,7 +73,10 @@ function TextControls({ scene, ids }: { scene: SceneState; ids: readonly string[
       {styleSelect(t("Paragraph style"), para, "paragraph")}
       {styleSelect(t("Character style"), char, "character")}
       {/* As wide as its label needs: at a fixed width "Dimensione" and "Schriftgröße" ran over the number. */}
-      <div className="grid shrink-0 grid-cols-[minmax(104px,max-content)] [&_input]:!w-14">
+      <div
+        title={styled !== null ? t("The paragraph style decides the font, the size and the spacing.") : undefined}
+        className="grid shrink-0 grid-cols-[minmax(104px,max-content)] [&_input]:!w-14"
+      >
         <NumberField
           label="Size"
           minValue={1}
@@ -95,6 +100,16 @@ function TextControls({ scene, ids }: { scene: SceneState; ids: readonly string[
       </select>
     </>
   );
+}
+
+/**
+ * The strip while the Properties are out of sight: beside them it was the same fields twice, and forty pixels
+ * less of page. With another tab in front, or the right column closed, it is what keeps the numbers at hand.
+ */
+export function ControlBar() {
+  const open = usePanels((s) => s.right);
+  const properties = useDock((s) => s.tab === "properties");
+  return open && properties ? null : <ControlPanel />;
 }
 
 export function ControlPanel() {
