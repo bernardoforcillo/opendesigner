@@ -558,7 +558,7 @@ export const ja: Record<MessageKey, Message> = {
   "no placeholders on it": "プレースホルダーなし",
   "Table": "表",
   "Choose a file…": "ファイルを選択…",
-  "Select a shape on the page, then open this window.": "ページ上の図形を選択してから、このウィンドウを開いてください。",
+  "Select a shape on the page.": "ページ上の図形を選択してください。",
   "Table file": "表のファイル",
   "fields: {fields}": "フィールド: {fields}",
   "No column for {fields}; those stay as written.": "{fields} に対応する列がありません。そのまま残ります。",

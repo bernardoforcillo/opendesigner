@@ -1,4 +1,5 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { ComponentWindow } from "@/ui/ComponentDialog";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MainComponentControls } from "@features/editor/components/molecules/MainComponentControls";
 import { useScene } from "@/store/store";
@@ -65,5 +66,15 @@ describe("MainComponentControls", () => {
     type("Default");
     expect(screen.getByRole("status")).toHaveTextContent("another variant already has that combination");
     expect(field().value).toBe("Hover");
+  });
+
+  it("its window stays open when something else is selected", () => {
+    useScene.setState({ selection: [Object.values(useScene.getState().scene!.components)[0]!.rootNodeId] });
+    render(<><MainComponentControls /><ComponentWindow /></>);
+    fireEvent.click(screen.getByRole("button", { name: "Variants and properties…" }));
+    act(() => useScene.setState({ selection: [] }));
+    expect(screen.queryByRole("button", { name: "Variants and properties…" })).toBeNull();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Done" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

@@ -15,9 +15,6 @@ export { Icon, type IconName } from "@/ui/ds/Icon";
 const FOCUS = "outline-none focus-visible:shadow-[var(--ring)]";
 
 export const cls = {
-  // The overlay of a window whose every change shows on the page at once: at the side (at the bottom on a phone) and
-  // with no dimming, so that what it does is seen. A window that asks first, and applies after, stays in the middle.
-  sideOverlay: "fixed inset-0 z-50 flex items-end justify-end p-4 sm:items-start sm:pt-16",
   // Text / numeric field: inset, height 28, border that lights up on focus.
   input:
     "h-7 w-full min-w-0 rounded-md border border-line bg-surface-2 px-2 font-mono text-[12px] text-fg " +

@@ -57,7 +57,7 @@ export function ObjectStylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; 
           }}>{t("New from selection")}</Button>}
         </div>
         <div className="flex min-w-0 flex-col gap-2">
-          {!cur ? <p className="text-fg-subtle">{empty ? t("Select a shape on the page, then open this window.") : t("Select a style, or make one from a shape.")}</p> : (
+          {!cur ? <p className="text-fg-subtle">{empty ? t("Select a shape on the page.") : t("Select a style, or make one from a shape.")}</p> : (
             <>
               <NameField label={t("Object style name")} key={cur.id + ":name"} name={cur.name} onRename={(name) => run(updateObjectStyleOps(scene, cur.id, { name }))} />
               <span className={cls.label}>{t("It sets")}</span>

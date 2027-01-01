@@ -558,7 +558,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "no placeholders on it": "没有占位符",
   "Table": "表格",
   "Choose a file…": "选择文件…",
-  "Select a shape on the page, then open this window.": "请先在页面上选择一个形状，然后打开此窗口。",
+  "Select a shape on the page.": "请在页面上选择一个形状。",
   "Table file": "表格文件",
   "fields: {fields}": "字段：{fields}",
   "No column for {fields}; those stay as written.": "没有对应 {fields} 的列；它们将保持原样。",

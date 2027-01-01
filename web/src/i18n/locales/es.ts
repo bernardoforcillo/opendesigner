@@ -558,7 +558,7 @@ export const es: Record<MessageKey, Message> = {
   "no placeholders on it": "sin marcadores",
   "Table": "Tabla",
   "Choose a file…": "Elegir un archivo…",
-  "Select a shape on the page, then open this window.": "Selecciona una forma en la página y abre después esta ventana.",
+  "Select a shape on the page.": "Selecciona una forma en la página.",
   "Table file": "Archivo de tabla",
   "fields: {fields}": "campos: {fields}",
   "No column for {fields}; those stay as written.": "No hay columna para {fields}; se quedan como están escritos.",

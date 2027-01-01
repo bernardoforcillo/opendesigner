@@ -506,7 +506,7 @@ const PLAIN = [
   "no placeholders on it",
   "Table",
   "Choose a file…",
-  "Select a shape on the page, then open this window.",
+  "Select a shape on the page.",
   "Table file",
   "fields: {fields}",
   "No column for {fields}; those stay as written.",

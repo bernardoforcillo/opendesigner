@@ -128,7 +128,7 @@ describe("ObjectStylesDialog and controls", () => {
   it("with no style and nothing selected it says what to do first, and has no button that could not work", () => {
     useScene.setState({ selection: [] });
     render(<ObjectStylesDialog isOpen onOpenChange={() => {}} />);
-    expect(screen.getByText("Select a shape on the page, then open this window.")).toBeInTheDocument();
+    expect(screen.getByText("Select a shape on the page.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "New from selection" })).toBeNull();
   });
 

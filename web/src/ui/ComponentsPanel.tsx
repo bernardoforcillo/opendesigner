@@ -1,11 +1,11 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { Button as RacButton } from "react-aria-components";
 import { Button, EmptyState, Icon, IconButton, cls } from "@/ui/ds";
 import { useScene } from "@/store/store";
 import { canWrite, useAccess } from "@/rpc/access";
 import { useT } from "@/i18n";
 import { ComponentThumb } from "@features/editor/components/atoms/ComponentThumb";
-import { ComponentDialog } from "@/ui/ComponentDialog";
+import { useComponentWindow } from "@/ui/ComponentDialog";
 import type { SceneState } from "@/store/types";
 import { membersOf } from "@/ui/componentOps";
 import { createComponentFromSelection } from "@/tools/createComponent";
@@ -37,8 +37,7 @@ export function ComponentsPanel() {
   const scene = useScene((s) => s.scene);
   // A component whose layer was deleted stays registered, and comes back with an undo; there is nothing to place.
   const entries = scene ? Object.entries(scene.components).filter(([id, c]) => scene.nodes.at(c.rootNodeId) !== undefined && (!c.setId || firstOfSet(scene, c.setId) === id)) : [];
-  // The component whose variants and properties are being edited (ComponentDialog).
-  const [editing, setEditing] = useState<string | null>(null);
+  const setEditing = useComponentWindow((s) => s.open);
   // The press became a drag onto the canvas: letting go on the card is not a click on it.
   const dragged = useRef(false);
   // "Create component" is CONTEXTUAL: it exists only with exactly one node
@@ -120,7 +119,6 @@ export function ComponentsPanel() {
           })}
         </ul>
       )}
-      <ComponentDialog componentId={editing} onClose={() => setEditing(null)} />
     </div>
   );
 }

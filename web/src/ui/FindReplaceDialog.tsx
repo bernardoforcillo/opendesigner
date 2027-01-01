@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/i18n";
-import { Dialog, Modal, ModalOverlay } from "react-aria-components";
+import { SideWindow } from "@/shared/components/molecules/SideWindow";
 import { useScene } from "@/store/store";
 import { canWrite, useAccess } from "@/rpc/access";
 import { MAX_MATCHES, findAll, replaceOps, type FindOptions, type Match } from "@/store/findReplace";
@@ -54,7 +54,7 @@ export function FindReplaceDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
     line.current?.scrollIntoView?.({ block: "nearest" });
   }, [scene, marked]);
   useEffect(() => () => useFoundText.setState({ pageId: "", quads: [] }), []);
-  if (!scene) return null;
+  if (!scene || !isOpen) return null;
 
   function go(i: number, list: Match[] = matches) {
     if (list.length === 0) return;
@@ -83,9 +83,7 @@ export function FindReplaceDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
   const pageName = (id: string) => scene.pages.find((p) => p.id === id)?.name || t("Page");
 
   return (
-    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className={cls.sideOverlay}>
-      <Modal ref={panel} className="max-h-[50vh] w-full max-w-[360px] sm:max-h-[80vh] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
-        <Dialog aria-label={t("Find and change")} className="flex flex-col gap-3 outline-none">
+    <SideWindow panel={panel} label={t("Find and change")} width={360} className="flex max-h-[50vh] flex-col gap-3 overflow-auto p-4 sm:max-h-[80vh]" onClose={() => onOpenChange(false)}>
           <h2 className="text-[14px] font-semibold">{t("Find and change")}</h2>
           {/* Each field keeps its name in view: the placeholder goes as soon as something is typed, and two
               filled boxes one above the other did not say which is searched for and which is written. */}
@@ -138,8 +136,6 @@ export function FindReplaceDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
             }}>{t("Change all")}</Button>}
             <Button onPress={() => onOpenChange(false)}>{t("Done")}</Button>
           </div>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+    </SideWindow>
   );
 }

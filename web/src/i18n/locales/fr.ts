@@ -559,7 +559,7 @@ export const fr: Record<MessageKey, Message> = {
   "no placeholders on it": "aucun champ",
   "Table": "Tableau",
   "Choose a file…": "Choisir un fichier…",
-  "Select a shape on the page, then open this window.": "Sélectionnez une forme sur la page, puis ouvrez cette fenêtre.",
+  "Select a shape on the page.": "Sélectionnez une forme sur la page.",
   "Table file": "Fichier de tableau",
   "fields: {fields}": "champs : {fields}",
   "No column for {fields}; those stay as written.": "Pas de colonne pour {fields} ; ils restent tels quels.",

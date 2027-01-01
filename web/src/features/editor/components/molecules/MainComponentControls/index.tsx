@@ -3,7 +3,7 @@ import { useT } from "@/i18n";
 import { leaveTyped } from "@/shared/hooks/leaveField";
 import { useScene } from "@/store/store";
 import { addVariantOfSelection, componentRootedAt, nameVariantOps } from "@/tools/addVariant";
-import { ComponentDialog } from "@/ui/ComponentDialog";
+import { useComponentWindow } from "@/ui/ComponentDialog";
 import { Button, cls, Section } from "@/ui/ds";
 
 /** A selected main component: what this variant is, one more variant, and the way to all the rest. */
@@ -11,7 +11,7 @@ export function MainComponentControls() {
   const { t } = useT();
   const scene = useScene((s) => s.scene);
   const only = useScene((s) => (s.selection.length === 1 ? s.selection[0] : undefined));
-  const [editing, setEditing] = useState<string | null>(null);
+  const setEditing = useComponentWindow((s) => s.open);
   const [taken, setTaken] = useState<string | null>(null);
   const id = scene && only ? componentRootedAt(scene, only) : null;
   if (!scene || !id) return null;
@@ -49,7 +49,6 @@ export function MainComponentControls() {
           <Button variant="ghost" onPress={() => setEditing(id)}>{t("Variants and properties…")}</Button>
         </div>
       </div>
-      <ComponentDialog componentId={editing} onClose={() => setEditing(null)} />
     </Section>
   );
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { calc } from "@/shared/calc";
 import { useT } from "@/i18n";
-import { Dialog, Modal, ModalOverlay } from "react-aria-components";
+import { SideWindow } from "@/shared/components/molecules/SideWindow";
 import { useScene } from "@/store/store";
 import { changeObjectsOps, clipWithShapeOps, exportSnippet, findObjects, fitOps, gapOps, placeSnippetOps, qrOps, releaseClipOps, stepRepeatOps, type FitMode } from "@/tools/objectTools";
 import { drawTarget } from "@/tools/drawParent";
@@ -67,7 +67,7 @@ function Form({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <Dialog aria-label={t("Object tools")} className="flex min-h-0 flex-col gap-3 outline-none">
+    <>
       <h2 className="text-[14px] font-semibold">{t("Object tools")}</h2>
       {/* Seven tools that have little to do with one another: a list of them, open on the one that can be used now. */}
       {/* Only the list scrolls: what an action answered, and the way out, stay in view. */}
@@ -207,18 +207,17 @@ function Form({ onDone }: { onDone: () => void }) {
         <p role="status" aria-label={t("Status")} className="min-w-0 text-fg-muted">{status}</p>
         <Button onPress={onDone}>{t("Done")}</Button>
       </div>
-    </Dialog>
+    </>
   );
 }
 
 export function ObjectToolsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
+  const { t } = useT();
   const scene = useScene((s) => s.scene);
   if (!scene || !isOpen) return null;
   return (
-    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className={cls.sideOverlay}>
-      <Modal className="flex max-h-[60vh] sm:max-h-[80vh] w-full max-w-[440px] flex-col overflow-hidden rounded-xl glass-thick p-4 text-[13px] text-fg">
-        <Form onDone={() => onOpenChange(false)} />
-      </Modal>
-    </ModalOverlay>
+    <SideWindow label={t("Object tools")} width={440} className="flex max-h-[60vh] flex-col gap-3 overflow-hidden p-4 sm:max-h-[80vh]" onClose={() => onOpenChange(false)}>
+      <Form onDone={() => onOpenChange(false)} />
+    </SideWindow>
   );
 }

@@ -558,7 +558,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "no placeholders on it": "sem marcadores",
   "Table": "Tabela",
   "Choose a file…": "Escolher um arquivo…",
-  "Select a shape on the page, then open this window.": "Selecione uma forma na página e depois abra esta janela.",
+  "Select a shape on the page.": "Selecione uma forma na página.",
   "Table file": "Arquivo da tabela",
   "fields: {fields}": "campos: {fields}",
   "No column for {fields}; those stay as written.": "Não há coluna para {fields}; eles ficam como estão escritos.",

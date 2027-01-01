@@ -35,6 +35,7 @@ import { BookMetadataDialog } from "@/ui/BookMetadataDialog";
 import { LongDocumentDialog } from "@/ui/LongDocumentDialog";
 import { ObjectToolsDialog } from "@/ui/ObjectToolsDialog";
 import { InkManagerDialog } from "@/ui/InkManagerDialog";
+import { ComponentWindow } from "@/ui/ComponentDialog";
 import { InsertTableDialog } from "@/ui/InsertTableDialog";
 import { generateContentsOps } from "@/tools/contents";
 import { VersionsDialog } from "@/ui/VersionsDialog";
@@ -337,6 +338,7 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
     <LongDocumentDialog isOpen={longOpen} onOpenChange={setLongOpen} />
     <ObjectToolsDialog isOpen={objectToolsOpen} onOpenChange={setObjectToolsOpen} />
     <InkManagerDialog isOpen={inksOpen} onOpenChange={setInksOpen} />
+    <ComponentWindow />
     <InsertTableDialog isOpen={tableOpen} onOpenChange={setTableOpen} />
     </>
   );

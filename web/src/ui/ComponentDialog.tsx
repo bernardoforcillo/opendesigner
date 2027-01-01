@@ -1,5 +1,6 @@
 import { NameField } from "@/shared/components/atoms/NameField";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { create } from "zustand";
 import { useT } from "@/i18n";
 import { ListDialog } from "@/shared/components/molecules/ListDialog";
 import { useScene } from "@/store/store";
@@ -27,6 +28,20 @@ function run(ops: Ops) {
   const store = useScene.getState();
   store.beginGesture();
   store.endGesture(ops);
+}
+
+/** The component whose window is open. It is kept here as the panels it opens from come and go with the selection, and the window does not. */
+export const useComponentWindow = create<{ id: string | null; open: (id: string) => void; close: () => void }>((set) => ({
+  id: null,
+  open: (id) => set({ id }),
+  close: () => set({ id: null }),
+}));
+
+/** The window, wherever it was opened from. Once, in the editor. */
+export function ComponentWindow() {
+  const { id, close } = useComponentWindow();
+  useEffect(() => close, [close]);
+  return <ComponentDialog componentId={id} onClose={close} />;
 }
 
 export function ComponentDialog({ componentId, onClose }: { componentId: string | null; onClose: () => void }) {
