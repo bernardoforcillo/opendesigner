@@ -567,6 +567,17 @@ describe("the timeline in another language", () => {
     expect(screen.getByRole("group", { name: `Traccia Set Matte · Livello: (mancante) di ${name}` })).toBeInTheDocument();
   });
 
+  it("Italian: a ready-made clip carries the name it was picked by", async () => {
+    act(() => { useLanguage.getState().set("it"); });
+    install({ ...baseScene(), clips: {} });
+    useScene.getState().setSelection(["btn"]);
+    useTimeline.setState({ open: true });
+    render(<TimelinePanel />);
+    await userEvent.click(screen.getByRole("button", { name: "Anima con un predefinito" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /Dissolvenza in entrata/ }));
+    expect(Object.values(sc().clips).map((c) => c.name)).toEqual(["Dissolvenza in entrata 1"]);
+  });
+
   it("Italian: the tracks, a keyframe and its inspector", () => {
     act(() => { useLanguage.getState().set("it"); });
     tl().openClip("k");

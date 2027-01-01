@@ -74,15 +74,16 @@ function shapeOf(id: PresetId, n: NodeLite): Shape {
 
 /**
  * The clip of preset `id` for node `node`, already with id, free name and target
- * (the container closest to the node). `null` if the preset does not apply to the node.
+ * (the container closest to the node). `null` if the preset does not apply to the node. `name` is the preset's, in
+ * the language of the interface.
  */
-export function buildPreset(id: PresetId, scene: SceneState, node: NodeLite, clipId: string): ClipLite | null {
+export function buildPreset(id: PresetId, scene: SceneState, node: NodeLite, clipId: string, name?: string): ClipLite | null {
   const info = PRESETS.find((p) => p.id === id);
   if (!info || !info.applicable(node)) return null;
   const s = shapeOf(id, node);
   return {
     id: clipId,
-    name: uniqueClipName(scene.clips, s.name),
+    name: uniqueClipName(scene.clips, name ?? s.name),
     duration: s.duration,
     trigger: s.trigger,
     delay: s.delay,

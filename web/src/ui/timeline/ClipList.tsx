@@ -70,14 +70,15 @@ export function ClipList() {
                   <Icon name="play" size={10} className="shrink-0" />
                   <span className="truncate">{c.name.trim() !== "" ? c.name : t("Unnamed")}</span>
                 </span>
-                <span className="flex w-full items-center gap-1.5 pl-[18px] text-[11px] text-fg-subtle">
+                {/* The open clip keeps room for its two buttons: over the name, they hid half of it. */}
+                <span className={`flex w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 pl-[18px] text-[11px] text-fg-subtle ${current && writable ? "pr-12" : ""}`}>
                   <Badge tone={c.trigger === "loop" ? "flow" : "neutral"} className="min-w-0"><span className="truncate">{tx(TRIGGER_LABELS[c.trigger || "manual"] ?? c.trigger)}</span></Badge>
                   <span className="shrink-0 tabular-nums">{formatTime(c.duration)}</span>
                   <span className="shrink-0 tabular-nums">{tn("{n} tracks", c.tracks.length)}</span>
                 </span>
               </RacButton>
               {current && scene && writable && (
-                <span className="absolute right-1 top-1 flex items-center gap-0.5 rounded-md bg-raised/90 p-0.5">
+                <span className="absolute bottom-1 right-1 flex items-center gap-0.5">
                   <AnimIconButton icon="copy" label={t("Duplicate the clip")} size={22} onPress={() => duplicateClipOp(scene, c.id)} />
                   <AnimIconButton icon="trash" label={t("Delete the clip")} size={22} onPress={() => removeClip(c.id)} />
                 </span>

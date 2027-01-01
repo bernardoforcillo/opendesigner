@@ -9,7 +9,8 @@ import {
   addPropertyTrack, baseValueOf, clipFor, defaultTargetId, duplicateClip, findTrack, isInside, newClip, propsFor, recordChanges,
   uniqueClipName, unwrapDegrees, valueAt, type KeyRef,
 } from "@/animation/timelineLogic";
-import { buildPreset, type PresetId } from "@/animation/presets";
+import { buildPreset, PRESETS, type PresetId } from "@/animation/presets";
+import { currentT } from "@/i18n";
 import { parseFxLayerProp, parseFxProp, parseFxStringProp } from "@/animation/fx/props";
 import { fxParam } from "@/animation/fx/library";
 
@@ -302,7 +303,8 @@ export function addPropertyTracks(scene: SceneState, nodeIds: readonly string[],
 export function applyPreset(scene: SceneState, nodeId: string, preset: PresetId): ClipLite | null {
   const n = scene.nodes.get(nodeId);
   if (!n) return null;
-  const clip = buildPreset(preset, scene, n, uuid());
+  const label = PRESETS.find((p) => p.id === preset)?.label;
+  const clip = buildPreset(preset, scene, n, uuid(), label && currentT().tx(label));
   if (!clip || !scene.nodes.get(clip.targetId)) return null;
   commitClip(clip);
   useTimeline.getState().openClip(clip.id);
