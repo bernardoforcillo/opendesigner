@@ -802,6 +802,30 @@ describe("pasteClipboard", () => {
     expect(at(c!)).toMatchObject({ x: 10 + PASTE_OFFSET, y: 10 + PASTE_OFFSET });
   });
 
+  it("Ctrl+D leaves the row of a clicked layer, so the arrows move the copy, and not one reached by keyboard", () => {
+    installScene([rect("a")]);
+    useScene.getState().setSelection(["a"]);
+    const row = document.createElement("div");
+    row.setAttribute("role", "row");
+    row.tabIndex = -1;
+    document.body.append(row);
+    const detach = attachClipboardShortcuts();
+    const press = () => row.dispatchEvent(new KeyboardEvent("keydown", { key: "d", ctrlKey: true, bubbles: true }));
+    try {
+      row.focus();
+      row.setAttribute("data-focus-visible", "true");
+      press();
+      expect(document.activeElement).toBe(row);
+      row.removeAttribute("data-focus-visible");
+      press();
+      expect(document.activeElement).toBe(document.body);
+      expect(useScene.getState().scene!.nodes.size).toBe(3);
+    } finally {
+      detach();
+      row.remove();
+    }
+  });
+
   it("pastes into the screen chosen, where the copy stood in its own or in the middle", async () => {
     setClipboard(null);
     installScene([

@@ -1258,6 +1258,17 @@ function stepAgain(nodes: readonly NodeLite[]): Step | undefined {
 
 // --- the shortcuts ----------------------------------------------------------
 
+/**
+ * A layer CLICKED in the list keeps the focus there, on the row of the original: after a duplicate the arrows walked
+ * the list from it, and with Shift added the original's parts to the selection, when what was meant was to move the
+ * copy. Someone going through the list by keyboard (the row shows its ring) stays where they are.
+ */
+function leaveLayerRow(): void {
+  const el = typeof document === "undefined" ? null : document.activeElement;
+  const row = el instanceof HTMLElement ? el.closest<HTMLElement>('[role="row"]') : null;
+  if (row && !row.hasAttribute("data-focus-visible")) (el as HTMLElement).blur();
+}
+
 interface ShortcutTarget {
   addEventListener(type: "keydown", handler: (e: KeyboardEvent) => void): void;
   removeEventListener(type: "keydown", handler: (e: KeyboardEvent) => void): void;
@@ -1316,12 +1327,12 @@ export function attachClipboardShortcuts(target: ShortcutTarget = window): () =>
       }
       case "v":
         e.preventDefault();
-        void pasteClipboard();
+        void pasteClipboard().then((made) => { if (made.length > 0) leaveLayerRow(); });
         return;
       case "d":
         // always preventDefault: Ctrl+D is "bookmark" in the browser.
         e.preventDefault();
-        duplicateSelection();
+        if (duplicateSelection().length > 0) leaveLayerRow();
         return;
       default:
         return;
