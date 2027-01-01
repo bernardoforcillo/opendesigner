@@ -15,6 +15,13 @@ export function wheelShift(el: Pick<HTMLElement, "scrollLeft" | "scrollWidth" | 
   return to - el.scrollLeft;
 }
 
+/** How far to move the strip for `item`, which has just been focused, to be whole and out of the faded edge. */
+export function focusShift(strip: Pick<DOMRect, "left" | "right">, item: Pick<DOMRect, "left" | "right">): number {
+  if (item.left < strip.left + 28) return item.left - strip.left - 28;
+  if (item.right > strip.right - 28) return Math.min(item.right - strip.right + 28, item.left - strip.left - 28);
+  return 0;
+}
+
 /**
  * A strip that scrolls sideways when it does not fit says nothing about it: its last item is just cut at the
  * edge. This fades the side that has more, and stops once scrolled to that end. A plain mouse wheel moves it too:
@@ -39,11 +46,17 @@ export function useScrollFade<T extends HTMLElement>(deps: readonly unknown[], o
       e.preventDefault();
       el.scrollLeft += by;
     };
+    // The browser brings into view what Tab reaches only when all of it is out: a button half past the edge was focused there.
+    const focus = (e: FocusEvent) => {
+      if (!(e.target instanceof HTMLElement) || !e.target.matches(":focus-visible")) return;
+      el.scrollLeft += focusShift(el.getBoundingClientRect(), e.target.getBoundingClientRect());
+    };
+    el.addEventListener("focusin", focus);
     el.addEventListener("scroll", measure, { passive: true });
     el.addEventListener("wheel", wheel, { passive: false });
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     ro?.observe(el);
-    return () => { el.removeEventListener("scroll", measure); el.removeEventListener("wheel", wheel); ro?.disconnect(); };
+    return () => { el.removeEventListener("focusin", focus); el.removeEventListener("scroll", measure); el.removeEventListener("wheel", wheel); ro?.disconnect(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [off, ...deps]);
   const mask = off ? undefined : fadeMask(more.before, more.after);

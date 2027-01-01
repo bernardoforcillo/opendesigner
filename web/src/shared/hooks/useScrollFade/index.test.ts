@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fadeMask, wheelShift } from "@/shared/hooks/useScrollFade";
+import { fadeMask, focusShift, wheelShift } from "@/shared/hooks/useScrollFade";
 
 describe("fadeMask", () => {
   it("is absent when everything fits", () => {
@@ -25,4 +25,13 @@ it("a plain wheel moves the strip sideways, up to its ends", () => {
   expect(turn({ deltaX: 60, deltaY: 10 })).toBe(0);
   expect(turn({ deltaY: 100, shiftKey: true })).toBe(0);
   expect(wheelShift({ ...strip, scrollWidth: 300 }, { deltaX: 0, deltaY: 100, deltaMode: 0, ctrlKey: false, metaKey: false, shiftKey: false })).toBe(0);
+});
+
+it("brings what Tab reaches out of the edge, and leaves what shows where it is", () => {
+  const strip = { left: 100, right: 500 };
+  expect(focusShift(strip, { left: 200, right: 300 })).toBe(0);
+  expect(focusShift(strip, { left: 480, right: 560 })).toBe(88);
+  expect(focusShift(strip, { left: 90, right: 150 })).toBe(-38);
+  // Wider than the strip: its beginning.
+  expect(focusShift(strip, { left: 300, right: 900 })).toBe(172);
 });
