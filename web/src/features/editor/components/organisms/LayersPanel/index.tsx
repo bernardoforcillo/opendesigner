@@ -505,6 +505,19 @@ export function LayersPanel() {
   // extends it one node at a time, shift-click extends it by range -- the
   // same desktop semantics as selectTool on the canvas, free from
   // react-aria-components.
+  // ENTER ON A TEXT'S ROW opens the text for typing, as it does on the canvas. It did nothing there, and the words
+  // typed next were taken for shortcuts. In the capture phase: the list keeps Enter for itself.
+  function typeInText(e: React.KeyboardEvent) {
+    if (e.key !== "Enter" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !writable) return;
+    if (!(e.target as Element).matches('[role="row"]')) return; // a button of the row, or the name being written
+    const st = useScene.getState();
+    const n = st.selection.length === 1 ? st.scene?.nodes.at(st.selection[0]) : undefined;
+    if (n?.kind !== "text" || n.locked || st.gesture) return;
+    e.preventDefault(); // or the Enter lands in the field that is about to open
+    e.stopPropagation();
+    st.beginTextEditing(n.id);
+  }
+
   function onSelectionChange(keys: Selection) {
     lastEmitted.current = keys;
     const ids = keys === "all" ? rows.map((r) => r.id) : [...keys].map(String);
@@ -885,7 +898,7 @@ export function LayersPanel() {
   );
 
   return (
-    <div className="flex h-full flex-col text-[13px] text-fg">
+    <div className="flex h-full flex-col text-[13px] text-fg" onKeyDownCapture={typeInText}>
       <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-line px-3">
         <Icon name="search" size={13} className="shrink-0 text-fg-subtle" />
         <input

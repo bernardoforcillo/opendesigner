@@ -135,6 +135,28 @@ describe("elenco", () => {
   });
 });
 
+describe("Enter on a row", () => {
+  it("opens a text for typing, and leaves any other layer and a locked text alone", () => {
+    installScene(rectNode("a", "a0", { name: "A" }), textNode("t", "a1", "ciao", { name: "T" }), textNode("l", "a2", "fermo", { name: "L", locked: true }));
+    render(<LayersPanel />);
+    const row = (name: string) => rows().find((r) => r.textContent?.startsWith(name))!;
+    for (const [id, name, opens] of [["a", "A", null], ["l", "L", null], ["t", "T", "t"]] as const) {
+      act(() => useScene.getState().setSelection([id]));
+      act(() => row(name).focus());
+      fireEvent.keyDown(row(name), { key: "Enter" });
+      expect(useScene.getState().editingNodeId).toBe(opens);
+    }
+  });
+
+  it("on a button of the row is that button's", () => {
+    installScene(textNode("t", "a1", "ciao", { name: "T" }));
+    render(<LayersPanel />);
+    act(() => useScene.getState().setSelection(["t"]));
+    fireEvent.keyDown(screen.getByRole("button", { name: "Hide T" }), { key: "Enter" });
+    expect(useScene.getState().editingNodeId).toBeNull();
+  });
+});
+
 describe("selection: click on a row", () => {
   it("marks the layer that becomes a component", () => {
     installScene(rectNode("a", "a0", { name: "A" }), rectNode("b", "a1", { name: "B" }));
