@@ -5,6 +5,7 @@ import { useScene } from "@/store/store";
 import { DocMenu } from "@/ui/shell/DocMenu";
 import { DocName } from "@/ui/shell/DocName";
 import { usePanels } from "@/ui/shell/panels";
+import { TryButton } from "@features/editor/components/molecules/TryButton";
 import { useT } from "@/i18n";
 
 // THE TOP BAR: document identity, people and status -- the
@@ -71,6 +72,8 @@ export function TopBar({
             <span className={saving ? "max-md:sr-only" : "max-[1600px]:hidden"}>{shown}</span>
           </span>
         </span>
+        {/* Its place is beside Share, in the right panel: a phone starts with that closed, and there was no way to play. */}
+        {!right && <TryButton size={32} />}
         <IconButton icon="panelRight" label={right ? t("Close right panel") : t("Open right panel")} shortcut="]" size={32} onPress={() => usePanels.getState().toggle("right")} />
       </span>
     </div>

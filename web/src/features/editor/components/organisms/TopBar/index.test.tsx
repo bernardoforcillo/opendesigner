@@ -4,6 +4,7 @@ import { create } from "@bufbuild/protobuf";
 import { OpSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
 import { emptyScene } from "@/store/types";
+import { usePanels } from "@/ui/shell/panels";
 import { TopBar } from "@features/editor/components/organisms/TopBar";
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
@@ -36,5 +37,20 @@ describe("TopBar: still saving", () => {
     act(() => { vi.advanceTimersByTime(3000); });
     expect(screen.queryByText("Saving changes…")).toBeNull();
     expect(screen.getByText("Reconnecting…")).toBeTruthy();
+  });
+});
+
+describe("TopBar: playing the prototype", () => {
+  it("has the play button while the right panel, where it lives, is closed", () => {
+    useScene.getState().setScene(emptyScene("d", "App"));
+    usePanels.setState({ right: true });
+    render(<TopBar presence={null} onNewDocument={() => {}} connection="connected" statusLabel="Connected" />);
+    expect(screen.queryByRole("button", { name: "Try the prototype" })).toBeNull();
+    act(() => usePanels.setState({ right: false }));
+    expect(screen.getByRole("button", { name: "Try the prototype" })).toBeTruthy();
+    // A book has no prototype.
+    act(() => useScene.getState().setScene({ ...emptyScene("b", "Book"), settings: { vertical: "publishing" } }));
+    expect(screen.queryByRole("button", { name: "Try the prototype" })).toBeNull();
+    usePanels.setState({ right: true });
   });
 });

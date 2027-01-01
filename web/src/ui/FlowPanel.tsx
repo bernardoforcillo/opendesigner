@@ -158,7 +158,7 @@ function TransitionFields({ scene, t }: { scene: SceneState; t: TransitionLite }
   return (
     <div className="flex flex-col gap-1.5 border-t border-line px-2.5 py-2.5">
       <Field label={tt("Label")} wide>
-        <CommitField label={tt("Label")} value={t.label} onCommit={(v) => commit("label", v)} placeholder={tt("e.g. Log in")} />
+        <CommitField label={tt("Label")} value={t.label} onCommit={(v) => commit("label", v)} placeholder={tt("e.g. Log in")} className="font-sans" />
       </Field>
       <Field label={tt("Trigger")} wide>
         <select
@@ -518,6 +518,7 @@ export function FlowPanel() {
                 {writable ? (
                   <CommitField
                     label={tt("Flow name")}
+                    className="font-sans"
                     value={flow.name}
                     onCommit={(v) => {
                       const op = renameFlowOp(flow, v);

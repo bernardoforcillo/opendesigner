@@ -50,7 +50,7 @@ export function ClipSettings({ clip }: { clip: ClipLite }) {
   return (
     <div role="group" aria-label={t("Clip settings")} className="flex flex-col gap-1.5">
       <Field label={t("Name")} wide>
-        <CommitField label={t("Clip name")} value={clip.name} onCommit={(v) => v.trim() !== "" && set({ name: v.trim() })} />
+        <CommitField label={t("Clip name")} className="font-sans" value={clip.name} onCommit={(v) => v.trim() !== "" && set({ name: v.trim() })} />
       </Field>
       <Field label={t("Trigger")} wide>
         <select
