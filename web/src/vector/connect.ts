@@ -1,7 +1,8 @@
 import { create } from "@bufbuild/protobuf";
 import { NodeSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
-import { invertTransform, mapBounds, worldBoundsOfNode, worldTransformOf } from "@/canvas/transform";
+import { invertTransform, mapBounds, worldTransformOf } from "@/canvas/transform";
+import { endBox } from "@/store/connectors";
 import { orderKeyBetween } from "@/store/orderKey";
 import { childrenOf } from "@/store/tree";
 import { normalizeVector } from "@/store/vectorGeometry";
@@ -47,7 +48,9 @@ export function connectOps(scene: SceneState, fromId: string, toId: string, opts
   const into = invertTransform(worldTransformOf(scene, parentId));
   const route = opts.route ?? "straight";
   const head = opts.head ?? "end";
-  const subpaths = connectorSubpaths(mapBounds(into, worldBoundsOfNode(scene, a)), mapBounds(into, worldBoundsOfNode(scene, b)), { route, head }, 2);
+  const endA = endBox(scene, a), endB = endBox(scene, b);
+  if (!endA || !endB) return null;
+  const subpaths = connectorSubpaths(mapBounds(into, endA), mapBounds(into, endB), { route, head }, 2);
   if (subpaths.length === 0) return null;
   const norm = normalizeVector({ x: 0, y: 0 }, subpaths);
   const top = childrenOf(scene, parentId).at(-1);

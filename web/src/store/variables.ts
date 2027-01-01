@@ -354,21 +354,28 @@ const seen = new WeakMap<SceneState, SceneState>();
 /**
  * The document as the tools read it: the unresolved scene, with each anchored object where the canvas draws it. A click,
  * the handles and the text field look for an object where it is seen, and an anchored one's own x, y and page are not
- * that. `raw` itself when nothing is anchored.
+ * that. A connector's own path is the one it was made with, so it too is read as it is drawn. `raw` itself when there are
+ * neither.
  */
 export function seenScene(raw: SceneState): SceneState {
   const hit = seen.get(raw);
   if (hit) return hit;
   const out = resolveScene(raw);
   const ids = movedByAnchor(out);
+  const arrows = [...taggedOf(raw).connectors].filter((id) => out.nodes.get(id)?.vector !== raw.nodes.get(id)?.vector);
   let made = raw;
-  if (ids.length > 0) {
+  if (ids.length > 0 || arrows.length > 0) {
     const edit = raw.nodes.edit();
     const changed: string[] = [];
     for (const id of ids) {
       const own = raw.nodes.get(id), at = out.nodes.get(id);
       if (!own || !at) continue; // a master page's copy: not in the document
       edit.set(id, { ...own, parentId: at.parentId, orderKey: at.orderKey, x: at.x, y: at.y, visible: own.visible && at.visible });
+      changed.push(id);
+    }
+    for (const id of arrows) {
+      const at = out.nodes.at(id);
+      edit.set(id, { ...raw.nodes.at(id), x: at.x, y: at.y, width: at.width, height: at.height, rotation: at.rotation, vector: at.vector });
       changed.push(id);
     }
     if (changed.length > 0) {
