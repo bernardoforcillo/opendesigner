@@ -4,6 +4,8 @@ import { IconButton } from "@/ui/ds";
 import { useScene } from "@/store/store";
 import { canWrite, useAccess } from "@/rpc/access";
 import { addPage, canDeletePage, deletePage, renamePage } from "@/tools/pageEdits";
+import { pageMenuEntries } from "@/ui/contextMenuItems";
+import { useContextMenu } from "@/ui/contextMenuStore";
 import { PageRenameField } from "@/shared/components/molecules/PageRenameField";
 
 // THE PAGES LIST (Figma-style workspace, left panel): the document's pages as a list above the layers, the
@@ -43,6 +45,10 @@ export function PagesList() {
                   type="button"
                   aria-current={active ? "page" : undefined}
                   onClick={() => useScene.getState().setCurrentPage(p.id)}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    if (writable) useContextMenu.getState().show(e.clientX, e.clientY, pageMenuEntries(scene, p.id, () => setRenaming(p.id)));
+                  }}
                   onDoubleClick={() => { if (writable) setRenaming(p.id); }}
                   className={
                     "flex h-7 w-full items-center rounded-md pl-2 pr-7 text-left text-[13px] outline-none focus-visible:shadow-[var(--ring)] " +

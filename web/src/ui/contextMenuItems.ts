@@ -4,6 +4,8 @@ import { useScene } from "@/store/store";
 import { topmostOf } from "@/store/tree";
 import type { SceneState } from "@/store/types";
 import { arrangeOps, arrangeSelection } from "@/tools/arrange";
+import { canCreateComponent, createComponentFromSelection } from "@/tools/createComponent";
+import { canDeletePage, deletePage, duplicatePage } from "@/tools/pageEdits";
 import { renameSelected } from "@/ui/shell/renameSelected";
 import { copySelection, cutSelection, duplicateSelection, pasteClipboard } from "@/tools/clipboard";
 import { selectAllIds, toggleSelectionVisible } from "@/tools/selectionKeys";
@@ -81,6 +83,8 @@ export function contextMenuEntries(scene: SceneState, selection: readonly string
     { id: "duplicate", label: "Duplicate", shortcut: `${mod}D`, onSelect: () => { duplicateSelection(); } },
     { type: "separator" },
     ...instanceEntries(scene, selection),
+    ...(canCreateComponent(scene, selection) && scene.nodes.at(selection[0]!)?.kind !== "instance"
+      ? [{ id: "component", label: "Create component", shortcut: `${mod}Alt+K`, onSelect: createComponentFromSelection } satisfies MenuEntry] : []),
     { id: "group", label: "Group selection", shortcut: `${mod}G`, disabled: !groupOps(scene, selection), onSelect: () => groupSelection(false) },
     ...(ungroupOps(scene, selection) ? [{ id: "ungroup", label: "Ungroup", shortcut: `${mod}⇧G`, onSelect: () => groupSelection(true) } satisfies MenuEntry] : []),
     ...(toggleMaskOps(scene, selection) && !selection.some((id) => maskIn(scene, scene.nodes.get(id))) ? [{ id: "mask", label: "Use as mask", onSelect: toggleMask } satisfies MenuEntry] : []),
@@ -99,6 +103,16 @@ export function contextMenuEntries(scene: SceneState, selection: readonly string
     ...(selection.length === 1 ? [{ id: "rename", label: "Rename", shortcut: "F2", onSelect: () => { renameSelected(120); } } satisfies MenuEntry] : []),
     { type: "separator" },
     { id: "delete", label: "Delete", shortcut: "⌫", danger: true, onSelect: () => deleteSelection() },
+  ];
+}
+
+/** The entries for a page of the list: what the double click and the bin of its row do, and a copy of it. */
+export function pageMenuEntries(scene: SceneState, pageId: string, rename: () => void): MenuEntry[] {
+  return [
+    { id: "rename", label: "Rename", onSelect: rename },
+    { id: "duplicate", label: "Duplicate", onSelect: () => duplicatePage(pageId) },
+    { type: "separator" },
+    { id: "delete", label: "Delete", danger: true, disabled: !canDeletePage(scene.pages.filter((p) => !p.isMaster), pageId), onSelect: () => { deletePage(pageId); } },
   ];
 }
 

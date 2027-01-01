@@ -1,3 +1,4 @@
+import { createComponentFromSelection } from "@/tools/createComponent";
 import { boardTextOf } from "@/store/stickyNote";
 import { hitTest, instanceTextAt, nodesIntersecting } from "@/renderer/canvasRenderer";
 import { canWrite, useAccess } from "@/rpc/access";
@@ -48,7 +49,7 @@ import { wrapSelectionInFrame } from "@/tools/wrapFrame";
 import { detachSelectedInstances } from "@/tools/instanceActions";
 import { screenDropOps } from "@/tools/drawParent";
 import { computeLayoutDrop, enterLayoutDrop, layoutDropOps, reorderableParent, type LayoutDrop } from "@/tools/layoutDrop";
-import { makeCreateComponentOp, makeSetPropsOp, uuid } from "@/tools/ops";
+import { makeSetPropsOp } from "@/tools/ops";
 import { resizedOps, resizeStartOf, type ResizeStart } from "@/tools/resizeNodes";
 import type { SceneState } from "@/store/types";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -1243,19 +1244,7 @@ export function createSelectTool(): Tool {
       if ((e.ctrlKey || e.metaKey) && e.altKey && (e.code === "KeyK" || e.key.toLowerCase() === "k")) {
         e.preventDefault();
         cancelActiveGesture();
-        const store = useScene.getState();
-        const scene = store.scene;
-        if (!scene) return;
-        if (store.selection.length !== 1) return;
-        const rootNodeId = store.selection[0];
-        const master = scene.nodes.at(rootNodeId);
-        if (!master) return;
-        const name =
-          master.name.trim() !== ""
-            ? master.name
-            : `Component ${Object.keys(scene.components).length + 1}`;
-        store.beginGesture();
-        store.endGesture([makeCreateComponentOp(uuid(), rootNodeId, name)]);
+        createComponentFromSelection();
         return;
       }
       if (e.key === "Delete" || e.key === "Backspace") {

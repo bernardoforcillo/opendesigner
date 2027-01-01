@@ -81,6 +81,17 @@ describe("contextMenuEntries", () => {
     expect(item(contextMenuEntries(scene, ["r1"]), "forward").disabled).toBe(false);
   });
 
+  it("makes a component of one ordinary layer, once", () => {
+    const now = () => useScene.getState().scene!;
+    for (const sel of [["i"], ["r1", "r2"], ["m1"]]) expect(ids(contextMenuEntries(now(), sel))).not.toContain("component");
+    useScene.getState().setSelection(["r1"]);
+    const create = item(contextMenuEntries(now(), ["r1"]), "component");
+    create.onSelect!();
+    create.onSelect!();
+    expect(Object.values(now().components).filter((c) => c.rootNodeId === "r1")).toHaveLength(1);
+    expect(ids(contextMenuEntries(now(), ["r1"]))).not.toContain("component");
+  });
+
   it("runs the commands as one undoable gesture each", () => {
     const scene = useScene.getState().scene!;
     useScene.setState({ selection: ["r1", "r2"] });

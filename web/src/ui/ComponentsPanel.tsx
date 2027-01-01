@@ -8,7 +8,7 @@ import { ComponentThumb } from "@features/editor/components/atoms/ComponentThumb
 import { useComponentWindow } from "@/ui/ComponentDialog";
 import type { SceneState } from "@/store/types";
 import { membersOf } from "@/ui/componentOps";
-import { createComponentFromSelection } from "@/tools/createComponent";
+import { canCreateComponent, createComponentFromSelection } from "@/tools/createComponent";
 import { dragComponent, placeInstance } from "@/tools/placeInstance";
 
 // COMPONENTS PANEL (M4) — lists the document's components (SceneState.
@@ -46,7 +46,7 @@ export function ComponentsPanel() {
   // nothing to do: the button in the header is not drawn, and the one of the empty
   // panel is greyed -- it only taught a keyboard shortcut, which a phone has no way to press.
   const selection = useScene((s) => s.selection);
-  const canCreate = selection.length === 1;
+  const canCreate = canCreateComponent(scene, selection);
 
   return (
     <div className="flex flex-col text-[13px] text-fg">

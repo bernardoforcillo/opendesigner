@@ -1,5 +1,6 @@
 import { useAccess } from "@/rpc/access";
 import "@testing-library/jest-dom/vitest";
+import { ContextMenuHost } from "@/ui/ContextMenu";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { act, render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -84,6 +85,17 @@ describe("PagesList", () => {
     fireEvent.keyDown(field, { key: "Enter" });
     expect(useScene.getState().scene!.pages.find((p) => p.id === "page2")!.name).toBe("Preferences");
     expect(useScene.getState().undoStack).toHaveLength(1);
+  });
+
+  it("a right click on a page offers to rename, copy or delete it", () => {
+    render(<><PagesList /><ContextMenuHost /></>);
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Duplicate" }));
+    const names = () => useScene.getState().scene!.pages.filter((p) => !p.isMaster).map((p) => p.name);
+    expect(names()).toHaveLength(3);
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
+    expect(screen.getByRole("textbox", { name: "Page name" })).toHaveValue("Settings");
   });
 
   // A page could be added and never deleted.

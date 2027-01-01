@@ -118,7 +118,7 @@ export function buildPaletteActions(o: {
   }
   // "edit:": like every command that changes the drawing, not offered to a reader nor in Develop.
   add("edit:add-page", plain("New page", "Edit"), () => addPage());
-  add("edit:duplicate-page", plain("Duplicate page", "Edit"), duplicatePage);
+  add("edit:duplicate-page", plain("Duplicate page", "Edit"), () => duplicatePage());
   add("edit:delete-page", plain("Delete page", "Edit"), () => {
     if (!deletePage(useScene.getState().currentPageId)) useScene.setState({ notice: tr.t("This is the only page: it stays.") });
   });

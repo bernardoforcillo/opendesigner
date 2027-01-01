@@ -75,11 +75,11 @@ export function addPage(master = false): void {
   store.setCurrentPage(id);
 }
 
-/** Copies the page on screen with all that is on it, puts the copy after it and shows it. */
-export function duplicatePage(): void {
+/** Copies a page (the one on screen without an id) with all that is on it, puts the copy after it and shows it. */
+export function duplicatePage(pageId?: string): void {
   const store = useScene.getState();
   const scene = store.scene;
-  const page = scene?.pages.find((p) => p.id === store.currentPageId) ?? scene?.pages[0];
+  const page = scene?.pages.find((p) => p.id === (pageId ?? store.currentPageId)) ?? scene?.pages[0];
   if (!scene || !page || store.gesture) return;
   const id = uuid();
   submit(withReseat(scene, duplicatePageOps(scene, page.id, id), { [id]: page.id }));
