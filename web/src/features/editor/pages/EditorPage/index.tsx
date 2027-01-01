@@ -77,6 +77,7 @@ import { ComponentsPanel } from "@/ui/ComponentsPanel";
 import { PagesPanel } from "@/ui/PagesPanel";
 import { PropertiesPanel } from "@/ui/PropertiesPanel";
 import { FlowPanel } from "@/ui/FlowPanel";
+import { TransitionProperties } from "@features/editor/components/organisms/TransitionProperties";
 import { ScreenMetaEditor } from "@/ui/ScreenMetaEditor";
 import { PrototypePlayer } from "@/ui/PrototypePlayer";
 import { ReadinessPanel } from "@/ui/dev/ReadinessPanel";
@@ -1104,14 +1105,16 @@ export function App() {
           {mode === "dev" ? (
             <ShipPanel />
           ) : mode === "flows" ? (
-            // The screen's metadata at the top, the usual properties below.
+            // The selected arrow's properties; else the screen's metadata at the top, the usual properties below.
             // On a short window the two scroll together: the metadata alone filled it, and no property could be reached.
-            <div className="flex h-full flex-col [@media(max-height:560px)]:block [@media(max-height:560px)]:overflow-y-auto">
-              <ScreenMetaEditor />
-              <div className="relative min-h-0 flex-1 overflow-y-auto [@media(max-height:560px)]:overflow-visible">
-                <PropertiesPanel />
+            <TransitionProperties>
+              <div className="flex h-full flex-col [@media(max-height:560px)]:block [@media(max-height:560px)]:overflow-y-auto">
+                <ScreenMetaEditor />
+                <div className="relative min-h-0 flex-1 overflow-y-auto [@media(max-height:560px)]:overflow-visible">
+                  <PropertiesPanel />
+                </div>
               </div>
-            </div>
+            </TransitionProperties>
           ) : (
             <PropertiesPanel />
           )}

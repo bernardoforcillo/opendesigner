@@ -5,6 +5,7 @@ import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { FlowReportSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { FlowReport, Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { FlowPanel } from "@/ui/FlowPanel";
+import { usePanels } from "@/ui/shell/panels";
 import { useScene } from "@/store/store";
 import { useAccess } from "@/rpc/access";
 import { useFlowUi } from "@/store/flowUi";
@@ -40,6 +41,8 @@ const populated = () =>
   ]);
 
 beforeEach(() => {
+  // The right column closed: a transition's properties open in its row (TransitionProperties.test has the other case).
+  usePanels.setState({ right: false });
   sync = new FakeSync();
   useScene.setState({ selection: [], gesture: null, undoStack: [], redoStack: [], canUndo: false, canRedo: false });
   useFlowUi.setState({ mode: "flows", currentFlowId: null, selectedTransitionId: null, showAllFlows: false });
@@ -211,6 +214,15 @@ describe("FlowPanel: transitions", () => {
     fireEvent.click(row);
     expect(useFlowUi.getState().selectedTransitionId).toBeNull();
     expect(screen.queryByRole("textbox", { name: "Label" })).not.toBeInTheDocument();
+  });
+
+  it("with the right column open the row is only marked: its properties are there", () => {
+    usePanels.setState({ right: true });
+    render(<FlowPanel />);
+    const row = screen.getByRole("button", { name: /^Transition A to B/ });
+    fireEvent.click(row);
+    expect(row).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByLabelText("Trigger")).toBeNull();
   });
 
   it("the camera does not move if the arrow is already fully in view", () => {

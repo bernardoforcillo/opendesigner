@@ -214,7 +214,7 @@ A transition can animate how the player (**Try**) goes from its source screen to
 
 For who asked their system to reduce motion, every animated change of screen is a dissolve of the same duration.
 
-The values are validated by the core (an unknown animation, a duration or delay out of range or a bad easing rejects the op; golden fixture `testdata/golden/transition_anim.json`). They are edited in the Flows panel (transition editor) or with the MCP tool `set_transition` (`animation`, `durationMs`, `easing`, `delayMs`). Exported code does not animate screen changes.
+The values are validated by the core (an unknown animation, a duration or delay out of range or a bad easing rejects the op; golden fixture `testdata/golden/transition_anim.json`). They are edited in the properties of the arrow (transition editor) or with the MCP tool `set_transition` (`animation`, `durationMs`, `easing`, `delayMs`). Exported code does not animate screen changes.
 
 ## Variables, expressions and if / else in the player
 
@@ -248,7 +248,7 @@ On a hotspot the branch that holds is the one that can be clicked; the branches 
 - transitions with `order` 0 stay outside the chain and independent of each other, exactly as before (older documents behave the same);
 - following a branch that gave way does nothing, and the winner's `effect` runs as usual.
 
-The Flows panel has a **Chain** row in the transition editor: *Add to if / else chain* puts it at the end of its hotspot's chain, *Earlier* / *Later* swap it with its neighbour (the others are renumbered 1..n in the same undo step) and *Leave* takes it out. The MCP tool `set_transition` takes `order`; `get_flow` shows it. The analysis (panel, CLI, MCP `analyze_flows`) reports `else_orphan` (an `else` on a hotspot where no other transition shares the trigger and element: nothing to be the else of), `shadowed` (a chain branch that can never fire: an earlier one has no condition or the very same condition) and, as `ambiguous`, two branches with the same position. The spec, the generated tests and the exported code mention the position in their `guard` comments. Validation (a negative order or one above 1000 rejects the op) is tested from both sides in `testdata/golden/transition_order.json`.
+The properties of a selected arrow (right column; in its row of the Flows panel while that column is closed) have a **Chain** row: *Add to if / else chain* puts it at the end of its hotspot's chain, *Earlier* / *Later* swap it with its neighbour (the others are renumbered 1..n in the same undo step) and *Leave* takes it out. The MCP tool `set_transition` takes `order`; `get_flow` shows it. The analysis (panel, CLI, MCP `analyze_flows`) reports `else_orphan` (an `else` on a hotspot where no other transition shares the trigger and element: nothing to be the else of), `shadowed` (a chain branch that can never fire: an earlier one has no condition or the very same condition) and, as `ambiguous`, two branches with the same position. The spec, the generated tests and the exported code mention the position in their `guard` comments. Validation (a negative order or one above 1000 rejects the op) is tested from both sides in `testdata/golden/transition_order.json`.
 
 A nested "if inside an action" would still need the transition to carry a list of actions instead of one `effect`; that was not done. The generated code and tests still treat `guard` and `effect` as comments (`// guard: ...`), exactly as before.
 

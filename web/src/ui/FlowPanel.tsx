@@ -22,6 +22,7 @@ import { EASING_LABELS } from "@/ui/timeline/labels";
 import { isScreenNode, screenName, screenOf } from "@/flow/screens";
 import { worldBoundsOfNode } from "@/canvas/transform";
 import { CommitField } from "@/ui/fields/CommitField";
+import { usePanels } from "@/ui/shell/panels";
 import { Badge, Button, EmptyState, Icon, IconButton, Section, cls } from "@/ui/ds";
 import { Field, FlowIcon, SwitchRow } from "@/ui/ds/flow-parts";
 import { useT, type MessageKey } from "@/i18n";
@@ -133,7 +134,13 @@ function ChainRow({ scene, t }: { scene: SceneState; t: TransitionLite }) {
   );
 }
 
-function TransitionEditor({ scene, t }: { scene: SceneState; t: TransitionLite }) {
+/** How a transition is set. Someone who cannot edit reads it, without the fields taking input. */
+export function TransitionEditor({ scene, t }: { scene: SceneState; t: TransitionLite }) {
+  const writable = canWrite(useAccess((st) => st.role));
+  return writable ? <TransitionFields scene={scene} t={t} /> : <div className="opacity-70" {...{ inert: "" }}><TransitionFields scene={scene} t={t} /></div>;
+}
+
+function TransitionFields({ scene, t }: { scene: SceneState; t: TransitionLite }) {
   const { t: tt, tx } = useT();
   const commit = (field: "label" | "trigger" | "guard" | "effect" | "elementId", v: string) => {
     const op = editTransitionOp(t, field, v);
@@ -249,8 +256,8 @@ function TransitionEditor({ scene, t }: { scene: SceneState; t: TransitionLite }
 function Transitions({ scene, flow }: { scene: SceneState; flow: FlowLite }) {
   const { t: tt, tx } = useT();
   const selected = useFlowUi((s) => s.selectedTransitionId);
-  // Someone who cannot edit reads how a transition is set, without the fields taking input.
-  const writable = canWrite(useAccess((st) => st.role));
+  // Its properties are in the right column, like any selection's; here only while that one is closed.
+  const inline = !usePanels((s) => s.right);
   const list = useMemo(
     () => transitionsInWalkOrder(scene, flow.id),
     [scene, flow.id],
@@ -281,7 +288,8 @@ function Transitions({ scene, flow }: { scene: SceneState; flow: FlowLite }) {
               >
                 <RacButton
                   aria-label={[tt("Transition {from} to {to}", { from: screenName(scene, t.fromId), to: screenName(scene, t.toId) }), ...said].join(". ")}
-                  aria-expanded={open}
+                  aria-expanded={inline ? open : undefined}
+                  aria-pressed={inline ? undefined : open}
                   onPress={() => (open ? useFlowUi.getState().selectTransition(null) : focusTransition(scene, t.id))}
                   className={`flex w-full flex-col items-stretch gap-1 px-2.5 py-2 text-left ${ROW_FOCUS} ` + (open ? "bg-accent-soft" : "hover:bg-surface-2")}
                 >
@@ -307,7 +315,7 @@ function Transitions({ scene, flow }: { scene: SceneState; flow: FlowLite }) {
                     </span>
                   )}
                 </RacButton>
-                {open && (writable ? <TransitionEditor scene={scene} t={t} /> : <div className="opacity-70" {...{ inert: "" }}><TransitionEditor scene={scene} t={t} /></div>)}
+                {open && inline && <TransitionEditor scene={scene} t={t} />}
               </li>
             );
           })}
