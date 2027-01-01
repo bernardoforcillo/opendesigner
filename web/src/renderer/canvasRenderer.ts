@@ -1,4 +1,6 @@
-import { subtreeOf } from "@/store/tree";
+import { ancestorsOf, subtreeOf } from "@/store/tree";
+import { booleanBounds, booleanCovers } from "@/store/booleans";
+import { booleanOpOf } from "@/vector/regions";
 import type { SceneState, NodeLite, FillLite, StrokeLite, InstanceOverrideLite, EffectLite, AnimInfo } from "@/store/types";
 import type { Camera } from "@/canvas/camera";
 import { type Bounds, boundsIntersect, boundsOfNode, inflateBounds, intersectBounds, worldVisualAabbOfNode } from "@/canvas/geometry";
@@ -1344,6 +1346,8 @@ export function hitTest(
   wy: number,
   zoom: number,
   currentPageId?: string | null,
+  // The selection: inside a combined shape one has gone into, the pieces it took away can be grabbed too.
+  selection: readonly string[] = [],
 ): string | null {
   const index = sceneIndexOf(state);
   const children = index.children;
@@ -1351,7 +1355,14 @@ export function hitTest(
   // screen px, see shapes.ts::VECTOR_HIT_PX): they serve to skip subtrees
   // whose extent cannot contain it.
   const prune: Prune = { extent: index.extent, x: wx, y: wy, pad: HIT_PRUNE_PX / (zoom || 1) };
-  return pickIn(state, children, rootsOf(state, children, currentPageId), wx, wy, zoom, new Set(), new Set(), prune);
+  return pickIn(state, children, rootsOf(state, children, currentPageId), wx, wy, zoom, new Set(), new Set(), prune, null, enteredBooleans(state, selection));
+}
+
+/** The combined shapes one is working inside of: those with something of theirs selected. */
+function enteredBooleans(state: SceneState, selection: readonly string[]): ReadonlySet<string> {
+  const out = new Set<string>();
+  for (const id of selection) for (const a of ancestorsOf(state, id)) if (booleanOpOf(a)) out.add(a.id);
+  return out;
 }
 
 // The SAME walk as drawSiblings, in reverse: siblings from last to
@@ -1388,6 +1399,7 @@ function pickIn(
   prune: Prune | null,
   // What the instance being hit-tested changes in its master (see store/instances.ts::instanceOverrideMap).
   overrides: OverrideMap = null,
+  entered: ReadonlySet<string> | null = null,
 ): string | null {
   // MASKS clip what is above them in the same list (as drawSiblings does): a node is only
   // hit inside every visible mask below it, and a mask itself is not drawn, so not hit either.
@@ -1418,6 +1430,8 @@ function pickIn(
       if (hitInstance(state, children, n, px, py, zoom, visited, overrides)) return n.id;
       continue;
     }
+    // Where a shape was taken away there is nothing to click: what lies under it is.
+    if (booleanOpOf(n) && !entered?.has(n.id) && !booleanCovers(state, n, px, py)) continue;
     const kids = children.get(n.id);
     if (kids && kids.length > 0) {
       const inner = applyTransform(invertTransform(localTransformOf(n)), px, py);
@@ -1431,7 +1445,7 @@ function pickIn(
         n.kind === "frame" && n.clipsContent &&
         !(inner.x >= 0 && inner.x <= n.width && inner.y >= 0 && inner.y <= n.height);
       if (!clipsAway) {
-        const hit = pickIn(state, children, kids, inner.x, inner.y, zoom, seen, visited, prune, overrides);
+        const hit = pickIn(state, children, kids, inner.x, inner.y, zoom, seen, visited, prune, overrides, entered);
         if (hit) return hit;
       }
     }
@@ -1548,6 +1562,11 @@ function collectIn(
       const b = contentWorldBounds(state, n);
       if (b && boundsIntersect(b, bounds)) out.push(n.id);
       continue;
+    }
+    // Combined shapes: the marquee has to touch what is left of them.
+    if (booleanOpOf(n)) {
+      const b = booleanBounds(state, n);
+      if (!b || !boundsIntersect(mapBounds(toWorld, b), bounds)) continue;
     }
     // The box on which the MARQUEE grabs the node is the VISUAL one, not the raw
     // model box (track 2/4): worldVisualAabbOfNode for shapes whose

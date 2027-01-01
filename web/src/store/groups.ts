@@ -1,5 +1,7 @@
 import { intersectBounds, unionBounds, worldAabbOfNode, type Bounds } from "@/canvas/geometry";
 import { IDENTITY, compose, localTransformOf, mapBounds, type Transform, worldBoundsOfNode, worldToLocal, worldTransformOf } from "@/canvas/transform";
+import { booleanBounds } from "@/store/booleans";
+import { booleanOpOf } from "@/vector/regions";
 import { ancestorsOf, childrenOf } from "@/store/tree";
 import { instanceDescentLocal, instanceOverrideMap, isInstance, resolveInstance } from "@/store/instances";
 import type { InstanceOverrideLite, NodeLite, SceneState } from "@/store/types";
@@ -82,8 +84,8 @@ export function anchoredSize(scene: SceneState, n: NodeLite): { width: number; h
 // encloses what a rotated node REALLY occupies, not its unrotated
 // axis-aligned box (track 2). The clipping to frames stays
 // axis-aligned (intersectBounds), like the renderer's three descents.
-function clippedWorldBoundsOf(scene: SceneState, n: NodeLite): Bounds | null {
-  let box: Bounds = mapBounds(worldTransformOf(scene, n.parentId), worldAabbOfNode(n));
+function clippedWorldBoundsOf(scene: SceneState, n: NodeLite, own: Bounds = worldAabbOfNode(n)): Bounds | null {
+  let box: Bounds = mapBounds(worldTransformOf(scene, n.parentId), own);
   for (const anc of ancestorsOf(scene, n.id)) {
     if (anc.kind === "frame" && anc.clipsContent) {
       const next = intersectBounds(box, worldBoundsOfNode(scene, anc));
@@ -105,6 +107,12 @@ function contentIn(scene: SceneState, n: NodeLite, seen: Set<string>): Bounds | 
   // (same guard as tree.ts::subtreeOf).
   if (seen.has(n.id)) return null;
   seen.add(n.id);
+  // Shapes COMBINED into one (store/booleans.ts) are as large as what is left of them. With the box of the shapes, the
+  // handles of a subtraction were drawn on the result and looked for around the piece taken away.
+  if (booleanOpOf(n)) {
+    const drawn = booleanBounds(scene, n);
+    return drawn && clippedWorldBoundsOf(scene, n, drawn);
+  }
   const boxes: Bounds[] = [];
   for (const c of childrenOf(scene, n.id)) {
     // An INVISIBLE child is not contained: the same rule, identical, as the

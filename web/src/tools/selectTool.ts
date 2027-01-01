@@ -163,7 +163,7 @@ export function pickTarget(
   // node of ANOTHER page (which the canvas does not show). `zoom` goes down to
   // hitTestNode for the grab of an open vector path (T4, SCREEN px).
   // An absent currentPageId falls back to the first page -- see canvasRenderer::rootsOf.
-  const hit = hitTest(scene, world.x, world.y, zoom, currentPageId);
+  const hit = hitTest(scene, world.x, world.y, zoom, currentPageId, selection);
   if (!hit) return { mode: "marquee" };
   // hitTest answers "which node is under the pointer" -- the INNERMOST,
   // always. Which node gets SELECTED is another question, and the answer is the
@@ -817,7 +817,7 @@ export function createSelectTool(): Tool {
       // pointer moves the gesture is already armed and the move starts from
       // this same down. The one who decides is the release (onPointerUp), not the down.
       const zoom = ctx.getCamera().zoom;
-      const hitId = hitTest(scene, world.x, world.y, zoom, store.currentPageId);
+      const hitId = hitTest(scene, world.x, world.y, zoom, store.currentPageId, store.selection);
       if (hitId && !e.shiftKey) {
         const isDoubleClick =
           lastClick !== null &&

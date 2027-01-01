@@ -3,6 +3,10 @@ import { nodesOf } from "@/store/nodeMap";
 import { emptyScene } from "@/store/types";
 import type { NodeLite, SceneState } from "@/store/types";
 import { deriveBooleans } from "@/store/booleans";
+import { hitTest, nodesIntersecting } from "@/renderer/canvasRenderer";
+import { selectionFrame } from "@/renderer/overlayRenderer";
+import { contentWorldBounds } from "@/store/groups";
+import { selectionSummary } from "@/store/selectors";
 import { resolveScene } from "@/store/variables";
 import { vectorBounds } from "@/store/vectorGeometry";
 
@@ -15,6 +19,38 @@ const group = (id: string, op: string, over: Partial<NodeLite> = {}): NodeLite =
 });
 const sceneOf = (...ns: NodeLite[]): SceneState => ({ ...emptyScene("d", "t"), nodes: nodesOf(Object.fromEntries(ns.map((n) => [n.id, n]))) });
 const two = (op: string) => sceneOf(group("g", op), rect("a", "g", 0, 0, 100, 100, "a0"), rect("b", "g", 50, 50, 100, 100, "a1"));
+
+describe("a combined shape under the pointer", () => {
+  // In a screen, moved: the circle taken from the square stands to its bottom right.
+  const cut = () => sceneOf(
+    { ...rect("s", "page1", 1000, 300, 400, 400), kind: "frame" },
+    group("g", "subtract", { parentId: "s", x: 20, y: 10 }), rect("a", "g", 0, 0, 100, 100, "a0"), rect("b", "g", 50, 50, 100, 100, "a1"),
+  );
+
+  it("is as large as what is left of it, for the frame, the handles and the panel alike", () => {
+    const s = cut();
+    const box = { x: 1020, y: 310, width: 100, height: 100 };
+    expect(contentWorldBounds(s, s.nodes.at("g"))).toEqual(box);
+    expect(selectionFrame(s, ["g"])).toMatchObject({ bounds: box });
+    expect(selectionFrame(resolveScene(s), ["g"])).toMatchObject({ bounds: box });
+    expect(selectionSummary(s, ["g"])).toMatchObject({ x: 20, y: 10, width: 100, height: 100 });
+    const none = sceneOf(group("g", "intersect"), rect("a", "g", 0, 0, 10, 10, "a0"), rect("b", "g", 100, 100, 10, 10, "a1"));
+    expect(contentWorldBounds(none, none.nodes.at("g"))).toBeNull();
+  });
+
+  it("is not there where a shape was taken away, unless one is working inside it", () => {
+    const s = cut();
+    const at = (x: number, y: number, selection: string[] = []) => hitTest(s, 1020 + x, 310 + y, 1, "page1", selection);
+    expect(at(20, 20)).toBe("a");
+    expect(at(75, 75)).toBe("s");
+    expect(at(130, 130)).toBe("s");
+    expect(at(130, 130, ["g"])).toBe("s");
+    expect(at(130, 130, ["a"])).toBe("b");
+    const inside = (x: number, y: number) => nodesIntersecting(s, { x: 1020 + x, y: 310 + y, width: 5, height: 5 }, "page1").filter((id) => id !== "s");
+    expect(inside(130, 130)).toEqual([]);
+    expect(inside(10, 10)).toEqual(["a"]);
+  });
+});
 
 describe("live boolean groups (derived)", () => {
   it("a scene without booleans is returned as is", () => {
