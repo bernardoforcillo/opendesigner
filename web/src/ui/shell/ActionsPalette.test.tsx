@@ -55,6 +55,14 @@ describe("rankActions", () => {
 describe("buildPaletteActions", () => {
   const base = { tools: [{ id: "select" as const, label: "Select" }, { id: "text" as const, label: "Text" }], chooseTool: () => {}, modes: ["design" as const, "flows" as const] };
 
+  it("prefers the person's own word to the beginning of an English one, and a whole word to a longer one", () => {
+    const first = (lang: "pt-BR" | "fr" | "it", q: string) => rankActions(buildPaletteActions({ ...base, publishing: false }, translator(lang)), q)[0]?.id;
+    expect(first("pt-BR", "cor")).toBe("prop:fill"); // not "Corner radius"
+    expect(first("fr", "masque")).toBe("edit:mask"); // not "Masquer", which hides
+    expect(first("it", "corner")).toBe("prop:radius"); // the English name still finds it
+    expect(first("it", "duplicate")).toBe("edit:duplicate");
+  });
+
   it("leads to a property by the words people use for it", () => {
     const it = buildPaletteActions({ ...base, publishing: false }, translator("it"));
     const first = (q: string) => rankActions(it, q)[0]?.id;

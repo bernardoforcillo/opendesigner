@@ -84,7 +84,10 @@ function ranked(actions: readonly PaletteAction[], query: string, limit?: number
   const scored: { a: PaletteAction; tier: number; i: number }[] = [];
   actions.forEach((a, i) => {
     const shown = tierOf(a.label, a.group, q);
-    const named = shown >= 0 || !a.alt ? shown : tierOf(a.alt.label, a.alt.group, q);
+    const english = shown >= 0 || !a.alt ? -1 : tierOf(a.alt.label, a.alt.group, q);
+    // The beginning of an English word says little to who writes another language: in Portuguese "cor" is the colour,
+    // not "Corner radius". In their own, the word itself comes before a longer one: "masque" is the mask, not "Masquer".
+    const named = shown === 0 && whole(a) === 1 ? 1.2 : shown >= 0 ? shown : english >= 0 && whole(a) === 1 ? Math.max(english, 1.6) : english;
     // Below the matches by name: a search word says what the command is about, not what it is called. Typed
     // whole, though, it beats a name that only has those letters inside a word: in Italian "linea" is the
     // pen that draws lines, not "Allinea in alto".
