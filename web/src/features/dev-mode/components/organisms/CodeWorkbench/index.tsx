@@ -348,8 +348,10 @@ export function CodeWorkbench() {
 
   return (
     <div className="absolute inset-0 z-10 flex flex-col bg-surface" data-testid="code-workbench">
-      {/* Narrow, this row scrolls sideways and the last targets are off the edge: the side with more fades. */}
-      <div ref={bar.ref} style={bar.style} className="flex h-10 shrink-0 items-center gap-3 overflow-x-auto border-b border-line px-2">
+      <div className="@container flex h-10 shrink-0 items-center gap-3 border-b border-line px-2">
+      {/* Narrow, the steps and the targets scroll sideways, and the side with more fades. Preview stays put: it was
+          the last of the row, and on an ordinary laptop nobody saw there was one. */}
+      <div ref={bar.ref} style={bar.style} className="relative flex h-full min-w-0 flex-1 items-center gap-3 overflow-x-auto">
         <PipelineStepper />
         <span className="ml-auto" />
         {loading && <span className="flex items-center gap-1.5 text-[12px] text-fg-subtle" role="status"><Icon name="rotate" size={12} className="animate-spin" />{t("Generating the code…")}</span>}
@@ -359,6 +361,7 @@ export function CodeWorkbench() {
             <Radio key={x.id} value={x.id} className={SEGMENT}>{x.label}</Radio>
           ))}
         </RadioGroup>
+      </div>
         <ToggleButton
           isSelected={preview}
           onChange={setPreview}

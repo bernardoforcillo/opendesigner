@@ -47,7 +47,7 @@ function StepButton({ step, index, active, onPress }: { step: PipelineStep; inde
         aria-current={active ? "step" : undefined}
         data-done={step.done}
         data-step={step.id}
-        className={`flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-[13px] font-medium outline-none transition-colors ` +
+        className={`relative flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-[13px] font-medium outline-none transition-colors ` +
           `focus-visible:shadow-[var(--ring)] hover:bg-surface-3 ${tone} ${active ? "bg-surface-3" : ""}`}
       >
         <span
@@ -56,7 +56,9 @@ function StepButton({ step, index, active, onPress }: { step: PipelineStep; inde
         >
           {step.done ? <Icon name="check" size={10} /> : index + 1}
         </span>
-        {tr.tx(step.label)}
+        {/* On an ordinary laptop the four names pushed Preview off the bar: there only the step to do next, or the
+            one open, is spelled out. The others keep their mark, their tooltip and their name for a screen reader. */}
+        <span className={step.current ? "" : active ? "@max-[840px]:sr-only" : "@max-[1000px]:sr-only"}>{tr.tx(step.label)}</span>
       </RacButton>
       <Tooltip offset={8} className={TIP}>{refText(tr, step.hintMsg)}</Tooltip>
     </TooltipTrigger>
