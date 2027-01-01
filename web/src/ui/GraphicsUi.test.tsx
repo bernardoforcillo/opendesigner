@@ -184,7 +184,7 @@ describe("LayersDialog and controls", () => {
     fireEvent.click(screen.getByLabelText("Locked: Layer 1"));
     fireEvent.click(screen.getByLabelText("Hidden: Layer 1"));
     expect(scene().layers[0]).toMatchObject({ locked: true, hidden: true });
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete Layer 1" }));
     expect(scene().layers).toHaveLength(0);
     expect(scene().nodes.get("a")!.layerId).toBeUndefined();
   });

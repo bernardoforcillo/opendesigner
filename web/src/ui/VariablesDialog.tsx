@@ -3,7 +3,7 @@ import { withTextBoxes } from "@/ui/textBox";
 import { shownError } from "@/i18n/errors";
 import { useRef, useState } from "react";
 import { useT } from "@/i18n";
-import { Dialog, Modal, ModalOverlay } from "react-aria-components";
+import { SideDialog } from "@/shared/components/molecules/SideDialog";
 import { useScene } from "@/store/store";
 import type { CollectionLite, FillLite, VariableLite, VariableTypeLite } from "@/store/types";
 import { makeDeleteCollectionOp, makeDeleteVariableOp, makeSetCollectionOp, makeSetVariableOp } from "@/tools/ops";
@@ -74,11 +74,8 @@ export function VariablesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
   };
 
   return (
-    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className={cls.sideOverlay}>
-      <Modal className="max-h-[60vh] sm:max-h-[80vh] w-full max-w-[720px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
-        <Dialog aria-label={t("Variables")} className="flex flex-col gap-3 outline-none">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-[14px] font-semibold">{t("Variables")}</h2>
+    <SideDialog title={t("Variables")} width={720} isOpen={isOpen} onOpenChange={onOpenChange}
+      aside={
             <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
               {collections.length > 0 && (
                 <select aria-label={t("Collection")} className={`${cls.select} !w-44`} value={col?.id ?? ""} onChange={(e) => setPicked(e.target.value)}>
@@ -87,32 +84,27 @@ export function VariablesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
               )}
               {/* With none yet the button is in the empty state below: twice was one too many. */}
               {col && <Button icon="plus" onPress={addCollection}>{t("New collection")}</Button>}
-            </div>
-          </div>
+            </div>}
+      footer={<>
+        {notice && <p role="status" className="w-full text-fg-subtle">{notice}</p>}
+        <input ref={fileInput} type="file" accept=".json,application/json" aria-label={t("Tokens file")} className="hidden"
+          onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = ""; }} />
+        <Button onPress={() => fileInput.current?.click()}>{t("Import tokens…")}</Button>
+        {collections.length > 0 && <Button onPress={() => exportAs("json")}>{t("Export JSON")}</Button>}
+        {collections.length > 0 && <Button onPress={() => exportAs("css")}>{t("Export CSS")}</Button>}
+      </>}>
+      {!col ? (
+        <EmptyState
+          icon="plus"
+          title={t("No variables yet")}
+          hint={t("A collection groups variables that share the same modes, like Light and Dark.")}
+          action={<Button variant="primary" onPress={addCollection}>{t("New collection")}</Button>}
+        />
+      ) : (
+        <CollectionEditor col={col} vars={vars} onDeleted={() => setPicked(null)} />
+      )}
 
-          {!col ? (
-            <EmptyState
-              icon="plus"
-              title={t("No variables yet")}
-              hint={t("A collection groups variables that share the same modes, like Light and Dark.")}
-              action={<Button variant="primary" onPress={addCollection}>{t("New collection")}</Button>}
-            />
-          ) : (
-            <CollectionEditor col={col} vars={vars} onDeleted={() => setPicked(null)} />
-          )}
-
-          {notice && <p role="status" className="text-fg-subtle">{notice}</p>}
-          <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-            <input ref={fileInput} type="file" accept=".json,application/json" aria-label={t("Tokens file")} className="hidden"
-              onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = ""; }} />
-            <Button onPress={() => fileInput.current?.click()}>{t("Import tokens…")}</Button>
-            {collections.length > 0 && <Button onPress={() => exportAs("json")}>{t("Export JSON")}</Button>}
-            {collections.length > 0 && <Button onPress={() => exportAs("css")}>{t("Export CSS")}</Button>}
-            <Button className="ml-auto" onPress={() => onOpenChange(false)}>{t("Done")}</Button>
-          </div>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+    </SideDialog>
   );
 }
 
