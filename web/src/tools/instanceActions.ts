@@ -21,6 +21,9 @@ export function swapInstanceOps(scene: SceneState, ids: readonly string[], compo
     const next = swapInstance(scene, id, componentId);
     if (!next || (n.instance?.componentId === componentId)) return [];
     const ops = [makeSetInstanceOp(id, next)];
+    // A name of its own is kept; the one it took from its component would now name another.
+    const was = scene.components[n.instance?.componentId ?? ""]?.name, now = scene.components[componentId]?.name;
+    if (was !== undefined && n.name === was && now) ops.push(makeSetPropsOp(id, { name: now }, ["name"]));
     const size = swapSize(scene, next);
     if (size && (size.width !== n.width || size.height !== n.height)) ops.push(makeSetPropsOp(id, size, ["width", "height"]));
     return ops;

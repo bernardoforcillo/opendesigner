@@ -53,6 +53,11 @@ describe("instance command ops", () => {
     const ops = swapInstanceOps(s, ["i"], "c2");
     expect(ops.map((o) => o.kind.case)).toEqual(["setInstance", "setProps"]);
     expect(swapInstanceOps(s, ["i"], "c1")).toEqual([]);
+    // The name it took from its component follows; one that was given to it stays.
+    const names = (name: string) => swapInstanceOps({ ...s, nodes: s.nodes.set("i", { ...s.nodes.at("i"), name }) }, ["i"], "c2")
+      .flatMap((o) => (o.kind.case === "setProps" && o.kind.value.patch?.name ? [o.kind.value.patch.name] : []));
+    expect(names(s.components.c1.name)).toEqual([s.components.c2.name]);
+    expect(names("Mine")).toEqual([]);
     const next = ops.reduce((acc, op) => { useScene.getState().apply(op); return useScene.getState().scene!; }, s);
     expect(next.nodes.at("i")).toMatchObject({ width: 200, height: 120, instance: { componentId: "c2", overrides: [{ masterNodeId: "label2", text: "Pay" }] } });
   });
