@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { applyOp } from "@/store/applyOp";
 import { emptyScene, type NodeLite, type SceneState } from "@/store/types";
 import { withTextBoxes } from "@/ui/textBox";
-import { makeSetPropsOp, makeSetTextStyleDefOp, makeSetVariableOp } from "@/tools/ops";
+import { makeSetPropsOp, makeSetTextOp, makeSetTextStyleDefOp, makeSetVariableOp } from "@/tools/ops";
 import { sizingOps } from "@/ui/layoutRelationOps";
 import { bindingOps, modeOps } from "@/ui/variableOps";
 import { styleOps } from "@/ui/typographyOps";
@@ -29,6 +29,13 @@ describe("the box of a text whose style changes", () => {
     const big = sized(sceneWith(), 48);
     expect(height(big)).toBeCloseTo(115.2);
     expect(height(sized(big, 16))).toBeCloseTo(19.2);
+  });
+
+  it("follows the words too: fewer lines, a shorter box", () => {
+    const two = sceneWith({ height: 38.4, text: { ...sceneWith().nodes.get("t")!.text!, content: "Ciao mondo, come stai oggi?" } });
+    const typed = (scene: SceneState) => withTextBoxes(scene, [makeSetTextOp("t", "Ok")], { measure }).reduce(applyOp, scene);
+    expect(height(typed(two))).toBeCloseTo(19.2);
+    expect(height(typed({ ...two, nodes: two.nodes.set("t", { ...two.nodes.get("t")!, height: 80 }) }))).toBe(80);
   });
 
   it("with room to spare keeps its height until the text needs more", () => {

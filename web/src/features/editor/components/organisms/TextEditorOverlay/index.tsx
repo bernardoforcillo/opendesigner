@@ -1,5 +1,6 @@
 import { guessLanguage } from "@/store/documentLanguage";
-import { growInBoard } from "@/store/stickyNote";
+import { growInBoard, isBoardText } from "@/store/stickyNote";
+import { withTextBoxes } from "@/ui/textBox";
 import { droppedAnchorOps } from "@/store/anchored";
 import { verticalOf } from "@/store/docSettings";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -188,6 +189,11 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
           for (const m of store.scene ? growInBoard(store.scene, nodeId, height) : []) {
             ops.push(m.y === undefined ? makeSetPropsOp(m.id, { height: m.height }, ["height"]) : makeSetPropsOp(m.id, { y: m.y }, ["y"]));
           }
+        } else if (ops.length > 0 && n?.text && store.scene && !isBoardText(store.scene, n)) {
+          // Fewer lines than before: a box that fitted its text follows it down too, by the rule for a style that
+          // changes (ui/textBox.ts). The scene holds the preview, so the words it began with are put back to ask.
+          const was = { ...n, text: { ...n.text, content: start, paragraphStyles: startRich.paragraphStyles, runs: startRich.runs } };
+          ops.splice(0, ops.length, ...withTextBoxes({ ...store.scene, nodes: store.scene.nodes.set(nodeId, was) }, ops));
         }
         if (text !== start && start.includes("[@") && store.scene && before.current) ops.push(...droppedAnchorOps(store.scene, before.current, nodeId));
         store.endGesture(ops);
