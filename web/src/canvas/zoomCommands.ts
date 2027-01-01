@@ -48,11 +48,14 @@ export function selectionView(scene: SceneState, selection: string[], w: number,
 /**
  * Brings into view what was just put on the canvas (and is selected): zooms out when it does not fit -- a wide template
  * came in cut on both sides -- and moves to it, at the zoom there was, when it went beside what was in view.
+ * `over` is a window lying on the canvas from the right, which what is shown must not end up under.
  */
-export function showWholeSelection(): void {
+export function showWholeSelection(over?: Element | null): void {
   const st = useScene.getState();
   const canvas = document.getElementById("scene");
-  const w = canvas?.clientWidth ?? 0, h = canvas?.clientHeight ?? 0;
+  const full = canvas?.clientWidth ?? 0, h = canvas?.clientHeight ?? 0;
+  const free = canvas && over ? over.getBoundingClientRect().left - canvas.getBoundingClientRect().left : full;
+  const w = free > full / 2 && free < full ? free : full; // on a phone the window goes all the way across
   const scene = st.scene && seenScene(st.scene);
   const frame = scene && selectionFrame(scene, st.selection);
   const cam = scene && selectionView(scene, st.selection, w, h);

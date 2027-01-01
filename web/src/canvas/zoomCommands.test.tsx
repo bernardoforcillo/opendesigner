@@ -131,6 +131,16 @@ describe("showWholeSelection", () => {
     expect(x).toBeGreaterThanOrEqual(0);
     expect(x).toBeLessThan(600);
   });
+
+  it("keeps it out from under a window on the right", () => {
+    withCanvas();
+    const over = { getBoundingClientRect: () => ({ left: 310 }) } as Element;
+    useScene.setState({ selection: ["a"], camera: { x: 400, y: 0, zoom: 1 } });
+    showWholeSelection();
+    expect(useScene.getState().camera.x).toBe(400);
+    showWholeSelection(over);
+    expect(useScene.getState().camera.x).toBeLessThan(310);
+  });
 });
 
 describe("ZoomMenu", () => {

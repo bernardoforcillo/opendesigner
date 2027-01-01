@@ -63,6 +63,8 @@ describe("FindReplaceDialog", () => {
     open();
     fireEvent.change(screen.getByLabelText("Find"), { target: { value: "cat" } });
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(useScene.getState().selection).toEqual(["a"]);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(useScene.getState().currentPageId).toBe("page2");
     expect(useScene.getState().selection).toEqual(["b"]);
   });

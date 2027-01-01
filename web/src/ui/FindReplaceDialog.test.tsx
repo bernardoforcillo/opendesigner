@@ -58,4 +58,23 @@ describe("FindReplaceDialog", () => {
     expect(lines.map((l) => l.querySelector("mark")?.textContent)).toEqual(["The", "the"]);
     expect(lines[1]).toHaveTextContent("The Title of the Book");
   });
+
+  it("the first Next shows the first match, and Change moves on to the following one", () => {
+    const scene = emptyScene("d", "D");
+    for (const n of [text("a", "pay"), text("b", "pay"), text("c", "pay")]) scene.nodes = scene.nodes.set(n.id, n);
+    useScene.getState().setScene(scene);
+    useScene.setState({ currentPageId: "page1", selection: [], gesture: null });
+    render(<FindReplaceDialog isOpen onOpenChange={() => {}} />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Find" }), { target: { value: "pay" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Next/ }));
+    expect(useScene.getState().selection).toEqual(["a"]);
+    fireEvent.change(screen.getByRole("textbox", { name: "Change to" }), { target: { value: "buy" } });
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    expect(useScene.getState().selection).toEqual(["b"]);
+    // What is written contains what is looked for: it must not be changed over and over.
+    fireEvent.change(screen.getByRole("textbox", { name: "Change to" }), { target: { value: "pay now" } });
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    expect(useScene.getState().scene?.nodes.get("b")?.text?.content).toBe("pay now");
+    expect(useScene.getState().selection).toEqual(["c"]);
+  });
 });
