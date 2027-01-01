@@ -748,7 +748,6 @@ export const zhHans: Record<MessageKey, Message> = {
   "Fill style": "填充样式",
   "Stroke style": "描边样式",
   "No style": "无样式",
-  "New style": "新建样式",
   "Detach": "分离",
   "Arrow": "箭头",
   "Triangle": "三角形",

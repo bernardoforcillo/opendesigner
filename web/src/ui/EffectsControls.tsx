@@ -1,3 +1,4 @@
+import { EffectStyleControls, NewEffectStyle } from "@features/editor/components/molecules/StyleControls";
 import { useScene } from "@/store/store";
 import { useT, type MessageKey } from "@/i18n";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -65,6 +66,7 @@ export function EffectsControls({ run: runOps }: { run: (build: (ids: readonly s
       defaultOpen={shadows.length > 0 || Boolean(blur) || Boolean(backdrop) || usesMore || Boolean(first?.blendMode)}
       actions={
         <>
+          <NewEffectStyle />
           <button
             type="button"
             className="h-6 rounded px-1.5 text-[11px] text-fg-subtle hover:bg-surface-3"
@@ -77,6 +79,7 @@ export function EffectsControls({ run: runOps }: { run: (build: (ids: readonly s
       }
     >
       <div className="flex flex-col gap-2">
+        <EffectStyleControls />
         {shadows.map(({ index, shadow }) => (
           // A shadow card: a thin-bordered box with its name and the trash can,
           // like a list row in a design editor.

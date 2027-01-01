@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useScene } from "@/store/store";
 import { useT } from "@/i18n";
 import type { NodeLite } from "@/store/types";
-import { Button, cls, IconButton, Section } from "@/ui/ds";
+import { Button, cls, IconButton } from "@/ui/ds";
 import { ColorField } from "@/ui/fields/ColorField";
 import { GradientControls } from "@/ui/GradientControls";
 import { isNoFill } from "@/ui/gradientOps";
@@ -131,7 +131,22 @@ export function PaintStyleControls({ target }: { target: PaintTarget }) {
   );
 }
 
-/** The effect-style section: picker, New / Delete, Detach. Renders nothing when there is nothing to pick or make. */
+/** Beside the title of the Effects section, as for paints: makes a shared style of the one selected layer's effects. */
+export function NewEffectStyle() {
+  const scene = useScene((s) => s.scene);
+  const sel = useSelected();
+  const { t } = useT();
+  const single = sel?.nodes.length === 1 ? sel.nodes[0]! : null;
+  if (!scene || !single || single.effectStyleId || !single.effects?.length) return null;
+  return (
+    <IconButton icon="grid" size={24} label="New style from this" onPress={() => {
+      const made = createEffectStyleOps(single, t("Effects {n}", { n: Object.keys(scene.effectStyles).length + 1 }));
+      if (made) run(made.ops);
+    }} />
+  );
+}
+
+/** The style row of the Effects section: picker, Detach / Delete. Renders nothing while the document has no such style. */
 export function EffectStyleControls() {
   const scene = useScene((s) => s.scene);
   const sel = useSelected();
@@ -139,39 +154,26 @@ export function EffectStyleControls() {
   if (!scene || !sel) return null;
   const styles = Object.values(scene.effectStyles).sort((a, b) => a.name.localeCompare(b.name));
   const current = same(sel.nodes.map((n) => n.effectStyleId ?? ""));
-  const single = sel.nodes.length === 1 ? sel.nodes[0] : null;
   const attachedId = current !== MIXED && current !== "" ? current : null;
   const attached = attachedId ? scene.effectStyles[attachedId] : undefined;
-  const canMake = single && !attachedId && (single.effects?.length ?? 0) > 0;
-  if (styles.length === 0 && !canMake) return null;
+  if (styles.length === 0 && !attachedId && current !== MIXED) return null;
   return (
-    <Section title="Effect style">
-      <div className="flex flex-col gap-1.5">
-        {/* As for paints: a picker whose only choice is "No style" is noise. */}
-        {(styles.length > 0 || current === MIXED) && <select
-          aria-label={t("Effect style")} className={cls.select} value={current}
-          onChange={(e) => run(applyEffectStyleOps(scene, sel.ids, e.target.value))}
-        >
-          {current === MIXED && <option value={MIXED} disabled>{t("Mixed")}</option>}
-          <option value="">{t("No style")}</option>
-          {styles.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-        </select>}
-        {attached && <SharedStyle key={attached.id} name={attached.name} onRename={(v) => run(renameEffectStyleOps(scene, attached.id, v))} />}
+    <div className="flex flex-col gap-1.5">
+      <select
+        aria-label={t("Effect style")} className={cls.select} value={current}
+        onChange={(e) => run(applyEffectStyleOps(scene, sel.ids, e.target.value))}
+      >
+        {current === MIXED && <option value={MIXED} disabled>{t("Mixed")}</option>}
+        <option value="">{t("No style")}</option>
+        {styles.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+      </select>
+      {attached && <SharedStyle key={attached.id} name={attached.name} onRename={(v) => run(renameEffectStyleOps(scene, attached.id, v))} />}
+      {attachedId && (
         <div className="flex flex-wrap gap-1.5">
-          {canMake && (
-            <Button onPress={() => {
-              const made = createEffectStyleOps(single, t("Effects {n}", { n: styles.length + 1 }));
-              if (made) run(made.ops);
-            }}>New style</Button>
-          )}
-          {attachedId && (
-            <>
-              <Button onPress={() => run(applyEffectStyleOps(scene, sel.ids, ""))}>Detach</Button>
-              <Button variant="danger" onPress={() => run(deleteEffectStyleOps(scene, attachedId))}>Delete style</Button>
-            </>
-          )}
+          <Button onPress={() => run(applyEffectStyleOps(scene, sel.ids, ""))}>Detach</Button>
+          <Button variant="danger" onPress={() => run(deleteEffectStyleOps(scene, attachedId))}>Delete style</Button>
         </div>
-      </div>
-    </Section>
+      )}
+    </div>
   );
 }

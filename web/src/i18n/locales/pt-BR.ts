@@ -748,7 +748,6 @@ export const ptBR: Record<MessageKey, Message> = {
   "Fill style": "Estilo de preenchimento",
   "Stroke style": "Estilo de traço",
   "No style": "Sem estilo",
-  "New style": "Novo estilo",
   "Detach": "Desvincular",
   "Arrow": "Seta",
   "Triangle": "Triângulo",

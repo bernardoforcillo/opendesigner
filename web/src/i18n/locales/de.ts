@@ -748,7 +748,6 @@ export const de: Record<MessageKey, Message> = {
   "Fill style": "Füllungsformat",
   "Stroke style": "Konturformat",
   "No style": "Kein Format",
-  "New style": "Neues Format",
   "Detach": "Trennen",
   "Arrow": "Pfeil",
   "Triangle": "Dreieck",

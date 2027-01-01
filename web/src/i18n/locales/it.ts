@@ -748,7 +748,6 @@ export const it: Record<MessageKey, Message> = {
   "Fill style": "Stile di riempimento",
   "Stroke style": "Stile del contorno",
   "No style": "Nessuno stile",
-  "New style": "Nuovo stile",
   "Detach": "Scollega",
   "Arrow": "Freccia",
   "Triangle": "Triangolo",

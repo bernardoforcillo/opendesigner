@@ -7,7 +7,7 @@ import { emptyScene, type NodeLite } from "@/store/types";
 import { ArrowheadControls, ShapeControls, StrokeSidesControls } from "@/ui/ShapeControls";
 import { blurOps } from "@/ui/effectOps";
 import { effectsIntoStyles, withDrawnEffects } from "@/ui/styleOps";
-import { EffectStyleControls, NewPaintStyle, PaintStyleControls } from "@/ui/StyleControls";
+import { EffectStyleControls, NewEffectStyle, NewPaintStyle, PaintStyleControls } from "@/ui/StyleControls";
 
 class FakeSync {
   sent: Op[] = [];
@@ -170,8 +170,8 @@ describe("style controls", () => {
 
   it("effect styles: made from the node's effects and applied by name", () => {
     install(node("a", { effects: [{ kind: "layerBlur", radius: 3 }] }));
-    render(<EffectStyleControls />);
-    fireEvent.click(screen.getByRole("button", { name: "New style" }));
+    render(<><NewEffectStyle /><EffectStyleControls /></>);
+    fireEvent.click(screen.getByRole("button", { name: "New style from this" }));
     const id = Object.keys(useScene.getState().scene!.effectStyles)[0];
     expect(current().effectStyleId).toBe(id);
   });
@@ -213,9 +213,9 @@ describe("style controls", () => {
   // They wrote on the node's own effects, which the style covers: nothing moved on the canvas.
   it("the effect controls change the style a layer is drawn with", () => {
     install(node("a", { effects: [{ kind: "layerBlur", radius: 3 }] }));
-    render(<EffectStyleControls />);
+    render(<><NewEffectStyle /><EffectStyleControls /></>);
     expect(screen.queryByRole("combobox", { name: "Effect style" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "New style" }));
+    fireEvent.click(screen.getByRole("button", { name: "New style from this" }));
     expect(screen.getByRole("combobox", { name: "Effect style" })).toBeInTheDocument();
     const scene = useScene.getState().scene!;
     const drawn = withDrawnEffects(scene, current())!;

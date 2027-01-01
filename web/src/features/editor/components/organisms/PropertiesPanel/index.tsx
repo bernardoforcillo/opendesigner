@@ -61,7 +61,7 @@ import { runDocumentExport } from "@/export/exportScene";
 import { EffectsControls } from "@/ui/EffectsControls";
 import { LayoutGridControls } from "@/ui/LayoutGridControls";
 import { StrokeStyleControls } from "@/ui/StrokeStyleControls";
-import { EffectStyleControls, NewPaintStyle, PaintStyleControls, usesPaintStyleFor } from "@/ui/StyleControls";
+import { NewPaintStyle, PaintStyleControls, usesPaintStyleFor } from "@/ui/StyleControls";
 import { ArrowheadControls, ShapeControls, StrokeSidesControls } from "@/ui/ShapeControls";
 import { WidthControls } from "@/ui/WidthControls";
 import { BrushControls } from "@/ui/BrushControls";
@@ -1299,7 +1299,6 @@ function PropertiesPanelBody() {
 
       {/* THE EFFECTS: shadow and blur. Its own section like the stroke: they are
           controls of a different nature than the basic appearance. */}
-      {hasInk && <EffectStyleControls />}
       {hasInk && <EffectsControls run={runGesture} />}
 
       {/* EXPORT: it sits here because this branch of the panel exists only with a

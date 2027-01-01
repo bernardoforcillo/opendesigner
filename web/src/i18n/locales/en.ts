@@ -682,7 +682,6 @@ const PLAIN = [
   "Fill style",
   "Stroke style",
   "No style",
-  "New style",
   "Detach",
   "Arrow",
   "Triangle",

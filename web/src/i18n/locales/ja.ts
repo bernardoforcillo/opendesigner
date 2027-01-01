@@ -748,7 +748,6 @@ export const ja: Record<MessageKey, Message> = {
   "Fill style": "塗りスタイル",
   "Stroke style": "線スタイル",
   "No style": "スタイルなし",
-  "New style": "新しいスタイル",
   "Detach": "解除",
   "Arrow": "矢印",
   "Triangle": "三角形",
