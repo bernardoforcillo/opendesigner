@@ -87,7 +87,7 @@ function Menu({ entries, x, y, onClose, closeAll, depth = 0 }: { entries: readon
                 it.onSelect?.();
               }}
             >
-              <span className="truncate">{it.literal ? it.label : tx(it.label)}</span>
+              <span className="truncate">{it.literal ? it.label : tx(it.label)}</span>{" "}
               {it.children ? <span aria-hidden>›</span> : it.shortcut ? <span className="font-mono text-[11px] text-fg-muted">{it.shortcut}</span> : null}
             </button>
             {it.children && sub?.id === it.id && (

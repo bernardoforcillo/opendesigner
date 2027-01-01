@@ -73,7 +73,8 @@ describe("contextMenuEntries", () => {
     // A mixed selection is not an instance selection.
     expect(ids(contextMenuEntries(scene, ["i", "r1"]))).not.toContain("swap");
     // Ungroup needs a group; group needs something to group; the arrange entries know their limits.
-    expect(item(forRects, "ungroup").disabled).toBe(true);
+    expect(forRects.some((e) => "id" in e && (e.id === "ungroup" || e.id === "rename"))).toBe(false);
+    expect(forRects.flatMap((e) => ("id" in e ? [e.id] : [])).slice(0, 4)).toEqual(["cut", "copy", "paste", "duplicate"]);
     expect(item(forRects, "group").disabled).toBe(false);
     expect(item(contextMenuEntries(scene, ["r3"]), "front").disabled).toBe(true);
     expect(item(contextMenuEntries(scene, ["i"]), "back").disabled).toBe(true);
@@ -144,7 +145,11 @@ describe("the menu", () => {
     act(() => { openContextMenu(5, 5); });
     const menu = screen.getByRole("menu", { name: "Context menu" });
     const swap = within(menu).getByRole("menuitem", { name: "Swap instance" });
-    expect(swap).toHaveFocus();
+    const first = within(menu).getByRole("menuitem", { name: /^Cut Ctrl/ });
+    expect(first).toHaveFocus();
+    fireEvent.keyDown(first, { key: "ArrowDown" });
+    expect(within(menu).getByRole("menuitem", { name: /^Copy Ctrl/ })).toHaveFocus();
+    act(() => swap.focus());
     fireEvent.keyDown(swap, { key: "ArrowDown" });
     expect(within(menu).getByRole("menuitem", { name: "Reset all changes" })).toHaveFocus();
     await user.click(swap);

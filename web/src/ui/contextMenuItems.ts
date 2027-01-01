@@ -72,10 +72,17 @@ export function contextMenuEntries(scene: SceneState, selection: readonly string
     ];
   }
   const can = (mode: Parameters<typeof arrangeOps>[2]) => arrangeOps(scene, selection, mode).length > 0;
+  // What is used most is nearest to the pointer; Delete is last, by itself. An entry that can never serve this
+  // selection is left out; one that only has no effect now (already in front) stays in its place, attenuated.
   return [
+    { id: "cut", label: "Cut", shortcut: `${mod}X`, onSelect: () => { void cutSelection(); } },
+    { id: "copy", label: "Copy", shortcut: `${mod}C`, onSelect: () => { void copySelection(); } },
+    { id: "paste", label: "Paste", shortcut: `${mod}V`, onSelect: () => { void pasteClipboard(); } },
+    { id: "duplicate", label: "Duplicate", shortcut: `${mod}D`, onSelect: () => { duplicateSelection(); } },
+    { type: "separator" },
     ...instanceEntries(scene, selection),
     { id: "group", label: "Group selection", shortcut: `${mod}G`, disabled: !groupOps(scene, selection), onSelect: () => groupSelection(false) },
-    { id: "ungroup", label: "Ungroup", shortcut: `${mod}⇧G`, disabled: !ungroupOps(scene, selection), onSelect: () => groupSelection(true) },
+    ...(ungroupOps(scene, selection) ? [{ id: "ungroup", label: "Ungroup", shortcut: `${mod}⇧G`, onSelect: () => groupSelection(true) } satisfies MenuEntry] : []),
     ...(toggleMaskOps(scene, selection) && !selection.some((id) => maskIn(scene, scene.nodes.get(id))) ? [{ id: "mask", label: "Use as mask", onSelect: toggleMask } satisfies MenuEntry] : []),
     ...(selection.length === 2 && connectOps(scene, selection[0]!, selection[1]!) ? [
       { id: "connect", label: "Connect with arrow", onSelect: () => runConnect() },
@@ -88,12 +95,9 @@ export function contextMenuEntries(scene: SceneState, selection: readonly string
     { id: "backward", label: "Send backward", shortcut: `${mod}[`, disabled: !can("backward"), onSelect: () => arrangeSelection("backward") },
     { id: "back", label: "Send to back", shortcut: `${mod}⇧[`, disabled: !can("back"), onSelect: () => arrangeSelection("back") },
     { type: "separator" },
-    { id: "cut", label: "Cut", shortcut: `${mod}X`, onSelect: () => { void cutSelection(); } },
-    { id: "copy", label: "Copy", shortcut: `${mod}C`, onSelect: () => { void copySelection(); } },
-    { id: "paste", label: "Paste", shortcut: `${mod}V`, onSelect: () => { void pasteClipboard(); } },
     { id: "hide", label: selection.every((id) => scene.nodes.at(id)?.visible === false) ? "Show" : "Hide", shortcut: `${mod}⇧H`, onSelect: () => toggleSelectionVisible() },
-    { id: "duplicate", label: "Duplicate", shortcut: `${mod}D`, onSelect: () => { duplicateSelection(); } },
-    { id: "rename", label: "Rename", shortcut: "F2", disabled: selection.length !== 1, onSelect: () => { renameSelected(120); } },
+    ...(selection.length === 1 ? [{ id: "rename", label: "Rename", shortcut: "F2", onSelect: () => { renameSelected(120); } } satisfies MenuEntry] : []),
+    { type: "separator" },
     { id: "delete", label: "Delete", shortcut: "⌫", danger: true, onSelect: () => deleteSelection() },
   ];
 }
