@@ -151,14 +151,18 @@ function useSectionOpen(title: string, defaultOpen: boolean): [boolean, (v: bool
 // should not pay for its height. `defaultOpen` (true unless said) is what it does until the person
 // chooses: a section with nothing to show yet starts closed.
 export function Section({
-  title, count, actions, children, className = "", bare, defaultOpen = true,
-}: { title: string; count?: number; actions?: ReactNode; children?: ReactNode; className?: string; bare?: boolean; defaultOpen?: boolean }) {
+  title, count, actions, children, className = "", bare, defaultOpen = true, empty,
+}: {
+  title: string; count?: number; actions?: ReactNode; children?: ReactNode; className?: string; bare?: boolean; defaultOpen?: boolean;
+  /** There is none of this yet: a title and its "+", with no arrow, as there is nothing to open. */
+  empty?: boolean;
+}) {
   const { tx } = useT();
   const [open, setOpen] = useSectionOpen(title, defaultOpen);
   return (
     <section data-section={title.split("|")[0]} className={`border-t border-line first:border-t-0 ${className}`}>
       <header className="flex h-8 items-center gap-1 pl-1.5 pr-3">
-        <RacButton
+        {empty ? <h3 className={`${cls.sectionTitle} px-1.5`}>{tx(title)}</h3> : <RacButton
           aria-expanded={open}
           onPress={() => setOpen(!open)}
           // Under the pointer the row darkens, and the quiet grey of the title would fall below 4.5:1 on it: the
@@ -168,11 +172,11 @@ export function Section({
           <Icon name={open ? "chevronDown" : "chevronRight"} size={12} className="text-fg-subtle" />
           <h3 className={cls.sectionTitle}>{tx(title)}</h3>
           {count !== undefined && <span className="text-[11px] tabular-nums text-fg-subtle">{count}</span>}
-        </RacButton>
+        </RacButton>}
         <div className="ml-auto flex items-center gap-0.5">{actions}</div>
       </header>
-      {open && !bare && <div className="px-3 pb-2.5">{children}</div>}
-      {open && bare && children}
+      {open && !bare && !empty && <div className="px-3 pb-2.5">{children}</div>}
+      {open && bare && !empty && children}
     </section>
   );
 }

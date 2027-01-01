@@ -7,7 +7,8 @@ import { uploadAsset } from "@/rpc/assets";
 import type { FillLite } from "@/store/types";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { Icon } from "@/ui/ds";
-import { CHECKER, SegButtons } from "@/ui/ds/props-controls";
+import { CHECKER } from "@/ui/ds/props-controls";
+import { PaintKindMenu } from "@features/editor/components/molecules/PaintKindMenu";
 import { ColorField } from "@/ui/fields/ColorField";
 import { NumberField } from "@/ui/fields/NumberField";
 import {
@@ -20,7 +21,7 @@ const INK = "currentColor", CLEAR = "transparent";
 const quarter = (to: string, at: string) => `linear-gradient(to ${to}, ${INK}, ${CLEAR} 50%) ${at} / 50% 50% no-repeat`;
 const sample = (background: string) => <span aria-hidden="true" className="size-3.5 rounded-[3px] shadow-[inset_0_0_0_1px_currentColor]" style={{ background }} />;
 
-// The labels are catalog keys (the English text); SegButtons translates them at render.
+// The labels are catalog keys (the English text); PaintKindMenu translates them at render.
 export const KINDS: { value: FillKind; label: MessageKey; art: ReactNode }[] = [
   { value: "solid", label: "Solid", art: sample(INK) },
   { value: "linear", label: "Linear", art: sample(`linear-gradient(90deg, ${INK}, ${CLEAR})`) },
@@ -93,15 +94,21 @@ export function GradientControls({
   const g = fill?.gradient;
   const last = g ? g.stops.length - 1 : 0;
   const ordered = g ? [...g.stops].sort((a, b) => a.position - b.position) : [];
+  const plain = !g && !fill?.image && !fill?.mesh ? solid : undefined;
   return (
     <div className="flex flex-col gap-2">
+      {(plain || (!inStyle && fill)) && <div className="flex gap-1.5">
+      {/* The colour first: the square of the kind before it looked like a second colour. */}
+      {plain && <div className="flex min-w-0 flex-1 flex-col gap-2">{plain}</div>}
       {/* What kind of paint it is, once there is one: seven kinds of nothing were on every text and picture without a fill. */}
-      {!inStyle && fill && <SegButtons
+      {!inStyle && fill && <PaintKindMenu
         label={target === "fill" ? "Fill type" : "Stroke type"}
         value={kind}
         options={KINDS}
-        onPick={(k) => (k === "image" ? (fill?.image ? undefined : fileInput.current?.click()) : run((ids) => fillKindOps(ids, lookup, k, target)))}
+        compact={!!plain}
+        onPick={(k) => { if (k === "image") { if (!fill.image) fileInput.current?.click(); } else if (k !== kind) run((ids) => fillKindOps(ids, lookup, k, target)); }}
       />}
+      </div>}
       <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" aria-label={t("Image file")} className="hidden"
         onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} />
       {fill?.image && (
@@ -120,7 +127,6 @@ export function GradientControls({
       )}
       {fill?.mesh && <MeshEditor fill={fill} run={run} target={target} lookup={lookup} />}
       {uploadError && <p role="alert" className="text-[12px] text-danger">{uploadError}</p>}
-      {!g && !fill?.image && !fill?.mesh && solid}
       {g && (
         <>
           {/* The side padding leaves room for the handles at the two ends. */}

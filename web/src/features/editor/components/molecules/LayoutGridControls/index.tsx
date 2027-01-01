@@ -25,6 +25,7 @@ export function LayoutGridControls({ run }: { run: (build: (ids: readonly string
   return (
     <Section
       title="Layout grid"
+      empty={grids.length === 0}
       actions={<IconButton icon="plus" label="Add layout grid" size={24} onPress={() => run((ids) => addGridOps(ids, lookup, "columns"))} />}
     >
       <div className="flex flex-col gap-2">

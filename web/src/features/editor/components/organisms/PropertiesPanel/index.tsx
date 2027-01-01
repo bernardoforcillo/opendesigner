@@ -852,6 +852,9 @@ function PropertiesPanelBody() {
 
   // In the title of Fill and Stroke: − when there is one, + when there is none, as for Auto layout. Not for a colour
   // bound to a variable, which is taken off in the Variables section.
+  // Without one there is its title and a "+": "None" and a thickness of 0 said the same in a row of controls.
+  const hasFill = summary.fills === MIXED || fill !== null || fillStyled || boundFill !== undefined;
+  const hasStroke = strokesMixed || stroke !== null || strokeStyled || boundStroke !== undefined;
   const paintAction = (target: "fill" | "stroke", has: boolean, bound: boolean) => bound ? undefined : has ? (
     <IconButton icon="minus" size={24} label={target === "fill" ? "Remove fill" : "Remove stroke"} onPress={() => runGesture((ids) => removePaintOps(ids, target))} />
   ) : (
@@ -1056,7 +1059,7 @@ function PropertiesPanelBody() {
 
       {/* THE FILL: the type (solid / linear / radial) and below the color,
           or the gradient preview with its ends. */}
-      {hasInk && <Section title="Fill" actions={<><NewPaintStyle target="fill" />{paintAction("fill", summary.fills === MIXED || fill !== null || fillStyled, boundFill !== undefined)}</>}>
+      {hasInk && <Section title="Fill" empty={!hasFill} actions={<><NewPaintStyle target="fill" />{paintAction("fill", hasFill, boundFill !== undefined)}</>}>
         <div className="flex flex-col gap-2">
         <PaintStyleControls target="fill" />
         {fillStyled ? null : summary.fills !== MIXED ? (
@@ -1101,7 +1104,7 @@ function PropertiesPanelBody() {
           It applies to EVERY shape -- `strokes` is a top-level field of the Node,
           not a field inside the `shape` oneof like corner_radius -- so the
           section is always there, text included. */}
-      {hasInk && <Section title="Stroke" actions={<><NewPaintStyle target="stroke" />{paintAction("stroke", strokesMixed || stroke !== null || strokeStyled, boundStroke !== undefined)}</>}>
+      {hasInk && <Section title="Stroke" empty={!hasStroke} actions={<><NewPaintStyle target="stroke" />{paintAction("stroke", hasStroke, boundStroke !== undefined)}</>}>
         <div className="flex flex-col gap-2">
           <PaintStyleControls target="stroke" />
           <div className="grid grid-cols-[1fr_7.5rem] gap-1.5">

@@ -404,15 +404,30 @@ describe("fill", () => {
     await user.click(screen.getByRole("button", { name: "Remove fill" }));
     // See-through, and not no paint at all, which is drawn grey.
     expect(node().fills).toEqual([{ r: 0, g: 0, b: 0, a: 0 }]);
-    expect(screen.getByRole("textbox", { name: "Fill" })).toHaveValue("");
+    expect(screen.queryByRole("textbox", { name: "Fill" })).toBeNull();
     expect(node().fillStyleId ?? "").toBe("");
     expect(useScene.getState().undoStack).toHaveLength(before + 1);
     // Without a fill there is no kind of fill to choose.
-    expect(screen.queryByRole("group", { name: "Fill type" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Fill type/ })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Add fill" }));
     expect(node().fills).toMatchObject([{ a: 1 }]);
     expect(screen.getByRole("button", { name: "Remove fill" })).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "Fill type" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Fill type: Solid" })).toBeInTheDocument();
+  });
+
+  it("the kind of fill is one button that says its name; picking another changes it in one undo step", async () => {
+    installScene(rectNode("a", "a0", { fills: [{ r: 1, g: 0, b: 0, a: 1 }] }));
+    useScene.getState().setSelection(["a"]);
+    render(<PropertiesPanel />);
+    const user = userEvent.setup();
+    const before = useScene.getState().undoStack.length;
+    await user.click(screen.getByRole("button", { name: "Fill type: Solid" }));
+    expect(screen.getAllByRole("menuitemradio").map((i) => i.textContent)).toEqual(["Solid", "Linear", "Radial", "Angular", "Diamond", "Image", "Mesh"]);
+    await user.click(screen.getByRole("menuitemradio", { name: "Linear" }));
+    expect(useScene.getState().scene!.nodes.at("a").fills[0]!.gradient?.kind).toBe("linear");
+    expect(useScene.getState().undoStack).toHaveLength(before + 1);
+    expect(screen.getByRole("button", { name: "Fill type: Linear" })).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Fill" })).toBeNull();
   });
 
   it("shows the current tint in hexadecimal", () => {
@@ -1130,34 +1145,37 @@ describe("stroke", () => {
     expect(radioIn("Position", "Outside")).toBeChecked();
   });
 
-  it("a node WITHOUT strokes shows the empty field and thickness 0, and nothing to place until there is one", () => {
+  it("a node WITHOUT strokes shows only the title and the + that makes one (1 px, in one undo step)", async () => {
     installScene(rectNode("a", "a0", { strokes: [] }));
     useScene.getState().setSelection(["a"]);
     render(<PropertiesPanel />);
 
-    expect(screen.getByRole("textbox", { name: "Stroke" })).toHaveValue("");
-    expect(field("Thickness")).toHaveValue("0");
+    expect(screen.queryByRole("textbox", { name: "Stroke" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Thickness" })).toBeNull();
     expect(screen.queryByRole("radiogroup", { name: "Position" })).toBeNull();
+    const undoBefore = useScene.getState().undoStack.length;
+    await userEvent.setup().click(screen.getByRole("button", { name: "Add stroke" }));
+    expect(field("Thickness")).toHaveValue("1");
+    expect(screen.getByRole("textbox", { name: "Stroke" })).toBeInTheDocument();
+    expect(useScene.getState().undoStack).toHaveLength(undoBefore + 1);
   });
 
-  it("writing a color on a node without strokes CREATES a visible one (1 px, centered)", async () => {
+  it("+ on a node without strokes CREATES a visible one (1 px, centered)", async () => {
     installScene(rectNode("a", "a0", { strokes: [] }));
     useScene.getState().setSelection(["a"]);
     render(<PropertiesPanel />);
     const user = userEvent.setup();
     const undoBefore = useScene.getState().undoStack.length;
 
-    const input = screen.getByRole("textbox", { name: "Stroke" });
-    await user.clear(input);
-    await user.type(input, "#FF0000{Enter}");
+    await user.click(screen.getByRole("button", { name: "Add stroke" }));
 
     expect(sync.sent).toHaveLength(1);
     expect(maskOf(sync.sent[0])).toEqual(["strokes"]);
     const strokes = useScene.getState().scene?.nodes.at("a").strokes ?? [];
     expect(strokes).toHaveLength(1);
-    expect(strokes[0].color.r).toBeCloseTo(1, 5);
+    expect(strokes[0].color.a).toBe(1);
     // A fallback weight > 0: a stroke created with weight 0 would not be seen, and
-    // the user would have written a color with no visible effect.
+    // the user would have pressed + with no visible effect.
     expect(strokes[0].weight).toBe(1);
     expect(strokes[0].align).toBe("center");
     // One gesture, one undo entry.

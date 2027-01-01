@@ -122,7 +122,7 @@ export function AutoLayoutControls({ run: runAll }: { run: (build: (ids: readonl
   return (
     <Section
       title="Auto layout"
-      bare={al === undefined}
+      empty={al === undefined}
       actions={
         al === undefined ? (
           <IconButton
@@ -239,7 +239,7 @@ export function WrapInAutoLayoutButton() {
   return (
     <Section
       title="Auto layout"
-      bare
+      empty
       actions={
         <IconButton
           icon="plus" label="Add auto layout" shortcut="⇧A" size={24}
