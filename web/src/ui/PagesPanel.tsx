@@ -12,7 +12,7 @@ import { withReseat } from "@/tools/pageSides";
 import { PAGE_NUMBER_TOKEN } from "@/store/masters";
 import { isRightPage, pageNumbers } from "@/store/pageNumbers";
 import type { FillLite, NodeLite, PageLite } from "@/store/types";
-import { PageSetupDialog } from "@/ui/PageSetupDialog";
+import { usePageSetupDialog } from "@/store/dialogs";
 
 // THE PAGES PANEL (Publishing): every page of the document as a thumbnail with its number, the master
 // it applies and its size; click to open it. Masters are listed apart, under the pages. It shows the
@@ -60,7 +60,6 @@ export function PagesPanel() {
   const { t } = useT();
   const scene = useScene((s) => s.scene);
   const currentPageId = useScene((s) => s.currentPageId);
-  const [setupOpen, setSetupOpen] = useState(false);
   const [renaming, setRenaming] = useState<string | null>(null);
   // Someone who cannot edit browses the pages; adding, setting up, duplicating and moving are not offered.
   const writable = canWrite(useAccess((st) => st.role));
@@ -194,13 +193,12 @@ export function PagesPanel() {
       {writable && <div className="flex shrink-0 flex-wrap gap-1.5 border-t border-line p-2">
         <Button icon="plus" onPress={() => addPage(false)}>{t("Page")}</Button>
         <Button icon="plus" onPress={() => addPage(true)}>{t("Master")}</Button>
-        <Button icon="page" onPress={() => setSetupOpen(true)}>{t("Setup…")}</Button>
+        <Button icon="page" onPress={() => usePageSetupDialog.getState().setOpen(true)}>{t("Setup…")}</Button>
         <Button onPress={duplicatePage} isDisabled={!current}>{t("Duplicate")}</Button>
         <Button aria-label={t("Move page earlier")} onPress={() => move(-1)} isDisabled={!current || movePageBy(pages, current.id, -1).length === 0}>{t("Earlier")}</Button>
         <Button aria-label={t("Move page later")} onPress={() => move(1)} isDisabled={!current || movePageBy(pages, current.id, 1).length === 0}>{t("Later")}</Button>
         <Button aria-label={t("Delete page")} onPress={() => deletePage(current?.id)} isDisabled={!canDeletePage(pages, current?.id)}>{t("Delete")}</Button>
       </div>}
-      <PageSetupDialog isOpen={setupOpen} onOpenChange={setSetupOpen} />
     </div>
   );
 }

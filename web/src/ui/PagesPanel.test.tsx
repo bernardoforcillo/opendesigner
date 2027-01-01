@@ -4,6 +4,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { act, render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { PageThumb, PagesPanel } from "@/ui/PagesPanel";
+import { usePageSetupDialog } from "@/store/dialogs";
 import { useScene } from "@/store/store";
 import { emptyScene, type SceneState } from "@/store/types";
 
@@ -98,8 +99,10 @@ describe("PagesPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Master" }));
     const added = useScene.getState().scene!.pages.at(-1)!;
     expect(added).toMatchObject({ name: "B-Master", isMaster: true, width: 400 });
+    // The window is one for the whole editor, mounted by the document menu: it outlives this panel.
     fireEvent.click(screen.getByRole("button", { name: "Setup…" }));
-    expect(screen.getByRole("dialog", { name: "Page setup" })).toBeInTheDocument();
+    expect(usePageSetupDialog.getState().open).toBe(true);
+    act(() => usePageSetupDialog.getState().setOpen(false));
   });
 
   it("renders a thumbnail with the master's content on the pages that apply it", () => {

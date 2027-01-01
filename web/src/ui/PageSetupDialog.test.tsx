@@ -5,6 +5,7 @@ import { useLanguage } from "@/i18n";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { PageSetupDialog } from "@/ui/PageSetupDialog";
 import { useScene } from "@/store/store";
+import { useSheetPreview, withSheetPreview } from "@/store/sheetPreview";
 import { emptyScene } from "@/store/types";
 
 class FakeSync {
@@ -147,5 +148,39 @@ describe("PageSetupDialog", () => {
   it("renders nothing while closed", () => {
     const { container } = render(<PageSetupDialog isOpen={false} onOpenChange={() => {}} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("shows on the page what is being tried, and leaves the document alone until it is applied", () => {
+    const tried = (id = "page1") => useSheetPreview.getState().shown?.pages.find((p) => p.id === id);
+    const before = useScene.getState().scene!;
+    const { unmount } = render(<PageSetupDialog isOpen onOpenChange={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Page size"), { target: { value: "a5" } });
+    expect(tried()).toMatchObject({ width: 420, height: 595, marginLeft: 10 });
+    expect(tried("p2")!.width).toBeUndefined();
+    fireEvent.click(screen.getByRole("radio", { name: /All 3 pages/ }));
+    expect(tried("p2")).toMatchObject({ width: 420, height: 595 });
+    expect(useScene.getState().scene).toBe(before);
+    expect(withSheetPreview(before, "page1").pages[0].width).toBe(420);
+    expect(withSheetPreview(before, "a page added since")).toBe(before);
+    // Margins with no room between them: the document's own sheet is drawn, and the message says why.
+    const top = screen.getByRole("textbox", { name: "Top" });
+    fireEvent.change(top, { target: { value: "900" } });
+    fireEvent.blur(top);
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(useSheetPreview.getState().shown).toBeNull();
+    fireEvent.change(top, { target: { value: "20" } });
+    fireEvent.blur(top);
+    expect(tried()).toMatchObject({ marginTop: 20 });
+    unmount();
+    expect(useSheetPreview.getState().shown).toBeNull();
+    expect(useScene.getState().scene).toBe(before);
+  });
+
+  it("starts again from the page that comes on screen", () => {
+    render(<PageSetupDialog isOpen onOpenChange={() => {}} />);
+    expect(screen.getByRole("textbox", { name: "Left" })).toHaveValue("10");
+    act(() => useScene.setState({ currentPageId: "p2" }));
+    expect(screen.getByRole("heading", { name: /Page 2/ })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Left" })).toHaveValue("0");
   });
 });

@@ -60,6 +60,7 @@ import { seenScene } from "@/store/variables";
 import { drawOverlay, drawNodeEdit } from "@/renderer/overlayRenderer";
 import { editable } from "@/vector/editOps";
 import { drawFoundText, useFoundText } from "@/renderer/foundText";
+import { useSheetPreview, withSheetPreview } from "@/store/sheetPreview";
 import { drawBuilderPreview, drawWidthEdit } from "@/renderer/vectorToolsOverlay";
 import { screenToWorld } from "@/canvas/camera";
 import { isInDialog, attachTools, eventToCanvasPoint, isTypingField, isUntouchedField } from "@/tools/toolManager";
@@ -556,9 +557,11 @@ export function App() {
       const scene = posedScene(true);
       // The page that faces the one on screen, drawn beside it (store/spread.ts).
       const spread = scene && useSpreadView.getState().on ? facingPartner(scene, useScene.getState().currentPageId) : null;
-      if (canvas && scene) {
+      // The page setup being tried, for the sheet and its lines alone.
+      const sheets = scene ? withSheetPreview(scene, useScene.getState().currentPageId) : null;
+      if (canvas && scene && sheets) {
         resizeCanvasToDisplaySize(canvas);
-        if (paperRef.current) placeSheets(paperRef.current, sheetRects(scene, useScene.getState().currentPageId, spread, useScene.getState().camera, canvas.clientWidth, canvas.clientHeight));
+        if (paperRef.current) placeSheets(paperRef.current, sheetRects(sheets, useScene.getState().currentPageId, spread, useScene.getState().camera, canvas.clientWidth, canvas.clientHeight));
         const ctx = canvas.getContext("2d");
         if (ctx && surface) {
           const exact = surface.draw(withoutTyped(scene, useScene.getState().scene, useScene.getState().editingNodeId), useScene.getState().camera, useScene.getState().currentPageId, force, spread, arrived);
@@ -574,7 +577,7 @@ export function App() {
               }, SETTLE_MS);
         }
       }
-      if (overlay && scene) {
+      if (overlay && scene && sheets) {
         resizeCanvasToDisplaySize(overlay);
         const octx = overlay.getContext("2d");
         // snapGuides: the alignment guides of the gesture in progress (T2).
@@ -587,14 +590,14 @@ export function App() {
           // While the clip PLAYS the handles are not drawn: they would sit on
           // a geometry that changes every frame (and the animated scale is not in the
           // selection box). Paused or scrubbing they follow the posed geometry.
-          const pageNow = scene.pages.find((p) => p.id === useScene.getState().currentPageId) ?? scene.pages[0];
+          const pageNow = sheets.pages.find((p) => p.id === useScene.getState().currentPageId) ?? sheets.pages[0];
           // Nor while a path's points or widths are edited: the box's handles sat on top of them and took no press.
           const st = useScene.getState();
           const onPoints = (st.nodeEdit !== null || st.widthEdit !== null) && selection.length === 1 && editable(scene.nodes.get(selection[0]!));
           // In what is drawn a piece of a combined shape is hidden, and not where it was: its frame is where the tools take hold of it.
           const posed = st.scene && arePieces(st.scene, selection) ? posedScene() : null;
           const measured = posed ? seenScene(posed) : scene;
-          drawOverlay(octx, scene, camera, useTimeline.getState().playing || onPoints ? [] : selection, marquee, snapGuides, penPreview, linkPreview, pageNow ? { page: pageNow, settings: scene.settings, left: isLeftPage(scene, pageNow), guides: effectiveGuides(scene, pageNow), partner: spread ? partnerSheet(scene, spread) : undefined } : null, measured);
+          drawOverlay(octx, scene, camera, useTimeline.getState().playing || onPoints ? [] : selection, marquee, snapGuides, penPreview, linkPreview, pageNow ? { page: pageNow, settings: sheets.settings, left: isLeftPage(sheets, pageNow), guides: effectiveGuides(sheets, pageNow), partner: spread ? partnerSheet(sheets, spread) : undefined } : null, measured);
           const peers = usePresence.getState().peers;
           {
             const ne = useScene.getState().nodeEdit;
@@ -662,6 +665,7 @@ export function App() {
       useFlowUi.subscribe(again),
       useCommentsUi.subscribe(again),
       useFoundText.subscribe(again),
+      useSheetPreview.subscribe(again),
       useSpreadView.subscribe(invalidate),
       // The playhead, the pose and the recording draft: the playback tick
       // is the only frame producer while animating, with the timeline idle nothing
