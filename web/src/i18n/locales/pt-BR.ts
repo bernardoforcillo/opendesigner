@@ -338,6 +338,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Show resolved": "Mostrar resolvidos",
   "New comment": "Novo comentário",
   "Add a comment… (Ctrl+Enter to send)": "Adicione um comentário… (Ctrl+Enter para enviar)",
+  "No open comments": "Nenhum comentário aberto",
   "No comments": "Sem comentários",
   "Pick the comment tool (C) and click on the canvas to start a thread.": "Escolha a ferramenta de comentário (C) e clique na tela para iniciar uma conversa.",
   "resolved": "resolvido",

@@ -338,6 +338,7 @@ export const ja: Record<MessageKey, Message> = {
   "Show resolved": "解決済みを表示",
   "New comment": "新しいコメント",
   "Add a comment… (Ctrl+Enter to send)": "コメントを追加… (Ctrl+Enter で送信)",
+  "No open comments": "未解決のコメントはありません",
   "No comments": "コメントはありません",
   "Pick the comment tool (C) and click on the canvas to start a thread.": "コメントツール (C) を選び、キャンバスをクリックしてスレッドを始めます。",
   "resolved": "解決済み",

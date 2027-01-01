@@ -338,6 +338,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Show resolved": "显示已解决",
   "New comment": "新评论",
   "Add a comment… (Ctrl+Enter to send)": "添加评论…（Ctrl+Enter 发送）",
+  "No open comments": "没有未解决的评论",
   "No comments": "没有评论",
   "Pick the comment tool (C) and click on the canvas to start a thread.": "选择评论工具 (C)，然后在画布上点击以开始一个讨论。",
   "resolved": "已解决",

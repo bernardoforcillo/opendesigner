@@ -339,6 +339,7 @@ export const fr: Record<MessageKey, Message> = {
   "Show resolved": "Afficher les résolus",
   "New comment": "Nouveau commentaire",
   "Add a comment… (Ctrl+Enter to send)": "Ajouter un commentaire… (Ctrl+Entrée pour envoyer)",
+  "No open comments": "Aucun commentaire ouvert",
   "No comments": "Aucun commentaire",
   "Pick the comment tool (C) and click on the canvas to start a thread.": "Choisissez l’outil Commentaire (C) et cliquez sur le canevas pour démarrer un fil.",
   "resolved": "résolu",

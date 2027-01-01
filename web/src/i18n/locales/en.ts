@@ -290,6 +290,7 @@ const PLAIN = [
   "Show resolved",
   "New comment",
   "Add a comment… (Ctrl+Enter to send)",
+  "No open comments",
   "No comments",
   "Pick the comment tool (C) and click on the canvas to start a thread.",
   "resolved",

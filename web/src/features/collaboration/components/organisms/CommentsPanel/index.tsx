@@ -164,13 +164,14 @@ export function CommentsPanel() {
 
   return (
     <div className="flex h-full min-h-0 select-text flex-col">
-      <div className="flex shrink-0 items-center justify-between border-b border-line px-3 py-2 text-[11px] text-fg-subtle">
+      {/* Nothing to count and nothing resolved to show: the empty panel says it all below. */}
+      {threads.length > 0 && <div className="flex shrink-0 items-center justify-between border-b border-line px-3 py-2 text-[11px] text-fg-subtle">
         <span>{tn("{n} threads", threads.length)}</span>
-        <label className="flex cursor-pointer items-center gap-1.5">
+        {(showResolved || threads.some((x) => x.root.resolved)) && <label className="flex cursor-pointer items-center gap-1.5">
           <input type="checkbox" checked={showResolved} onChange={(e) => useCommentsUi.getState().setShowResolved(e.target.checked)} />
           {t("Show resolved")}
-        </label>
-      </div>
+        </label>}
+      </div>}
       <div ref={list} className="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
         {draft && (
           <div className="rounded-lg border border-accent p-2">
@@ -178,7 +179,7 @@ export function CommentsPanel() {
           </div>
         )}
         {visible.length === 0 && !draft && (
-          <EmptyState icon="comment" title={t("No comments")} hint={canComment(role) ? t("Pick the comment tool (C) and click on the canvas to start a thread.") : t("Nobody has commented on this document yet.")} />
+          <EmptyState icon="comment" title={threads.length > 0 ? t("No open comments") : t("No comments")} hint={canComment(role) ? t("Pick the comment tool (C) and click on the canvas to start a thread.") : t("Nobody has commented on this document yet.")} />
         )}
         {visible.map(({ root, replies, orphan }) => {
           const open = root.id === activeId;

@@ -48,6 +48,19 @@ describe("CommentsPanel", () => {
     }
   });
 
+  it("counts threads and offers the resolved ones only when there are some", () => {
+    render(<CommentsPanel />);
+    expect(screen.queryByText(/threads/)).toBeNull();
+    expect(screen.queryByLabelText("Show resolved")).toBeNull();
+    const scene = useScene.getState().scene!;
+    const c = { id: "c", parentId: "", nodeId: "f", pageId: "", x: 1, y: 1, author: "", text: "Hi", createdAt: 1, resolved: false };
+    act(() => useScene.setState({ scene: { ...scene, comments: { c } } }));
+    expect(screen.queryByLabelText("Show resolved")).toBeNull();
+    act(() => useScene.setState({ scene: { ...scene, comments: { c: { ...c, resolved: true } } } }));
+    expect(screen.getByLabelText("Show resolved")).toBeInTheDocument();
+    expect(screen.getByText("No open comments")).toBeInTheDocument();
+  });
+
   it("a placed pin asks for its text; sending creates the thread and opens it", () => {
     useCommentsUi.getState().setDraft({ nodeId: "f", pageId: "", x: 10, y: 20 });
     render(<CommentsPanel />);
