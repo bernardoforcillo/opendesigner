@@ -252,6 +252,23 @@ describe("CodeWorkbench", () => {
     expect(useScene.getState().selection).toEqual(["B"]);
   });
 
+  it("marks the lines of what is selected, and a click on a line selects its element", async () => {
+    const text = ["<div", '  data-node-id="A"', ">", "  <button", '    data-node-id="btn"', "  />", "</div>"].join("\n");
+    setCodeFetcher(async () => ({ files: [f("src/screens/A.tsx", text)], warnings: [] }));
+    render(<CodeWorkbench />);
+    const code = await screen.findByTestId("code-text");
+    act(() => useScene.getState().setSelection(["A"]));
+    expect(screen.queryByTestId("code-selected")).toBeNull(); // the whole file
+    fireEvent.click(code, { clientY: 5 * 20 + 3 });
+    expect(useScene.getState().selection).toEqual(["btn"]);
+    expect(screen.getByTestId("code-selected")).toHaveStyle({ top: "68px", height: "60px" });
+    // A drag selects text to copy, and leaves the selection alone.
+    window.getSelection()?.selectAllChildren(code);
+    fireEvent.click(code, { clientY: 3 });
+    expect(useScene.getState().selection).toEqual(["btn"]);
+    window.getSelection()?.removeAllRanges();
+  });
+
   it("loading state, then error with 'Retry' that redoes the request", async () => {
     let fail = true;
     setCodeFetcher(async (d, t, s) => {

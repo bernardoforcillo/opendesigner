@@ -11,7 +11,11 @@ const indentOf = (line: string) => line.length - line.trimStart().length;
 export function linesOfNode(text: string, nodeId: string): LineRange | null {
   const lines = text.split("\n");
   const at = lines.findIndex((l) => l.includes(`data-node-id="${nodeId}"`));
-  if (at < 0) return null;
+  return at < 0 ? null : elementAt(lines, at);
+}
+
+/** The lines of the element whose id is written on line `at`. */
+function elementAt(lines: string[], at: number): LineRange {
   const comment = lines[at].trimStart().startsWith("//");
   let from = at;
   // The tag opens on a line of its own when it has several attributes.
@@ -27,4 +31,18 @@ export function linesOfNode(text: string, nodeId: string): LineRange | null {
     if (level === indent && /^(<\/|\/>)/.test(line)) break;
   }
   return { from, to };
+}
+
+/** The node whose element line `line` (from 0) belongs to: the innermost one. Null outside the elements. */
+export function nodeAtLine(text: string, line: number): string | null {
+  const lines = text.split("\n");
+  // An element is written before what is inside it, so the nearest id above is the innermost. One line further: the
+  // id follows the line that opens the tag.
+  for (let at = Math.min(line + 1, lines.length - 1); at >= 0; at--) {
+    const id = /data-node-id="([^"]+)"/.exec(lines[at])?.[1];
+    if (!id) continue;
+    const { from, to } = elementAt(lines, at);
+    if (from <= line && line <= to) return id;
+  }
+  return null;
 }

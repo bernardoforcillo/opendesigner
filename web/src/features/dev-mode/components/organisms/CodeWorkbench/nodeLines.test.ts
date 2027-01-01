@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { linesOfNode } from "@/features/dev-mode/components/organisms/CodeWorkbench/nodeLines";
+import { linesOfNode, nodeAtLine } from "@/features/dev-mode/components/organisms/CodeWorkbench/nodeLines";
 
 const JSX = `  return (
     <div
@@ -49,5 +49,10 @@ describe("linesOfNode", () => {
 
   it("is null for a node the file does not have", () => {
     expect(linesOfNode(JSX, "z")).toBeNull();
+  });
+
+  it("nodeAtLine gives the innermost element of a line", () => {
+    expect([0, 1, 6, 9, 11, 13, 17, 18].map((l) => nodeAtLine(JSX, l))).toEqual([null, "root", "a", "b", "c", "b", "root", null]);
+    expect([0, 3, 7, 9].map((l) => nodeAtLine(SWIFT, l))).toEqual([null, "a", "c", "b"]);
   });
 });

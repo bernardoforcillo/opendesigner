@@ -19,7 +19,7 @@ import { DevIcon } from "@/ui/ds/dev-parts";
 import { CopyButton } from "@/ui/dev/CopyButton";
 import { PipelineStepper } from "@/ui/dev/PipelineStepper";
 import { selectScreen, useReadiness } from "@/ui/dev/useReadiness";
-import { linesOfNode, type LineRange } from "@/features/dev-mode/components/organisms/CodeWorkbench/nodeLines";
+import { linesOfNode, nodeAtLine, type LineRange } from "@/features/dev-mode/components/organisms/CodeWorkbench/nodeLines";
 
 // THE CODE VIEW (center of Develop): tree of generated files, read-only
 // code with highlighting, and -- on request -- a preview of the same
@@ -156,6 +156,17 @@ function CodeView({ file, nodeId }: { file: CodeFile; nodeId: string | null }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [binary]);
+  // A click on the code selects its element, whose measures and annotations show in the panel. Not a drag, which
+  // selects text to copy; and not the second click of two, which takes a word.
+  const selectAt = (e: React.MouseEvent<HTMLDivElement>) => {
+    const pre = code.current?.querySelector("code");
+    if (!pre || e.detail > 1 || !window.getSelection()?.isCollapsed) return;
+    const id = nodeAtLine(text, Math.floor((e.clientY - pre.getBoundingClientRect().top) / LINE_H));
+    const st = useScene.getState();
+    // Inside an instance the id is a path, "instance/child": the instance is what the document has.
+    const node = id?.split("/").find((x) => st.scene?.nodes.has(x));
+    if (node && st.scene) selectScreen(st.scene, node);
+  };
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="flex h-8 shrink-0 items-center gap-2 border-b border-line px-3">
@@ -164,7 +175,7 @@ function CodeView({ file, nodeId }: { file: CodeFile; nodeId: string | null }) {
         <span className="ml-auto" />
         {!binary && <CopyButton text={text} label={t("Copy the code")} doneLabel={t("Copied")} />}
       </div>
-      <div ref={code} className="relative min-h-0 flex-1 overflow-auto bg-surface pb-16" tabIndex={0} role="region" aria-label={t("Code of {path}", { path: file.path })}>
+      <div ref={code} onClick={binary ? undefined : selectAt} className="relative min-h-0 flex-1 overflow-auto bg-surface pb-16" tabIndex={0} role="region" aria-label={t("Code of {path}", { path: file.path })}>
         {binary ? (
           <EmptyState icon="image" title={t("Binary file")} hint={t("{size} KB: it goes into the zip, it is not shown here.", { size: (file.bytes.length / 1024).toFixed(1) })} />
         ) : (
