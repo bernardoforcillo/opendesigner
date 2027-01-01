@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { act, render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { within, act, render, screen, cleanup, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
@@ -100,6 +100,43 @@ describe("Grid cell section", () => {
     useScene.setState({ selection: ["a"] });
     render(<LayoutRelationControls />);
     expect(screen.queryByText("Grid cell")).toBeNull();
+  });
+});
+
+describe("Auto layout panel, flex mode", () => {
+  const layout = () => useScene.getState().scene!.nodes.at("f").autoLayout!;
+  const names = (group: string) => within(screen.getByRole("group", { name: group })).getAllByRole("button").map((b) => b.textContent);
+
+  it("pads with two numbers while facing sides agree, and with four on request", async () => {
+    install(false);
+    const user = userEvent.setup();
+    render(<AutoLayoutControls run={run} />);
+    const across = within(screen.getByRole("group", { name: "Padding" })).getByRole("textbox", { name: "Horizontal" });
+    await user.clear(across);
+    await user.type(across, "16{Enter}");
+    expect(layout()).toMatchObject({ paddingLeft: 16, paddingRight: 16, paddingTop: 0, paddingBottom: 0 });
+    expect(useScene.getState().undoStack).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Each side" }));
+    const left = screen.getByRole("textbox", { name: "Left" });
+    await user.clear(left);
+    await user.type(left, "4{Enter}");
+    expect(layout()).toMatchObject({ paddingLeft: 4, paddingRight: 16 });
+    expect(screen.queryByRole("button", { name: "Each side" })).toBeNull();
+  });
+
+  it("aligns by the axis one sees, whichever way the children run; baselines only in a row", async () => {
+    install(false);
+    const user = userEvent.setup();
+    render(<AutoLayoutControls run={run} />);
+    expect(names("Horizontal alignment")).toEqual(["Start", "Center", "End", "Distributed"]);
+    expect(names("Vertical alignment")).toEqual(["Start", "Center", "End", "Baseline"]);
+    await user.click(within(screen.getByRole("group", { name: "Horizontal alignment" })).getByRole("button", { name: "End" }));
+    expect(layout()).toMatchObject({ mainAlign: "end", crossAlign: "start" });
+    await user.click(within(screen.getByRole("group", { name: "Direction" })).getByRole("button", { name: "Vertical" }));
+    expect(names("Horizontal alignment")).toEqual(["Start", "Center", "End"]);
+    expect(names("Vertical alignment")).toEqual(["Start", "Center", "End", "Distributed"]);
+    await user.click(within(screen.getByRole("group", { name: "Horizontal alignment" })).getByRole("button", { name: "Center" }));
+    expect(layout()).toMatchObject({ mainAlign: "end", crossAlign: "center" });
   });
 });
 

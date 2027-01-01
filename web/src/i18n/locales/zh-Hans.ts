@@ -1521,6 +1521,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Export as InDesign IDML": "导出为 InDesign IDML",
   "Export text as EPUB (reflowable)": "将文本导出为 EPUB（可重排）",
   "Export text as HTML (reflowable)": "将文本导出为 HTML（可重排）",
+  "Each side": "每一边",
   "More stroke options": "更多描边选项",
   "More type options": "更多文字选项",
   "Recent": "最近使用",

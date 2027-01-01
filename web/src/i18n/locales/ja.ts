@@ -1521,6 +1521,7 @@ export const ja: Record<MessageKey, Message> = {
   "Export as InDesign IDML": "InDesign IDML として書き出す",
   "Export text as EPUB (reflowable)": "テキストを EPUB として書き出す（リフロー）",
   "Export text as HTML (reflowable)": "テキストを HTML として書き出す（リフロー）",
+  "Each side": "各辺",
   "More stroke options": "その他の線オプション",
   "More type options": "その他の文字オプション",
   "Recent": "最近使用",

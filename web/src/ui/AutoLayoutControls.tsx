@@ -1,3 +1,4 @@
+import { useState, type ReactNode } from "react";
 import { panelShows } from "@/verticals";
 import { verticalOf } from "@/store/docSettings";
 import { useScene } from "@/store/store";
@@ -24,8 +25,7 @@ const DIRECTIONS: SegOption<"horizontal" | "vertical">[] = [
 
 // Alignments are pictograms with a line (the edge or the midline) and
 // resting blocks: the base drawing applies to the HORIZONTAL axis, and `rotate`
-// turns it for the vertical one. The main axis is the direction's,
-// the cross axis the other.
+// turns it for the vertical one.
 function aligns(rotate: boolean): SegOption<LayoutAlignLite>[] {
   return [
     { value: "start", label: "Start", icon: "alignStart", rotate },
@@ -40,10 +40,55 @@ const MODES: SegOption<"flex" | "grid">[] = [
   { value: "grid", label: "Grid" },
 ];
 
-// In a grid the main alignment is horizontal and the cross one vertical, whatever the direction.
-const CELL_ALIGNS = (rotate: boolean): SegOption<LayoutAlignLite>[] => aligns(rotate).filter((a) => a.value !== "space-between");
+// Which of the two alignments places the children along `axis`. In a grid the main one is the horizontal one, whatever the direction.
+const alignKey = (a: AutoLayoutLite, axis: "x" | "y") => ((a.mode === "grid" || a.direction !== "vertical") === (axis === "x") ? "mainAlign" : "crossAlign");
+
+// Spreading the children apart is for the axis they follow one another on.
+const axisAligns = (rotate: boolean, spread: boolean): SegOption<LayoutAlignLite>[] => aligns(rotate).filter((a) => spread || a.value !== "space-between");
 
 const checkbox = "size-3.5 shrink-0 cursor-pointer rounded accent-accent";
+
+type PaddingKey = "paddingLeft" | "paddingTop" | "paddingRight" | "paddingBottom";
+
+/** The padding, as two numbers while the sides facing each other agree, which is nearly always; the button shows all four. */
+function PaddingFields({ all, patch, number, side }: {
+  all: readonly AutoLayoutLite[];
+  patch: RunAutoLayout;
+  number: (of: (a: AutoLayoutLite) => number) => { value: number; placeholder: string | undefined };
+  side: (key: PaddingKey, label: string) => ReactNode;
+}) {
+  const { t } = useT();
+  const uneven = all.some((a) => a.paddingLeft !== a.paddingRight || a.paddingTop !== a.paddingBottom);
+  // Kept: making the sides equal again does not take two fields away from under the hands.
+  const [split, setSplit] = useState(uneven);
+  const four = split || uneven;
+  return (
+    <div role="group" aria-label={t("Padding")} className="flex flex-col gap-1">
+      <div className="flex h-5 items-center justify-between">
+        <span className="text-[11px] font-medium text-fg-subtle">{t("Padding")}</span>
+        {!uneven && <button
+          type="button" aria-pressed={four} onClick={() => setSplit(!four)}
+          className="rounded px-1 text-[11px] text-fg-subtle outline-none hover:text-fg focus-visible:shadow-[var(--ring)] aria-pressed:text-accent"
+        >{t("Each side")}</button>}
+      </div>
+      <div className="grid grid-cols-2 gap-1.5">
+        {four ? (
+          <>
+            {side("paddingLeft", "Left")}
+            {side("paddingRight", "Right")}
+            {side("paddingTop", "Top")}
+            {side("paddingBottom", "Bottom")}
+          </>
+        ) : (
+          <>
+            <NumberField label="Horizontal" {...number((a) => a.paddingLeft)} minValue={0} onCommit={(v) => patch({ paddingLeft: v, paddingRight: v })} />
+            <NumberField label="Vertical" {...number((a) => a.paddingTop)} minValue={0} onCommit={(v) => patch({ paddingTop: v, paddingBottom: v })} />
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
 
 /**
  * The AUTO LAYOUT section of the selected frame: on/off (the "+" / "−"
@@ -118,6 +163,15 @@ export function AutoLayoutControls({ run: runAll }: { run: (build: (ids: readonl
   const horizontal = al?.direction !== "vertical";
   const grid = al?.mode === "grid";
   const patch: RunAutoLayout = (p) => run((ids) => autoLayoutOps(ids, lookup, p));
+  // Each frame on its own axis: of a row and a column selected together, one aligned across and the other down.
+  const align = (axis: "x" | "y", v: LayoutAlignLite) => run((ids) => ids.flatMap((id) => {
+    const own = lookup(id)?.autoLayout;
+    if (!own) return [];
+    const key = alignKey(own, axis);
+    if (v === "space-between" && (key !== "mainAlign" || own.mode === "grid")) return [];
+    if (v === "baseline" && (key !== "crossAlign" || own.mode === "grid")) return [];
+    return autoLayoutOps([id], lookup, { [key]: v });
+  }));
   if (!al && !panelShows(verticalOf(scene), "auto-layout")) return null;
   return (
     <Section
@@ -151,44 +205,31 @@ export function AutoLayoutControls({ run: runAll }: { run: (build: (ids: readonl
             </>
           ) : (
             <>
-              <SegButtons
-                label="Direction" value={common(all, (a) => a.direction)} options={DIRECTIONS}
-                onPick={(direction) => run((ids) => autoLayoutOps(ids, lookup, { direction }))}
-              />
-              {num("spacing", "Spacing")}
+              <div className="grid grid-cols-2 gap-1.5">
+                <SegButtons
+                  label="Direction" value={common(all, (a) => a.direction)} options={DIRECTIONS}
+                  onPick={(direction) => run((ids) => autoLayoutOps(ids, lookup, { direction }))}
+                />
+                {num("spacing", "Spacing")}
+              </div>
             </>
           )}
+          <PaddingFields key={selection.join(" ")} all={all} patch={patch} number={number} side={num} />
+          {/* By the axis one sees, not by main and cross, which swap when the direction does. Baselines only line up in a row. */}
           <div className="flex flex-col gap-1">
-            <span className="text-[11px] font-medium text-fg-subtle">{t("Padding")}</span>
+            <span aria-hidden="true" className="text-[11px] font-medium text-fg-subtle">{t("Alignment")}</span>
             <div className="grid grid-cols-2 gap-1.5">
-              {num("paddingLeft", "Left")}
-              {num("paddingRight", "Right")}
-              {num("paddingTop", "Top")}
-              {num("paddingBottom", "Bottom")}
+              <SegButtons
+                label="Horizontal alignment" value={common(all, (a) => a[alignKey(a, "x")])}
+                options={axisAligns(false, !grid && horizontal)} onPick={(v) => align("x", v)}
+              />
+              <SegButtons
+                label="Vertical alignment" value={common(all, (a) => a[alignKey(a, "y")])}
+                options={[...axisAligns(true, !grid && !horizontal), ...(!grid && horizontal ? [{ value: "baseline" as const, label: "Baseline", icon: "alignBaseline" as const }] : [])]}
+                onPick={(v) => align("y", v)}
+              />
             </div>
           </div>
-          {grid ? (
-            <>
-              <SegButtons label="Horizontal alignment" showLabel value={common(all, (a) => a.mainAlign)} options={CELL_ALIGNS(false)} onPick={(mainAlign) => patch({ mainAlign })} />
-              <SegButtons label="Vertical alignment" showLabel value={common(all, (a) => a.crossAlign)} options={CELL_ALIGNS(true)} onPick={(crossAlign) => patch({ crossAlign })} />
-            </>
-          ) : (
-            <>
-              <SegButtons
-                label="Main alignment" showLabel value={common(all, (a) => a.mainAlign)} options={aligns(!horizontal)}
-                onPick={(mainAlign) => run((ids) => autoLayoutOps(ids, lookup, { mainAlign }))}
-              />
-              <SegButtons
-                label="Cross alignment" showLabel value={common(all, (a) => a.crossAlign)}
-                options={[
-                  ...aligns(horizontal).filter((a) => a.value !== "space-between"),
-                  // Baselines only line up in a row.
-                  ...(horizontal ? [] : [{ value: "baseline" as const, label: "Baseline", icon: "alignBaseline" as const }]),
-                ]}
-                onPick={(crossAlign) => run((ids) => autoLayoutOps(ids, lookup, { crossAlign }))}
-              />
-            </>
-          )}
           {!grid && <div className="flex flex-col gap-1.5">
             <label className="flex cursor-pointer items-center gap-1.5 text-[12px] text-fg-muted">
               <input

@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { within, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { applyOp } from "@/store/applyOp";
@@ -37,12 +37,24 @@ describe("auto layout of several frames", () => {
     const spacing = screen.getByRole("textbox", { name: "Spacing" });
     expect(spacing).toHaveValue("");
     expect(spacing).toHaveAttribute("placeholder", "Mixed");
-    expect(screen.getByRole("textbox", { name: "Left" })).toHaveValue("0");
+    expect(screen.getByRole("textbox", { name: "Horizontal" })).toHaveValue("0");
     expect(screen.getByRole("button", { name: "Horizontal" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("checkbox", { name: "Hug width" })).toBePartiallyChecked();
     await userEvent.type(spacing, "8{Enter}");
     expect([at("a"), at("b")].map((n) => n.autoLayout?.spacing)).toEqual([8, 8]);
     expect(spacing).toHaveValue("8");
+  });
+
+  it("aligns a row and a column along the same axis, and spreads only the one that runs along it", async () => {
+    install(frame("a", { autoLayout: layout({}) }), frame("b", { autoLayout: layout({ direction: "vertical" }) }));
+    render(<AutoLayoutControls run={run} />);
+    const across = within(screen.getByRole("group", { name: "Horizontal alignment" }));
+    await userEvent.click(across.getByRole("button", { name: "End" }));
+    expect(at("a").autoLayout).toMatchObject({ mainAlign: "end", crossAlign: layout({}).crossAlign });
+    expect(at("b").autoLayout).toMatchObject({ mainAlign: layout({}).mainAlign, crossAlign: "end" });
+    await userEvent.click(across.getByRole("button", { name: "Distributed" }));
+    expect(at("a").autoLayout?.mainAlign).toBe("space-between");
+    expect(at("b").autoLayout?.crossAlign).toBe("end");
   });
 
   it("leaves alone a selected frame that has none", async () => {
