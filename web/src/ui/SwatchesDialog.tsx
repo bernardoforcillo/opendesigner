@@ -14,6 +14,7 @@ import { applySwatchOps, createSwatchOps, deleteSwatchOps, swatchFromColor, upda
 import { makeSetDocSettingsOp } from "@/tools/ops";
 import type { VariableLite } from "@/store/types";
 import { Button, cls } from "@/ui/ds";
+import { FoldedGroup } from "@/shared/components/molecules/FoldedGroup";
 import { NumberField } from "@/ui/fields/NumberField";
 
 // SWATCHES (document menu): the document's palette. A swatch is a named color — RGB, CMYK process, spot, or a tint of
@@ -105,29 +106,6 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
         <Dialog aria-label={t("Swatches")} className="flex flex-col gap-3 outline-none">
           <h2 className="text-[14px] font-semibold">{t("Swatches")}</h2>
 
-          <div className="grid grid-cols-2 gap-2">
-            <select aria-label={t("Colour mode")} className={cls.select} value={cmykMode ? "cmyk" : "rgb"}
-              onChange={(e) => run([makeSetDocSettingsOp({ ...settings, colorMode: e.target.value === "cmyk" ? "cmyk" : undefined })])}>
-              <option value="rgb">{t("RGB (screens)")}</option>
-              <option value="cmyk">{t("CMYK (print)")}</option>
-            </select>
-            <input aria-label={t("Output profile")} list="icc-profiles" className={cls.input} placeholder={t("Output profile (e.g. FOGRA39)")} defaultValue={settings.iccProfile ?? ""} key={settings.iccProfile ?? ""}
-              onBlur={(e) => { const v = e.target.value.trim(); if (v !== (settings.iccProfile ?? "")) run([makeSetDocSettingsOp({ ...settings, iccProfile: v === "" ? undefined : v })]); }} />
-            <datalist id="icc-profiles">{PROFILES.map((p) => <option key={p} value={p} />)}</datalist>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <input ref={fileRef} type="file" accept=".icc,.icm" aria-label={t("Load ICC profile")} className="hidden" onChange={(e) => { void loadFile(e.target.files?.[0]); e.target.value = ""; }} />
-            <Button onPress={() => fileRef.current?.click()}>{t("Load ICC profile")}</Button>
-            {settings.iccProfileAsset && <Button onPress={() => { setProfileError(false); run([makeSetDocSettingsOp({ ...settings, iccProfileAsset: undefined })]); }}>{t("Remove ICC profile")}</Button>}
-            {profileError && <span role="alert" className="text-danger">{t("That file is not an ICC profile.")}</span>}
-          </div>
-          <p className="text-fg-subtle">
-            {cmykMode ? t("New swatches are CMYK.") + " " : ""}
-            {conv.managed ? t("RGB and CMYK are converted through the document's ICC profile.")
-              : settings.iccProfileAsset ? t("The profile is embedded in the PDF, but its tables cannot be read here: the conversion stays the plain device one.")
-              : t("The conversion between RGB and CMYK is the plain device one: load your printer's ICC profile to apply it.")}
-          </p>
-
           {/* One above the other on a phone: side by side the fields were left with a letter of their name. */}
           <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-[220px_minmax(0,1fr)]">
             <div className="flex flex-col gap-2">
@@ -149,8 +127,8 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
               </ul>
               <div className="flex flex-col gap-1.5">
                 <Button onPress={() => create(cmykMode ? { name: t("New swatch"), cmyk: { c: 0, m: 0, y: 0, k: 100 } } : { name: t("New swatch"), rgb: { r: 0.2, g: 0.4, b: 0.9 } })}>{t("New swatch")}</Button>
-                <Button className={cls.wraps} isDisabled={!firstFill} onPress={() => { if (firstFill) create({ ...swatchFromColor(firstFill), ...(cmykMode ? { cmyk: conv.rgbToCmyk(firstFill) } : {}) }); }}>{t("New from the selected fill")}</Button>
-                <Button isDisabled={!cur || isTint} onPress={() => cur && create({ name: t("{name} 50%", { name: cur.name }), tintOf: cur.id, tint: 50 })}>{t("New tint of this swatch")}</Button>
+                {firstFill && <Button className={cls.wraps} onPress={() => create({ ...swatchFromColor(firstFill), ...(cmykMode ? { cmyk: conv.rgbToCmyk(firstFill) } : {}) })}>{t("New from the selected fill")}</Button>}
+                {cur && !isTint && <Button onPress={() => create({ name: t("{name} 50%", { name: cur.name }), tintOf: cur.id, tint: 50 })}>{t("New tint of this swatch")}</Button>}
               </div>
             </div>
 
@@ -187,17 +165,18 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
                   )}
                   <p className="text-fg-subtle">{describe(t, cur, cur.tintOf ? scene.variables[cur.tintOf] : undefined)}{curCmyk && !isTint ? ` · ${t("prints as {color}", { color: hex(conv.cmykToRgb(curCmyk)) })}` : ""}</p>
                   <div className="flex flex-wrap gap-2">
-                    <Button isDisabled={selection.length === 0} onPress={() => run(applySwatchOps(scene, selection, "fill", cur.id))}>{t("Use for fill")}</Button>
-                    <Button isDisabled={selection.length === 0} onPress={() => run(applySwatchOps(scene, selection, "stroke", cur.id))}>{t("Use for stroke")}</Button>
+                    {selection.length > 0 && <Button onPress={() => run(applySwatchOps(scene, selection, "fill", cur.id))}>{t("Use for fill")}</Button>}
+                    {selection.length > 0 && <Button onPress={() => run(applySwatchOps(scene, selection, "stroke", cur.id))}>{t("Use for stroke")}</Button>}
                     <Button variant="danger" onPress={() => { run(deleteSwatchOps(scene, cur.id)); setSelected(null); }}>{t("Delete")}</Button>
                   </div>
                 </>
               )}
             </div>
           </div>
-          <section aria-label={t("Gradient swatches")} className="flex flex-col gap-2 border-t border-line pt-3">
+          {/* A gradient runs between swatches, or is taken from the selection: with neither there is nothing to do here. */}
+          {(swatches.length > 0 || gradients.length > 0 || selectedGradientNode) && <section aria-label={t("Gradient swatches")} className="flex flex-col gap-2 border-t border-line pt-3">
             <h3 className="text-[13px] font-semibold">{t("Gradient swatches")}</h3>
-            {gradients.length === 0 ? <p className="text-fg-subtle">{t("No gradient swatches yet.")}</p> : (
+            {gradients.length > 0 && (
               <ul aria-label={t("Gradient swatches")} className="flex max-h-[160px] flex-col gap-px overflow-auto">
                 {gradients.map((g) => (
                   <li key={g.id}>
@@ -212,9 +191,7 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
               </ul>
             )}
             <div className="flex flex-wrap items-center gap-2">
-              {/* With no swatch the two pickers were two empty, unnamed boxes above a greyed-out button, with nothing
-                  to say what was missing. They show once there is something to pick, each with its name. */}
-              {swatches.length === 0 ? <p className="w-full text-fg-subtle">{t("A gradient runs from one swatch to another: make the swatches first.")}</p> : (
+              {swatches.length > 0 && (
                 <div className="grid w-full grid-cols-[auto_1fr_auto_1fr] items-center gap-2">
                   <span className="text-fg-muted">{t("From")}</span>
                   <select aria-label={t("Gradient start")} className={cls.select} value={gradStart} onChange={(e) => setGradFrom(e.target.value)}>
@@ -227,23 +204,48 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
                 </div>
               )}
               {[gradStart, gradEnd].some((id) => inkNameOf(scene, id)) && <p className="w-full text-fg-subtle">{t("A gradient prints in process colours: between spot inks it does not use their plates.")}</p>}
-              <Button isDisabled={swatches.length === 0}
+              {swatches.length > 0 && <Button
                 onPress={() => createGradient(createGradientSwatchOps(scene, { name: `${scene.variables[gradStart]?.name ?? ""} → ${scene.variables[gradEnd]?.name ?? ""}`, stops: [{ swatchId: gradStart }, { swatchId: gradEnd }] }))}>
                 {t("New gradient")}
-              </Button>
-              <Button className="!h-auto min-h-7 max-w-full !shrink whitespace-normal py-1 text-left" isDisabled={!selectedGradientNode} onPress={() => selectedGradientNode && createGradient(gradientSwatchFromNodeOps(selectedGradientNode, `${t("New gradient")} ${gradients.length + 1}`))}>
+              </Button>}
+              {selectedGradientNode && <Button className="!h-auto min-h-7 max-w-full !shrink whitespace-normal py-1 text-left" onPress={() => createGradient(gradientSwatchFromNodeOps(selectedGradientNode, `${t("New gradient")} ${gradients.length + 1}`))}>
                 {t("New gradient from the selected fill")}
-              </Button>
+              </Button>}
             </div>
             {curGrad && (
               <div className="flex flex-wrap items-center gap-2">
                 <NameField label={t("Gradient name")} key={curGrad.id + ":name"} name={curGrad.name} onRename={(name) => run(renameGradientSwatchOps(scene, curGrad.id, name))} />
-                <Button isDisabled={selection.length === 0} onPress={() => run(applyGradientSwatchOps(scene, selection, "fill", curGrad.id))}>{t("Use for fill")}</Button>
-                <Button isDisabled={selection.length === 0} onPress={() => run(applyGradientSwatchOps(scene, selection, "stroke", curGrad.id))}>{t("Use for stroke")}</Button>
+                {selection.length > 0 && <Button onPress={() => run(applyGradientSwatchOps(scene, selection, "fill", curGrad.id))}>{t("Use for fill")}</Button>}
+                {selection.length > 0 && <Button onPress={() => run(applyGradientSwatchOps(scene, selection, "stroke", curGrad.id))}>{t("Use for stroke")}</Button>}
                 <Button variant="danger" onPress={() => { run(deleteGradientSwatchOps(scene, curGrad.id)); setGradSel(null); }}>{t("Delete")}</Button>
               </div>
             )}
-          </section>
+          </section>}
+          {/* Who designs for a screen never needs it; who has set it finds it open. */}
+          <FoldedGroup title={t("Print colours (CMYK, ICC profile)")} inUse={cmykMode || !!settings.iccProfile || !!settings.iccProfileAsset}>
+            <div className="grid grid-cols-2 gap-2">
+              <select aria-label={t("Colour mode")} className={cls.select} value={cmykMode ? "cmyk" : "rgb"}
+                onChange={(e) => run([makeSetDocSettingsOp({ ...settings, colorMode: e.target.value === "cmyk" ? "cmyk" : undefined })])}>
+                <option value="rgb">{t("RGB (screens)")}</option>
+                <option value="cmyk">{t("CMYK (print)")}</option>
+              </select>
+              <input aria-label={t("Output profile")} list="icc-profiles" className={cls.input} placeholder={t("Output profile (e.g. FOGRA39)")} defaultValue={settings.iccProfile ?? ""} key={settings.iccProfile ?? ""}
+                onBlur={(e) => { const v = e.target.value.trim(); if (v !== (settings.iccProfile ?? "")) run([makeSetDocSettingsOp({ ...settings, iccProfile: v === "" ? undefined : v })]); }} />
+              <datalist id="icc-profiles">{PROFILES.map((p) => <option key={p} value={p} />)}</datalist>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input ref={fileRef} type="file" accept=".icc,.icm" aria-label={t("Load ICC profile")} className="hidden" onChange={(e) => { void loadFile(e.target.files?.[0]); e.target.value = ""; }} />
+              <Button onPress={() => fileRef.current?.click()}>{t("Load ICC profile")}</Button>
+              {settings.iccProfileAsset && <Button onPress={() => { setProfileError(false); run([makeSetDocSettingsOp({ ...settings, iccProfileAsset: undefined })]); }}>{t("Remove ICC profile")}</Button>}
+              {profileError && <span role="alert" className="text-danger">{t("That file is not an ICC profile.")}</span>}
+            </div>
+            <p className="text-fg-subtle">
+              {cmykMode ? t("New swatches are CMYK.") + " " : ""}
+              {conv.managed ? t("RGB and CMYK are converted through the document's ICC profile.")
+                : settings.iccProfileAsset ? t("The profile is embedded in the PDF, but its tables cannot be read here: the conversion stays the plain device one.")
+                : t("The conversion between RGB and CMYK is the plain device one: load your printer's ICC profile to apply it.")}
+            </p>
+          </FoldedGroup>
           <div className="flex justify-end"><Button onPress={() => onOpenChange(false)}>{t("Done")}</Button></div>
         </Dialog>
       </Modal>

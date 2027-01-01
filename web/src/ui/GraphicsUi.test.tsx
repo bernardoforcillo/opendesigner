@@ -71,14 +71,27 @@ describe("SwatchesDialog: ICC profile and gradient swatches", () => {
   const open = () => render(<SwatchesDialog isOpen onOpenChange={() => {}} />);
   const hash = "ab".repeat(32);
 
-  it("with no swatch it says what a gradient needs, and shows the two pickers once there is one", () => {
+  it("shows gradients once there is a swatch to run from, and no button that could not work", () => {
+    act(() => useScene.getState().setSelection([]));
     open();
-    expect(screen.getByText("A gradient runs from one swatch to another: make the swatches first.")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Gradient start")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Gradient swatches" })).toBeNull();
+    for (const b of screen.getAllByRole("button")) expect(b).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "New swatch" }));
-    expect(screen.queryByText("A gradient runs from one swatch to another: make the swatches first.")).toBeNull();
     expect(screen.getByLabelText("Gradient start")).toBeInTheDocument();
     expect(screen.getByLabelText("Gradient end")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Use for fill" })).toBeNull(); // nothing is selected
+    act(() => useScene.getState().setSelection(["a"]));
+    expect(screen.getByRole("button", { name: "Use for fill" })).toBeEnabled();
+  });
+
+  it("keeps the print settings folded, and open in a document that prints", () => {
+    open();
+    const group = () => screen.getByText("Print colours (CMYK, ICC profile)", { exact: false }).closest("details")!;
+    expect(group().open).toBe(false);
+    cleanup();
+    act(() => useScene.getState().setScene({ ...scene(), settings: { colorMode: "cmyk" } }));
+    open();
+    expect(group().open).toBe(true);
   });
 
   it("offers to load a profile, says the conversion is plain without one, and removes a loaded one", () => {
