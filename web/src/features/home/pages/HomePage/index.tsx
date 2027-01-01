@@ -177,7 +177,7 @@ export function Home({
     }
   }
 
-  // The vertical's name, headline, intro and journey (verticals/index.ts) are English text, which is the key.
+  // The vertical's name, tagline and headline (verticals/index.ts) are English text, which is the key.
   // The delete dialog names the folder in code type, so its sentence is cut at the placeholder.
   const [trashBefore, trashAfter = ""] = t("The document disappears from the list. The files stay in the workspace's {folder} folder, so it can still be recovered by hand.").split("{folder}");
   const returning = !!docs && docs.length > 0;
@@ -278,37 +278,31 @@ export function Home({
 
       <main className="relative min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[1040px] px-4 pb-16 pt-8 sm:px-6">
-          <div role="radiogroup" aria-label={t("Kind of document")} className="mb-5 flex flex-wrap gap-2">
+          <h1 className="text-[22px] font-semibold tracking-[-0.02em]">{tx(def.headline)}</h1>
+          {/* Each kind of work says what it is for: two of the three names share a word, and a name alone had to be guessed. */}
+          <div role="radiogroup" aria-label={t("Kind of document")} className="mt-4 grid gap-2 sm:grid-cols-3">
             {VERTICAL_LIST.map((v) => (
               <button
                 type="button"
                 key={v.id}
                 role="radio"
                 aria-checked={vertical === v.id}
+                aria-label={tx(v.name)}
+                aria-describedby={`kind-${v.id}`}
                 onClick={() => { setVertical(v.id); saveVertical(v.id); }}
                 className={
-                  "flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-[13px] outline-none focus-visible:shadow-[var(--ring)] " +
-                  (vertical === v.id ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-fg-muted hover:border-line-strong hover:text-fg")
+                  "flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left outline-none focus-visible:shadow-[var(--ring)] " +
+                  (vertical === v.id ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-fg hover:border-line-strong")
                 }
               >
-                <Icon name={v.icon} size={14} /> <span className="font-medium">{tx(v.name)}</span>
+                <Icon name={v.icon} size={15} className="mt-0.5 shrink-0" />
+                <span className="min-w-0">
+                  <span className="block text-[13px] font-medium">{tx(v.name)}</span>
+                  <span id={`kind-${v.id}`} className={`mt-0.5 block text-[12px] leading-snug ${vertical === v.id ? "text-fg" : "text-fg-muted"}`}>{tx(v.tagline)}</span>
+                </span>
               </button>
             ))}
           </div>
-          <h1 className="text-[22px] font-semibold tracking-[-0.02em]">{tx(def.headline)}</h1>
-          <p className="mt-1 max-w-[560px] text-[13px] leading-relaxed text-fg-muted">{tx(def.intro)}</p>
-          <ol aria-label={t("The journey")} className="mt-4 flex flex-wrap items-center gap-1.5 text-[12px] text-fg-muted">
-            {def.journey.map((s, i) => (
-              <li key={s.label} className="flex items-center gap-1.5">
-                {/* The arrow leads its step: when the row wraps on a narrow screen it opens the next line
-                    as "and then", instead of trailing off the end of the previous one. */}
-                {i > 0 && <Icon name="chevronRight" size={10} className="text-fg-subtle" />}
-                <span className="flex h-6 items-center gap-1.5 rounded-sm bg-surface px-2.5 shadow-[0_0_0_1px_var(--line)]">
-                  <Icon name={s.icon} size={12} className="text-fg-subtle" /> {tx(s.label)}
-                </span>
-              </li>
-            ))}
-          </ol>
 
           {/* Someone who already has documents came back to one of them: their work comes first, the templates
               after. A first visit has nothing to reopen, so it starts from the templates. */}

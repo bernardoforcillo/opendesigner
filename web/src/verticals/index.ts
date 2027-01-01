@@ -17,6 +17,7 @@ import type { Vertical } from "@/store/types";
 export interface VerticalDef {
   id: Vertical;
   name: string;
+  /** What it is for, in a few words, under its name on the Home. */
   tagline: string;
   icon: IconName;
   /** The modes offered, in order; the first is the one a document opens in. */
@@ -30,10 +31,8 @@ export interface VerticalDef {
   hiddenPanel: readonly string[];
   /** What a "New document" of this vertical starts as. */
   blank: { docName: string };
-  /** The Home's headline and the steps of the journey this kind of work follows. */
+  /** The Home's headline. */
   headline: string;
-  intro: string;
-  journey: readonly { label: string; icon: IconName }[];
 }
 
 // Page-layout controls (text wrap, object styles, threaded frames and columns, the CMYK read-out of a colour): the daily tools of a book, noise
@@ -51,7 +50,7 @@ export const VERTICAL_DEFS: Readonly<Record<Vertical, VerticalDef>> = {
   publishing: {
     id: "publishing",
     name: "Publishing",
-    tagline: "Books, magazines and reports: pages, masters, text that flows, PDF and EPUB.",
+    tagline: "Books, magazines and reports, out to PDF and EPUB.",
     icon: "page",
     modes: ["design"],
     modeLabels: { design: "Layout" },
@@ -60,13 +59,11 @@ export const VERTICAL_DEFS: Readonly<Record<Vertical, VerticalDef>> = {
     hiddenPanel: ["auto-layout"],
     blank: { docName: "Untitled publication" },
     headline: "What do you want to publish?",
-    intro: "Start from a template or a blank page: set the sheet, lay out the text so it flows, style it once, and take a PDF or an EPUB home.",
-    journey: [{ label: "Setup", icon: "page" }, { label: "Layout", icon: "frame" }, { label: "Styles", icon: "text" }, { label: "Flow", icon: "layers" }, { label: "Export", icon: "download" }],
   },
   design: {
     id: "design",
     name: "Design",
-    tagline: "Illustration, UI design and boards: vector, components, variables.",
+    tagline: "Posters, illustrations, interfaces and boards.",
     icon: "pen",
     modes: ["design", "board"],
     modeLabels: {},
@@ -74,13 +71,11 @@ export const VERTICAL_DEFS: Readonly<Record<Vertical, VerticalDef>> = {
     hiddenPanel: PAGE_LAYOUT_PANEL,
     blank: { docName: "Untitled design" },
     headline: "What do you want to design today?",
-    intro: "Start from a template or an open canvas: draw with vector tools, build components and tokens, and export what you made.",
-    journey: [{ label: "Sketch", icon: "pen" }, { label: "Refine", icon: "rect" }, { label: "Tokens", icon: "components" }, { label: "Export", icon: "download" }],
   },
   product: {
     id: "product",
     name: "Design × Development",
-    tagline: "Design the screens, connect the flows, try the prototype and take the code home.",
+    tagline: "App screens, a prototype to try and the code to build them.",
     icon: "code",
     modes: ["design", "flows", "dev", "board"],
     modeLabels: {},
@@ -88,8 +83,6 @@ export const VERTICAL_DEFS: Readonly<Record<Vertical, VerticalDef>> = {
     hiddenPanel: PAGE_LAYOUT_PANEL,
     blank: { docName: "Untitled" },
     headline: "What do you want to design today?",
-    intro: "Start from a template or a blank board: draw the screens, connect them in a flow, try them out as a prototype and take the code home.",
-    journey: [{ label: "Design", icon: "frame" }, { label: "Flows", icon: "flow" }, { label: "Try", icon: "play" }, { label: "Develop", icon: "code" }, { label: "Export", icon: "download" }],
   },
 };
 

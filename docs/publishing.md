@@ -12,7 +12,7 @@ The vertical is stored **in the document** (`settings.vertical`), so everyone wh
 
 ## Choosing and changing it
 
-- On the **Home**, pick the kind of document above the templates: the templates, the headline and the journey change with it, and the choice is remembered. *New document* starts the blank document of that kind.
+- On the **Home**, pick the kind of document above the templates: the templates and the headline change with it, and the choice is remembered. *New document* starts the blank document of that kind.
 - In the editor, **document menu → Document type** switches the current document (one undo step). The top bar, the menu entries and the left panel follow at once. Entries of other kinds of work are tucked away, not removed: *Publishing* hides whiteboard, `.fig` import, plugins and tokens; *Design* and *Design × Development* hide the EPUB export, the print PDF and page setup.
 - Over MCP: `set_document_settings { vertical }` (and `create_document`-style creation through the RPC: `CreateDocumentRequest.vertical`).
 

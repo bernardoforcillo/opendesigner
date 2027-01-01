@@ -263,7 +263,7 @@ describe("Home", () => {
       expect(screen.queryByRole("button", { name: "Create from template: Book" })).toBeNull();
     });
 
-    it("switching to Publishing shows its templates and journey, and remembers the choice", async () => {
+    it("switching to Publishing shows its templates, and remembers the choice", async () => {
       const first = render(<Home client={makeClient()} navigate={() => {}} now={() => NOW} />);
       await screen.findByText("No documents yet");
       await userEvent.click(screen.getByRole("radio", { name: "Publishing" }));
@@ -272,7 +272,6 @@ describe("Home", () => {
         expect(screen.getByRole("button", { name: `Create from template: ${n}` })).toBeInTheDocument();
       }
       expect(screen.queryByRole("button", { name: "Create from template: Onboarding" })).toBeNull();
-      expect(within(screen.getByRole("list", { name: "The journey" })).getByText("Export")).toBeInTheDocument();
       first.unmount();
       render(<Home client={makeClient()} navigate={() => {}} now={() => NOW} />);
       expect(await screen.findByRole("radio", { name: "Publishing" })).toHaveAttribute("aria-checked", "true");
@@ -418,28 +417,24 @@ describe("Home templates in another language", () => {
     expect(screen.getByRole("button", { name: "Crea dal modello: Pubblicazione vuota" })).toHaveTextContent("Un foglio A4 con margini: lo impagini tu.");
   });
 
-  it("the name, headline, intro and journey of every vertical are catalog keys", () => {
+  it("the name, tagline and headline of every vertical are catalog keys", () => {
     for (const v of VERTICAL_LIST) {
-      for (const key of [v.name, v.headline, v.intro, ...v.journey.map((s) => s.label), ...Object.values(v.modeLabels)]) {
+      for (const key of [v.name, v.headline, v.tagline, ...Object.values(v.modeLabels)]) {
         expect(en, key).toHaveProperty([key]);
       }
     }
   });
 
-  it("Italian: the kinds of document, the headline and the journey", async () => {
+  it("Italian: the kinds of document, what each is for, and the headline", async () => {
     act(() => { useLanguage.getState().set("it"); });
     render(<Home client={makeClient()} navigate={() => {}} now={() => NOW} />);
     await screen.findByText("Ancora nessun documento");
     const kinds = screen.getByRole("radiogroup", { name: "Tipo di documento" });
-    expect(within(kinds).getAllByRole("radio").map((r) => r.textContent?.trim())).toEqual(["Editoria", "Design", "Design × Sviluppo"]);
+    expect(within(kinds).getAllByRole("radio").map((r) => r.getAttribute("aria-label"))).toEqual(["Editoria", "Design", "Design × Sviluppo"]);
+    expect(within(kinds).getByRole("radio", { name: "Editoria" })).toHaveAccessibleDescription("Libri, riviste e relazioni, pronti in PDF ed EPUB.");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Che cosa vuoi progettare oggi?");
-    expect(screen.getByText(/^Parti da un modello o da una lavagna vuota: disegna le schermate/)).toBeInTheDocument();
-    const steps = () => within(screen.getByRole("list", { name: "Il percorso" })).getAllByRole("listitem").map((li) => li.textContent?.trim());
-    expect(steps()).toEqual(["Design", "Flussi", "Prova", "Sviluppo", "Esporta"]);
-
     await userEvent.click(within(kinds).getByRole("radio", { name: "Editoria" }));
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Che cosa vuoi pubblicare?");
-    expect(steps()).toEqual(["Impostazione", "Layout", "Stili", "Flusso", "Esporta"]);
   });
 
   it("Italian: a document's menu and the delete dialog; the document's name stays as written", async () => {

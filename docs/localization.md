@@ -107,8 +107,8 @@ The typography controls, the stroke dash, cap and join controls, the size limits
 menu, the share button, the notices of the editor page (connection lost, change rolled back) and its panel tabs, the
 renderer toggle, the document name, the Libraries dialog, the Versions dialog's merge-back section, the prototype player
 (device, path and variables menus), the whole animation timeline (clip list, transport, track area, keyframe inspector,
-property, preset, effect and sound menus, easing, effect text dialog) and, on the Home, the vertical names, headline,
-intro and journey (keys in `@/verticals`, translated at render), the delete dialog, the start errors and the "document not
+property, preset, effect and sound menus, easing, effect text dialog) and, on the Home, the vertical names, tagline
+and headline (keys in `@/verticals`, translated at render), the delete dialog, the start errors and the "document not
 found" page are translated too.
 
 Still English, on purpose or for now:
