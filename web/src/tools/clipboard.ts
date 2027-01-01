@@ -37,7 +37,7 @@ import { MAX_TABLE_SIDE, META_TABLE_SPAN, META_TABLE_TEXT, addRowOps, cellOf, ce
 import { importSvgAt, looksLikeSvg, viewportCenter } from "@/tools/svgImport";
 import { anchoredAmong, remapAnchors, withAnchored } from "@/tools/anchoredCopies";
 import { seenScene } from "@/store/variables";
-import { childrenOf, topmostOf } from "@/store/tree";
+import { ancestorsOf, childrenOf, topmostOf } from "@/store/tree";
 import { pageOf } from "@/store/instanceOps";
 import { applyTransform, worldTransformOf } from "@/canvas/transform";
 import { currentT } from "@/i18n";
@@ -867,8 +867,19 @@ function ontoPage(scene: SceneState, nodes: readonly NodeLite[], pageId: string 
 
 const chosen = () => {
   const { scene, selection } = useScene.getState();
-  return scene && chosenScreen(scene, selection);
+  return scene ? [chosenCard(scene, selection), chosenScreen(scene, selection)].filter((f): f is NodeLite => f !== null) : [];
 };
+
+/** The frame inside a screen that the selection points at, by the same rule: what is drawn on a card is the card's too. */
+function chosenCard(scene: SceneState, selection: readonly string[]): NodeLite | null {
+  if (verticalOf(scene) === "publishing") return null;
+  const takes = (n: NodeLite | undefined) => n && n.kind === "frame" && scene.nodes.has(n.parentId)
+    && [n, ...ancestorsOf(scene, n.id)].every((a) => a.visible && !a.locked && (a.rotation ?? 0) === 0) ? n : null;
+  const nodes = selection.flatMap((id) => scene.nodes.get(id) ?? []);
+  if (nodes.length === 0) return null;
+  const parent = nodes.every((n) => n.parentId === nodes[0]!.parentId) ? scene.nodes.get(nodes[0]!.parentId) : undefined;
+  return (nodes.length === 1 ? takes(nodes[0]) : null) ?? takes(parent);
+}
 
 /** The screen the selection points at: the one selected, or the one everything selected stands in. */
 function chosenScreen(scene: SceneState, selection: readonly string[]): NodeLite | null {
@@ -902,7 +913,10 @@ function ontoScreen(scene: SceneState, nodes: readonly NodeLite[], screen: NodeL
   const x = Math.min(...all.map((o) => o.x)), y = Math.min(...all.map((o) => o.y));
   const r = Math.max(...all.map((o) => o.r)), b = Math.max(...all.map((o) => o.b));
   if (r - x > screen.width || b - y > screen.height) return null;
-  const same = scene.nodes.at(home)?.kind === "frame" && x >= 0 && y >= 0 && r <= screen.width && b <= screen.height;
+  const card = scene.nodes.has(screen.parentId);
+  // As large as the card: another one like it, to go beside.
+  if (card && r - x === screen.width && b - y === screen.height) return null;
+  const same = card === scene.nodes.has(scene.nodes.get(home)?.parentId ?? "") && scene.nodes.at(home)?.kind === "frame" && x >= 0 && y >= 0 && r <= screen.width && b <= screen.height;
   const dx = same ? 0 : Math.round((screen.width - (r - x)) / 2 - x), dy = same ? 0 : Math.round((screen.height - (b - y)) / 2 - y);
   return nodes.map((n) => (roots.includes(n) ? { ...n, parentId: screen.id, x: n.x + dx, y: n.y + dy } : n));
 }
@@ -917,12 +931,13 @@ function freeStep(scene: SceneState, nodes: readonly NodeLite[], pageId: string)
   return step;
 }
 
-function pasteNodes(given: readonly NodeLite[], links?: readonly TransitionLite[], starts?: readonly { flowId: string; nodeId: string }[], carried?: ClipboardLinks, step?: Step, into?: NodeLite | null): string[] {
+function pasteNodes(given: readonly NodeLite[], links?: readonly TransitionLite[], starts?: readonly { flowId: string; nodeId: string }[], carried?: ClipboardLinks, step?: Step, into: readonly NodeLite[] = []): string[] {
   const store = useScene.getState();
   const scene = store.scene;
   if (!scene || given.length === 0) return [];
   const pageId = store.currentPageId;
-  const landed = into ? ontoScreen(scene, given, into) : null;
+  let landed: NodeLite[] | null = null, landedIn = pageId;
+  for (const f of into) if (!landed && (landed = ontoScreen(scene, given, f))) landedIn = f.id;
   const elsewhere = landed ?? ontoPage(scene, given, pageId);
   const nodes = elsewhere ?? given;
   // Same guard as undo/redo (store.ts): with a gesture open (a drag in progress)
@@ -935,7 +950,7 @@ function pasteNodes(given: readonly NodeLite[], links?: readonly TransitionLite[
   const aside = besideScreens(scene, nodes);
   const source = new Map(nodes.map((n) => [n.id, n]));
   const beside = aside && step ? aside.map((n) => (source.has(n.parentId) ? n : { ...n, x: source.get(n.id)!.x + step.x, y: source.get(n.id)!.y + step.y })) : aside;
-  const { ops, roots: ids, copyOf } = beside ? pasteOps(scene, beside, 0) : pasteOps(scene, nodes, elsewhere ? freeStep(scene, nodes, landed ? into!.id : pageId!) : step ?? PASTE_OFFSET);
+  const { ops, roots: ids, copyOf } = beside ? pasteOps(scene, beside, 0) : pasteOps(scene, nodes, elsewhere ? freeStep(scene, nodes, landedIn!) : step ?? PASTE_OFFSET);
   // THE COPY OF A SCREEN KEEPS ITS LINKS. A transition that leaves a copied node is copied with it: from the
   // copy, on the copy's own button, to the same destination -- or to the destination's copy when that was copied
   // too. Without them a duplicated screen was a dead end in the prototype, to be wired again by hand.

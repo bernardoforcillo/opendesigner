@@ -828,6 +828,27 @@ describe("pasteClipboard", () => {
     expect((await pasteOn(["s2"])).parentId).toBe(store().scene!.nodes.at("s2")!.parentId);
   });
 
+  it("pastes into the card chosen in a screen, unless it is another card like it", async () => {
+    setClipboard(null);
+    installScene([
+      rect("s1", { kind: "frame", x: 0, y: 0, width: 400, height: 800 }),
+      rect("c1", { kind: "frame", parentId: "s1", x: 20, y: 20, width: 200, height: 100 }),
+      rect("c2", { kind: "frame", parentId: "s1", x: 20, y: 140, width: 200, height: 100 }),
+      rect("dot", { parentId: "s1", x: 300, y: 700, width: 20, height: 20 }),
+    ]);
+    const store = () => useScene.getState();
+    const copyTo = async (from: string, to: string[]) => {
+      if (from) { store().setSelection([from]); await copySelection(); }
+      if (to.length) store().setSelection(to);
+      const [id] = await pasteClipboard();
+      return store().scene!.nodes.at(id!)!;
+    };
+    expect(await copyTo("dot", ["c1"])).toMatchObject({ parentId: "c1", x: 90, y: 40 });
+    // Again, with the copy selected: the same card, one step aside.
+    expect(await copyTo("", [])).toMatchObject({ parentId: "c1", x: 90 + PASTE_OFFSET, y: 40 + PASTE_OFFSET });
+    expect(await copyTo("c1", ["c2"])).toMatchObject({ parentId: "s1" });
+  });
+
   it("repeats the distance a copy was moved by, until something else is selected", () => {
     installScene([rect("f", { kind: "frame", x: 0, y: 0, width: 600, height: 400 }), rect("a", { parentId: "f", x: 10, y: 20, width: 100, height: 100 })]);
     const store = () => useScene.getState();
