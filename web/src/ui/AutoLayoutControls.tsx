@@ -1,3 +1,5 @@
+import { panelShows } from "@/verticals";
+import { verticalOf } from "@/store/docSettings";
 import { useScene } from "@/store/store";
 import { common } from "@/store/common";
 import { useT } from "@/i18n";
@@ -116,6 +118,7 @@ export function AutoLayoutControls({ run: runAll }: { run: (build: (ids: readonl
   const horizontal = al?.direction !== "vertical";
   const grid = al?.mode === "grid";
   const patch: RunAutoLayout = (p) => run((ids) => autoLayoutOps(ids, lookup, p));
+  if (!al && !panelShows(verticalOf(scene), "auto-layout")) return null;
   return (
     <Section
       title="Auto layout"
@@ -231,7 +234,8 @@ export function AutoLayoutControls({ run: runAll }: { run: (build: (ids: readonl
 export function WrapInAutoLayoutButton() {
   // A table's cell stays in its grid (tools/grouping.ts refuses the wrap): no button that would do nothing.
   const inTable = useScene((s) => !!s.scene && s.selection.some((id) => cellOf(s.scene!, id) !== null));
-  if (inTable) return null;
+  const offered = useScene((s) => panelShows(verticalOf(s.scene), "auto-layout"));
+  if (inTable || !offered) return null;
   return (
     <Section
       title="Auto layout"

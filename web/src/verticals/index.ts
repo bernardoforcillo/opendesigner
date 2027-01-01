@@ -56,7 +56,8 @@ export const VERTICAL_DEFS: Readonly<Record<Vertical, VerticalDef>> = {
     modes: ["design"],
     modeLabels: { design: "Layout" },
     hiddenMenu: ["board", "import-fig", "plugins", "variables"],
-    hiddenPanel: [],
+    // A page is laid out by hand, on its margins and grid: rows and columns that arrange themselves are for screens.
+    hiddenPanel: ["auto-layout"],
     blank: { docName: "Untitled publication" },
     headline: "What do you want to publish?",
     intro: "Start from a template or a blank page: set the sheet, lay out the text so it flows, style it once, and take a PDF or an EPUB home.",
