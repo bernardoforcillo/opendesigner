@@ -639,6 +639,8 @@ export const it: Record<MessageKey, Message> = {
   "No layers": "Nessun livello",
   "Draw a shape with the tools below: it will appear here.": "Disegna una forma con gli strumenti qui sotto: apparirà qui.",
   "Collapse {name}": "Comprimi {name}",
+  "Meeting": "Riunione",
+  "Timer, dot voting, reactions and following": "Timer, voto a punti, reazioni e segui una persona",
   "Expand {name}": "Espandi {name}",
   "Reorder {name}": "Riordina {name}",
   "Drag to reorder or reparent (Alt+↑ / Alt+↓)": "Trascina per riordinare o cambiare contenitore (Alt+↑ / Alt+↓)",

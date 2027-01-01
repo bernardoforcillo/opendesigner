@@ -1,6 +1,7 @@
 import { labelOf } from "@/store/stickyNote";
 import { useEffect, useState } from "react";
 import { useScene } from "@/store/store";
+import { Icon } from "@/ui/ds";
 import { showNode } from "@/canvas/zoomCommands";
 import { leaveOnEnterOrEscape } from "@/shared/hooks/leaveField";
 import { useT } from "@/i18n";
@@ -26,6 +27,9 @@ function useNow(on: boolean): number {
  * The facilitator's strip, at the top of the Board: a countdown everyone sees, dot voting with its
  * results, cursor chat and reactions, and follow mode. Everything here is shared through presence
  * (store/facilitation.ts) and nothing is written to the document.
+ *
+ * It rests as one button: a person arranging notes on their own had minutes, dots and emoji laid over the board
+ * and nothing to use them for. It opens by itself when a countdown, a vote or a follow is under way.
  */
 export function FacilitationBar({ myId }: { myId: string }) {
   const { t } = useT();
@@ -34,12 +38,29 @@ export function FacilitationBar({ myId }: { myId: string }) {
   const scene = useScene((s) => s.scene);
   const [draft, setDraft] = useState("");
   const [showResults, setShowResults] = useState(false);
+  const [choice, setChoice] = useState<boolean | null>(null);
   const timer = activeTimer(peers, f.timer, Date.now(), 8000, myId);
   const now = useNow(timer !== null);
   const counts = tally(peers, f.votes);
   // What was voted and then deleted is no result: it was listed by its id.
   const ranked = ranking(counts).filter((r) => !scene || scene.nodes.has(r.id));
   const others = Object.values(peers).filter((p) => p.hasView);
+  const underWay = timer !== null || Object.keys(counts).length > 0 || f.following !== null;
+  // Once opened it stays: taking back the last dot must not fold it under the pointer.
+  useEffect(() => { if (underWay) setChoice((c) => c ?? true); }, [underWay]);
+  const open = choice ?? underWay;
+
+  if (!open) {
+    return (
+      <div className={`${timer ? "" : "@max-[220px]:hidden"} absolute left-3 top-3 z-20 flex items-center gap-1 rounded-xl bg-raised p-1 text-[12px] text-fg shadow-bar`}>
+        <button type="button" className={`${BTN} flex items-center gap-1.5`} aria-expanded={false} title={t("Timer, dot voting, reactions and following")} onClick={() => setChoice(true)}>
+          <Icon name="user" size={13} /> {t("Meeting")}
+        </button>
+        {/* Folded by hand while a countdown runs: the time left stays in sight. */}
+        {timer && <span role="timer" aria-label={t("Timer")} className={`pr-2 font-mono text-[13px] font-semibold tabular-nums ${now >= timer.endMs ? "text-danger" : ""}`}>{formatRemaining(timer.endMs, now)}</span>}
+      </div>
+    );
+  }
 
   return (
     // Top left, and on a wide canvas no wider than what the "Getting started" card (top right, 232px) leaves:
@@ -61,7 +82,7 @@ export function FacilitationBar({ myId }: { myId: string }) {
       )}
       <span className="mx-1 h-5 w-px bg-line" />
       <span className="px-1 tabular-nums" role="status" aria-label={t("Dots left")}>{t("{left}/{total} dots", { left: f.votesPerPerson - f.votes.length, total: f.votesPerPerson })}</span>
-      <button type="button" className={BTN} disabled={f.votes.length === 0} onClick={() => f.clearVotes()}>{t("Take back")}</button>
+      {f.votes.length > 0 && <button type="button" className={BTN} onClick={() => f.clearVotes()}>{t("Take back")}</button>}
       <button type="button" className={BTN} aria-pressed={showResults} onClick={() => setShowResults((v) => !v)}>{t("Results")}</button>
       <span className="mx-1 h-5 w-px bg-line" />
       <span role="group" aria-label={t("Reactions")} className="flex items-center">
@@ -83,8 +104,8 @@ export function FacilitationBar({ myId }: { myId: string }) {
           className="h-7 w-28 rounded-md bg-surface-3 px-2 text-[12px] outline-none focus-visible:shadow-[var(--ring)]"
         />
       </form>
-      <span className="mx-1 h-5 w-px bg-line" />
-      <label className="flex items-center gap-1 px-1 text-fg-muted">
+      {/* Alone there is nobody to follow. */}
+      {(others.length > 0 || f.following !== null) && <label className="flex items-center gap-1 px-1 text-fg-muted">
         <span className="sr-only">{t("Follow")}</span>
         <select
           aria-label={t("Follow")}
@@ -95,7 +116,8 @@ export function FacilitationBar({ myId }: { myId: string }) {
           <option value="">{t("Follow nobody")}</option>
           {others.map((p) => <option key={p.clientId} value={p.clientId}>{p.nickname}</option>)}
         </select>
-      </label>
+      </label>}
+      <button type="button" className={`${BTN} px-1.5`} aria-label={t("Collapse {name}", { name: t("Meeting") })} aria-expanded={true} onClick={() => setChoice(false)}><Icon name="x" size={12} /></button>
       {showResults && (
         <ol aria-label={t("Voting results")} className="mt-1 flex w-full flex-col gap-0.5 border-t border-line px-1 pt-1">
           {ranked.length === 0 && <li className="text-fg-subtle">{t("No dots yet.")}</li>}

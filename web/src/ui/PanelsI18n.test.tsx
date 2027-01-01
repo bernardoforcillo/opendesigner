@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { useLanguage } from "@/i18n";
 import { ComponentsPanel } from "@/ui/ComponentsPanel";
+import { useFacilitation } from "@/store/facilitation";
 import { FacilitationBar } from "@/ui/FacilitationBar";
 import { useScene } from "@/store/store";
 import { emptyScene } from "@/store/types";
@@ -26,10 +27,12 @@ describe("panels follow the language", () => {
 
   it("Facilitation bar", () => {
     act(() => { useLanguage.getState().set("it"); });
+    useFacilitation.setState({ votes: ["a"] });
     render(<FacilitationBar myId="me" />);
     expect(screen.getByRole("group", { name: "Facilitazione" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Ritira" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Risultati" })).toBeTruthy();
     expect(screen.getByPlaceholderText("Scrivi qualcosa…")).toBeTruthy();
+    act(() => useFacilitation.setState({ votes: [] }));
   });
 });

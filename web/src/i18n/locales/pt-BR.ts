@@ -639,6 +639,8 @@ export const ptBR: Record<MessageKey, Message> = {
   "No layers": "Sem camadas",
   "Draw a shape with the tools below: it will appear here.": "Desenhe uma forma com as ferramentas abaixo: ela aparecerá aqui.",
   "Collapse {name}": "Recolher {name}",
+  "Meeting": "Reunião",
+  "Timer, dot voting, reactions and following": "Temporizador, votação com pontos, reações e seguir alguém",
   "Expand {name}": "Expandir {name}",
   "Reorder {name}": "Reordenar {name}",
   "Drag to reorder or reparent (Alt+↑ / Alt+↓)": "Arraste para reordenar ou mudar de contêiner (Alt+↑ / Alt+↓)",

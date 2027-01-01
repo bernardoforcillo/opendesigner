@@ -27,7 +27,7 @@ A connector is a vector node whose `meta` names its ends (`connector.from`, `con
 
 ### Facilitation
 
-A strip on top of the Board (`FacilitationBar`) with:
+A strip on top of the Board (`FacilitationBar`). It rests as one button, **Meeting**, and opens with a click, or by itself when a countdown, a vote or a follow is under way. It holds:
 
 - a **timer** (1, 3 or 5 minutes) that every person sees counting down; the one who started it can stop it;
 - **dot voting**: five dots per person, put with the Vote tool (Alt-click takes one back), shown as red badges with the total on each node, **Results** lists the ranking (a note by its words) and selects the node;

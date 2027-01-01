@@ -6,14 +6,26 @@ import { useFacilitation } from "@/store/facilitation";
 import { newPeer, usePresence } from "@/store/presence";
 
 afterEach(cleanup);
+const show = () => { render(<FacilitationBar myId="me" />); fireEvent.click(screen.getByRole("button", { name: "Meeting" })); };
 beforeEach(() => {
   useFacilitation.setState({ votes: [], timer: null, chat: "", reaction: "", emoteSeq: 0, following: null });
   usePresence.setState({ peers: {} });
 });
 
 describe("FacilitationBar", () => {
-  it("starts a timer that everyone sees, and the starter can stop it", () => {
+  it("rests as one button, and folds back to it with the time left in sight", () => {
     render(<FacilitationBar myId="me" />);
+    expect(screen.getAllByRole("button").map((b) => b.textContent?.trim())).toEqual(["Meeting"]);
+    fireEvent.click(screen.getByRole("button", { name: "Meeting" }));
+    expect(screen.queryByLabelText("Follow")).toBeNull(); // alone: nobody to follow
+    fireEvent.click(screen.getByRole("button", { name: "3 min" }));
+    fireEvent.click(screen.getByRole("button", { name: "Collapse Meeting" }));
+    expect(screen.queryByRole("button", { name: "Results" })).toBeNull();
+    expect(screen.getByRole("timer").textContent).toMatch(/^[23]:\d\d/);
+  });
+
+  it("starts a timer that everyone sees, and the starter can stop it", () => {
+    show();
     fireEvent.click(screen.getByRole("button", { name: "3 min" }));
     expect(useFacilitation.getState().timer).not.toBeNull();
     expect(screen.getByRole("timer").textContent).toMatch(/^[23]:\d\d/);
@@ -22,7 +34,7 @@ describe("FacilitationBar", () => {
   });
 
   it("beside an open panel on a phone it goes away, unless a countdown is running", () => {
-    render(<FacilitationBar myId="me" />);
+    show();
     const bar = screen.getByRole("group", { name: "Facilitation" });
     expect(bar.className).toContain("@max-[220px]:hidden");
     fireEvent.click(screen.getByRole("button", { name: "3 min" }));
@@ -42,6 +54,7 @@ describe("FacilitationBar", () => {
     expect(screen.getByLabelText("Dots left").textContent).toBe("3/5 dots");
     fireEvent.click(screen.getByRole("button", { name: "Take back" }));
     expect(useFacilitation.getState().votes).toEqual([]);
+    expect(screen.getByLabelText("Dots left")).toBeTruthy(); // it does not fold under the pointer
   });
 
   it("lists the results, mine and theirs together", () => {
@@ -56,7 +69,7 @@ describe("FacilitationBar", () => {
 
   it("sends a reaction and a chat line, and follows a person who shares their view", () => {
     usePresence.setState({ peers: { p: newPeer("p", "Pia", { hasView: true }) } });
-    render(<FacilitationBar myId="me" />);
+    show();
     fireEvent.click(screen.getByRole("button", { name: "React 🎉" }));
     expect(useFacilitation.getState()).toMatchObject({ reaction: "🎉", emoteSeq: 1 });
     fireEvent.change(screen.getByLabelText("Say something at your cursor"), { target: { value: "look here" } });

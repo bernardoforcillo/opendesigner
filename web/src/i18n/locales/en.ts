@@ -577,6 +577,8 @@ const PLAIN = [
   "No layers",
   "Draw a shape with the tools below: it will appear here.",
   "Collapse {name}",
+  "Meeting",
+  "Timer, dot voting, reactions and following",
   "Expand {name}",
   "Reorder {name}",
   "Drag to reorder or reparent (Alt+↑ / Alt+↓)",

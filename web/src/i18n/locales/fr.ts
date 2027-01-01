@@ -640,6 +640,8 @@ export const fr: Record<MessageKey, Message> = {
   "No layers": "Aucun calque",
   "Draw a shape with the tools below: it will appear here.": "Dessinez une forme avec les outils ci-dessous : elle apparaîtra ici.",
   "Collapse {name}": "Replier {name}",
+  "Meeting": "Réunion",
+  "Timer, dot voting, reactions and following": "Minuteur, vote par points, réactions et suivi",
   "Expand {name}": "Déplier {name}",
   "Reorder {name}": "Réorganiser {name}",
   "Drag to reorder or reparent (Alt+↑ / Alt+↓)": "Faites glisser pour réorganiser ou changer de parent (Alt+↑ / Alt+↓)",

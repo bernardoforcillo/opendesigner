@@ -639,6 +639,8 @@ export const es: Record<MessageKey, Message> = {
   "No layers": "Sin capas",
   "Draw a shape with the tools below: it will appear here.": "Dibuja una forma con las herramientas de abajo: aparecerá aquí.",
   "Collapse {name}": "Contraer {name}",
+  "Meeting": "Reunión",
+  "Timer, dot voting, reactions and following": "Temporizador, votación con puntos, reacciones y seguimiento",
   "Expand {name}": "Expandir {name}",
   "Reorder {name}": "Reordenar {name}",
   "Drag to reorder or reparent (Alt+↑ / Alt+↓)": "Arrastra para reordenar o cambiar de contenedor (Alt+↑ / Alt+↓)",

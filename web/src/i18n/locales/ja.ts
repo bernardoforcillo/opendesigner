@@ -639,6 +639,8 @@ export const ja: Record<MessageKey, Message> = {
   "No layers": "レイヤーはありません",
   "Draw a shape with the tools below: it will appear here.": "下のツールで図形を描くと、ここに表示されます。",
   "Collapse {name}": "{name} を折りたたむ",
+  "Meeting": "ミーティング",
+  "Timer, dot voting, reactions and following": "タイマー、ドット投票、リアクション、フォロー",
   "Expand {name}": "{name} を展開",
   "Reorder {name}": "{name} の順序を変更",
   "Drag to reorder or reparent (Alt+↑ / Alt+↓)": "ドラッグして順序や親を変更 (Alt+↑ / Alt+↓)",

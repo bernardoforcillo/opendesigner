@@ -639,6 +639,8 @@ export const zhHans: Record<MessageKey, Message> = {
   "No layers": "没有图层",
   "Draw a shape with the tools below: it will appear here.": "用下方的工具绘制形状，它会显示在这里。",
   "Collapse {name}": "折叠 {name}",
+  "Meeting": "会议",
+  "Timer, dot voting, reactions and following": "计时器、圆点投票、回应和跟随",
   "Expand {name}": "展开 {name}",
   "Reorder {name}": "重新排序 {name}",
   "Drag to reorder or reparent (Alt+↑ / Alt+↓)": "拖动以重新排序或更改所属容器（Alt+↑ / Alt+↓）",
