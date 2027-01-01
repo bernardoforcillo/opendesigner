@@ -2,6 +2,7 @@ import { pageOf } from "@/store/instanceOps";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { Bounds } from "@/canvas/geometry";
 import { contentWorldBounds } from "@/store/groups";
+import { selectionWorldBounds } from "@/renderer/overlayRenderer";
 import { hasLayout, participates } from "@/store/layout";
 import { orderKeyBetween } from "@/store/orderKey";
 import { childrenOf, isAncestorOf } from "@/store/tree";
@@ -20,6 +21,8 @@ import { makeReparentOp, makeSetPropsOp } from "@/tools/ops";
 //
 // All in pure functions: the gesture state lives in the select tool, here there is only
 // the geometry and the ops.
+
+type WithLayout = NodeLite & { autoLayout: NonNullable<NodeLite["autoLayout"]> };
 
 export interface LayoutDrop {
   frameId: string;
@@ -117,6 +120,38 @@ export function computeLayoutDrop(
       out: { parentId, x: local.x, y: local.y },
     };
   }
+  return placeIn(scene, dragged, frame, frameBox, p);
+}
+
+/** A frame this large standing on the page is a screen: dragged over another one, it is only passing. */
+const SCREEN_MIN_SIDE = 160;
+
+/**
+ * Where an object that is in NO auto layout would enter one: a picture dragged onto a card, a button onto a row. It
+ * stayed lying on top, and only what was already in an auto layout could be given a place in another. null when nothing
+ * takes it: whatever does not fit in the frame is passing over it (a background does not go into a button), and so are
+ * the screens and what a layout does not arrange.
+ */
+export function enterLayoutDrop(scene: SceneState, ids: readonly string[], p: { x: number; y: number }): LayoutDrop | null {
+  if (ids.length === 0) return null;
+  for (const id of ids) {
+    const n = scene.nodes.get(id);
+    if (!n || !participates(n) || hasLayout(scene.nodes.get(n.parentId))) return null;
+    if (n.kind === "frame" && scene.pages.some((pg) => pg.id === n.parentId) && Math.min(n.width, n.height) >= SCREEN_MIN_SIDE) return null;
+  }
+  const size = selectionWorldBounds(scene, [...ids]);
+  if (!size) return null;
+  const dragged = new Set(ids);
+  // The innermost that is large enough: over a small label in a card, the card.
+  for (let f = frameAt(scene, dragged, p) ?? undefined; f; f = scene.nodes.get(f.parentId)) {
+    if (f.locked) return null;
+    const box = hasLayout(f) ? contentWorldBounds(scene, f) : null;
+    if (box && hasLayout(f) && size.width <= box.width && size.height <= box.height) return placeIn(scene, dragged, f, box, p);
+  }
+  return null;
+}
+
+function placeIn(scene: SceneState, dragged: ReadonlySet<string>, frame: WithLayout, frameBox: Bounds, p: { x: number; y: number }): LayoutDrop | null {
   const al = frame.autoLayout;
   const vertical = al.direction === "vertical";
 

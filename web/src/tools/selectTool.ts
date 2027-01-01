@@ -47,7 +47,7 @@ import { threadDropOps, threadPortHit, threadPortOf } from "@/selection/threadPo
 import { wrapSelectionInFrame } from "@/tools/wrapFrame";
 import { detachSelectedInstances } from "@/tools/instanceActions";
 import { screenDropOps } from "@/tools/drawParent";
-import { computeLayoutDrop, layoutDropOps, reorderableParent, type LayoutDrop } from "@/tools/layoutDrop";
+import { computeLayoutDrop, enterLayoutDrop, layoutDropOps, reorderableParent, type LayoutDrop } from "@/tools/layoutDrop";
 import { makeCreateComponentOp, makeSetPropsOp, uuid } from "@/tools/ops";
 import { resizedOps, resizeStartOf, type ResizeStart } from "@/tools/resizeNodes";
 import type { SceneState } from "@/store/types";
@@ -428,6 +428,14 @@ export function createSelectTool(): Tool {
       ? { ...reorder.box, x: reorder.box.x + (p.x - dragAnchor.x), y: reorder.box.y + (p.y - dragAnchor.y) }
       : null;
     useScene.getState().setLayoutDrop(drop ? { indicator: drop.indicator, ghost } : null);
+    return drop;
+  }
+
+  /** A free object over an auto layout: where it would enter it, with the line that says so. Alt keeps it free. */
+  function entryStep(e: PointerEvent, ctx: ToolContext): LayoutDrop | null {
+    const scene = ctx.getScene();
+    const drop = scene && dragStart && !lastMods.alt ? enterLayoutDrop(scene, Object.keys(dragStart), ctx.toWorld(e)) : null;
+    useScene.getState().setLayoutDrop(drop ? { indicator: drop.indicator, ghost: null } : null);
     return drop;
   }
 
@@ -1023,7 +1031,9 @@ export function createSelectTool(): Tool {
         return;
       }
       const step = dragOps(e, ctx, lastMods);
-      useScene.getState().setSnapGuides(step.guides);
+      const entry = entryStep(e, ctx);
+      // With a place in a row to go to, what it lines up with on the way does not count.
+      useScene.getState().setSnapGuides(entry ? [] : step.guides);
       useScene.getState().applyLocalAll(step.ops);
     },
 
@@ -1136,7 +1146,9 @@ export function createSelectTool(): Tool {
         const scene = ctx.getScene();
         const moved: Record<string, { x: number; y: number }> = {};
         for (const op of ops) if (op.kind.case === "setProps" && op.kind.value.patch) moved[op.kind.value.id] = { x: op.kind.value.patch.x, y: op.kind.value.patch.y };
-        useScene.getState().endGesture(scene ? [...ops, ...screenDropOps(scene, moved)] : ops);
+        const entry = entryStep(e, ctx);
+        const landed = !scene ? [] : entry ? layoutDropOps(scene, Object.keys(dragStart), entry) : screenDropOps(scene, moved);
+        useScene.getState().endGesture([...ops, ...landed]);
       } else if (toggleOff) {
         useScene.getState().toggleSelection(toggleOff);
       } else if (narrowTo) {

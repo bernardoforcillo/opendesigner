@@ -178,3 +178,55 @@ describe("dragging a child of a frame WITHOUT auto layout", () => {
     expect(useScene.getState().scene!.nodes.at("a")).toMatchObject({ x: 20, y: 15 });
   });
 });
+
+describe("dragging a free object over an auto layout", () => {
+  // Beside the frame, on the page; the pointer takes it by its middle.
+  function free(over: Partial<NodeLite> = {}) {
+    install(AL);
+    const scene = useScene.getState().scene!;
+    useScene.getState().setScene({ ...scene, nodes: scene.nodes
+      // The row stands in a screen, as rows do.
+      .set("s", node("s", "page1", "a0", { kind: "frame", width: 480, height: 290 })).set("f", { ...scene.nodes.at("f"), parentId: "s" })
+      .set("x", node("x", "page1", "b0", { x: 500, y: 300, ...over })) });
+    const sync = new FakeSync();
+    useScene.getState().setSync(sync);
+    const tool = createSelectTool(), ctx = fakeCtx();
+    const n = useScene.getState().scene!.nodes.at("x");
+    tool.onPointerDown!(at(n.x + n.width / 2, n.y + n.height / 2), ctx);
+    return { tool, ctx, sync };
+  }
+
+  it("says where it would go and enters there, in one undo step", () => {
+    const { tool, ctx } = free();
+    tool.onPointerMove!(at(300, 200), ctx);
+    expect(useScene.getState().layoutDrop).toBeNull();
+    tool.onPointerMove!(at(57, 40), ctx);
+    expect(useScene.getState().layoutDrop?.indicator).toMatchObject({ x: 54, height: 100 });
+    tool.onPointerUp!(at(57, 40), ctx);
+    expect(orderOf()).toEqual(["a", "x", "b", "c"]);
+    expect(useScene.getState().layoutDrop).toBeNull();
+    // The row has made room for it.
+    expect(useScene.getState().scene!.nodes.at("x")).toMatchObject({ parentId: "f", x: 60, y: 0 });
+    expect(useScene.getState().scene!.nodes.at("b").x).toBe(120);
+    useScene.getState().undo();
+    expect(orderOf()).toEqual(["a", "b", "c"]);
+    expect(useScene.getState().scene!.nodes.at("x")).toMatchObject({ parentId: "page1", x: 500, y: 300 });
+  });
+
+  it("stays free with Alt, and when it is too large to fit", () => {
+    const alt = free();
+    const held = { ...at(57, 40), altKey: true } as PointerEvent;
+    alt.tool.onPointerMove!(held, alt.ctx);
+    expect(useScene.getState().layoutDrop).toBeNull();
+    alt.tool.onPointerUp!(held, alt.ctx);
+    expect(orderOf()).toEqual(["a", "b", "c"]);
+
+    for (const over of [{ height: 101 }, { kind: "frame" as const, width: 200, height: 200 }]) {
+      const { tool, ctx } = free(over);
+      tool.onPointerMove!(at(57, 40), ctx);
+      expect(useScene.getState().layoutDrop).toBeNull();
+      tool.onPointerUp!(at(57, 40), ctx);
+      expect(orderOf()).toEqual(["a", "b", "c"]);
+    }
+  });
+});
