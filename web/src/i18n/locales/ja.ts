@@ -1351,6 +1351,7 @@ export const ja: Record<MessageKey, Message> = {
   "Correct automatically": "自動で修正",
   "What is left is for you to judge.": "残りはご自身で判断してください。",
   "{n} variants": { one: "{n}個のバリアント", other: "{n}個のバリアント" },
+  "The paragraph style decides the font, the size and the spacing.": "フォント、サイズ、間隔は段落スタイルで決まります。",
   "{n} corrections made, which Undo takes back.": { one: "{n} 件を修正しました。「元に戻す」で取り消せます。", other: "{n} 件を修正しました。「元に戻す」で取り消せます。" },
   "There is already a condition with this name.": "この名前の条件はすでにあります。",
   "Use letters without accents, digits, spaces, - and _.": "アクセントのない英字、数字、スペース、- と _ を使用してください。",

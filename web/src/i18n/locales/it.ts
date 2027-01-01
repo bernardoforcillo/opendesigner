@@ -1351,6 +1351,7 @@ export const it: Record<MessageKey, Message> = {
   "Correct automatically": "Correggi in automatico",
   "What is left is for you to judge.": "Quello che resta va deciso da te.",
   "{n} variants": { one: "{n} variante", other: "{n} varianti" },
+  "The paragraph style decides the font, the size and the spacing.": "Lo stile di paragrafo decide il carattere, la dimensione e la spaziatura.",
   "{n} corrections made, which Undo takes back.": { one: "{n} correzione fatta: Annulla la riporta indietro.", other: "{n} correzioni fatte: Annulla le riporta indietro." },
   "There is already a condition with this name.": "Esiste già una condizione con questo nome.",
   "Use letters without accents, digits, spaces, - and _.": "Usa lettere senza accenti, cifre, spazi, - e _.",

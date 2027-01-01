@@ -731,6 +731,7 @@ const PLAIN = [
   "Column span",
   "Row span",
   "Fill container",
+  "The paragraph style decides the font, the size and the spacing.",
   "In the flow", "Min", "Max",
   "Absolute",
   "Layout position",

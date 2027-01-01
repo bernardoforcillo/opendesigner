@@ -1,3 +1,4 @@
+import { storyHeads, styleOps } from "@/ui/typographyOps";
 import { useAccess } from "@/rpc/access";
 import { PreflightPanel } from "@/ui/shell/PreflightPanel";
 import "@testing-library/jest-dom/vitest";
@@ -59,6 +60,15 @@ describe("ThreadControls", () => {
     useScene.setState({ selection: ["B", "A"] });
     const { container } = render(<ThreadControls />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("a frame that goes on a story reads and writes the style of the one it starts in", () => {
+    install(["B"], frame("A", { meta: { [META_NEXT]: "B" } }, "alpha beta"), frame("B", { x: 200 }, ""));
+    const scene = useScene.getState().scene!;
+    expect(storyHeads(scene, ["B", "A"])).toEqual(["A"]);
+    for (const op of styleOps(scene, ["B"], { italic: true })) useScene.getState().apply(op);
+    expect(node("A").text!.style.italic).toBe(true);
+    expect(node("B").text!.style.italic).toBeUndefined();
   });
 
   it("adds a linked empty frame beside a single frame and selects it", () => {

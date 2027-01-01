@@ -2,7 +2,8 @@ import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { resolveNode } from "@/store/variables";
 import type { FontLite, NodeLite, SceneState, TextStyleDefLite, TextStyleLite } from "@/store/types";
 import { DEFAULT_FONT_FAMILY } from "@/renderer/text";
-import { applyParagraphRange, applyRun, paragraphCount, richFields } from "@/store/richText";
+import { applyParagraphRange, applyRun, flattenStyle, paragraphCount, resolveRichNode, richFields } from "@/store/richText";
+import { headOf } from "@/store/threads";
 import { makeSetFontOp, makeSetPropsOp, makeSetTextOp, makeSetTextStyleDefOp, uuid } from "@/tools/ops";
 
 // The pure half of the typography UI (TypographyControls, FontsDialog): it reads a
@@ -35,7 +36,7 @@ export function effectiveStyle(scene: SceneState, n: NodeLite): TextStyleLite | 
  * otherwise change nothing visible.
  */
 export function styleOps(scene: SceneState, ids: readonly string[], patch: Partial<TextStyleLite>): Op[] {
-  return ids.flatMap((id) => {
+  return storyHeads(scene, ids).flatMap((id) => {
     const n = scene.nodes.at(id);
     if (!n || n.kind !== "text" || !n.text) return [];
     const base = effectiveStyle(scene, n) ?? n.text.style;
@@ -80,9 +81,17 @@ export function createStyleOps(scene: SceneState, node: NodeLite, name: string):
 
 // ---------- paragraph and character styles ----------
 
+/**
+ * The texts `ids` show: a frame that goes on a story has none of its own, it shows the one the story starts in, with that
+ * one's style. Read or written on the frame itself, a style was "none" and a change did nothing.
+ */
+export function storyHeads(scene: SceneState, ids: readonly string[]): string[] {
+  return [...new Set(ids.map((id) => (scene.nodes.get(id)?.kind === "text" ? headOf(scene, id) : id)))];
+}
+
 /** Text nodes of `ids` (others are skipped). */
 function textNodes(scene: SceneState, ids: readonly string[]): NodeLite[] {
-  return ids.map((id) => scene.nodes.at(id)).filter((n): n is NodeLite => !!n && n.kind === "text" && !!n.text);
+  return storyHeads(scene, ids).map((id) => scene.nodes.at(id)).filter((n): n is NodeLite => !!n && n.kind === "text" && !!n.text);
 }
 
 /**
@@ -112,6 +121,34 @@ export function paragraphStyleOf(scene: SceneState, ids: readonly string[]): str
     }
   }
   return seen ?? "";
+}
+
+/**
+ * The looks of the paragraphs of `ids` when EVERY one of them has a paragraph style, else null. A paragraph style decides
+ * font, size, weight and line height over the text's own: with one on each paragraph, a field that writes the text's
+ * own changes nothing on the page.
+ */
+export function styledParagraphs(scene: SceneState, ids: readonly string[]): TextStyleLite[] | null {
+  const out: TextStyleLite[] = [];
+  for (const n of textNodes(scene, ids)) {
+    const given = n.text!.paragraphStyles ?? [];
+    for (let i = paragraphCount(n.text!.content) - 1; i >= 0; i--) {
+      const def = scene.textStyles[given[i] ?? ""];
+      if (!def || def.kind === "character") return null;
+    }
+    out.push(...(resolveRichNode(scene, n).text?.rich?.paragraphs ?? []).map((p) => p.style));
+  }
+  return out.length > 0 ? out : null;
+}
+
+/** The paragraph styles in use in `ids`, in the order met. */
+export function paragraphStyleIds(scene: SceneState, ids: readonly string[]): string[] {
+  return [...new Set(textNodes(scene, ids).flatMap((n) => n.text!.paragraphStyles ?? []).filter((id) => id !== ""))];
+}
+
+/** Whether a paragraph style in `ids` aligns its paragraphs: then the text's own alignment is not read. */
+export function styleAligns(scene: SceneState, ids: readonly string[]): boolean {
+  return paragraphStyleIds(scene, ids).some((id) => (flattenStyle(scene.textStyles, id)?.style.align ?? "left") !== "left");
 }
 
 /** The character style that covers a whole text ("" when none does), or `undefined` when nodes differ. */

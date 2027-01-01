@@ -38,7 +38,7 @@ import { MainComponentControls } from "@features/editor/components/molecules/Mai
 import { InstanceControls } from "@/ui/InstanceControls";
 import { InstanceActions } from "@/ui/InstanceActions";
 import { LayoutRelationControls } from "@/ui/LayoutRelationControls";
-import { effectiveStyle, styleOps } from "@/ui/typographyOps";
+import { effectiveStyle, storyHeads, styleOps } from "@/ui/typographyOps";
 import { withTextBoxes } from "@/ui/textBox";
 import type { IconName } from "@/ui/ds";
 import { SegRadio, type SegOption } from "@/ui/ds/props-controls";
@@ -635,7 +635,7 @@ function PropertiesPanelBody() {
   const strokeStyled = usesPaintStyleFor(scene, nodes, "stroke");
   // The text controls show what is DRAWN: a shared text style overrides the node's own.
   const style = summary?.kind === "text" && scene
-    ? textStyleSummary(nodes.map((n) => (n.text ? { ...n, text: { ...n.text, style: effectiveStyle(scene, n) ?? n.text.style } } : n)))
+    ? textStyleSummary(storyHeads(scene, nodes.map((n) => n.id)).map((id) => scene.nodes.at(id)).map((n) => (n.text ? { ...n, text: { ...n.text, style: effectiveStyle(scene, n) ?? n.text.style } } : n)))
     : null;
   // The opacity slider's hidden input: SliderValueText writes the ANNOUNCED
   // value into it. It sits here, before any early return, because it is a
@@ -1078,13 +1078,15 @@ function PropertiesPanelBody() {
                 onScrubEnd={(v) => scrubTextStyleEnd({ fontSize: v })}
               />
               }
-              weight={<>
+              weight={
               <SegRadio
                 label="Weight" showLabel={false}
                 value={radioValue(style.fontWeight)}
                 options={FONT_WEIGHTS}
                 onChange={(v) => runGesture((ids) => textStyleOps(ids, { fontWeight: v }))}
               />
+              }
+              align={
               <SegRadio
                 label="Alignment" showLabel={false}
                 value={radioValue(style.align)}
@@ -1093,7 +1095,7 @@ function PropertiesPanelBody() {
                 // are those of ALIGNMENTS, which is typed TextAlignLite.
                 onChange={(v) => runGesture((ids) => textStyleOps(ids, { align: v as TextAlignLite }))}
               />
-              </>}
+              }
             />
             <ThreadControls />
           </div>

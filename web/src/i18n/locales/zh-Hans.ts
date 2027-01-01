@@ -1351,6 +1351,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Correct automatically": "自动更正",
   "What is left is for you to judge.": "其余的请自行判断。",
   "{n} variants": { one: "{n}个变体", other: "{n}个变体" },
+  "The paragraph style decides the font, the size and the spacing.": "字体、字号和间距由段落样式决定。",
   "{n} corrections made, which Undo takes back.": { one: "已更正 {n} 处，可用“撤销”还原。", other: "已更正 {n} 处，可用“撤销”还原。" },
   "There is already a condition with this name.": "已有同名条件。",
   "Use letters without accents, digits, spaces, - and _.": "请使用不带重音的字母、数字、空格、- 和 _。",

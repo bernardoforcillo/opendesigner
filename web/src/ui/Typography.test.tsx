@@ -245,6 +245,8 @@ describe("TypographyControls in another language", () => {
 
     // A style's name is document content: it is shown as written, next to the translated "none" entry.
     expect(options("Stile di testo").map((o) => o.textContent)).toEqual(["Nessuno stile di testo", "Heading"]);
+    // In a book, beside the text style in use, the paragraph's and the character's.
+    act(() => { useScene.setState((s) => ({ scene: { ...s.scene!, settings: { vertical: "publishing" } } })); });
     expect(options("Stile di paragrafo")[0]).toHaveTextContent("Nessuno stile di paragrafo");
     expect(options("Stile di carattere")[0]).toHaveTextContent("Nessuno stile di carattere");
     expect(screen.getByRole("button", { name: "Modifica stili…" })).toBeInTheDocument();

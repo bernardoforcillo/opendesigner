@@ -8,7 +8,7 @@ import { MIXED, selectionSummary } from "@/store/selectors";
 import { NumberField } from "@/ui/fields/NumberField";
 import { BOX_FIELDS, GEOMETRY_FIELDS, numericOps, sizedByTable } from "@/ui/PropertiesPanel";
 import { applyStyle } from "@/ui/shell/StylesPanel";
-import { characterStyleOf, effectiveStyle, paragraphStyleOf, styleOps } from "@/ui/typographyOps";
+import { characterStyleOf, effectiveStyle, paragraphStyleOf, styleAligns, styledParagraphs, storyHeads, styleOps } from "@/ui/typographyOps";
 import { withTextBoxes } from "@/ui/textBox";
 import type { NodeLite, SceneState, TextAlignLite } from "@/store/types";
 import { useT, type MessageKey } from "@/i18n";
@@ -38,11 +38,12 @@ function TextControls({ scene, ids }: { scene: SceneState; ids: readonly string[
   const defs = Object.values(scene.textStyles).sort((a, b) => a.name.localeCompare(b.name));
   const para = paragraphStyleOf(scene, ids);
   const char = characterStyleOf(scene, ids);
-  const nodes = ids.flatMap((id) => { const n = scene.nodes.at(id); return n ? [n] : []; });
+  const nodes = storyHeads(scene, ids).flatMap((id) => { const n = scene.nodes.at(id); return n ? [n] : []; });
   // A paragraph style decides the size of its paragraphs: the field shows it, and leaves it to the style.
-  const styled = para !== undefined && para !== "" ? scene.textStyles[para]?.style.fontSize : undefined;
-  const sizes = new Set(nodes.map((n) => styled ?? effectiveStyle(scene, n)?.fontSize));
-  const aligns = new Set(nodes.map((n) => effectiveStyle(scene, n)?.align));
+  const styled = styledParagraphs(scene, ids);
+  const looks = styled ?? nodes.map((n) => effectiveStyle(scene, n));
+  const sizes = new Set(looks.map((s) => s?.fontSize));
+  const aligns = new Set(looks.map((s) => s?.align));
   const patch = (p: Parameters<typeof styleOps>[2]) => {
     const store = useScene.getState();
     if (!store.scene) return;
@@ -74,7 +75,7 @@ function TextControls({ scene, ids }: { scene: SceneState; ids: readonly string[
         <NumberField
           label="Size"
           minValue={1}
-          isDisabled={styled !== undefined}
+          isDisabled={styled !== null}
           value={sizes.size === 1 ? (sizes.values().next().value as number) : NaN}
           placeholder={sizes.size > 1 ? t("Mixed") : undefined}
           onCommit={(n) => patch({ fontSize: n })}
@@ -84,6 +85,8 @@ function TextControls({ scene, ids }: { scene: SceneState; ids: readonly string[
         aria-label={t("Alignment")}
         // As wide as its longest choice: at a fixed width the German "Linksbündig" lost its last letter.
         className={`${SELECT_CLS} w-auto min-w-24 max-w-40`}
+        // A style that aligns its paragraphs has the last word; one that says nothing leaves it to the text.
+        disabled={styled !== null && styleAligns(scene, ids)}
         value={aligns.size === 1 ? (aligns.values().next().value as string) : "__mixed"}
         onChange={(e) => patch({ align: e.target.value as TextAlignLite })}
       >

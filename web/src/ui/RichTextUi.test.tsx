@@ -4,6 +4,7 @@ import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { TextEditorOverlay } from "@/ui/TextEditorOverlay";
 import { StylesDialog } from "@/ui/StylesDialog";
+import { useStylesDialog } from "@/store/dialogs";
 import { TypographyControls } from "@/ui/TypographyControls";
 import { useScene } from "@/store/store";
 import { emptyScene, type NodeLite, type TextStyleDefLite } from "@/store/types";
@@ -98,7 +99,24 @@ describe("the text editor's style pickers", () => {
 });
 
 describe("TypographyControls: whole-text formatting and decorations", () => {
-  beforeEach(() => install("one\ntwo"));
+  // Paragraphs and characters are a book's words; a screen is offered the text style.
+  beforeEach(() => {
+    install("one\ntwo");
+    useScene.getState().setScene({ ...useScene.getState().scene!, settings: { vertical: "publishing" } });
+  });
+
+  it("where the paragraph style decides, its fields give way to it and to where it is edited", () => {
+    useScene.getState().setSelection(["t1"]);
+    render(<TypographyControls size={<span>size</span>} />);
+    expect(screen.getByText("size")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Text style")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Paragraph style"), { target: { value: "h1" } });
+    // They wrote a size of the text's own, which the page does not read: 30 typed, 18 drawn.
+    expect(screen.queryByText("size")).toBeNull();
+    expect(screen.queryByLabelText("Font")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Edit styles…" }));
+    expect(useStylesDialog.getState()).toMatchObject({ open: true });
+  });
 
   it("sets a paragraph style on every paragraph and a character style on the whole text", () => {
     useScene.getState().setSelection(["t1"]);

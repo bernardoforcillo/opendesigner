@@ -1351,6 +1351,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Correct automatically": "Corrigir automaticamente",
   "What is left is for you to judge.": "O que resta fica a seu critério.",
   "{n} variants": { one: "{n} variante", other: "{n} variantes" },
+  "The paragraph style decides the font, the size and the spacing.": "O estilo de parágrafo define a fonte, o tamanho e o espaçamento.",
   "{n} corrections made, which Undo takes back.": { one: "{n} correção feita; Desfazer a reverte.", other: "{n} correções feitas; Desfazer as reverte." },
   "There is already a condition with this name.": "Já existe uma condição com este nome.",
   "Use letters without accents, digits, spaces, - and _.": "Use letras sem acento, números, espaços, - e _.",

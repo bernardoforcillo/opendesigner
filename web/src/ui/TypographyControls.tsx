@@ -1,3 +1,5 @@
+import { panelShows } from "@/verticals";
+import { verticalOf } from "@/store/docSettings";
 import type { ReactNode } from "react";
 import { useT, type MessageKey } from "@/i18n";
 import { leaveTyped } from "@/shared/hooks/leaveField";
@@ -8,7 +10,7 @@ import { Button, cls } from "@/ui/ds";
 import { NumberField } from "@/ui/fields/NumberField";
 import { DEFAULT_LINE_HEIGHT, stretchOf } from "@/renderer/text";
 import {
-  applyStyleOps, characterStyleOf, createStyleOps, effectiveStyle, familyChoices, formatOps, paragraphStyleOf, sharedStyleOf, styleOps,
+  applyStyleOps, characterStyleOf, createStyleOps, effectiveStyle, familyChoices, formatOps, paragraphStyleIds, styleAligns, styledParagraphs, storyHeads, paragraphStyleOf, sharedStyleOf, styleOps,
 } from "@/ui/typographyOps";
 import { withTextBoxes } from "@/ui/textBox";
 import { featureValue, withFeature } from "@/ui/fontFeatures";
@@ -50,14 +52,15 @@ function Row({ name, children }: { name: MessageKey; children: ReactNode }) {
 }
 
 /**
- * The font first, then its size and weight, as every program for texts and for pages has them. `size` and `weight` are the
+ * The font first, then its size and weight, as every program for texts and for pages has them. `size`, `weight` and `align` are the
  * panel's own fields (they scrub, and hold for a mixed selection), put in their place here.
  */
-export function TypographyControls({ size, weight }: { size?: ReactNode; weight?: ReactNode } = {}) {
+export function TypographyControls({ size, weight, align }: { size?: ReactNode; weight?: ReactNode; align?: ReactNode } = {}) {
   const scene = useScene((s) => s.scene);
-  const selection = useScene((s) => s.selection);
+  const selected = useScene((s) => s.selection);
   const { t } = useT();
-  if (!scene || selection.length === 0) return null;
+  if (!scene || selected.length === 0) return null;
+  const selection = storyHeads(scene, selected);
   const nodes = selection.map((id) => scene.nodes.at(id)).filter((n): n is NodeLite => n !== undefined);
   if (nodes.length === 0 || nodes.length !== selection.length || nodes.some((n) => n.kind !== "text" || !n.text)) return null;
   const styles = nodes.map((n) => effectiveStyle(scene, n)).filter((s): s is TextStyleLite => s !== undefined);
@@ -113,20 +116,54 @@ export function TypographyControls({ size, weight }: { size?: ReactNode; weight?
   const paragraphValue = paragraphStyleOf(scene, selection);
   const characterValue = characterStyleOf(scene, selection);
   const single = nodes.length === 1 ? nodes[0] : null;
+  // On a whole text a text style and a paragraph style do the same, and choose from the same list: one is offered.
+  // A book speaks of paragraphs and characters, a screen of text styles; what is in use always shows.
+  const book = panelShows(verticalOf(scene), "text-thread");
+  const inUse = paragraphValue !== "" || characterValue !== "" || nodes.some((n) => (n.text?.runs?.length ?? 0) > 0);
+  const showText = !book || shared !== null;
+  const showRich = (book && allStyles.length > 0) || inUse;
   // A family that is neither built in nor uploaded (set by an agent or imported): still shown, so it is not lost.
   const known = family === MIXED || choices.some((c) => c.value === family);
 
+  // Every paragraph has a style, and the style decides: its fields here wrote a size nobody read.
+  const ruled = styledParagraphs(scene, selection) !== null;
+  const richSelects = showRich && (
+          <>
+            <select aria-label={t("Paragraph style")} className={cls.select}
+              value={paragraphValue === undefined ? MIXED : paragraphValue}
+              onChange={(e) => run(formatOps(scene, selection, { paragraph: e.target.value }))}>
+              {paragraphValue === undefined && <option value={MIXED} disabled>{t("Mixed")}</option>}
+              <option value="">{t("No paragraph style")}</option>
+              {styleList.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+            <select aria-label={t("Character style")} className={cls.select}
+              value={characterValue === undefined ? MIXED : characterValue}
+              onChange={(e) => run(formatOps(scene, selection, { character: e.target.value }))}>
+              {characterValue === undefined && <option value={MIXED} disabled>{t("Mixed")}</option>}
+              <option value="">{t("No character style")}</option>
+              {characterList.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+          </>
+  );
+
   return (
     <div className="flex flex-col gap-2">
-      <select aria-label={t("Font")} className={cls.select} value={family}
+      {ruled && (
+        <div className="flex flex-col gap-1.5">
+          {richSelects}
+          <p className="text-[11px] text-fg-subtle">{t("The paragraph style decides the font, the size and the spacing.")}</p>
+          <Button onPress={() => useStylesDialog.getState().edit(paragraphValue || paragraphStyleIds(scene, selection)[0])}>{t("Edit styles…")}</Button>
+        </div>
+      )}
+      {!ruled && <select aria-label={t("Font")} className={cls.select} value={family}
         onChange={(e) => run(styleOps(scene, selection, { fontFamily: e.target.value }))}>
         {family === MIXED && <option value={MIXED} disabled>{t("Mixed")}</option>}
         {!known && <option value={family}>{String(family)}</option>}
         {choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-      </select>
+      </select>}
       {/* What nearly every text needs stays in view: font, emphasis, tracking and line height. */}
       <div className="flex items-center gap-1.5">
-        {size && <div className="min-w-0 flex-1">{size}</div>}
+        {size && !ruled && <div className="min-w-0 flex-1">{size}</div>}
         <Button aria-label={t("Italic")} aria-pressed={italic === true} variant={italic === true ? "primary" : "secondary"}
           onPress={() => run(styleOps(scene, selection, { italic: italic !== true }))}>
           <span className="italic">I</span>
@@ -140,8 +177,9 @@ export function TypographyControls({ size, weight }: { size?: ReactNode; weight?
             <span className="line-through">S</span>
           </Button>
       </div>
-      {weight}
-      <div className="grid grid-cols-2 gap-1.5">
+      {!ruled && weight}
+      {(!ruled || !styleAligns(scene, selection)) && align}
+      {!ruled && <div className="grid grid-cols-2 gap-1.5">
         <NumberField
           label="Tracking" suffix="px"
           value={tracking === MIXED ? NaN : tracking}
@@ -154,7 +192,7 @@ export function TypographyControls({ size, weight }: { size?: ReactNode; weight?
           placeholder={lineHeight === MIXED ? t("Mixed") : undefined}
           onCommit={(v) => run(styleOps(scene, selection, { lineHeight: v }))}
         />
-      </div>
+      </div>}
       {/* Everything else a typesetter reaches for now and then. Open from the start when the text already uses
           one of these, so a setting in force is never hidden. */}
       <details className="group" open={advancedInUse || undefined}>
@@ -259,36 +297,19 @@ export function TypographyControls({ size, weight }: { size?: ReactNode; weight?
         </div>
       </details>
       <div className="flex flex-col gap-1.5">
-        <select aria-label={t("Text style")} className={cls.select}
+        {showText && <select aria-label={t("Text style")} className={cls.select}
           value={shared === undefined ? MIXED : (shared ?? "")}
           onChange={(e) => run(applyStyleOps(scene, selection, e.target.value === "" ? null : e.target.value))}>
           {shared === undefined && <option value={MIXED} disabled>{t("Mixed")}</option>}
           <option value="">{t("No text style")}</option>
           {styleList.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-        </select>
-        {(styleList.length > 0 || characterList.length > 0) && (
-          <>
-            <select aria-label={t("Paragraph style")} className={cls.select}
-              value={paragraphValue === undefined ? MIXED : paragraphValue}
-              onChange={(e) => run(formatOps(scene, selection, { paragraph: e.target.value }))}>
-              {paragraphValue === undefined && <option value={MIXED} disabled>{t("Mixed")}</option>}
-              <option value="">{t("No paragraph style")}</option>
-              {styleList.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-            </select>
-            <select aria-label={t("Character style")} className={cls.select}
-              value={characterValue === undefined ? MIXED : characterValue}
-              onChange={(e) => run(formatOps(scene, selection, { character: e.target.value }))}>
-              {characterValue === undefined && <option value={MIXED} disabled>{t("Mixed")}</option>}
-              <option value="">{t("No character style")}</option>
-              {characterList.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-            </select>
-          </>
-        )}
+        </select>}
+        {!ruled && richSelects}
         <div className="flex flex-wrap gap-1.5">
-          {single && !single.textStyleId && (
+          {single && !single.textStyleId && !ruled && (
             <Button onPress={() => {
               const made = createStyleOps(scene, single, `Style ${styleList.length + 1}`);
-              if (made) run(made.ops);
+              if (made) run(book ? [made.ops[0], ...formatOps(scene, [single.id], { paragraph: made.id })] : made.ops);
             }}>New style</Button>
           )}
           {single && single.textStyleId && scene.textStyles[single.textStyleId] && (
