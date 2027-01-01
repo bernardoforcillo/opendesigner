@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useT } from "@/i18n";
-import { Dialog, Modal, ModalOverlay } from "react-aria-components";
+import { SideWindow } from "@/shared/components/molecules/SideWindow";
 import { useScene } from "@/store/store";
 import { mergeOps, parseTable, placeholdersOnPage } from "@/tools/dataMerge";
 import { FileButton } from "@/shared/components/atoms/FileButton";
@@ -35,25 +35,24 @@ export function DataMergeDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
   }
 
   return (
-    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Modal className="max-h-[85vh] w-full max-w-[600px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
-        <Dialog aria-label={t("Data merge")} className="flex flex-col gap-3 outline-none">
-          <h2 className="text-[14px] font-semibold">{t("Data merge")}</h2>
-          <p className="text-fg-subtle">
-            {t("Write {field} in the text of the page you are on, then paste a table (CSV, semicolon or tab separated) with the field names in the first row.", { field: "{{Field}}" })}
-          </p>
-          <p>{t("Template page: {name}", { name: page?.name || "—" })} · {used.length > 0 ? t("placeholders: {list}", { list: used.map((f) => `{{${f}}}`).join(" ") }) : t("no placeholders on it")}</p>
-          <textarea aria-label={t("Table")} autoFocus rows={7} value={source} onChange={(e) => setSource(e.target.value)} placeholder={"Name,City\nAda,London\nGrace,New York"}
-            className="w-full rounded-md border border-line bg-surface p-2 font-mono text-[12px]" />
-          {table.headers.length > 0 && <p role="status">{tn("{n} records", table.rows.length)}, {t("fields: {fields}", { fields: table.headers.join(", ") })}</p>}
-          {table.rows.length > 0 && missing.length > 0 && <p role="alert" className="text-danger">{t("No column for {fields}; those stay as written.", { fields: missing.map((f) => `{{${f}}}`).join(", ") })}</p>}
-          <div className="flex flex-wrap justify-end gap-2">
-            <FileButton label={t("Table file")} accept=".csv,.tsv,.txt,text/csv,text/plain" className="mr-auto" onFile={(f) => void f.text().then(setSource)}>{t("Choose a file…")}</FileButton>
-            <Button onPress={() => onOpenChange(false)}>{t("Cancel")}</Button>
-            <Button variant="primary" isDisabled={!ready} onPress={create}>{t("Create merged pages")}</Button>
-          </div>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+    // At the side, with the page in use: the placeholders are written there, and the list of them follows.
+    <SideWindow label={t("Data merge")} width={440} className="flex max-h-[60vh] flex-col overflow-hidden sm:max-h-[80vh]" onClose={() => onOpenChange(false)}>
+      <h2 className="px-4 pb-3 pt-4 text-[14px] font-semibold">{t("Data merge")}</h2>
+      <div className="relative flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-4 pb-3">
+        <p className="text-fg-subtle">
+          {t("Write {field} in the text of the page you are on, then paste a table (CSV, semicolon or tab separated) with the field names in the first row.", { field: "{{Field}}" })}
+        </p>
+        <p>{t("Template page: {name}", { name: page?.name || "—" })} · {used.length > 0 ? t("placeholders: {list}", { list: used.map((f) => `{{${f}}}`).join(" ") }) : t("no placeholders on it")}</p>
+        <textarea aria-label={t("Table")} autoFocus rows={7} value={source} onChange={(e) => setSource(e.target.value)} placeholder={"Name,City\nAda,London\nGrace,New York"}
+          className="w-full rounded-md border border-line bg-surface p-2 font-mono text-[12px]" />
+        {table.headers.length > 0 && <p role="status">{tn("{n} records", table.rows.length)}, {t("fields: {fields}", { fields: table.headers.join(", ") })}</p>}
+        {table.rows.length > 0 && missing.length > 0 && <p role="alert" className="text-danger">{t("No column for {fields}; those stay as written.", { fields: missing.map((f) => `{{${f}}}`).join(", ") })}</p>}
+      </div>
+      <div className="flex flex-wrap justify-end gap-2 border-t border-line px-4 py-3">
+        <FileButton label={t("Table file")} accept=".csv,.tsv,.txt,text/csv,text/plain" className="mr-auto" onFile={(f) => void f.text().then(setSource)}>{t("Choose a file…")}</FileButton>
+        <Button onPress={() => onOpenChange(false)}>{t("Cancel")}</Button>
+        <Button variant="primary" isDisabled={!ready} onPress={create}>{t("Create merged pages")}</Button>
+      </div>
+    </SideWindow>
   );
 }

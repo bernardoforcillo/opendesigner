@@ -37,4 +37,18 @@ describe("DataMergeDialog", () => {
     const contents = [...after.nodes.values()].map((n) => n.text?.content).sort();
     expect(contents).toEqual(["Hi Ada", "Hi Grace", "Hi {{Name}}"]);
   });
+
+  it("leaves the page in use, follows what is written there, and keeps the table when closed and opened again", () => {
+    const { rerender } = render(<DataMergeDialog isOpen onOpenChange={() => {}} />);
+    expect(screen.getByRole("dialog", { name: "Data merge" })).not.toHaveAttribute("aria-modal", "true");
+    fireEvent.change(screen.getByLabelText("Table"), { target: { value: "Name,City\nAda,London" } });
+    act(() => {
+      const s = useScene.getState().scene!, n = s.nodes.get("t")!;
+      useScene.setState({ scene: { ...s, nodes: s.nodes.set("t", { ...n, text: { ...n.text!, content: "{{Name}}, {{City}}" } }) } });
+    });
+    expect(screen.getByText(/placeholders: \{\{Name\}\} \{\{City\}\}/)).toBeInTheDocument();
+    rerender(<DataMergeDialog isOpen={false} onOpenChange={() => {}} />);
+    rerender(<DataMergeDialog isOpen onOpenChange={() => {}} />);
+    expect(screen.getByLabelText("Table")).toHaveValue("Name,City\nAda,London");
+  });
 });
