@@ -28,6 +28,15 @@ describe("NameField", () => {
     expect(onRename).not.toHaveBeenCalled();
   });
 
+  it("opens with the name selected for something just made, and lets go of it once renamed", () => {
+    const { rerender } = render(<NameField isNew label="Style name" name="Style 1" onRename={() => {}} />);
+    const field = screen.getByRole<HTMLInputElement>("textbox", { name: "Style name" });
+    expect(document.activeElement).toBe(field);
+    expect(field.value.slice(field.selectionStart!, field.selectionEnd!)).toBe("Style 1");
+    rerender(<NameField isNew label="Style name" name="Heading" onRename={() => {}} />);
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("shows a name changed from elsewhere", () => {
     const { rerender } = render(<NameField label="Style name" name="Title" onRename={() => {}} />);
     rerender(<NameField label="Style name" name="Heading" onRename={() => {}} />);

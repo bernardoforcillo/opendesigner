@@ -35,6 +35,8 @@ export function VariablesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
   const { t, tn } = useT();
   const scene = useScene((s) => s.scene);
   const [picked, setPicked] = useState<string | null>(null);
+  // The variable just made, whose name is waiting to be typed.
+  const [made, setMade] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   // Nothing is read while the dialog is closed: the document menu mounts it
@@ -53,8 +55,10 @@ export function VariablesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
   const addFirst = () => {
     if (!scene) return;
     const c = newCollection(scene);
-    run([makeSetCollectionOp(c), ...setVariableOps(newVariable(c, "color", newVariableName("color", [])))]);
+    const v = newVariable(c, "color", newVariableName("color", []));
+    run([makeSetCollectionOp(c), ...setVariableOps(v)]);
     setPicked(c.id);
+    setMade(v.id);
   };
 
   // Tokens in and out (tokens/tokens.ts): a DTCG JSON file and CSS custom properties.
@@ -108,18 +112,24 @@ export function VariablesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
           action={<Button variant="primary" onPress={addFirst}>{t("New color variable")}</Button>}
         />
       ) : (
-        <CollectionEditor col={col} vars={vars} onDeleted={() => setPicked(null)} />
+        <CollectionEditor col={col} vars={vars} made={made} onMade={setMade} onDeleted={() => setPicked(null)} />
       )}
 
     </ListDialog>
   );
 }
 
-function CollectionEditor({ col, vars, onDeleted }: { col: CollectionLite; vars: VariableLite[]; onDeleted: () => void }) {
+function CollectionEditor({ col, vars, made, onMade, onDeleted }: {
+  col: CollectionLite; vars: VariableLite[]; made: string | null; onMade: (id: string) => void; onDeleted: () => void;
+}) {
   const { t } = useT();
   const rename = (name: string) => run([makeSetCollectionOp({ ...col, name })]);
   const renameMode = (id: string, name: string) => run([makeSetCollectionOp({ ...col, modes: col.modes.map((m) => (m.id === id ? { ...m, name } : m)) })]);
-  const addVariable = (type: VariableTypeLite) => run(setVariableOps(newVariable(col, type, newVariableName(type, vars))));
+  const addVariable = (type: VariableTypeLite) => {
+    const v = newVariable(col, type, newVariableName(type, vars));
+    run(setVariableOps(v));
+    onMade(v.id);
+  };
   // Following another variable is a choice only once there is another of the same kind.
   const aliases = useScene((s) => s.scene !== null && vars.some((v) => v.aliasOf !== undefined || aliasCandidates(s.scene!, v).length > 0));
   const cols = `minmax(9rem,1.2fr) repeat(${col.modes.length}, minmax(7rem,1fr)) ${aliases ? "minmax(7rem,1fr) " : ""}1.75rem`;
@@ -139,19 +149,18 @@ function CollectionEditor({ col, vars, onDeleted }: { col: CollectionLite; vars:
       <div role="table" aria-label={t("Variables")} className="grid gap-x-2 gap-y-1" style={{ gridTemplateColumns: cols }}>
         <div role="row" className="contents">
           <span role="columnheader" className={cls.label}>{t("Name")}</span>
-          {col.modes.map((m) => (
+          {/* One mode is no mode yet: its column is the value, and a name to give it only asked what a mode was. */}
+          {col.modes.length === 1 ? <span role="columnheader" className={cls.label}>{t("Value")}</span> : col.modes.map((m) => (
             <span role="columnheader" key={m.id} className="flex items-center gap-1">
               <NameField key={m.id} label={t("Mode name {name}", { name: m.name })} className={`${cls.input} h-6 text-[12px] font-medium`} name={m.name}
                 onRename={(name) => renameMode(m.id, name)} />
-              {col.modes.length > 1 && (
-                <IconButton icon="trash" size={24} label={t("Remove mode {name}", { name: m.name })} onPress={() => run(removeModeOps(col, m.id))} />
-              )}
+              <IconButton icon="trash" size={24} label={t("Remove mode {name}", { name: m.name })} onPress={() => run(removeModeOps(col, m.id))} />
             </span>
           ))}
           {aliases && <span role="columnheader" className={cls.label}>{t("Alias of")}</span>}
           <span />
         </div>
-        {vars.map((v) => <VariableRow key={v.id} v={v} col={col} aliases={aliases} />)}
+        {vars.map((v) => <VariableRow key={v.id} v={v} col={col} aliases={aliases} isNew={v.id === made} />)}
       </div>
       </div>
 
@@ -165,7 +174,7 @@ function CollectionEditor({ col, vars, onDeleted }: { col: CollectionLite; vars:
   );
 }
 
-function VariableRow({ v, col, aliases }: { v: VariableLite; col: CollectionLite; aliases: boolean }) {
+function VariableRow({ v, col, aliases, isNew }: { v: VariableLite; col: CollectionLite; aliases: boolean; isNew: boolean }) {
   const { t } = useT();
   const scene = useScene((s) => s.scene);
   const rename = (name: string) => run(setVariableOps({ ...v, name }));
@@ -176,7 +185,7 @@ function VariableRow({ v, col, aliases }: { v: VariableLite; col: CollectionLite
   };
   return (
     <div role="row" className="contents">
-      <NameField key={v.id} label={t("Variable name {name}", { name: v.name })} name={v.name} onRename={rename} />
+      <NameField key={v.id} isNew={isNew} label={t("Variable name {name}", { name: v.name })} name={v.name} onRename={rename} />
       {col.modes.map((m) => {
         // A mode with no value of its own shows the default mode's, which is what it resolves to.
         // An alias has none: it shows the target's value for this mode, read-only.

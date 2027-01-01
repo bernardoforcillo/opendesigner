@@ -212,6 +212,8 @@ describe("VariablesDialog", () => {
     expect(Object.values(useScene.getState().scene!.variables).map((v) => v.type)).toEqual(["color"]);
     expect(useScene.getState().undoStack).toHaveLength(1);
     expect(screen.queryByRole("columnheader", { name: "Alias of" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Variable name color/1" }));
+    expect(screen.getByRole("columnheader", { name: "Value" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Color" }));
     expect(screen.getByRole("columnheader", { name: "Alias of" })).toBeInTheDocument();
   });
