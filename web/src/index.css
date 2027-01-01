@@ -41,3 +41,31 @@
 /* A tooltip on its way out is gone. Ours have no closing animation, and when Tab or an arrow moves from one button
    of a group to the next react-aria leaves the first one "exiting" for good, at the top left corner of the page. */
 [role="tooltip"][data-exiting] { display: none; }
+
+/* HIGH CONTRAST (Windows' contrast themes). The system replaces every colour with a few of its own and drops the
+   shadows: what we say only with a background, a ring or a shadow is no longer said. It is said here again, with
+   the system's own colours. */
+@media (forced-colors: active) {
+  /* What is chosen: the layer, the tool, the tab, the line of a list. */
+  :is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current]:not([aria-current="false"]), [data-selected="true"], [role^="menuitem"][data-focused], label:has(> input:is([type="radio"], [type="checkbox"]).sr-only:checked)):not([style*="background"]) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  :is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current]:not([aria-current="false"]), [data-selected="true"], [role^="menuitem"][data-focused], label:has(> input:is([type="radio"], [type="checkbox"]).sr-only:checked)) :not(input, [style*="background"], [style*="background"] *) { color: HighlightText; background-color: transparent; }
+  input, select, textarea { forced-color-adjust: auto; }
+  /* A colour of the document, or a person's, is content. */
+  [style*="background"] { forced-color-adjust: none; }
+  /* Where the keyboard is. */
+  :focus-visible, label:has(> input.sr-only:focus-visible) { outline: 3px solid CanvasText; outline-offset: 1px; }
+  /* Edges that were a shadow, and the main button, which was a colour. */
+  .glass, .glass-thick { border: 1px solid CanvasText; background: Canvas; }
+  :is(button, a).bg-accent:not([aria-pressed], [aria-checked], [aria-selected]) { border: 1px solid ButtonText; }
+  aside { outline: 1px solid CanvasText; outline-offset: -1px; }
+  /* A switch is two coloured shapes over a checkbox: the checkbox itself is shown. */
+  input[type="checkbox"].peer.appearance-none { appearance: auto; opacity: 1; }
+  input[type="checkbox"].peer.appearance-none ~ span { display: none; }
+  /* The ground a drawing stands on keeps its grey, or white screens are lost on a white one. */
+  main .bg-canvas { forced-color-adjust: none; }
+  main .bg-canvas > * { forced-color-adjust: auto; }
+}
