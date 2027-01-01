@@ -23,6 +23,9 @@
 /* A name from the document (a file's, with no spaces) wraps inside a dialog instead of running out of it. */
 @layer base { [role="dialog"], [role="alertdialog"] { overflow-wrap: break-word; } }
 
+/* The editor's chrome cannot be selected (EditorPage): what one writes in, code and error messages can. */
+@layer base { input, textarea, [contenteditable], pre, code, [role="alert"] { -webkit-user-select: text; user-select: text; } }
+
 @layer base { input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); } }
 
 /* Inter, the model's default typeface (renderer/text.ts). The same file

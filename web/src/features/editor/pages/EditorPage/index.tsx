@@ -867,7 +867,9 @@ export function App() {
   if (docError) return <DocUnavailable notFound={docError.notFound} denied={docError.denied} revoked={docError.revoked} message={docError.message} />;
 
   return (
-    <div className="flex h-screen flex-col gap-px bg-line text-fg">
+    // A drag that began on a title or a label painted the words of the panels blue, as in a page: here one drags objects.
+    // What is there to be read and copied stays selectable: fields and code (index.css), comments, the Develop mode.
+    <div className={`flex h-screen flex-col gap-px bg-line text-fg ${mode === "dev" ? "" : "select-none"}`}>
       <ContextMenuHost />
       {/* Two different notices because the two situations ask for different things: while
           reconnecting the user can wait (what was already sent stays queued and the backlog will confirm

@@ -163,7 +163,7 @@ export function CommentsPanel() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 select-text flex-col">
       <div className="flex shrink-0 items-center justify-between border-b border-line px-3 py-2 text-[11px] text-fg-subtle">
         <span>{tn("{n} threads", threads.length)}</span>
         <label className="flex cursor-pointer items-center gap-1.5">
