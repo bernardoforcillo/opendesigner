@@ -214,7 +214,7 @@ export function TrackArea({ clip }: { clip: ClipLite }) {
           >
             {ticks.map((t) => (
               <span key={t.t} className="pointer-events-none absolute bottom-0" style={{ left: xOf(t.t) }}>
-                <span className={`absolute bottom-0 w-px ${t.major ? "h-2.5 bg-fg-subtle" : "h-1.5 bg-line-strong"}`} />
+                <span className={`absolute bottom-0 w-px ${t.major ? "h-2.5 bg-fg-subtle forced-colors:bg-[CanvasText]" : "h-1.5 bg-line-strong forced-colors:bg-[CanvasText]"}`} />
                 {t.major && (
                   <span className="absolute bottom-2.5 -translate-x-1/2 whitespace-nowrap text-[10px] tabular-nums text-fg-subtle">
                     {formatTime(t.t)}
@@ -299,7 +299,7 @@ export function TrackArea({ clip }: { clip: ClipLite }) {
                     <span
                       key={`seg${i}`}
                       aria-hidden="true"
-                      className="pointer-events-none absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-accent/25"
+                      className="pointer-events-none absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-accent/25 forced-colors:bg-[GrayText]"
                       style={{ left: xOf(k.time), width: Math.max(0, (kf[i + 1].time - k.time) * ppm) }}
                     />
                   ))}
@@ -341,7 +341,7 @@ export function TrackArea({ clip }: { clip: ClipLite }) {
 
         {/* THE PLAYHEAD: a line across all the rows and the head on the ruler. */}
         <div className="pointer-events-none absolute bottom-0 top-0 z-10" style={{ left: LABEL_W + xOf(playhead), width: 0 }}>
-          <span className="absolute top-0 h-full w-px -translate-x-1/2 bg-accent" />
+          <span className="absolute top-0 h-full w-px -translate-x-1/2 bg-accent forced-colors:bg-[Highlight]" />
           <span className="absolute -translate-x-1/2 text-accent" style={{ top: RULER_H - 11 }}>
             <Icon name="chevronDown" size={12} />
           </span>
