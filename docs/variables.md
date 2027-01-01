@@ -116,8 +116,8 @@ Enforced by `core.Apply` (Go, the authority) and mirrored in
   values of each node's active mode, so the code matches the canvas. A master
   descended into through an instance resolves in the master's own modes.
 - **Editor**: document menu → *Styles and colours* → *Variables…* creates collections, modes and
-  variables; the properties panel's *Variables* section binds the selection's fill,
-  stroke, opacity, rotation, radius, stroke width, visibility, the gap and paddings of an
+  variables; the *Fill* and *Stroke* sections offer the color variables in the menu of the styles, and the *Variables* section binds the selection's
+  opacity, rotation, radius, stroke width, visibility, the gap and paddings of an
   auto layout frame and (text nodes) font size and text, and pins collections to modes
   (the *Boolean* button of the dialog adds a checkbox variable).
   A color bound to a variable shows, read-only, what the variable resolves to (what the

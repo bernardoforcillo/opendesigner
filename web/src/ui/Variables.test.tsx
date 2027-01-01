@@ -125,9 +125,9 @@ describe("VariablesSection", () => {
     install(rect("a"));
     useScene.setState({ selection: ["a"] });
     render(<VariablesSection />);
-    const fill = screen.getByRole("combobox", { name: "Fill" });
-    expect(within(fill).getAllByRole("option").map((o) => o.textContent)).toEqual(["None", "color/bg"]);
-    expect(within(fill).getByRole("group", { name: "Theme" })).toBeInTheDocument();
+    const opacity = screen.getByRole("combobox", { name: "Opacity" });
+    expect(within(opacity).getAllByRole("option").map((o) => o.textContent)).toEqual(["None", DIM.name]);
+    expect(within(opacity).getByRole("group")).toBeInTheDocument();
     fireEvent.change(screen.getByRole("combobox", { name: "Theme" }), { target: { value: "dark" } });
     expect(useScene.getState().scene!.nodes.at("a").modes).toEqual({ theme: "dark" });
   });
@@ -163,9 +163,31 @@ describe("PropertiesPanel with a bound color", () => {
     expect(fill).toHaveValue("#000000");
     expect(fill).toBeDisabled();
     // Detach: the node's own literal is editable and shown again.
-    fireEvent.change(screen.getByRole("combobox", { name: "Fill" }), { target: { value: "" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Fill style or variable" }), { target: { value: "" } });
     expect(screen.getByRole("textbox", { name: "Fill" })).toHaveValue("#FF0000");
     expect(screen.getByRole("textbox", { name: "Fill" })).not.toBeDisabled();
+  });
+});
+
+describe("the menu of shared colours in Fill", () => {
+  it("has the variables with the styles; picking one lets go of the other, in one step", () => {
+    const scene = install(rect("a"));
+    useScene.getState().setScene({ ...scene, paintStyles: { s1: { id: "s1", name: "Brand", paints: [{ r: 0, g: 1, b: 0, a: 1 }] } } });
+    useScene.setState({ selection: ["a"] });
+    render(<PropertiesPanel />);
+    const node = () => useScene.getState().scene!.nodes.at("a");
+    const pick = (value: string) => fireEvent.change(screen.getByRole("combobox", { name: "Fill style or variable" }), { target: { value } });
+    pick("s1");
+    expect(node().fillStyleId).toBe("s1");
+    pick("var:bg");
+    expect(node().fillStyleId).toBeUndefined();
+    expect(node().bindings).toEqual({ "fills.0": "bg" });
+    expect(useScene.getState().undoStack).toHaveLength(2);
+    // A style made now would keep the colour under the variable, not the one that is seen.
+    expect(screen.queryByRole("button", { name: "New style from this" })).toBeNull();
+    pick("s1");
+    expect(node()).toMatchObject({ fillStyleId: "s1" });
+    expect(node().bindings).toBeUndefined();
   });
 });
 

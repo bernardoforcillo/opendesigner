@@ -17,9 +17,8 @@ import { MIXED, bindingOps, boundVariable, modeOps, pinnedMode, variablesOfType 
 // `label` is a catalog key, translated at render.
 interface Row { key: string; label: MessageKey; type: VariableTypeLite; applies: (n: NodeLite) => boolean }
 
+// The colours are bound in the Fill and Stroke sections, in the menu of the styles (StyleControls).
 const ROWS: Row[] = [
-  { key: "fills.0", label: "Fill", type: "color", applies: (n) => n.fills.length > 0 },
-  { key: "strokes.0", label: "Stroke", type: "color", applies: (n) => n.strokes.length > 0 },
   { key: "strokes.0.weight", label: "Stroke width", type: "number", applies: (n) => n.strokes.length > 0 },
   { key: "opacity", label: "Opacity", type: "number", applies: () => true },
   { key: "rotation", label: "Rotation", type: "number", applies: () => true },
@@ -68,7 +67,7 @@ export function VariablesSection() {
   const nodes = ids.map((id) => scene.nodes.at(id)).filter((n): n is NodeLite => !!n);
   const collections = Object.values(scene.collections ?? {}).sort((a, b) => a.name.localeCompare(b.name));
   const hasVariables = Object.keys(scene.variables ?? {}).length > 0;
-  const boundCount = nodes.reduce((n, node) => n + Object.keys(node.bindings ?? {}).length, 0);
+  const boundCount = nodes.reduce((n, node) => n + ROWS.filter((r) => node.bindings?.[r.key]).length, 0);
 
   // A property nothing can be bound to was a menu with one choice, "None": it shows once there is a variable of its type.
   const rows = ROWS.filter((r) => nodes.some(r.applies) && (nodes.some((n) => n.bindings?.[r.key]) || variablesOfType(scene, r.type).length > 0));
