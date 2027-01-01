@@ -1,3 +1,4 @@
+import { useFlowUi } from "@/store/flowUi";
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { act, waitFor, render, screen, cleanup, fireEvent, within } from "@testing-library/react";
@@ -111,6 +112,17 @@ describe("without selection", () => {
 
     expect(screen.queryByRole("textbox", { name: "X" })).toBeNull();
     expect(screen.getByText("No selection")).toBeInTheDocument();
+  });
+
+  it("in Flows it says to select a screen", () => {
+    installScene(rectNode("a", "a0"));
+    useFlowUi.getState().setMode("flows");
+    try {
+      render(<PropertiesPanel />);
+      expect(screen.getByText("Select a screen to edit its metadata.")).toBeInTheDocument();
+    } finally {
+      useFlowUi.getState().setMode("design");
+    }
   });
 });
 

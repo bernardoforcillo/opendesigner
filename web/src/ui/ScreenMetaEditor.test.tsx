@@ -29,9 +29,9 @@ const select = (...ids: string[]) => act(() => useScene.getState().setSelection(
 const metaOf = (id: string) => useScene.getState().scene!.nodes.at(id).meta;
 
 describe("ScreenMetaEditor", () => {
-  it("without a selection (or with several nodes) it invites to select a screen", () => {
-    render(<ScreenMetaEditor />);
-    expect(screen.getByText(/Select a screen/)).toBeInTheDocument();
+  it("with several nodes it invites to select a screen; with none the panel below says it, once", () => {
+    const { container } = render(<ScreenMetaEditor />);
+    expect(container).toBeEmptyDOMElement();
     select("A", "B");
     expect(screen.getByText(/Select a screen/)).toBeInTheDocument();
   });
@@ -47,6 +47,7 @@ describe("ScreenMetaEditor", () => {
   it("someone who cannot edit reads the metadata and cannot type into it", () => {
     useAccess.setState({ role: "view" });
     try {
+      select("A", "B");
       render(<ScreenMetaEditor />);
       expect(screen.getByText("Select a screen to read its metadata.")).toBeInTheDocument();
       cleanup();

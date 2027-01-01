@@ -1,3 +1,4 @@
+import { useFlowUi } from "@/store/flowUi";
 import { firstStroke } from "@/vector/firstStroke";
 import { booleanOpOf } from "@/vector/regions";
 import { isAnchored, seenScene } from "@/store/variables";
@@ -626,6 +627,7 @@ function PropertiesPanelBody() {
   const scene = usePosedScene();
   const selection = useScene((s) => s.selection);
   // (An anchored object is where its text puts it: seenScene.)
+  const inFlows = useFlowUi((st) => st.mode === "flows");
   const summary = scene ? selectionSummary(seenScene(scene), selection) : null;
   const nodes = scene ? selection.map((id) => scene.nodes.at(id)).filter((n): n is NodeLite => n !== undefined) : [];
   // A rectangle with independent corners ignores the single radius: the Corners section edits the four.
@@ -820,7 +822,8 @@ function PropertiesPanelBody() {
         <EmptyState
           icon="select"
           title={t("No selection")}
-          hint={writable ? t("Select an element on the canvas or in the layers to read and edit its properties.") : t("Select an element on the canvas or in the layers to read its properties.")}
+          hint={inFlows ? (writable ? t("Select a screen to edit its metadata.") : t("Select a screen to read its metadata."))
+            : writable ? t("Select an element on the canvas or in the layers to read and edit its properties.") : t("Select an element on the canvas or in the layers to read its properties.")}
         />
         <DocumentExport />
       </div>

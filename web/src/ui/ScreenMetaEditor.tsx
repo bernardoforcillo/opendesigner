@@ -49,6 +49,8 @@ export function ScreenMetaEditor() {
   // A link that cannot edit reads a screen's metadata: the fields are there, attenuated and inert.
   const writable = canWrite(useAccess((s) => s.role));
 
+  // With nothing selected the panel below says what to select: said here too, it was the same message twice.
+  if (selection.length === 0) return null;
   if (!scene || !node) {
     return (
       <div className="flex items-center gap-2 border-b border-line px-3 py-3 text-[12px] text-fg-subtle">
