@@ -94,6 +94,7 @@ export class CanvasKitRenderer {
   private readonly shaper: TextShaper;
   private textLines = new WeakMap<NodeLite, ReturnType<typeof placeTextLines>>();
   lost = false;
+  private readonly handle: ReturnType<CanvasKit["GetWebGLContext"]>;
   /** The last frame's cost: `walkMs` is the JS walk plus the calls into CanvasKit, `flushMs` the submit to the GPU. */
   readonly stats = { walkMs: 0, flushMs: 0 };
   // Scratch arrays for the per-node calls that take a colour or a rectangle: CanvasKit copies them into the
@@ -117,6 +118,7 @@ export class CanvasKitRenderer {
       enableExtensionsByDefault: 1, majorVersion: 2,
     });
     if (!handle) throw new Error("WebGL not available");
+    this.handle = handle;
     this.grCtx = CK.MakeGrContext(handle);
     if (!this.grCtx) throw new Error("Skia context not created");
     this.shaper = new TextShaper(CK, (font) => fonts.bytesOf(font));
@@ -1461,7 +1463,11 @@ export class CanvasKitRenderer {
     this.surface?.delete();
     this.surface = null;
     this.grCtx?.releaseResourcesAndAbandonContext();
+    this.grCtx?.delete();
     this.grCtx = null;
+    // CanvasKit keeps a list of the contexts it made, and through it the canvas and the whole page the canvas was
+    // in: without this every document opened stayed in memory, and at the 17th the browser shut the oldest down.
+    this.CK.deleteContext(this.handle);
   }
 }
 
