@@ -1,7 +1,7 @@
 import { useAccess } from "@/rpc/access";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const renameDocument = vi.fn(async (_r: { docId: string; name: string }) => ({}));
@@ -14,6 +14,7 @@ import { DocName, useDocNameEditing } from "@/ui/shell/DocName";
 import { useScene } from "@/store/store";
 import { useActionsPalette } from "@/store/actions";
 import { emptyScene } from "@/store/types";
+import { useTheme } from "@/ui/shell/theme";
 
 describe("DocMenu", () => {
   beforeEach(() => {
@@ -44,6 +45,17 @@ describe("DocMenu", () => {
     expect(screen.getByRole("menu").parentElement?.className).toContain("overflow-y-auto");
   });
 
+  it("is short: what is done to the document, then groups, opened with the keyboard too", async () => {
+    render(<DocMenu onNewDocument={() => {}} />);
+    await userEvent.click(screen.getByRole("button", { name: "Document menu" }));
+    expect((await screen.findAllByRole("menuitem")).length).toBeLessThanOrEqual(15);
+    act(() => screen.getByRole("menuitem", { name: "Preferences" }).focus());
+    await userEvent.keyboard("{ArrowRight}");
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Theme: Dark" }));
+    expect(useTheme.getState().choice).toBe("dark");
+    useTheme.getState().set("system");
+  });
+
   it("'Home' goes back to Home (navigates to /)", async () => {
     render(<DocMenu onNewDocument={() => {}} />);
     await userEvent.click(screen.getByRole("button", { name: "Document menu" }));
@@ -53,7 +65,6 @@ describe("DocMenu", () => {
 
   it("runs an entry asked for from elsewhere (the command palette) as a click would, once", async () => {
     const { useMenuCommand } = await import("@/store/dialogs");
-    const { act } = await import("@testing-library/react");
     render(<DocMenu onNewDocument={() => {}} />);
     expect(screen.queryByRole("dialog")).toBeNull();
     act(() => { useMenuCommand.getState().ask("table"); });
@@ -64,6 +75,7 @@ describe("DocMenu", () => {
   it("opens the libraries, which no entry led to for months", async () => {
     render(<DocMenu onNewDocument={() => {}} />);
     await userEvent.click(screen.getByRole("button", { name: "Document menu" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Styles and colours" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Libraries…" }));
     expect(await screen.findByRole("dialog", { name: "Libraries" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Done" }));
@@ -93,12 +105,12 @@ describe("DocMenu", () => {
       await userEvent.click(screen.getByRole("button", { name: "Document menu" }));
       expect(await screen.findByRole("menuitem", { name: "Home" })).toBeInTheDocument();
       expect(screen.queryByRole("menuitem", { name: "Rename document" })).not.toBeInTheDocument();
-      // Nor anything else that changes the document; what a viewer can use stays.
-      expect(screen.queryByText("Document type")).not.toBeInTheDocument();
-      expect(screen.getByText("Theme")).toBeInTheDocument();
-      for (const name of [/Import SVG/, /Diagram/, /Variables/, /Insert table/, /Object tools/, /Versions/, /Libraries/]) expect(screen.getByRole("menuitem", { name })).toHaveAttribute("aria-disabled", "true");
+      // Nor anything else that changes the document, nor a group that would open on nothing; what a viewer can use stays.
+      for (const name of ["Insert", "Import", "Styles and colours", "Document type", /Versions/]) expect(screen.queryByRole("menuitem", { name })).not.toBeInTheDocument();
+      for (const name of [/Share/, /Find and change/, "Preferences", "Language"]) expect(screen.getByRole("menuitem", { name })).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("menuitem", { name: "Export" }));
       // No "…": it downloads at once, the print entry is the one that opens a window.
-      for (const name of [/Export all pages as PDF$/, /Share/, /Find and change/]) expect(screen.getByRole("menuitem", { name })).not.toHaveAttribute("aria-disabled");
+      expect(await screen.findByRole("menuitem", { name: "Export all pages as PDF" })).toBeInTheDocument();
     } finally {
       useAccess.setState({ role: null });
     }

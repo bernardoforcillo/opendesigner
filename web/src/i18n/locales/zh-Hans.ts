@@ -15,6 +15,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Select": "选择", "Connect": "连接", "Sticky note": "便签", "Link": "链接", "Vote": "投票", "Frame": "画框",
   "Rectangle": "矩形", "Ellipse": "椭圆", "Polygon": "多边形", "Star": "星形",
   "Text": "文字", "Pen": "钢笔", "Node": "节点", "Hand": "抓手", "Comment": "评论",
+  "Styles and colours": "样式和颜色", "Preferences": "偏好设置",
   "Document menu": "文档菜单", "Home": "首页", "New document": "新建文档", "Rename document": "重命名文档",
   "Place image…": "置入图片…", "picture, photo, upload an image": "照片, 上传图片",
   "Import SVG…": "导入 SVG…", "Import .fig file…": "导入 .fig 文件…", "experimental": "实验性",

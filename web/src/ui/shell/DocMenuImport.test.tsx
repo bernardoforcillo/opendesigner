@@ -27,6 +27,7 @@ describe("DocMenu: Import SVG…", () => {
   it("the entry exists, with the English label", async () => {
     render(<DocMenu onNewDocument={() => {}} />);
     await userEvent.click(screen.getByRole("button", { name: "Document menu" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Import" }));
     expect(await screen.findByRole("menuitem", { name: "Import SVG…" })).toBeInTheDocument();
   });
 
@@ -41,6 +42,7 @@ describe("DocMenu: Import SVG…", () => {
 
     render(<DocMenu onNewDocument={() => {}} />);
     await userEvent.click(screen.getByRole("button", { name: "Document menu" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Import" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Import SVG…" }));
 
     await waitFor(() => expect(useScene.getState().scene!.nodes.size).toBe(2));
@@ -65,6 +67,7 @@ describe("DocMenu: Import SVG…", () => {
     });
     render(<DocMenu onNewDocument={() => {}} />);
     await userEvent.click(screen.getByRole("button", { name: "Document menu" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Import" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Import SVG…" }));
     await new Promise((r) => setTimeout(r, 30));
     expect(useScene.getState().scene!.nodes.size).toBe(0);

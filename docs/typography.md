@@ -79,7 +79,7 @@ rejections included.
 
 ## Where it shows up
 
-- **Editor**: document menu → *Fonts…* uploads files (family, weight and italic are
+- **Editor**: document menu → *Styles and colours* → *Fonts…* uploads files (family, weight and italic are
   guessed from the file name) and lists/removes them; the *Text* section of the
   properties panel has the font picker (built-in stacks plus uploaded families),
   italic, line height and the text style controls (apply, new, update, delete).

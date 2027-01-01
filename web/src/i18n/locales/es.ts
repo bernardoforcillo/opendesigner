@@ -15,6 +15,7 @@ export const es: Record<MessageKey, Message> = {
   "Select": "Seleccionar", "Connect": "Conectar", "Sticky note": "Nota adhesiva", "Link": "Enlace", "Vote": "Votar", "Frame": "Marco",
   "Rectangle": "Rectángulo", "Ellipse": "Elipse", "Polygon": "Polígono", "Star": "Estrella",
   "Text": "Texto", "Pen": "Pluma", "Node": "Nodo", "Hand": "Mano", "Comment": "Comentario",
+  "Styles and colours": "Estilos y colores", "Preferences": "Preferencias",
   "Document menu": "Menú del documento", "Home": "Inicio", "New document": "Nuevo documento", "Rename document": "Renombrar documento",
   "Place image…": "Colocar imagen…", "picture, photo, upload an image": "foto, subir una imagen",
   "Import SVG…": "Importar SVG…", "Import .fig file…": "Importar archivo .fig…", "experimental": "experimental",

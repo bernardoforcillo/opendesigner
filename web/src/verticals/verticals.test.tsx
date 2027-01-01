@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, renderHook, screen } from "@testing-library/react";
+import { act, cleanup, render, renderHook, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 
@@ -98,12 +98,23 @@ describe("DocMenu by vertical", () => {
     render(<DocMenu onNewDocument={() => {}} />);
     await userEvent.click(screen.getByRole("button", { name: "Document menu" }));
   };
-  const names = () => screen.getAllByRole("menuitem").map((m) => m.textContent ?? "");
+  // Every entry, group by group: one group is open at a time.
+  const names = async () => {
+    const all = screen.getAllByRole("menuitem").map((m) => m.textContent ?? "");
+    for (const g of screen.getAllByRole("menuitem").filter((m) => m.getAttribute("aria-haspopup"))) {
+      act(() => g.focus());
+      await userEvent.keyboard("{ArrowRight}");
+      const menu = await screen.findByRole("menu", { name: g.textContent!.trim() });
+      all.push(...within(menu).getAllByRole("menuitem").map((m) => m.textContent ?? ""));
+      await userEvent.keyboard("{ArrowLeft}");
+    }
+    return all;
+  };
 
   it("publishing shows the print and EPUB export and page setup, and tucks away boards, tokens and plugins", async () => {
     openAs("publishing");
     await open();
-    const items = names().join("|");
+    const items = (await names()).join("|");
     expect(items).toContain("Export all pages as EPUB");
     expect(items).toContain("Export PDF for print");
     expect(items).toContain("Page setup");
@@ -114,7 +125,7 @@ describe("DocMenu by vertical", () => {
 
   it("product keeps whiteboard, variables and plugins and has no EPUB", async () => {
     await open();
-    const items = names().join("|");
+    const items = (await names()).join("|");
     expect(items).toContain("Whiteboard");
     expect(items).toContain("Variables");
     expect(items).toContain("Plugins");
@@ -124,7 +135,7 @@ describe("DocMenu by vertical", () => {
   it.each(["publishing", "design", "product"] as const)("in %s the palette offers no document command the menu leaves out", async (v) => {
     openAs(v);
     await open();
-    const items = names();
+    const items = await names();
     const { result } = renderHook(() => useDocumentActions());
     const offered = result.current.filter((a) => /^(menu|export):/.test(a.id)).map((a) => a.label);
     expect(offered.length).toBeGreaterThan(5);
@@ -133,7 +144,8 @@ describe("DocMenu by vertical", () => {
 
   it("lists the three document types with the current one checked, and switching writes the setting (one undo)", async () => {
     await open();
-    expect(screen.getByRole("menuitem", { name: /Design × Development/ }).querySelector("svg:last-of-type")).not.toBeNull();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Document type" }));
+    expect((await screen.findByRole("menuitem", { name: /Design × Development/ })).querySelector("svg:last-of-type")).not.toBeNull();
     await userEvent.click(screen.getByRole("menuitem", { name: "Publishing" }));
     expect(useScene.getState().scene!.settings).toEqual({ vertical: "publishing" });
     useScene.getState().undo();
@@ -143,7 +155,8 @@ describe("DocMenu by vertical", () => {
   it("switching back to Design × Development stores nothing (the default)", async () => {
     openAs("design");
     await open();
-    await userEvent.click(screen.getByRole("menuitem", { name: /Design × Development/ }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Document type" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /Design × Development/ }));
     expect(useScene.getState().scene!.settings).toBeUndefined();
   });
 });

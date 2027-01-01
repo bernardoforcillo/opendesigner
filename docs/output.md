@@ -1,6 +1,6 @@
 # Output: PDF, print, preflight, package, EPUB, data merge
 
-Everything here lives in the **document menu**, except the single-page **Download PDF** in the properties panel. Nothing changes the document: export only reads it.
+Everything here lives in the **document menu**, under **Export**, except the single-page **Download PDF** in the properties panel. Nothing changes the document: export only reads it.
 
 ## The PDF writer
 

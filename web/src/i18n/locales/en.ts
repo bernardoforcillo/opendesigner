@@ -1971,6 +1971,7 @@ const PLAIN = [
   "CPU renderer (Canvas 2D). Click to try the GPU (CanvasKit, WebGL): downloads ~7 MB the first time.",
   "Renderer: {name}. Switch to {next}",
   // Document menu (the rest)
+  "Styles and colours", "Preferences",
   "Import InDesign IDML…",
   "shapes and text",
   "Place Word, RTF or Excel…",

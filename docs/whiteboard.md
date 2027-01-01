@@ -1,6 +1,6 @@
 # Whiteboard objects
 
-**Document menu → Whiteboard…** drops a ready-made object at the center of the view, and the MCP tool `create_board_object` (RPC `RenderBoard`) does the same for an agent. They are **not a new kind of node**: each one is a group of plain rectangles, text and vectors (drawn by `internal/board` on top of the diagram builder), so afterwards it is edited, restyled, aligned, commented and exported like anything else. The root group's `board.kind` meta says what it started as. One gesture, one undo step, the new group is selected.
+**Document menu → Insert → Whiteboard…** drops a ready-made object at the center of the view, and the MCP tool `create_board_object` (RPC `RenderBoard`) does the same for an agent. They are **not a new kind of node**: each one is a group of plain rectangles, text and vectors (drawn by `internal/board` on top of the diagram builder), so afterwards it is edited, restyled, aligned, commented and exported like anything else. The root group's `board.kind` meta says what it started as. One gesture, one undo step, the new group is selected.
 
 | Object | Parameters |
 |---|---|

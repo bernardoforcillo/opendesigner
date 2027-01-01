@@ -18,7 +18,7 @@ Other Mermaid types (Gantt, pie, …) are rejected with a message.
 
 ## From the editor
 
-Document menu → **Diagram (Mermaid, UML)…**. The dialog has an example
+Document menu → Insert → **Diagram (Mermaid, UML)…**. The dialog has an example
 for each type. With a diagram selected the dialog opens on its text and
 **Update** redraws it in place (same name and position).
 

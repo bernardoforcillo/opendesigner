@@ -15,6 +15,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Select": "Selecionar", "Connect": "Conectar", "Sticky note": "Nota adesiva", "Link": "Link", "Vote": "Votar", "Frame": "Quadro de tela",
   "Rectangle": "Retângulo", "Ellipse": "Elipse", "Polygon": "Polígono", "Star": "Estrela",
   "Text": "Texto", "Pen": "Caneta", "Node": "Nó", "Hand": "Mão", "Comment": "Comentário",
+  "Styles and colours": "Estilos e cores", "Preferences": "Preferências",
   "Document menu": "Menu do documento", "Home": "Início", "New document": "Novo documento", "Rename document": "Renomear documento",
   "Place image…": "Inserir imagem…", "picture, photo, upload an image": "foto, enviar uma imagem",
   "Import SVG…": "Importar SVG…", "Import .fig file…": "Importar arquivo .fig…", "experimental": "experimental",
