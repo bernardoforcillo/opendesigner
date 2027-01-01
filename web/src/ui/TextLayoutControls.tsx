@@ -86,6 +86,8 @@ export function AnchorControls() {
   const texts = selection.filter((id) => scene.nodes.get(id)?.kind === "text");
   const others = selection.filter((id) => scene.nodes.get(id)?.kind !== "text");
   if (texts.length === 1 && others.length === 1 && selection.length === 2) {
+    // Offered where text runs over pages: on a screen, a label and its field chosen together are not that.
+    if (!panelShows(verticalOf(scene), "anchor")) return null;
     return (
       <Box title={t("Anchored object")}>
         <Button onPress={() => run(anchorOps(scene, texts[0], others[0]))}>Anchor the object in the text</Button>

@@ -222,6 +222,19 @@ describe("AnchorControls", () => {
     expect(scene().nodes.get("t")!.text!.content).toBe("hello");
   });
 
+  it("is not offered on a screen, where one already anchored can still be released", () => {
+    const text = (content: string) => node({ id: "t", kind: "text", fills: [], text: { content, style: STYLE } });
+    install([text("City"), node({ id: "field" })], { settings: {} });
+    useScene.setState({ selection: ["t", "field"] });
+    const { container, unmount } = render(<AnchorControls />);
+    expect(container).toBeEmptyDOMElement();
+    unmount();
+    install([text("hello[@pic12345]"), node({ id: "pic12345xyz" })], { settings: {} });
+    useScene.setState({ selection: ["pic12345xyz"] });
+    render(<AnchorControls />);
+    expect(screen.getByRole("button", { name: "Release" })).toBeInTheDocument();
+  });
+
   it("says why an anchored object does not move, and releases it from its own panel", () => {
     install([node({ id: "t", kind: "text", fills: [], text: { content: "hello [@pic12345]", style: STYLE } }), node({ id: "pic12345xyz" }), node({ id: "free" })]);
     useScene.setState({ selection: ["pic12345xyz"] });
