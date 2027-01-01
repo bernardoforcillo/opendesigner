@@ -1,5 +1,6 @@
 import { useChosenOnOpen } from "@/shared/hooks/chosenOnOpen";
 import { NameField } from "@/shared/components/atoms/NameField";
+import { useJustMade } from "@/shared/hooks/justMade";
 import { useRef, useState } from "react";
 import { type Translator, useT } from "@/i18n";
 import { ListDialog } from "@/shared/components/molecules/ListDialog";
@@ -61,6 +62,7 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   const [selected, setSelected] = useState<string | null>(null);
+  const [justMade, setMade] = useJustMade();
   const swatches = isOpen && scene ? swatchesOf(scene) : [];
   useChosenOnOpen(isOpen, setSelected, null, swatches.map((v) => v.id));
   if (!scene || !isOpen) return null;
@@ -76,6 +78,7 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
     if (!made) return;
     run(made.ops);
     setSelected(made.id);
+    setMade(made.id);
   }
   // The profile file: checked as an ICC profile here, stored in the document's assets (wrapped, see color/profileAsset.ts),
   // and named by the document's settings; the name it carries fills the output condition when that is empty.
@@ -99,6 +102,7 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
     if (!made) return;
     run(made.ops);
     setGradSel(made.id);
+    setMade(made.id);
   }
   const firstFill = selection.map((id) => scene.nodes.get(id)).find((n) => n && n.fills[0])?.fills[0];
 
@@ -136,7 +140,7 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
             <p className="text-fg-subtle">{t("Select a swatch to edit it, or make one. Swatches can be used for any fill or stroke.")}</p>
           ) : (
             <>
-              <NameField label={t("Swatch name")} key={cur.id + ":name"} name={cur.name} onRename={(name) => run(updateSwatchOps(scene, cur.id, { name }))} />
+              <NameField isNew={cur.id === justMade} label={t("Swatch name")} key={cur.id + ":name"} name={cur.name} onRename={(name) => run(updateSwatchOps(scene, cur.id, { name }))} />
               {isTint ? (
                 <NumberField label="Tint" suffix="%" minValue={1} value={cur.tint ?? 100}
                   onCommit={(v) => run(updateSwatchOps(scene, cur.id, { tint: Math.min(100, Math.max(1, Math.round(v))) }))} />
@@ -213,7 +217,7 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
         </div>
         {curGrad && (
           <div className="flex flex-wrap items-center gap-2">
-            <NameField label={t("Gradient name")} key={curGrad.id + ":name"} name={curGrad.name} onRename={(name) => run(renameGradientSwatchOps(scene, curGrad.id, name))} />
+            <NameField isNew={curGrad.id === justMade} label={t("Gradient name")} key={curGrad.id + ":name"} name={curGrad.name} onRename={(name) => run(renameGradientSwatchOps(scene, curGrad.id, name))} />
             {selection.length > 0 && <Button onPress={() => run(applyGradientSwatchOps(scene, selection, "fill", curGrad.id))}>{t("Use for fill")}</Button>}
             {selection.length > 0 && <Button onPress={() => run(applyGradientSwatchOps(scene, selection, "stroke", curGrad.id))}>{t("Use for stroke")}</Button>}
             <Button variant="danger" onPress={() => { run(deleteGradientSwatchOps(scene, curGrad.id)); setGradSel(null); }}>{t("Delete")}</Button>

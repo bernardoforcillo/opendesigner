@@ -1,4 +1,5 @@
 import { NameField } from "@/shared/components/atoms/NameField";
+import { useJustMade } from "@/shared/hooks/justMade";
 import { withTextBoxes } from "@/ui/textBox";
 import { shownError } from "@/i18n/errors";
 import { useRef, useState } from "react";
@@ -35,8 +36,7 @@ export function VariablesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
   const { t, tn } = useT();
   const scene = useScene((s) => s.scene);
   const [picked, setPicked] = useState<string | null>(null);
-  // The variable just made, whose name is waiting to be typed.
-  const [made, setMade] = useState<string | null>(null);
+  const [made, setMade] = useJustMade();
   const [notice, setNotice] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   // Nothing is read while the dialog is closed: the document menu mounts it

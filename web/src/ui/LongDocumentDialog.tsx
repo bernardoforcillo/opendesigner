@@ -1,4 +1,5 @@
 import { NameField } from "@/shared/components/atoms/NameField";
+import { useJustMade } from "@/shared/hooks/justMade";
 import { useMemo, useState } from "react";
 import { useT } from "@/i18n";
 import { ListDialog } from "@/shared/components/molecules/ListDialog";
@@ -34,6 +35,7 @@ function Form({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
   const [issues, setIssues] = useState<TextIssue[] | null>(null);
   const [corrected, setCorrected] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
+  const [made, setMade] = useJustMade();
   const settings = scene.settings ?? {};
   const conditions = settings.conditions ?? [];
   const styles = settings.tableStyles ?? [];
@@ -105,13 +107,13 @@ function Form({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
             <button key={t.id} type="button" aria-pressed={selected === t.id} onClick={() => setSelected(t.id)}
               className={"rounded-md border px-2 py-1 " + (selected === t.id ? "border-accent" : "border-line")}>{t.name}</button>
           ))}
-          <Button onPress={() => { const id = `ts-${uuid().slice(0, 8)}`; write({ tableStyles: [...styles, { id, name: t("Table style {n}", { n: styles.length + 1 }) }] }); setSelected(id); }}>{t("New table style")}</Button>
+          <Button onPress={() => { const id = `ts-${uuid().slice(0, 8)}`; write({ tableStyles: [...styles, { id, name: t("Table style {n}", { n: styles.length + 1 }) }] }); setSelected(id); setMade(id); }}>{t("New table style")}</Button>
         </div>
         {cur && (
           <div className="flex flex-col gap-1.5 rounded-md border border-line p-2">
             <label className="flex flex-col gap-0.5">
               <span className={cls.label}>{t("Name")}</span>
-              <NameField label={t("Table style name")} key={cur.id} name={cur.name} onRename={(name) => patchStyle(cur.id, { name })} />
+              <NameField isNew={cur.id === made} label={t("Table style name")} key={cur.id} name={cur.name} onRename={(name) => patchStyle(cur.id, { name })} />
             </label>
             <div className="grid grid-cols-2 gap-2">
               {pick("Header cells", "headerObjectStyleId", objects)}

@@ -1,5 +1,6 @@
 import { useChosenOnOpen } from "@/shared/hooks/chosenOnOpen";
 import { NameField } from "@/shared/components/atoms/NameField";
+import { useJustMade } from "@/shared/hooks/justMade";
 import { useState } from "react";
 import { useT, type MessageKey } from "@/i18n";
 import { ListDialog } from "@/shared/components/molecules/ListDialog";
@@ -30,6 +31,7 @@ export function ObjectStylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; 
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   const [selected, setSelected] = useState<string | null>(null);
+  const [justMade, setMade] = useJustMade();
   const styles = isOpen && scene ? Object.values(scene.objectStyles).sort((a, b) => a.name.localeCompare(b.name)) : [];
   useChosenOnOpen(isOpen, setSelected, selection.map((id) => scene?.nodes.get(id)?.objectStyleId).find(Boolean), styles.map((d) => d.id));
   if (!scene || !isOpen) return null;
@@ -55,13 +57,13 @@ export function ObjectStylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; 
           </ul>
           {first && <Button className={cls.wraps} onPress={() => {
             const made = createObjectStyleOps(scene, first, t("Object style {n}", { n: styles.length + 1 }));
-            if (made) { run(made.ops); setSelected(made.id); }
+            if (made) { run(made.ops); setSelected(made.id); setMade(made.id); }
           }}>{t("New from selection")}</Button>}
         </div>
         <div className="flex min-w-0 flex-col gap-2">
           {!cur ? <p className="text-fg-subtle">{empty ? t("Select a shape on the page.") : t("Select a style, or make one from a shape.")}</p> : (
             <>
-              <NameField label={t("Object style name")} key={cur.id + ":name"} name={cur.name} onRename={(name) => run(updateObjectStyleOps(scene, cur.id, { name }))} />
+              <NameField isNew={cur.id === justMade} label={t("Object style name")} key={cur.id + ":name"} name={cur.name} onRename={(name) => run(updateObjectStyleOps(scene, cur.id, { name }))} />
               <span className={cls.label}>{t("It sets")}</span>
               <div className="grid grid-cols-2 gap-1.5">
                 {OBJECT_STYLE_PROPS.map((p) => (

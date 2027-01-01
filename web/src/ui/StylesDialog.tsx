@@ -1,5 +1,6 @@
 import { useChosenOnOpen } from "@/shared/hooks/chosenOnOpen";
 import { NameField } from "@/shared/components/atoms/NameField";
+import { useJustMade } from "@/shared/hooks/justMade";
 import { FoldedGroup } from "@/shared/components/molecules/FoldedGroup";
 import { stretchOf } from "@/renderer/text";
 import { withTextBoxes } from "@/ui/textBox";
@@ -101,6 +102,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
   const { t } = useT();
   const scene = useScene((s) => s.scene);
   const [selected, setSelected] = useState<string | null>(null);
+  const [made, setMade] = useJustMade();
   const [error, setError] = useState<string | null>(null);
   const wanted = useStylesDialog((s) => s.styleId);
   useEffect(() => { if (isOpen && wanted) { setSelected(wanted); setError(null); } }, [isOpen, wanted]);
@@ -123,6 +125,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
     };
     run([makeSetTextStyleDefOp(def)]);
     setSelected(def.id);
+    setMade(def.id);
     setError(null);
   }
 
@@ -175,7 +178,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
             <p className="text-fg-subtle">{t("Select a style to edit it, or create one.")}</p>
           ) : (
             <>
-              <NameField label={t("Style name")} key={cur.id + ":name"} name={cur.name} onRename={(name) => patchDef({ name })} />
+              <NameField isNew={cur.id === made} label={t("Style name")} key={cur.id + ":name"} name={cur.name} onRename={(name) => patchDef({ name })} />
               <Field label={t("Font")}>
               <select aria-label={t("Font")} className={cls.select} value={cur.style.fontFamily} onChange={(e) => patchStyle({ fontFamily: e.target.value })}>
                 <option value="">{isChar ? t("Keep the font") : t("From the text")}</option>
