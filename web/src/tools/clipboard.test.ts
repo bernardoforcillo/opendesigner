@@ -27,6 +27,7 @@ import {
 import { META_KEYS } from "@/flow/meta";
 import { readTable } from "@/tools/tableOps";
 import { viewportCenter } from "@/tools/svgImport";
+import { makeSetPropsOp } from "@/tools/ops";
 
 // --- fixtures ---------------------------------------------------------------
 
@@ -799,6 +800,38 @@ describe("pasteClipboard", () => {
     useScene.getState().setSelection([inside.id]);
     const [c] = duplicateSelection();
     expect(at(c!)).toMatchObject({ x: 10 + PASTE_OFFSET, y: 10 + PASTE_OFFSET });
+  });
+
+  it("repeats the distance a copy was moved by, until something else is selected", () => {
+    installScene([rect("f", { kind: "frame", x: 0, y: 0, width: 600, height: 400 }), rect("a", { parentId: "f", x: 10, y: 20, width: 100, height: 100 })]);
+    const store = () => useScene.getState();
+    const at = (id: string) => { const n = store().scene!.nodes.at(id)!; return [n.x, n.y]; };
+    const move = (id: string, x: number, y: number) => { store().beginGesture(); store().endGesture([makeSetPropsOp(id, { x, y }, ["x", "y"])]); };
+    store().setSelection(["a"]);
+    const [b] = duplicateSelection();
+    expect(at(b!)).toEqual([26, 36]);
+    move(b!, 140, 20);
+    const [c] = duplicateSelection();
+    expect(at(c!)).toEqual([270, 20]);
+    const [d] = duplicateSelection();
+    expect(at(d!)).toEqual([400, 20]);
+    move(d!, 400, 50); // moved again: the new distance counts
+    expect(at(duplicateSelection()[0]!)).toEqual([530, 80]);
+    store().setSelection(["a"]);
+    expect(at(duplicateSelection()[0]!)).toEqual([26, 36]);
+    // An agent's duplicate does not take up where a person left off.
+    move(store().selection[0]!, 10, 200);
+    expect(at(duplicateSelection({ repeat: false })[0]!)).toEqual([26, 216]);
+  });
+
+  it("screens moved below the original go on below it", () => {
+    installScene([rect("s", { kind: "frame", x: 0, y: 0, width: 390, height: 844 })]);
+    useScene.getState().setSelection(["s"]);
+    const [b] = duplicateSelection();
+    useScene.getState().beginGesture();
+    useScene.getState().endGesture([makeSetPropsOp(b!, { x: 0, y: 900 }, ["x", "y"])]);
+    const [c] = duplicateSelection();
+    expect(useScene.getState().scene!.nodes.at(c!)).toMatchObject({ x: 0, y: 1800, name: "Rettangolo 3" });
   });
 
   it("the copy of a screen has a route and a component of its own", () => {

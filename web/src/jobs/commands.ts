@@ -365,7 +365,7 @@ export async function runCommand(o: Record<string, unknown>, file: File | null =
       const ids = nodeIdsOf(o, scene);
       if (typeof ids === "string") return fail(ids);
       useScene.getState().setSelection(ids);
-      const copies = duplicateSelection();
+      const copies = duplicateSelection({ repeat: false }); // a person's last step is not the agent's
       return copies.length > 0 ? ok({ nodeIds: copies }) : fail("nothing was duplicated (an edit may be in progress)");
     }
     case "reorder_node": {

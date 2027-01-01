@@ -460,6 +460,9 @@ export interface PasteOps {
   copyOf: Map<string, string>;
 }
 
+/** How far a copy lands from what it was made of. */
+export interface Step { x: number; y: number }
+
 /**
  * The creation ops to paste `nodes` into `scene`.
  *
@@ -475,10 +478,11 @@ export interface PasteOps {
 export function pasteOps(
   scene: SceneState,
   nodes: readonly NodeLite[],
-  offset: number = PASTE_OFFSET,
+  offset: number | Step = PASTE_OFFSET,
 ): PasteOps {
   // In sibling order, and a PARENT BEFORE ITS CHILDREN: a child created first would name a parent that is not
   // there yet, and the server refuses it.
+  const step = typeof offset === "number" ? { x: offset, y: offset } : offset;
   const inPayload = new Set(nodes.map((n) => n.id));
   const depth = (n: NodeLite): number => {
     let d = 0;
@@ -543,7 +547,7 @@ export function pasteOps(
     // nodes; when coordinates become relative to the parent, moving
     // the children too would move them twice. "Root" = parent NOT remapped:
     // an ambiguous or nonexistent parent leaves the node uncovered, hence root.
-    const moved = mapped !== null ? { x: n.x, y: n.y } : { x: n.x + offset, y: n.y + offset };
+    const moved = mapped !== null ? { x: n.x, y: n.y } : { x: n.x + step.x, y: n.y + step.y };
     // toPbNode is the EXACT inverse of toNodeLite (store/types.ts): going through it
     // instead of rebuilding the Node by hand is what makes every
     // model field survive the copy, including those added later.
@@ -871,7 +875,7 @@ function freeStep(scene: SceneState, nodes: readonly NodeLite[], pageId: string)
   return step;
 }
 
-function pasteNodes(given: readonly NodeLite[], links?: readonly TransitionLite[], starts?: readonly { flowId: string; nodeId: string }[], carried?: ClipboardLinks): string[] {
+function pasteNodes(given: readonly NodeLite[], links?: readonly TransitionLite[], starts?: readonly { flowId: string; nodeId: string }[], carried?: ClipboardLinks, step?: Step): string[] {
   const store = useScene.getState();
   const scene = store.scene;
   if (!scene || given.length === 0) return [];
@@ -885,8 +889,10 @@ function pasteNodes(given: readonly NodeLite[], links?: readonly TransitionLite[
   if (store.gesture) return [];
 
   // The selection is the pasted ROOTS: a container, not each thing inside it.
-  const beside = besideScreens(scene, nodes);
-  const { ops, roots: ids, copyOf } = beside ? pasteOps(scene, beside, 0) : pasteOps(scene, nodes, elsewhere ? freeStep(scene, nodes, pageId!) : PASTE_OFFSET);
+  const aside = besideScreens(scene, nodes);
+  const source = new Map(nodes.map((n) => [n.id, n]));
+  const beside = aside && step ? aside.map((n) => (source.has(n.parentId) ? n : { ...n, x: source.get(n.id)!.x + step.x, y: source.get(n.id)!.y + step.y })) : aside;
+  const { ops, roots: ids, copyOf } = beside ? pasteOps(scene, beside, 0) : pasteOps(scene, nodes, elsewhere ? freeStep(scene, nodes, pageId!) : step ?? PASTE_OFFSET);
   // THE COPY OF A SCREEN KEEPS ITS LINKS. A transition that leaves a copied node is copied with it: from the
   // copy, on the copy's own button, to the same destination -- or to the destination's copy when that was copied
   // too. Without them a duplicated screen was a dead end in the prototype, to be wired again by hand.
@@ -1167,10 +1173,44 @@ export async function pasteClipboard(): Promise<string[]> {
  * would throw away what the user had put there.
  *
  * A repeated Ctrl+D scales: the copies stay selected, so the next
- * duplicate starts from them.
+ * duplicate starts from them, and repeats the distance they were moved by (stepAgain).
  */
-export function duplicateSelection(): string[] {
-  return pasteNodes(selectedNodes());
+export function duplicateSelection({ repeat = true }: { repeat?: boolean } = {}): string[] {
+  const doc = useScene.getState().scene?.id;
+  const from = selectedNodes();
+  const step = repeat ? stepAgain(from) : undefined;
+  const ids = pasteNodes(from, undefined, undefined, undefined, step);
+  const after = useScene.getState().scene;
+  const inside = new Set(from.map((n) => n.id));
+  const roots = from.filter((n) => !inside.has(n.parentId)).sort(byOrderKey);
+  lastDuplicate = null;
+  if (after && doc && ids.length === roots.length) {
+    const made = ids.map((id) => after.nodes.at(id));
+    if (made.every((n) => n !== undefined)) lastDuplicate = { doc, pairs: made.map((n, i) => ({ id: n.id, from: roots[i]!, x: n.x, y: n.y })), step };
+  }
+  return ids;
+}
+
+/** The last Ctrl+D: each copy, what it was made of, and where it landed. */
+let lastDuplicate: { doc: string; pairs: { id: string; from: NodeLite; x: number; y: number }[]; step: Step | undefined } | null = null;
+
+/**
+ * A ROW IN A FEW KEYS: duplicate a card, drag the copy where the second one goes, and every Ctrl+D after that repeats the
+ * same distance, as in Figma, Illustrator and PowerPoint. The third copy used to land on the second, 16 px aside,
+ * and each one had to be dragged into line. undefined: the copies were not moved, or something else is selected.
+ */
+function stepAgain(nodes: readonly NodeLite[]): Step | undefined {
+  const last = lastDuplicate, scene = useScene.getState().scene;
+  if (!last || !scene || scene.id !== last.doc) return undefined;
+  const inside = new Set(nodes.map((n) => n.id));
+  const roots = new Map(nodes.filter((n) => !inside.has(n.parentId)).map((n) => [n.id, n]));
+  if (roots.size !== last.pairs.length || !last.pairs.every((p) => roots.get(p.id)?.parentId === p.from.parentId)) return undefined;
+  if (last.pairs.every((p) => Math.abs(roots.get(p.id)!.x - p.x) < 0.01 && Math.abs(roots.get(p.id)!.y - p.y) < 0.01)) return last.step;
+  const of = (p: (typeof last.pairs)[number]) => ({ x: roots.get(p.id)!.x - p.from.x, y: roots.get(p.id)!.y - p.from.y });
+  const step = of(last.pairs[0]!);
+  // Moved apart from each other, there is no one distance to repeat; put back on the original, none at all.
+  if (!last.pairs.every((p) => Math.abs(of(p).x - step.x) < 0.01 && Math.abs(of(p).y - step.y) < 0.01)) return undefined;
+  return step.x === 0 && step.y === 0 ? undefined : step;
 }
 
 // --- the shortcuts ----------------------------------------------------------
