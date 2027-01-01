@@ -9,7 +9,7 @@ import { anchoredGone, keepAnchoredOps } from "@/tools/anchoredCopies";
 import { setupOf } from "@/store/docSettings";
 import { makeCreatePageWithMasterOp, makeDeleteOp, makeDeletePageOp, makeRenamePageOp, makeUpdatePageOp, uuid } from "@/tools/ops";
 import { withReseat } from "@/tools/pageSides";
-import { detachMasterOps, duplicatePageOps } from "@/tools/pageOps";
+import { detachMasterOps, duplicatePageOps, movePageBy } from "@/tools/pageOps";
 
 // WHAT CAN BE DONE TO A PAGE, for every list of pages (the pages above the layers, the Pages panel of a book, the
 // command palette). One gesture each, so one undo step each.
@@ -84,6 +84,17 @@ export function duplicatePage(pageId?: string): void {
   const id = uuid();
   submit(withReseat(scene, duplicatePageOps(scene, page.id, id), { [id]: page.id }));
   store.setCurrentPage(id);
+}
+
+/** Can the page go `delta` places along, among the pages of its kind? */
+export const canMovePage = (pages: readonly PageLite[], id: string | undefined, delta: number): boolean =>
+  id !== undefined && movePageBy(pages, id, delta).length > 0;
+
+/** Moves a page `delta` places among the pages of its kind; what stands on it keeps to its side of the spread. */
+export function movePage(id: string, delta: number): void {
+  const store = useScene.getState();
+  if (!store.scene || store.gesture || !canMovePage(store.scene.pages, id, delta)) return;
+  submit(withReseat(store.scene, movePageBy(store.scene.pages, id, delta)));
 }
 
 /** Nothing is sent for an empty name or the same one. */

@@ -2,13 +2,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/i18n";
 import { Button, cls } from "@/ui/ds";
 import { PageRenameField } from "@/shared/components/molecules/PageRenameField";
-import { addPage, canDeletePage, deletePage, duplicatePage, mastersFor, renamePage, setPageMaster } from "@/tools/pageEdits";
+import { addPage, canDeletePage, canMovePage, deletePage, duplicatePage, mastersFor, movePage, renamePage, setPageMaster } from "@/tools/pageEdits";
 import { useScene } from "@/store/store";
 import { canWrite, useAccess } from "@/rpc/access";
 import { contentWorldBounds } from "@/store/groups";
 import { resolveScene } from "@/store/variables";
-import { movePageBy } from "@/tools/pageOps";
-import { withReseat } from "@/tools/pageSides";
+import { pageMenuEntries } from "@/ui/contextMenuItems";
+import { useContextMenu } from "@/ui/contextMenuStore";
 import { PAGE_NUMBER_TOKEN } from "@/store/masters";
 import { isRightPage, pageNumbers } from "@/store/pageNumbers";
 import type { FillLite, NodeLite, PageLite } from "@/store/types";
@@ -97,15 +97,6 @@ export function PagesPanel() {
     else spreads.push([p]);
   }
 
-  function submit(...ops: Parameters<ReturnType<typeof useScene.getState>["endGesture"]>[0]) {
-    const store = useScene.getState();
-    store.beginGesture();
-    store.endGesture(ops);
-  }
-  function move(delta: number) {
-    if (scene && current) submit(...withReseat(scene, movePageBy(pages, current.id, delta)));
-  }
-
   const card = (p: PageLite, label: string) => {
     const w = p.width ?? 400, h = p.height ?? 560;
     const master = p.masterId ? pages.find((m) => m.id === p.masterId) : undefined;
@@ -118,6 +109,10 @@ export function PagesPanel() {
           aria-label={[t("Open {name}", { name: p.name || t("page") }), ...(p.isMaster || label === "" ? [] : [`${t("Page")}: ${label}`]), ...(master ? [`${t("Master")}: ${master.name}`] : [])].join(". ")}
           aria-current={active ? "page" : undefined}
           onClick={() => useScene.getState().setCurrentPage(p.id)}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            if (writable) useContextMenu.getState().show(e.clientX, e.clientY, pageMenuEntries(scene, p.id, () => setRenaming(p.id)));
+          }}
           onDoubleClick={() => { if (writable) setRenaming(p.id); }}
           className={"flex w-full flex-col items-center gap-1 rounded-md p-1.5 outline-none focus-visible:shadow-[var(--ring)] " + (active ? "bg-accent-soft" : "hover:bg-surface-3")}
         >
@@ -195,8 +190,8 @@ export function PagesPanel() {
         <Button icon="plus" onPress={() => addPage(true)}>{t("Master")}</Button>
         <Button icon="page" onPress={() => usePageSetupDialog.getState().setOpen(true)}>{t("Setup…")}</Button>
         <Button onPress={() => duplicatePage()} isDisabled={!current}>{t("Duplicate")}</Button>
-        <Button aria-label={t("Move page earlier")} onPress={() => move(-1)} isDisabled={!current || movePageBy(pages, current.id, -1).length === 0}>{t("Earlier")}</Button>
-        <Button aria-label={t("Move page later")} onPress={() => move(1)} isDisabled={!current || movePageBy(pages, current.id, 1).length === 0}>{t("Later")}</Button>
+        <Button aria-label={t("Move page earlier")} onPress={() => movePage(current!.id, -1)} isDisabled={!canMovePage(pages, current?.id, -1)}>{t("Earlier")}</Button>
+        <Button aria-label={t("Move page later")} onPress={() => movePage(current!.id, 1)} isDisabled={!canMovePage(pages, current?.id, 1)}>{t("Later")}</Button>
         <Button aria-label={t("Delete page")} onPress={() => deletePage(current?.id)} isDisabled={!canDeletePage(pages, current?.id)}>{t("Delete")}</Button>
       </div>}
     </div>

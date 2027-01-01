@@ -5,7 +5,7 @@ import { topmostOf } from "@/store/tree";
 import type { SceneState } from "@/store/types";
 import { arrangeOps, arrangeSelection } from "@/tools/arrange";
 import { canCreateComponent, createComponentFromSelection } from "@/tools/createComponent";
-import { canDeletePage, deletePage, duplicatePage } from "@/tools/pageEdits";
+import { canDeletePage, canMovePage, deletePage, duplicatePage, movePage } from "@/tools/pageEdits";
 import { renameSelected } from "@/ui/shell/renameSelected";
 import { copySelection, cutSelection, duplicateSelection, pasteClipboard } from "@/tools/clipboard";
 import { selectAllIds, toggleSelectionVisible } from "@/tools/selectionKeys";
@@ -106,13 +106,19 @@ export function contextMenuEntries(scene: SceneState, selection: readonly string
   ];
 }
 
-/** The entries for a page of the list: what the double click and the bin of its row do, and a copy of it. */
+/** The entries for a page, in either list of pages: the double click and the bin of its row, a copy, its place. */
 export function pageMenuEntries(scene: SceneState, pageId: string, rename: () => void): MenuEntry[] {
   return [
     { id: "rename", label: "Rename", onSelect: rename },
     { id: "duplicate", label: "Duplicate", onSelect: () => duplicatePage(pageId) },
     { type: "separator" },
-    { id: "delete", label: "Delete", danger: true, disabled: !canDeletePage(scene.pages.filter((p) => !p.isMaster), pageId), onSelect: () => { deletePage(pageId); } },
+    // With one page there is no order to change.
+    ...(canMovePage(scene.pages, pageId, -1) || canMovePage(scene.pages, pageId, 1) ? [
+      { id: "earlier", label: "Move page earlier", disabled: !canMovePage(scene.pages, pageId, -1), onSelect: () => movePage(pageId, -1) },
+      { id: "later", label: "Move page later", disabled: !canMovePage(scene.pages, pageId, 1), onSelect: () => movePage(pageId, 1) },
+      { type: "separator" },
+    ] satisfies MenuEntry[] : []),
+    { id: "delete", label: "Delete", danger: true, disabled: !canDeletePage(scene.pages, pageId), onSelect: () => { deletePage(pageId); } },
   ];
 }
 

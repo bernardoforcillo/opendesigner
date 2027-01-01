@@ -4,6 +4,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { act, render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { PageThumb, PagesPanel } from "@/ui/PagesPanel";
+import { ContextMenuHost } from "@/ui/ContextMenu";
 import { usePageSetupDialog } from "@/store/dialogs";
 import { useScene } from "@/store/store";
 import { emptyScene, type SceneState } from "@/store/types";
@@ -142,6 +143,17 @@ describe("PagesPanel", () => {
   });
 
   // None of these was in the panel: a master could be made, and never applied, renamed or deleted.
+  it("a right click works on that page, not on the one on screen", () => {
+    render(<><PagesPanel /><ContextMenuHost /></>);
+    const order = () => useScene.getState().scene!.pages.filter((p) => !p.isMaster).map((p) => p.id);
+    const before = order();
+    const open = useScene.getState().currentPageId;
+    fireEvent.contextMenu(within(screen.getByRole("list", { name: "Pages" })).getAllByRole("button")[1]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Move page earlier" }));
+    expect(order()).toEqual([before[1], before[0], ...before.slice(2)]);
+    expect(useScene.getState().currentPageId).toBe(open);
+  });
+
   it("deletes the page on screen, applies a master and renames with a double click", () => {
     render(<PagesPanel />);
     fireEvent.change(screen.getByRole("combobox", { name: "Master for this page" }), { target: { value: "m1" } });
