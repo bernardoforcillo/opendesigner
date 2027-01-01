@@ -115,9 +115,10 @@ export function PageSetupDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
 
   return (
     <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Modal className="max-h-[85vh] w-full max-w-[520px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
-        <Dialog aria-label={t("Page setup")} className="flex flex-col gap-3 outline-none">
-          <h2 className="text-[14px] font-semibold">{t("Page setup · {name}", { name: page.name || t("Page") })}</h2>
+      <Modal className="flex max-h-[85vh] w-full max-w-[520px] flex-col overflow-hidden rounded-xl glass-thick text-[13px] text-fg">
+        <Dialog aria-label={t("Page setup")} className="flex min-h-0 flex-1 flex-col outline-none">
+          <h2 className="px-4 pb-3 pt-4 text-[14px] font-semibold">{t("Page setup · {name}", { name: page.name || t("Page") })}</h2>
+          <div className="relative flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-4 pb-3">
           <p className="text-fg-subtle">
             {t("A page with a size is a sheet of paper: it is drawn with its margins, columns and bleed, things snap to them, and PDF and EPUB export it as that sheet. Size 0 is an unbounded canvas. Units are points (1/72 in).")}
           </p>
@@ -207,12 +208,16 @@ export function PageSetupDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
           </div>
           </FoldedGroup>
           </div>
+          </div>
 
+          {/* Always in view, and with them why "Apply" is off. */}
+          <div className="flex flex-col gap-2 border-t border-line px-4 py-3">
           {valid && tight.length > 0 && <p role="alert" className="text-danger">{t("These values leave no room on: {names}.", { names: tight.map((p) => p.name).join(", ") })}</p>}
           {!valid && <p role="alert" className="text-danger">{t("These values do not fit: margins must leave room on the sheet, and columns with their gutters must fit between the margins.")}</p>}
           <div className="flex flex-wrap justify-end gap-2">
             <Button onPress={() => onOpenChange(false)}>{t("Cancel")}</Button>
             <Button variant="primary" isDisabled={!valid || tight.length > 0} onPress={apply}>{t("Apply")}</Button>
+          </div>
           </div>
         </Dialog>
       </Modal>
