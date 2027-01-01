@@ -143,15 +143,19 @@ export function flowLayoutOn(scene: SceneState, currentPageId: string | null | u
   return layout;
 }
 
+// Where else on its curve a pill may sit, nearest the middle first; the ends are left to the dot and the head.
+const SLIDES = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82] as const;
+
 /**
- * Where each label pill of one flow is DRAWN (world): the arrow's midpoint, moved down when another pill
- * already stands there.
+ * Where each label pill of one flow is DRAWN (world): the arrow's midpoint, or elsewhere on the same
+ * arrow when another pill already stands there.
  *
  * The midpoints are staggered along the curves, but in world units: zoomed out to see a whole flow, two
  * arrows between the same screens ("Get started" one way, "Back" the other) put their pills on top of
  * each other and only one could be read -- on the Onboarding template as it opens. A pill has a fixed size
- * on SCREEN, so whether two collide depends on the zoom: each one that would cover another steps down by
- * its own height until it is free. Drawing and picking both read this, so a pill is grabbed where it shows.
+ * on SCREEN, so whether two collide depends on the zoom. One that would cover another first slides along its
+ * own curve, where it is still read as that arrow's; with no free spot there it steps down by its own height
+ * until it is free. Drawing and picking both read this, so a pill is grabbed where it shows.
  */
 export function labelCentres(layout: FlowLayout, zoom: number, flowId: string | null | undefined): Map<string, { x: number; y: number }> {
   const out = new Map<string, { x: number; y: number }>();
@@ -163,14 +167,20 @@ export function labelCentres(layout: FlowLayout, zoom: number, flowId: string | 
   for (const a of mine) {
     // Half the pill's width, from its text: close enough to tell a collision without a canvas to measure on.
     const w = (Math.min(140, a.label.length * 6.2) / 2 + 9) / z;
-    let y = a.mid.y;
-    for (let tries = 0; tries < 8; tries++) {
-      const hit = placed.find((p) => Math.abs(p.x - a.mid.x) < p.w + w && Math.abs(p.y - y) < halfH * 2);
-      if (!hit) break;
-      y = hit.y + halfH * 2;
+    const covers = (x: number, y: number) => placed.find((p) => Math.abs(p.x - x) < p.w + w && Math.abs(p.y - y) < halfH * 2);
+    let { x, y } = a.mid;
+    if (covers(x, y)) {
+      // The label of an arrow to another page sits at its tip, not along it.
+      const free = a.mid === a.curve.p3 ? undefined : SLIDES.map((t) => bezierPoint(a.curve, t)).find((p) => !covers(p.x, p.y));
+      if (free) ({ x, y } = free);
+      else for (let tries = 0; tries < 8; tries++) {
+        const hit = covers(x, y);
+        if (!hit) break;
+        y = hit.y + halfH * 2;
+      }
     }
-    placed.push({ x: a.mid.x, y, w });
-    out.set(a.id, { x: a.mid.x, y });
+    placed.push({ x, y, w });
+    out.set(a.id, { x, y });
   }
   return out;
 }

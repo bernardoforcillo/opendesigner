@@ -48,6 +48,17 @@ function scene(): SceneState {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("drawFlows", () => {
+  it("writes every label after every line, so that no arrow strikes through the words of another", () => {
+    const { ctx, raw } = ctxMock();
+    const s = withFlows(baseScene(), [flowOf("f1", "A")], [
+      transition("t1", "f1", "A", "B", { label: "Accedi" }), transition("t2", "f1", "B", "C", { label: "Avanti" }),
+    ]);
+    drawFlows(ctx, s, cam, ui({ selectedTransitionId: "t2" }), "page1");
+    const label = raw.fillText.mock.calls.findIndex(([t]) => t === "Accedi");
+    expect(label).toBeGreaterThanOrEqual(0);
+    expect(raw.fillText.mock.invocationCallOrder[label]).toBeGreaterThan(Math.max(...raw.bezierCurveTo.mock.invocationCallOrder));
+  });
+
   it("draws one curve for every arrow of the current flow", () => {
     const { ctx, raw } = ctxMock();
     drawFlows(ctx, scene(), cam, ui(), "page1");

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { arrowLabel, arrowsInView, flowLayout, flowLayoutOn, hitArrow, labelCentres, LABEL_HIT, LABEL_PILL_H } from "@/flow/layout";
+import { distanceToBezier } from "@/flow/geometry";
 import { baseScene, flowOf, frame, transition, withFlows } from "@/flow/testSupport";
 
 const f1 = flowOf("f1", "A");
@@ -138,6 +139,20 @@ describe("labelCentres", () => {
     // And the pill is picked where it is drawn, not where it would have been.
     const half = { w: LABEL_HIT.w / zoom, h: LABEL_HIT.h / zoom };
     expect(hitArrow(l, second.x, second.y, 6 / zoom, half, undefined, c)?.id).toBe("t2");
+  });
+
+  it("a pill that would cover another slides along its own arrow while there is room on it", () => {
+    // Two long arrows that cross near the middle: one pill moves, and is still on its curve.
+    const wide = { ...baseScene() };
+    const far = withFlows(wide, [f1], [transition("t1", "f1", "A", "C", { label: "Go" }), transition("t2", "f1", "C", "A", { label: "Back" })]);
+    const lay = flowLayout(far);
+    const t1 = lay.byId.get("t1")!, t2 = lay.byId.get("t2")!;
+    t2.mid = { ...t1.mid };
+    const c = labelCentres(lay, 1, "f1");
+    expect(c.get("t1")).toEqual(t1.mid);
+    const at = c.get("t2")!;
+    expect(at).not.toEqual(t1.mid);
+    expect(distanceToBezier(t2.curve, at.x, at.y)).toBeLessThan(2);
   });
 
   it("only the labelled arrows of the flow asked for are placed", () => {

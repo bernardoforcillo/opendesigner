@@ -176,7 +176,7 @@ export function drawKindIcon(ctx: CanvasRenderingContext2D, kind: FlowKind, cx: 
   ctx.restore();
 }
 
-function drawArrow(ctx: CanvasRenderingContext2D, c0: ThemeColors, a: Arrow, cam: Camera, color: string, width: number, alpha: number, labels: boolean, at?: { x: number; y: number }): void {
+function drawArrow(ctx: CanvasRenderingContext2D, a: Arrow, cam: Camera, color: string, width: number, alpha: number): void {
   const c = toScreen(cam, a.curve);
   ctx.save();
   ctx.globalAlpha = alpha;
@@ -194,14 +194,15 @@ function drawArrow(ctx: CanvasRenderingContext2D, c0: ThemeColors, a: Arrow, cam
   ctx.arc(c.p0.x, c.p0.y, a.hotspot ? 4 : 3, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
-  if (labels && a.label !== "") {
-    ctx.save();
-    ctx.globalAlpha = alpha < 1 ? 0.7 : 1;
-    ctx.font = LABEL_FONT;
-    const m = worldToScreen(cam, (at ?? a.mid).x, (at ?? a.mid).y);
-    pill(ctx, c0, truncate(ctx, a.label, 140), m.x, m.y, color, withAlpha(color, 0.4));
-    ctx.restore();
-  }
+}
+
+function drawLabel(ctx: CanvasRenderingContext2D, c: ThemeColors, a: Arrow, cam: Camera, color: string, at: { x: number; y: number }): void {
+  if (a.label === "") return;
+  ctx.save();
+  ctx.font = LABEL_FONT;
+  const m = worldToScreen(cam, at.x, at.y);
+  pill(ctx, c, truncate(ctx, a.label, 140), m.x, m.y, color, withAlpha(color, 0.4));
+  ctx.restore();
 }
 
 function drawHotspot(ctx: CanvasRenderingContext2D, b: Bounds, cam: Camera, color: string): void {
@@ -391,10 +392,12 @@ export function drawFlows(
     // First the other flows (dimmed, if requested), then the current one, on
     // top the selected arrow/under the mouse.
     if (ui.showAllFlows) {
-      for (const a of visible) if (a.flowId !== ui.flowId) drawArrow(ctx, c, a, cam, c.flow, 1.5, DIM_ALPHA, false);
+      for (const a of visible) if (a.flowId !== ui.flowId) drawArrow(ctx, a, cam, c.flow, 1.5, DIM_ALPHA);
     }
     // Where each pill goes, so that none covers another (see labelCentres).
     const centres = labelCentres(layout, cam.zoom, ui.flowId);
+    // The pills go over every line, drawn last: an arrow drawn later struck through the words of an earlier one.
+    const pills: [Arrow, string][] = [];
     let top: Arrow | null = null;
     let hover: Arrow | null = null;
     for (const a of visible) {
@@ -403,16 +406,20 @@ export function drawFlows(
       if (a.id === ui.hoverTransitionId) { hover = a; continue; }
       const issue = ui.issueTransitionIds.has(a.id);
       if (a.hotspot) drawHotspot(ctx, a.hotspot, cam, issue ? c.danger : c.flow);
-      drawArrow(ctx, c, a, cam, issue ? c.danger : c.flow, 2, 1, labels, centres.get(a.id));
+      drawArrow(ctx, a, cam, issue ? c.danger : c.flow, 2, 1);
+      if (labels) pills.push([a, issue ? c.danger : c.flow]);
     }
     if (hover) {
       if (hover.hotspot) drawHotspot(ctx, hover.hotspot, cam, c.flow);
-      drawArrow(ctx, c, hover, cam, c.flow, 3, 1, labels, centres.get(hover.id));
+      drawArrow(ctx, hover, cam, c.flow, 3, 1);
+      if (labels) pills.push([hover, c.flow]);
     }
     if (top) {
       if (top.hotspot) drawHotspot(ctx, top.hotspot, cam, c.accent);
-      drawArrow(ctx, c, top, cam, c.accent, 3, 1, labels || top.label !== "", centres.get(top.id));
+      drawArrow(ctx, top, cam, c.accent, 3, 1);
+      pills.push([top, c.accent]); // the selected one is named at any zoom
     }
+    for (const [a, color] of pills) drawLabel(ctx, c, a, cam, color, centres.get(a.id) ?? a.mid);
   }
 
   if (ui.connectPreview) drawPreview(ctx, c, scene, cam, ui.connectPreview);
