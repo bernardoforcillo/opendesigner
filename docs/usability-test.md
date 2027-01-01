@@ -65,7 +65,9 @@ Behaviour that earlier walkthroughs changed, so a regression or a wrong guess sh
 - Page-layout controls (text wrap, columns, object styles, CMYK) appear in books and not in screen documents.
   Watch whether a book designer misses them when they open a screen document, and the other way round.
 - The command palette (Ctrl/Cmd+K) holds exports, versions, fonts and styles. Note whether anyone finds it
-  without being told, and what they type into it.
+  without being told, and what they type into it. It also leads to a property by name ("opacity", "round the
+  corners", "line spacing"). Write down word for word every search that finds only "Ask the agent": the words it
+  knows were chosen by the people who built it, and these are the ones to add.
 
 - The kinds of paint (solid, gradients, image, mesh) are small drawn samples, named only on hover or by a
   screen reader, and they appear once the object has a fill or a stroke. Watch whether participants tell a
@@ -79,7 +81,8 @@ The script was walked once by the author of the changes, in a browser, using onl
 (no shortcuts, no command palette). It is not a result: someone who built the product cannot stand in for
 someone who has never seen it. It only removes the obstacles that would have wasted the participants' time.
 
-- All ten tasks can be finished by clicking alone.
+- All ten tasks can be finished by clicking alone. Walked again in Italian, by a script at 1440 × 900, after the
+  changes to the palette and to the high contrast theme: still all ten, with no error on the page.
 - Screens, task 3 had no visible way forward: the "Getting started" card named a key and nothing in it could
   be clicked. The card now has a button for the next step ("Connect screens", "Try the prototype",
   "Get the code"). Watch whether participants use it or look elsewhere.
