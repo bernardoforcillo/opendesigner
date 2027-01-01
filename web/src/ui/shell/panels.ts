@@ -67,3 +67,27 @@ export const usePanels = create<{
     if (typeof window !== "undefined") requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
   },
 }));
+
+let asked = 0;
+let before: { left: boolean; right: boolean } | null = null;
+
+/**
+ * On a tight window, closes the panels while something else needs the page in view, and returns how to give them back:
+ * a window for the page's styles was of little use over panels that hid the page. What is remembered for the next time
+ * does not change. Whoever opens a panel in the meantime keeps it as it is.
+ */
+export function stepAside(): () => void {
+  const { left, right } = usePanels.getState();
+  asked++;
+  if (typeof window !== "undefined" && window.innerWidth < TIGHT_PX && (left || right)) {
+    before ??= { left, right };
+    usePanels.setState({ left: false, right: false });
+  }
+  return () => {
+    // One window that takes the place of another: the panels wait for the last one.
+    if (--asked > 0 || !before) return;
+    const was = before, now = usePanels.getState();
+    before = null;
+    if (!now.left && !now.right) usePanels.setState(was);
+  };
+}

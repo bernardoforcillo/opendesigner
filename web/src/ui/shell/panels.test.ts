@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultPanels, NARROW_PX, TIGHT_PX, usePanels } from "@/ui/shell/panels";
+import { defaultPanels, NARROW_PX, stepAside, TIGHT_PX, usePanels } from "@/ui/shell/panels";
 
 describe("defaultPanels", () => {
   it("opens both panels on a wide window", () => {
@@ -36,5 +36,35 @@ describe("usePanels.toggle", () => {
     usePanels.setState({ left: true, right: false });
     usePanels.getState().toggle("right");
     expect(usePanels.getState()).toMatchObject({ left: true, right: true });
+  });
+});
+
+describe("stepAside", () => {
+  const at = (width: number) => Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
+  const open = () => { const { left, right } = usePanels.getState(); return { left, right }; };
+
+  it("closes the panels on a tight window, and gives them back once the last window has gone", () => {
+    at(390);
+    usePanels.setState({ left: false, right: true });
+    const first = stepAside();
+    expect(open()).toEqual({ left: false, right: false });
+    const second = stepAside(); // takes the place of the first
+    first();
+    expect(open()).toEqual({ left: false, right: false });
+    second();
+    expect(open()).toEqual({ left: false, right: true });
+  });
+
+  it("leaves alone a panel opened in the meantime, and everything on a wide window", () => {
+    at(390);
+    usePanels.setState({ left: false, right: true });
+    const back = stepAside();
+    usePanels.getState().toggle("left");
+    back();
+    expect(open()).toEqual({ left: true, right: false });
+    at(1440);
+    usePanels.setState({ left: true, right: true });
+    stepAside()();
+    expect(open()).toEqual({ left: true, right: true });
   });
 });

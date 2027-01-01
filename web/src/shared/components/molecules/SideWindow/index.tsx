@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { stepAside } from "@/ui/shell/panels";
 
 // One at a time, as they all stand in the same place: opening another closes the one there.
 let closeOpen: (() => void) | null = null;
@@ -19,7 +20,8 @@ function placeOnCanvas(width: number): { top: number; right: number } | null {
 /**
  * A window whose every change shows on the page at once. The page stays in use behind it: one can select, draw and
  * scroll with it open, as with a panel, so that it can act on what is selected next. It closes with its own button or
- * with Escape while the focus is in it, and moves by its title. On a phone it stands at the bottom.
+ * with Escape while the focus is in it, and moves by its title. On a phone it stands at the bottom, and the
+ * panels make room for the page.
  * A window that asks first, and applies after, is a modal instead.
  */
 export function SideWindow({ label, width, className, panel, onClose, children }: {
@@ -47,6 +49,8 @@ export function SideWindow({ label, width, className, panel, onClose, children }
     closeOpen = mine;
     return () => { if (closeOpen === mine) closeOpen = null; };
   }, []);
+
+  useEffect(() => stepAside(), []);
 
   useLayoutEffect(() => {
     const place = () => setAt((was) => {
