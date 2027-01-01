@@ -1,3 +1,4 @@
+import { TextInside } from "@features/editor/components/molecules/TextInside";
 import { useFlowUi } from "@/store/flowUi";
 import { firstStroke } from "@/vector/firstStroke";
 import { booleanOpOf } from "@/vector/regions";
@@ -1003,69 +1004,9 @@ function PropertiesPanelBody() {
       {/* What a picture is, before the fill and the stroke it seldom has. */}
       <ImageLinkControls />
 
-      {/* AUTO LAYOUT: for a frame, its controls; for any other
-          selection, the "+" that wraps it in a frame with auto layout. */}
-      {summary.kind === "frame" ? <AutoLayoutControls run={runGesture} /> : <WrapInAutoLayoutButton />}
-
-      {/* CONSTRAINTS (in a plain frame) or SIZING (in an auto layout frame): the relation to the parent. */}
-      <LayoutRelationControls />
-
-      {hasInk && <Section title="Appearance">
-        <Slider
-          // On MIXED the number below is only the keyboard and drag
-          // STARTING POINT: it is not drawn (the slider shows
-          // empty, see data-mixed) and it is not announced (see
-          // SliderValueText). The slider stays usable -- moving it assigns the
-          // same opacity to the whole selection, exactly as a mixed
-          // geometric field accepts a typed value -- and as soon as a value
-          // exists, "mixed" disappears from both channels.
-          value={opacity === MIXED ? 1 : opacity}
-          minValue={0}
-          maxValue={1}
-          // 1% is the step at which opacity reads as a whole percentage;
-          // no invisible rounding below that threshold.
-          step={0.01}
-          // The percentage is formatted by the STATE, not by the panel: it is the same
-          // string that ends up in the displayed text and in `aria-valuetext`. With
-          // the by-hand calculation from before "40%" was seen and "0.4" announced.
-          formatOptions={PERCENT_FORMAT}
-          onChange={scrubOpacity}
-          onChangeEnd={scrubOpacityEnd}
-          // An inset row like the numeric fields: label, slider, value.
-          className="flex h-7 items-center gap-2 rounded-md bg-surface-2 pl-2 pr-1.5"
-        >
-          {/* At least the width of "Opacity", wider when the language needs it: "Deckkraft" and "Opacidade" ran under the slider. */}
-          <Label className="min-w-12 shrink-0 whitespace-nowrap select-none text-[11px] font-medium text-fg-subtle">{t("Opacity")}</Label>
-          <SliderTrack
-            // "Mixed" is a STATE of the control, not just a text: it sits in the DOM
-            // on the track (which contains both the rail and the thumb) and from there
-            // the CSS empties both. One attribute and not two computed
-            // classNames: the same shape as the `data-*` that RAC itself exposes
-            // (data-selected, data-focus-visible).
-            data-mixed={opacity === MIXED || undefined}
-            className="group relative h-4 min-w-0 flex-1"
-          >
-            {({ state }) => (
-              <>
-                {/* The drawn rail is a child of the track and not the track
-                    itself: the track must stay tall enough to be
-                    grabbed with a finger, the colored line thin enough to
-                    read as a slider. The filled part reaches the
-                    thumb. */}
-                <div className={SLIDER_RAIL_CLASS} />
-                <div className={SLIDER_FILL_CLASS} style={{ width: `${state.getThumbPercent(0) * 100}%` }} />
-                <SliderThumb inputRef={opacityInputRef} className={SLIDER_THUMB_CLASS} />
-              </>
-            )}
-          </SliderTrack>
-          <SliderValueText
-            inputRef={opacityInputRef}
-            mixed={opacity === MIXED}
-            className="w-10 shrink-0 text-right text-[12px] tabular-nums text-fg-muted"
-          />
-        </Slider>
-      </Section>}
-
+      {/* What it says and what it looks like, before how it is laid out: four sections of layout stood between a button
+          and its own words and colour. */}
+      <TextInside />
       {/* For text nodes the panel shows the style controls: they are
           the equivalent of the radius for a rectangle -- the properties that kind of
           node has and the others do not. They emit SetText (with style_present),
@@ -1204,6 +1145,69 @@ function PropertiesPanelBody() {
           <WidthControls run={runGesture} />
           <BrushControls run={runGesture} />
         </div>
+      </Section>}
+
+      {/* AUTO LAYOUT: for a frame, its controls; for any other
+          selection, the "+" that wraps it in a frame with auto layout. */}
+      {summary.kind === "frame" ? <AutoLayoutControls run={runGesture} /> : <WrapInAutoLayoutButton />}
+
+      {/* CONSTRAINTS (in a plain frame) or SIZING (in an auto layout frame): the relation to the parent. */}
+      <LayoutRelationControls />
+
+      {hasInk && <Section title="Appearance">
+        <Slider
+          // On MIXED the number below is only the keyboard and drag
+          // STARTING POINT: it is not drawn (the slider shows
+          // empty, see data-mixed) and it is not announced (see
+          // SliderValueText). The slider stays usable -- moving it assigns the
+          // same opacity to the whole selection, exactly as a mixed
+          // geometric field accepts a typed value -- and as soon as a value
+          // exists, "mixed" disappears from both channels.
+          value={opacity === MIXED ? 1 : opacity}
+          minValue={0}
+          maxValue={1}
+          // 1% is the step at which opacity reads as a whole percentage;
+          // no invisible rounding below that threshold.
+          step={0.01}
+          // The percentage is formatted by the STATE, not by the panel: it is the same
+          // string that ends up in the displayed text and in `aria-valuetext`. With
+          // the by-hand calculation from before "40%" was seen and "0.4" announced.
+          formatOptions={PERCENT_FORMAT}
+          onChange={scrubOpacity}
+          onChangeEnd={scrubOpacityEnd}
+          // An inset row like the numeric fields: label, slider, value.
+          className="flex h-7 items-center gap-2 rounded-md bg-surface-2 pl-2 pr-1.5"
+        >
+          {/* At least the width of "Opacity", wider when the language needs it: "Deckkraft" and "Opacidade" ran under the slider. */}
+          <Label className="min-w-12 shrink-0 whitespace-nowrap select-none text-[11px] font-medium text-fg-subtle">{t("Opacity")}</Label>
+          <SliderTrack
+            // "Mixed" is a STATE of the control, not just a text: it sits in the DOM
+            // on the track (which contains both the rail and the thumb) and from there
+            // the CSS empties both. One attribute and not two computed
+            // classNames: the same shape as the `data-*` that RAC itself exposes
+            // (data-selected, data-focus-visible).
+            data-mixed={opacity === MIXED || undefined}
+            className="group relative h-4 min-w-0 flex-1"
+          >
+            {({ state }) => (
+              <>
+                {/* The drawn rail is a child of the track and not the track
+                    itself: the track must stay tall enough to be
+                    grabbed with a finger, the colored line thin enough to
+                    read as a slider. The filled part reaches the
+                    thumb. */}
+                <div className={SLIDER_RAIL_CLASS} />
+                <div className={SLIDER_FILL_CLASS} style={{ width: `${state.getThumbPercent(0) * 100}%` }} />
+                <SliderThumb inputRef={opacityInputRef} className={SLIDER_THUMB_CLASS} />
+              </>
+            )}
+          </SliderTrack>
+          <SliderValueText
+            inputRef={opacityInputRef}
+            mixed={opacity === MIXED}
+            className="w-10 shrink-0 text-right text-[12px] tabular-nums text-fg-muted"
+          />
+        </Slider>
       </Section>}
 
       {/* LAYOUT GRIDS of a single selected frame (renders nothing otherwise). */}
