@@ -49,7 +49,11 @@ function Row({ name, children }: { name: MessageKey; children: ReactNode }) {
   );
 }
 
-export function TypographyControls() {
+/**
+ * The font first, then its size and weight, as every program for texts and for pages has them. `size` and `weight` are the
+ * panel's own fields (they scrub, and hold for a mixed selection), put in their place here.
+ */
+export function TypographyControls({ size, weight }: { size?: ReactNode; weight?: ReactNode } = {}) {
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   const { t } = useT();
@@ -121,7 +125,8 @@ export function TypographyControls() {
         {choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
       </select>
       {/* What nearly every text needs stays in view: font, emphasis, tracking and line height. */}
-      <div className="flex gap-1.5">
+      <div className="flex items-center gap-1.5">
+        {size && <div className="min-w-0 flex-1">{size}</div>}
         <Button aria-label={t("Italic")} aria-pressed={italic === true} variant={italic === true ? "primary" : "secondary"}
           onPress={() => run(styleOps(scene, selection, { italic: italic !== true }))}>
           <span className="italic">I</span>
@@ -135,6 +140,7 @@ export function TypographyControls() {
             <span className="line-through">S</span>
           </Button>
       </div>
+      {weight}
       <div className="grid grid-cols-2 gap-1.5">
         <NumberField
           label="Tracking" suffix="px"

@@ -1066,30 +1066,35 @@ function PropertiesPanelBody() {
       {style && (
         <Section title="Text">
           <div className="flex flex-col gap-2">
-            <NumberField
-              label="Size"
-              minValue={1}
-              value={style.fontSize === MIXED ? NaN : (style.fontSize as number)}
-              placeholder={style.fontSize === MIXED ? tx(MIXED_LABEL) : undefined}
-              onCommit={(v) => runGesture((ids) => textStyleOps(ids, { fontSize: v }))}
-              onScrub={(v) => scrubTextStyle({ fontSize: v })}
-              onScrubEnd={(v) => scrubTextStyleEnd({ fontSize: v })}
+            <TypographyControls
+              size={
+              <NumberField
+                label="Size"
+                minValue={1}
+                value={style.fontSize === MIXED ? NaN : (style.fontSize as number)}
+                placeholder={style.fontSize === MIXED ? tx(MIXED_LABEL) : undefined}
+                onCommit={(v) => runGesture((ids) => textStyleOps(ids, { fontSize: v }))}
+                onScrub={(v) => scrubTextStyle({ fontSize: v })}
+                onScrubEnd={(v) => scrubTextStyleEnd({ fontSize: v })}
+              />
+              }
+              weight={<>
+              <SegRadio
+                label="Weight" showLabel={false}
+                value={radioValue(style.fontWeight)}
+                options={FONT_WEIGHTS}
+                onChange={(v) => runGesture((ids) => textStyleOps(ids, { fontWeight: v }))}
+              />
+              <SegRadio
+                label="Alignment" showLabel={false}
+                value={radioValue(style.align)}
+                options={ALIGNMENTS}
+                // The cast is safe by construction: the only values in the group
+                // are those of ALIGNMENTS, which is typed TextAlignLite.
+                onChange={(v) => runGesture((ids) => textStyleOps(ids, { align: v as TextAlignLite }))}
+              />
+              </>}
             />
-            <SegRadio
-              label="Weight" showLabel={false}
-              value={radioValue(style.fontWeight)}
-              options={FONT_WEIGHTS}
-              onChange={(v) => runGesture((ids) => textStyleOps(ids, { fontWeight: v }))}
-            />
-            <SegRadio
-              label="Alignment" showLabel={false}
-              value={radioValue(style.align)}
-              options={ALIGNMENTS}
-              // The cast is safe by construction: the only values in the group
-              // are those of ALIGNMENTS, which is typed TextAlignLite.
-              onChange={(v) => runGesture((ids) => textStyleOps(ids, { align: v as TextAlignLite }))}
-            />
-            <TypographyControls />
             <ThreadControls />
           </div>
         </Section>
