@@ -77,7 +77,10 @@ describe("properties panel sections per vertical", () => {
     render(<WrapControls />);
     render(<ObjectStyleControls />);
     expect(screen.getByRole("checkbox", { name: "Wrap text around this object" })).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Object style" })).toBeInTheDocument();
+    // No style yet: nothing to choose, so the button alone; then the menu, on the style just made.
+    expect(screen.queryByRole("combobox", { name: "Object style" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "New style from this" }));
+    expect(screen.getByRole("combobox", { name: "Object style" })).not.toHaveValue("");
   });
 
   it("a plain text in a product document has no thread controls; a text set in columns keeps them", () => {

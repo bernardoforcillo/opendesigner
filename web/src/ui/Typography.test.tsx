@@ -257,6 +257,9 @@ describe("TypographyControls in another language", () => {
     // In a book, beside the text style in use, the paragraph's and the character's.
     act(() => { useScene.setState((s) => ({ scene: { ...s.scene!, settings: { vertical: "publishing" } } })); });
     expect(options("Stile di paragrafo")[0]).toHaveTextContent("Nessuno stile di paragrafo");
+    // The character's only once there is one to choose.
+    expect(screen.queryByRole("combobox", { name: "Stile di carattere" })).toBeNull();
+    act(() => { useScene.setState((s) => ({ scene: { ...s.scene!, textStyles: { ...s.scene!.textStyles, c: { ...HEADING, id: "c", name: "Emphasis", kind: "character" } } } })); });
     expect(options("Stile di carattere")[0]).toHaveTextContent("Nessuno stile di carattere");
     expect(screen.getByRole("button", { name: "Modifica stili…" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Elimina stile" })).toBeInTheDocument();

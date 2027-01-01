@@ -5,7 +5,7 @@ import { useT } from "@/i18n";
 import { applyObjectStyleOps, createObjectStyleOps, redefineObjectStyleOps, stylable } from "@/tools/objectStyles";
 import { layerOf, moveToLayerOps } from "@/tools/layers";
 import { effectivePpi, fitImageOps, pickImageFile, pointsAt, ppiStatus, relinkImage } from "@/tools/imageLinks";
-import { Button, cls } from "@/ui/ds";
+import { Button, IconButton, cls } from "@/ui/ds";
 
 // CONTROLS of the properties panel for shared looks and links:
 //  - Object style: apply a shared look to the selection, make one from it, redefine it;
@@ -44,26 +44,27 @@ export function ObjectStyleControls() {
   if (styles.length === 0 && !single) return null;
   // Offered where pages are laid out; elsewhere only once the document has object styles.
   if (styles.length === 0 && !panelShows(verticalOf(scene), "object-style")) return null;
+  const newStyle = single && !single.objectStyleId ? () => {
+    const made = createObjectStyleOps(scene, single.id, t("Object style {n}", { n: styles.length + 1 }));
+    if (made) run(made.ops);
+  } : null;
   return (
     <Box title={t("Object style")}>
-      <select aria-label={t("Object style")} className={cls.select} value={value}
-        onChange={(e) => run(applyObjectStyleOps(scene, selection, e.target.value === "" ? null : e.target.value))}>
-        {value === MIXED && <option value={MIXED} disabled>{t("Mixed")}</option>}
-        <option value="">{t("No object style")}</option>
-        {styles.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-      </select>
-      {single && (
-        <div className="flex flex-wrap gap-1.5">
-          {!single.objectStyleId && (
-            <Button onPress={() => {
-              const made = createObjectStyleOps(scene, single.id, t("Object style {n}", { n: styles.length + 1 }));
-              if (made) run(made.ops);
-            }}>New style from this</Button>
-          )}
-          {single.objectStyleId && scene.objectStyles[single.objectStyleId] && (
-            <Button onPress={() => run(redefineObjectStyleOps(scene, single.objectStyleId!, single.id))}>Redefine style</Button>
-          )}
+      {/* As for text: the menu once there is a style to choose, and a + beside it to make one from this. */}
+      {(styles.length > 0 || value !== "") && (
+        <div className="flex items-center gap-1">
+          <select aria-label={t("Object style")} className={`${cls.select} min-w-0 flex-1`} value={value}
+            onChange={(e) => run(applyObjectStyleOps(scene, selection, e.target.value === "" ? null : e.target.value))}>
+            {value === MIXED && <option value={MIXED} disabled>{t("Mixed")}</option>}
+            <option value="">{t("No object style")}</option>
+            {styles.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </select>
+          {newStyle && <IconButton icon="plus" label="New style from this" onPress={newStyle} />}
         </div>
+      )}
+      {styles.length === 0 && newStyle && <Button className="self-start" onPress={newStyle}>New style from this</Button>}
+      {single?.objectStyleId && scene.objectStyles[single.objectStyleId] && (
+        <Button className="self-start" onPress={() => run(redefineObjectStyleOps(scene, single.objectStyleId!, single.id))}>Redefine style</Button>
       )}
     </Box>
   );

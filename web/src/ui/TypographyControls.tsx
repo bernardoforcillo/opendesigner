@@ -141,13 +141,13 @@ export function TypographyControls({ size, weight, align }: { size?: ReactNode; 
               <option value="">{t("No paragraph style")}</option>
               {styleList.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
-            <select aria-label={t("Character style")} className={cls.select}
+            {(characterList.length > 0 || characterValue !== "") && <select aria-label={t("Character style")} className={cls.select}
               value={characterValue === undefined ? MIXED : characterValue}
               onChange={(e) => run(formatOps(scene, selection, { character: e.target.value }))}>
               {characterValue === undefined && <option value={MIXED} disabled>{t("Mixed")}</option>}
               <option value="">{t("No character style")}</option>
               {characterList.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-            </select>
+            </select>}
           </>
   );
 
