@@ -47,7 +47,7 @@ export function checklistSteps(scene: SceneState | null, flags: ChecklistFlags):
   // work was delivered even if someone else did the export.
   const allImplemented = screens.length > 0 && screens.every((n) => (n.meta?.[META_KEYS.status] ?? "planned") !== "planned");
   const rest: ChecklistStep[] = [
-    { id: "present", label: "Present", hint: "Try the prototype: Present, in Flows mode.", action: "Try the prototype", done: flags.presented },
+    { id: "present", label: "Try", hint: "Go through the screens as a user would. The play button beside Share opens the prototype at any time.", action: "Try the prototype", done: flags.presented },
     { id: "ship", label: "Ship", hint: "Take the code home: Develop mode.", action: "Get the code", done: flags.shipped || allImplemented },
   ];
   if (flags.given) {

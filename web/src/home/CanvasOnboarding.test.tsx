@@ -37,7 +37,7 @@ describe("CanvasOnboarding", () => {
     }
     expect(screen.getByRole("button", { name: /Draw a screen/ })).toHaveTextContent("A");
     const steps = screen.getByRole("list", { name: "Steps" }).querySelectorAll("li");
-    expect([...steps].map((li) => li.textContent?.replace(/^\d/, ""))).toEqual(["Draw", "Connect", "Present", "Ship"]);
+    expect([...steps].map((li) => li.textContent?.replace(/^\d/, ""))).toEqual(["Draw", "Connect", "Try", "Ship"]);
     expect([...steps].every((li) => li.getAttribute("data-done") === "false")).toBe(true);
   });
 
@@ -170,7 +170,7 @@ describe("CanvasOnboarding", () => {
     // Screens drawn, nothing connected: the button puts the Connect tool in hand.
     await user.click(screen.getByRole("button", { name: "Connect screens" }));
     expect(onConnect).toHaveBeenCalledTimes(1);
-    // Connected: the button opens the prototype, which ticks "Present"...
+    // Connected: the button opens the prototype, which ticks "Try"...
     act(() => useScene.getState().setScene(withFlows(baseScene(), [flowOf("f", "A")], [transition("t", "f", "A", "B")])));
     await user.click(screen.getByRole("button", { name: "Try the prototype" }));
     expect(useFlowUi.getState()).toMatchObject({ mode: "flows", presenting: true });
@@ -185,7 +185,7 @@ describe("CanvasOnboarding", () => {
     install(withFlows(baseScene(), [flowOf("f", "A")], [transition("t", "f", "A", "B")]));
     const { unmount } = render(<CanvasOnboarding onDrawScreen={() => {}} client={client()} />);
     const steps = () => [...screen.getByRole("region", { name: "Getting started" }).querySelectorAll("li")].map((li) => [li.textContent!.replace(/^\d/, ""), li.getAttribute("data-done")]);
-    expect(steps()).toEqual([["Edit", "false"], ["Present", "false"], ["Ship", "false"]]);
+    expect(steps()).toEqual([["Edit", "false"], ["Try", "false"], ["Ship", "false"]]);
     expect(screen.getByText(/Double-click a text/)).toBeInTheDocument();
     act(() => useScene.setState({ canUndo: true }));
     expect(steps()[0]).toEqual(["Edit", "true"]);
@@ -337,7 +337,7 @@ describe("CanvasOnboarding in another language", () => {
     expect(screen.getByRole("button", { name: /Disegna una schermata/ })).toHaveTextContent("A");
     expect(screen.getByRole("button", { name: "Chiudi e non mostrare più per questo documento" })).toBeInTheDocument();
     const steps = screen.getByRole("list", { name: "Passaggi" }).querySelectorAll("li");
-    expect([...steps].map((li) => li.textContent?.replace(/^\d/, ""))).toEqual(["Disegna", "Collega", "Presenta", "Consegna"]);
+    expect([...steps].map((li) => li.textContent?.replace(/^\d/, ""))).toEqual(["Disegna", "Collega", "Prova", "Consegna"]);
   });
 
   it("Italian: the compact card names the next step and its hint", () => {

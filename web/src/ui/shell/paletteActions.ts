@@ -113,7 +113,7 @@ export function buildPaletteActions(o: {
   if (o.modes.includes("flows")) {
     // "present", "prototype" or "try" typed here must open the player, not only an agent.
     add("flow:present", plain("Try the prototype", "Modes"), tryPrototype);
-    // The button in Flows says "Present": that word finds it too.
+    // "Present" is the word other tools use, and this one did: it finds it too.
     out[out.length - 1]!.also = [...new Set([tr, EN].flatMap((x) => [x.t("Present"), x.t("play, preview")]))].join(", ");
   }
   // "edit:": like every command that changes the drawing, not offered to a reader nor in Develop.

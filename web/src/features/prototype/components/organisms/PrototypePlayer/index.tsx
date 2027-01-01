@@ -531,7 +531,7 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
           </>
         ) : (
           <div className="flex h-full items-center justify-center px-8 text-center text-fg-muted">
-            {t("No screen to present: add a top-level frame or set the flow's start.")}
+            {t("No screen to try: add a top-level frame or set the flow's start.")}
           </div>
         )}
       </div>
@@ -540,7 +540,7 @@ export function PrototypePlayer({ onClose }: { onClose: () => void }) {
       <div className="pointer-events-none absolute inset-x-4 top-4 flex items-start justify-between">
         <div className="pointer-events-auto flex h-8 items-center gap-2 rounded-full bg-raised pl-2.5 pr-3 shadow-bar">
           <Icon name="play" size={12} className="text-flow" />
-          <span className="text-[12px] font-semibold text-fg">{t("Present")}</span>
+          <span className="text-[12px] font-semibold text-fg">{t("Prototype")}</span>
           {flowName !== "" && <span className="max-w-[200px] truncate text-[12px] text-fg-muted">{flowName}</span>}
         </div>
         <div className="pointer-events-auto rounded-full bg-raised p-1 shadow-bar">

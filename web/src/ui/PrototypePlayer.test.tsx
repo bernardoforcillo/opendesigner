@@ -111,7 +111,7 @@ describe("PrototypePlayer", () => {
   it("without any screen it says what to do", () => {
     install(withFlows({ ...baseScene(), nodes: baseScene().nodes.set("A", { ...baseScene().nodes.at("A"), kind: "rect" }).set("B", { ...baseScene().nodes.at("B"), kind: "rect" }).set("C", { ...baseScene().nodes.at("C"), kind: "rect" }) }, [], []));
     render(<PrototypePlayer onClose={() => {}} />);
-    expect(screen.getByText(/No screen to present/)).toBeInTheDocument();
+    expect(screen.getByText(/No screen to try/)).toBeInTheDocument();
   });
 
   it("a transition with an element is a clickable region over the element; the others are in the bar", () => {

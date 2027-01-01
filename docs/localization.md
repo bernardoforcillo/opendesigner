@@ -85,7 +85,7 @@ The comment, version, share and Dev-mode dates and the Home's "Edited ..." line 
 
 ## What is translated so far
 
-The top bar, the tool dock (labels, tooltips, undo/redo, Present), the document menu, the Home (headings,
+The top bar, the tool dock (labels, tooltips, undo/redo, Try), the document menu, the Home (headings,
 empty state, join field, document cards with plural counts) and the headings of the properties-panel
 sections (the `Section` component translates its title), the Versions dialog, the Share dialog, Insert table, the Comments panel, Page setup, Fonts, Variables, Styles, Find and change, Data merge, the Preflight panel (its messages included), the Export PDF dialog, Object styles, the Layers and Pages panels, the page bar, the properties panel header and common controls (segmented choices, align, text and stroke fields), and the per-section controls (auto layout, effects, styles, shapes, gradients, constraints, layout grids, export, variables) through the shared controls and the prototype player's controls. The Whiteboard, Diagram, Links, Story, Ink manager, Object tools, Swatches, Layers, Plugins, Long documents, Book metadata and
 Component dialogs are translated too (chrome, status lines and the labels they build; the Plugins API reference, the ONIX

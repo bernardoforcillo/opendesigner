@@ -52,11 +52,11 @@ describe("Flows mode", () => {
     expect(screen.getByRole("complementary", { name: "Flows" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Connect" })).toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: "Rectangle" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Present" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("radio", { name: "Design" }));
     expect(screen.getByRole("grid", { name: "Layers" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Present" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try" })).not.toBeInTheDocument();
   });
 
   it("F toggles the mode, K enters Flows with Connect active", () => {
@@ -131,7 +131,7 @@ describe("Flows mode", () => {
     useScene.getState().setScene(emptyScene("doc-1", "Untitled"));
     render(<App />);
     fireEvent.click(screen.getByRole("radio", { name: "Flows" }));
-    fireEvent.click(screen.getByRole("button", { name: "Present" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try" }));
     expect(screen.getByRole("dialog", { name: "Prototype" })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Prototype" })).not.toBeInTheDocument();

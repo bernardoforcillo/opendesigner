@@ -58,7 +58,7 @@ describe("Develop mode", () => {
     expect(screen.queryByRole("radio", { name: "Hand" })).not.toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: "Rectangle" })).not.toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: "Connect" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Present" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("radio", { name: "Design" }));
     expect(screen.getByRole("grid", { name: "Layers" })).toBeInTheDocument();

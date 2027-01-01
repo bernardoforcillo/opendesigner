@@ -210,7 +210,7 @@ export function AddEffectMenu() {
         </Autocomplete>}
         <Separator className="mx-1 my-1 border-t border-line" />
         <p className="max-w-[240px] px-2 py-1 text-[11px] leading-snug text-fg-subtle">
-          {t("Effects are seen in the editor only, not in Present or in what you export. Add more parameters with + Property.")}
+          {t("Effects are seen in the editor only, not in the prototype or in what you export. Add more parameters with + Property.")}
         </p>
       </Popover>
     </MenuTrigger>

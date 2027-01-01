@@ -196,7 +196,7 @@ someone who has never seen it. It only removes the obstacles that would have was
   appears for the owner at once. A "can edit" link has the full editor, and a change made through it reaches
   the owner at once; its Share dialog only says which access the link gives. On a book, a viewer's Pages
   tab lists and opens pages and the Styles tab lists the styles, both without the controls that change them.
-  In Flows a viewer reads the flows, transitions, problems and paths and can Present; Develop gives the
+  In Flows a viewer reads the flows, transitions, problems and paths and can try the prototype; Develop gives the
   preview, the code and the downloads. Neither offers a change.
   Revoking a link while its holder has the document open closes it for them within a few seconds, with a
   card that says they no longer have access; opening a protected document with no link gives its own card.
@@ -344,9 +344,9 @@ Typing into a table, and what becomes of it outside the page.
   presses Delete after a choice in a panel and sees nothing happen.
 - **The first connection, from a blank document.** Dry run: "Draw a screen", a drag, Ctrl+D ("Frame 1",
   "Frame 2" beside it), "Connect screens", a drag from one to the other. The flow and its first
-  transition are made and the guide moves on to "Present". At that same moment the Flows panel raises
+  transition are made and the guide moves on to "Try". At that same moment the Flows panel raises
   its first problem in red: 'Screen "Frame 2" is a dead end'. Correct, and it arrives just as a beginner
-  has done the right thing: note what the participant says or does on seeing it. In Present, a click on
+  has done the right thing: note what the participant says or does on seeing it. In the prototype, a click on
   the screen follows a link drawn from screen to screen ("the whole screen") when it is the only one;
   with two, the pills under the device choose. Before, the click did nothing and the pill was the only
   way on. The EXPORTED app does not do this yet: there a whole-screen link is an invisible
@@ -363,10 +363,10 @@ Typing into a table, and what becomes of it outside the page.
   `npx playwright test` would be red through no mistake of theirs. In the exported app a "Back"
   drawn on an element now works where it shows; before, the visible "Back" of every template did
   nothing and only a hidden button of that name went back. Checkout is where prototype and code part
-  most: in Present, "Pay now" passes through the "Payment successful?" decision by itself and lands on
+  most: in the prototype, "Pay now" passes through the "Payment successful?" decision by itself and lands on
   "Order confirmed"; the exported app stops on the decision screen, whose two automatic exits are
   comments "to be wired", and the generated tests wait for a move that never comes. The declined branch
-  cannot be shown in Present at all: variables change only through effects written as `name=value`,
+  cannot be shown in the prototype at all: variables change only through effects written as `name=value`,
   the template's effects are sentences ("charges the card"), and the Variables panel is read-only.
 - **Contrast of the templates' own text.** The exported pages of the four product templates were checked
   with axe (WCAG 2.2 AA): 13 small texts failed, grey labels at 4.46:1 and the green "In progress" at
@@ -374,7 +374,7 @@ Typing into a table, and what becomes of it outside the page.
   Documents made before keep the old colours.
 - **Automatic accessibility check (axe, WCAG 2.2 AA), Chromium only.** No violation on Home, the
   editor (book, poster, product document, with a selection), the command palette, Share, Find and
-  change, the document menu, Flows, Present and Develop. The exported React app (Login and sign-up,
+  change, the document menu, Flows, the prototype and Develop. The exported React app (Login and sign-up,
   four routes) has no AA violation either; two best-practice notes remain on every exported page: the
   screen is not inside a `main` landmark and no text is a level-one heading. A tool like this sees
   labels, roles and contrast; it does not replace the round with a real screen reader. Also clean in

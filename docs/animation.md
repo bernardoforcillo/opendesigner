@@ -209,14 +209,14 @@ touching the user's choice.
 
 ### Prototype
 
-In Present (`ui/PrototypePlayer.tsx`, `animation/runtime.ts`) the `enter` and
+In the prototype (`ui/PrototypePlayer.tsx`, `animation/runtime.ts`) the `enter` and
 `loop` clips whose target is in the shown screen start when it appears (also
 when returning to it); `hover` and `tap` start when the pointer enters / presses in the target's
 box and last as long as it does (like `:hover` / `:active` in the exported code).
 A finished clip stays on its last value. Here too the frame loop runs only
 while a clip is running.
 
-With the system's "reduce motion" setting Present does what the exported code does: a clip that
+With the system's "reduce motion" setting the prototype does what the exported code does: a clip that
 ends is at its end at once and an endless one does not start. The timeline still plays everything.
 
 
@@ -243,7 +243,7 @@ clamps them to the parameter's range.
   - **time** (`fx/timeFx.ts`): the node drawn as it is at other moments: Echo, CC Wide Time, Pixel Motion Blur, CC Force
     Motion Blur, Posterize Time, Timewarp, Time Difference, Time Displacement. The "frame history" is not stored pixels: clips are pure
     functions of time, so `pose.ts` poses the node again at `now + dt` (`TimeSource.at`, from the playhead in the editor and
-    from the running clips in Present), which is exact, free to keep and the same when scrubbing or playing backwards.
+    from the running clips in the prototype), which is exact, free to keep and the same when scrubbing or playing backwards.
     The renderer (`ckRenderer.ts::drawEchoes`) draws each pose as a weighted layer inside an isolated layer, combined with
     the effect's mode (add, screen, max, min, over, difference). Time Displacement draws 8 poses
     spread over +-max displacement offscreen and a shader (`DISPLACE_SKSL`, 9 named children) picks, per pixel, the pose the
@@ -298,7 +298,7 @@ clamps them to the parameter's range.
   Order: kernels first (innermost), then the node's own effects and the animated image filters, then overlays.
 - Editor: **+ Effect** in the transport adds an effect (its first parameter as a track); **+ Property** then lists the other
   parameters of the effects the node already has.
-- Visible effects are drawn by the **GPU renderer** alone, while the CPU one is the default, and Present and the exports never draw them. With
+- Visible effects are drawn by the **GPU renderer** alone, while the CPU one is the default, and the prototype and the exports never draw them. With
   such a track in the clip and the CPU drawing, the panel says so and offers to turn the GPU renderer on (`EffectsNote`).
 - Every effect of the catalog is now drawn or played; some are manual versions of what EffectCraft computes (below).
   Where EffectCraft's version needs data this editor does not have, the ones that are drawn work on the node's own pixels
@@ -338,7 +338,7 @@ clamps them to the parameter's range.
   from the pure functions in `animation/audio/dsp.ts`. Playback follows the timeline (play, pause, speed, playhead jumps) and
   samples the clip to update the parameters. Audio Spectrum and Audio Waveform are drawn from the decoded buffer at the node's
   animated time (give them the sound's layer with "on a layer"). Limits: scrubbing is silent, there is no audio in export or
-  Present, and no spatial audio. `pnpm audio-check` measures every effect on an offline render in Chromium.
+  the prototype, and no spatial audio. `pnpm audio-check` measures every effect on an offline render in Chromium.
 - Code export (HTML/React) and the 2D canvas renderer ignore effect tracks (the exporter warns).
 
 ## Limits (for now)

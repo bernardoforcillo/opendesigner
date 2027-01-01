@@ -208,8 +208,8 @@ export function ToolDock({
       {/* A separator only between two groups: none trailing after the tools unless Present follows. */}
       {!rail && mode === "flows" && SEP}
       {mode === "flows" && (
-        <Button variant="flow" icon="play" aria-label={i18n.t("Present")} className="mr-0.5 h-9" onPress={() => useFlowUi.getState().setPresenting(true)}>
-          {i18n.t("Present")}
+        <Button variant="flow" icon="play" aria-label={i18n.t("Try")} className="mr-0.5 h-9" onPress={() => useFlowUi.getState().setPresenting(true)}>
+          {i18n.t("Try")}
         </Button>
       )}
     </div>

@@ -48,7 +48,7 @@ export function pipelineSteps({ scene, screens, blockers, presented }: PipelineI
       ...(draw ? { hint: `${screens} screens`, hintMsg: counted("{n} screens", screens) } : plain("Draw at least one screen (a frame)")),
     },
     { id: "connect", label: "Connect", done: connected, mode: "flows", ...plain(connected ? "flows connected" : "Connect the screens with arrows") },
-    { id: "try", label: "Try", done: presented, mode: "flows", ...plain(presented ? "prototype tried" : "Open the prototype with Present") },
+    { id: "try", label: "Try", done: presented, mode: "flows", ...plain(presented ? "prototype tried" : "Open the prototype with the play button") },
     {
       id: "ship", label: "Ship", done: draw && blockers === 0, mode: "dev",
       ...(!draw ? plain("Screens needed") : blockers === 0 ? plain("ready for export")

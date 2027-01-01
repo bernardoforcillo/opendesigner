@@ -201,7 +201,7 @@ A "Purchase" flow: Home -> Login -> Cart -> Payment -> Thanks.
 
 ## Transition animations in the player
 
-A transition can animate how the player (**Present**) goes from its source screen to its destination:
+A transition can animate how the player (**Try**) goes from its source screen to its destination:
 
 | Field | Meaning |
 |---|---|
@@ -218,7 +218,7 @@ The values are validated by the core (an unknown animation, a duration or delay 
 
 ## Variables, expressions and if / else in the player
 
-The player (**Present**) keeps **variables** while you click through a flow. They are strings at rest; a transition's `effect` writes them and its `guard` reads them. Beyond the plain `k=v` forms (still meaning exactly what they did), both take **expressions** (`web/src/flow/expr.ts`, pure and tested; the model did not change: a guard and an effect are still text on the transition).
+The player (**Try**) keeps **variables** while you click through a flow. They are strings at rest; a transition's `effect` writes them and its `guard` reads them. Beyond the plain `k=v` forms (still meaning exactly what they did), both take **expressions** (`web/src/flow/expr.ts`, pure and tested; the model did not change: a guard and an effect are still text on the transition).
 
 | In | You can write | Means |
 |---|---|---|
@@ -252,9 +252,9 @@ The Flows panel has a **Chain** row in the transition editor: *Add to if / else 
 
 A nested "if inside an action" would still need the transition to carry a list of actions instead of one `effect`; that was not done. The generated code and tests still treat `guard` and `effect` as comments (`// guard: ...`), exactly as before.
 
-## Present: device frames and hotspot hints
+## The prototype: device frames and hotspot hints
 
-**Present** shows the screen inside a device frame, chosen in the bottom bar (the **document's** default, or the person's own pick): **Generic** (the plain bezel it always had), **Phone** (rounded body, a dynamic-island pill and a home bar over the screen), **Tablet** (a thicker bezel with a camera), **Desktop** (a browser window: title bar with the three buttons and an address bar showing the screen's name) or **No frame**. The frame is presentation only: the prototype plays at the frame's own size and the geometry is computed by `web/src/flow/devices.ts`.
+**Try** shows the screen inside a device frame, chosen in the bottom bar (the **document's** default, or the person's own pick): **Generic** (the plain bezel it always had), **Phone** (rounded body, a dynamic-island pill and a home bar over the screen), **Tablet** (a thicker bezel with a camera), **Desktop** (a browser window: title bar with the three buttons and an address bar showing the screen's name) or **No frame**. The frame is presentation only: the prototype plays at the frame's own size and the geometry is computed by `web/src/flow/devices.ts`.
 
 **Two levels.** The document carries a default (`DocSettings.present_device`, empty = generic), so a prototype opens in the frame its author meant for everyone who plays it. A person's own pick in the bar is remembered in this browser (`od.protoDevice`) and overrides the document's for them; *Reset* (shown when the pick differs from the document's) goes back to following the document, and *Make default* (shown when the frame on screen differs from the document's) writes it into the document as one undo step and drops the personal override. Over MCP: `set_document_settings { presentDevice }` (`generic`, `phone`, `tablet`, `desktop` or `none`; an unknown device is refused by the server) and `get_document` reports `presentDevice`. It is a document setting, not a per-flow one: all flows of a document open in the same frame unless a person chose another.
 

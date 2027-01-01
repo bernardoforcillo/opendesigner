@@ -13,7 +13,7 @@ describe("starter checklist", () => {
   it("empty document: no step done, four steps in journey order", () => {
     const steps = checklistSteps(emptyScene("d", "n"), NO_FLAGS);
     expect(steps.map((s) => s.id)).toEqual(["draw", "connect", "present", "ship"]);
-    expect(steps.map((s) => s.label)).toEqual(["Draw", "Connect", "Present", "Ship"]);
+    expect(steps.map((s) => s.label)).toEqual(["Draw", "Connect", "Try", "Ship"]);
     expect(done(steps)).toEqual([]);
   });
 
