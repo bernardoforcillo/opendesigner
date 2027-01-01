@@ -1,3 +1,4 @@
+import { useChosenOnOpen } from "@/shared/hooks/chosenOnOpen";
 import { NameField } from "@/shared/components/atoms/NameField";
 import { FoldedGroup } from "@/shared/components/molecules/FoldedGroup";
 import { stretchOf } from "@/renderer/text";
@@ -11,7 +12,7 @@ import { makeDeleteTextStyleDefOp, makeSetTextStyleDefOp, uuid } from "@/tools/o
 import type { NestedStyleLite, NumberStyle, TabStopLite, TextStyleDefLite, TextStyleLite } from "@/store/types";
 import { Button, cls, IconButton } from "@/ui/ds";
 import { NumberField } from "@/ui/fields/NumberField";
-import { familyChoices } from "@/ui/typographyOps";
+import { paragraphStyleIds, familyChoices } from "@/ui/typographyOps";
 import { isValidFontFeatures } from "@/store/typography";
 
 // THE STYLES DIALOG (document menu → Styles…): create and edit PARAGRAPH styles (the look of whole
@@ -108,6 +109,8 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
   const paragraphs = all.filter((d) => d.kind !== "character");
   const characters = all.filter((d) => d.kind === "character");
   const cur = all.find((d) => d.id === selected) ?? null;
+  const inUse = scene ? useScene.getState().selection.map((id) => scene.nodes.get(id)?.textStyleId).find(Boolean) ?? paragraphStyleIds(scene, useScene.getState().selection)[0] : null;
+  useChosenOnOpen(isOpen, setSelected, wanted ?? inUse, [...paragraphs, ...characters].map((d) => d.id));
   const isChar = cur?.kind === "character";
 
   function create(kind: "paragraph" | "character") {

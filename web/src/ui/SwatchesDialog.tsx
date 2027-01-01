@@ -1,3 +1,4 @@
+import { useChosenOnOpen } from "@/shared/hooks/chosenOnOpen";
 import { NameField } from "@/shared/components/atoms/NameField";
 import { useRef, useState } from "react";
 import { type Translator, useT } from "@/i18n";
@@ -60,8 +61,9 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   const [selected, setSelected] = useState<string | null>(null);
+  const swatches = isOpen && scene ? swatchesOf(scene) : [];
+  useChosenOnOpen(isOpen, setSelected, null, swatches.map((v) => v.id));
   if (!scene || !isOpen) return null;
-  const swatches = isOpen ? swatchesOf(scene) : [];
   const cur = swatches.find((v) => v.id === selected) ?? null;
   const settings = scene.settings ?? {};
   const cmykMode = settings.colorMode === "cmyk";

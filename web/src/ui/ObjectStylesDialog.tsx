@@ -1,3 +1,4 @@
+import { useChosenOnOpen } from "@/shared/hooks/chosenOnOpen";
 import { NameField } from "@/shared/components/atoms/NameField";
 import { useState } from "react";
 import { useT, type MessageKey } from "@/i18n";
@@ -29,8 +30,9 @@ export function ObjectStylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; 
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   const [selected, setSelected] = useState<string | null>(null);
+  const styles = isOpen && scene ? Object.values(scene.objectStyles).sort((a, b) => a.name.localeCompare(b.name)) : [];
+  useChosenOnOpen(isOpen, setSelected, selection.map((id) => scene?.nodes.get(id)?.objectStyleId).find(Boolean), styles.map((d) => d.id));
   if (!scene || !isOpen) return null;
-  const styles = isOpen ? Object.values(scene.objectStyles).sort((a, b) => a.name.localeCompare(b.name)) : [];
   const cur = styles.find((d) => d.id === selected) ?? null;
   const first = selection.find((id) => stylable(scene.nodes.get(id)));
   const empty = styles.length === 0 && !first; // no style, and nothing to make one from
