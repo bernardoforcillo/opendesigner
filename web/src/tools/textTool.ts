@@ -7,7 +7,7 @@ import { normalizeRect } from "@/canvas/geometry";
 import { nextOrderKey } from "@/store/orderKey";
 import { useScene } from "@/store/store";
 import { drawnOnGrid, snapStep } from "@/store/viewPrefs";
-import { toPbTextStyle } from "@/store/types";
+import { toPbNode, toPbTextStyle } from "@/store/types";
 import type { SceneState, TextStyleLite } from "@/store/types";
 import {
   DEFAULT_FONT_FAMILY,
@@ -15,6 +15,7 @@ import {
   DEFAULT_FONT_WEIGHT,
   DEFAULT_LINE_HEIGHT,
 } from "@/renderer/text";
+import { emptyTextArea, runningText } from "@/store/runningText";
 import { makeCreateNodeOp, uuid } from "@/tools/ops";
 import type { Tool, ToolContext } from "@/tools/types";
 
@@ -149,7 +150,16 @@ export function createTextTool(): Tool {
       const id = uuid();
       // Drawn on a screen, it belongs to that screen (tools/drawParent.ts); elsewhere, to the current page.
       const target = drawTarget(ctx.getScene(), useScene.getState().currentPageId ?? "page1", pressed, { x: box.x, y: box.y, width, height }, box.width < slop && box.height < slop);
-      const node = create(NodeSchema, {
+      // A click on an empty page of a book that has a running text goes on with it: the whole text area, in its style.
+      // It was a label 200 wide across the margin, in the font of a screen, and a chapter started with four corrections.
+      const scene = ctx.getScene();
+      const room = scene && box.width < slop && box.height < slop ? emptyTextArea(scene, target.parentId, pressed) : null;
+      const body = room ? runningText(scene!) : null;
+      const node = create(NodeSchema, body ? {
+        id, parentId: target.parentId, orderKey: nextOrderKey(scene), name: "Text", visible: true, opacity: 1, ...room,
+        fills: toPbNode(body.like).fills,
+        shape: { case: "text", value: { content: "", style: toPbTextStyle(body.like.text!.style), paragraphStyles: [body.styleId] } },
+      } : {
         id,
         parentId: target.parentId,
         orderKey: nextOrderKey(ctx.getScene()),

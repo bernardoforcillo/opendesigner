@@ -103,6 +103,27 @@ describe("textTool", () => {
     expect(useScene.getState().gesture).toBeNull();
   });
 
+  it("a click on an empty page of a book goes on with its running text, over the whole text area", () => {
+    const scene = emptyScene("doc-1", "Book");
+    scene.settings = { vertical: "publishing" };
+    const sheet = { width: 400, height: 600, marginLeft: 50, marginRight: 50, marginTop: 60, marginBottom: 60 };
+    scene.pages = [{ ...scene.pages[0], ...sheet }, { id: "p2", name: "Two", ...sheet }];
+    const style = { fontFamily: "Georgia", fontSize: 11, fontWeight: "400", lineHeight: 1.5, align: "left" as const };
+    const story = (id: string, meta?: Record<string, string>, content = ""): NodeLite => ({ ...node(id, "a0"), kind: "text", meta, text: { content, style, paragraphStyles: ["head", "body"] } });
+    scene.nodes = nodesOf({ s1: story("s1", { "text.next": "s2" }, "Title\nA long paragraph of the story"), s2: story("s2") });
+    useScene.getState().setScene(scene);
+    useScene.setState({ currentPageId: "p2" });
+    const { ctx, submitted } = fakeCtx();
+    const click = (x: number, y: number) => { const tool = createTextTool(); tool.onPointerDown!(at(x, y), ctx); tool.onPointerUp!(at(x, y), ctx); return createdNode(submitted.filter((op) => op.kind.case === "createNode").at(-1)!); };
+    const n = click(200, 300);
+    expect(n).toMatchObject({ parentId: "p2", x: 50, y: 60, width: 300, height: 480 });
+    expect(n.shape.value).toMatchObject({ paragraphStyles: ["body"], style: { fontFamily: "Georgia", fontSize: 11 } });
+    // In the margin, or on a page that has something on it, it is a text of its own.
+    expect(click(10, 10).width).toBe(DEFAULT_TEXT_WIDTH);
+    useScene.setState({ currentPageId: "page1" });
+    expect(click(200, 300).width).toBe(DEFAULT_TEXT_WIDTH);
+  });
+
   it("the newly created node is born with an explicit style, not with zeros", () => {
     const tool = createTextTool();
     const { ctx, submitted } = fakeCtx();
