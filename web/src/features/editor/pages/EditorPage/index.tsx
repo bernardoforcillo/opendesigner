@@ -802,11 +802,12 @@ export function App() {
   const { t, tx, lang } = useT();
   const docName = useScene((s) => s.scene?.name) || t("Untitled");
   const pageName = useScene((s) => s.scene?.pages.find((p) => p.id === s.currentPageId)?.name) || t("Page");
+  const two = useScene((s) => s.selection.length === 2);
   const paletteActions = useMemo(
-    () => buildPaletteActions({ tools: toolsForMode(mode, role), chooseTool, modes: verticalDef(vertical).modes, publishing }, translator(lang)),
+    () => buildPaletteActions({ tools: toolsForMode(mode, role), chooseTool, modes: verticalDef(vertical).modes, publishing, two }, translator(lang)),
     // chooseTool is recreated every render but only writes a ref and a setState: the list is stable enough.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [mode, role, vertical, publishing, lang],
+    [mode, role, vertical, publishing, lang, two],
   );
   useEffect(() => {
     const wanted = modeFor(vertical, useFlowUi.getState().mode);

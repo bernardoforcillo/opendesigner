@@ -27,6 +27,7 @@ import { detachSelectedInstances } from "@/tools/instanceActions";
 import { BOOLEAN_NAMES } from "@/vector/boolean";
 import { addVariantOfSelection } from "@/tools/addVariant";
 import { ALIGN_COMMANDS, alignSelection } from "@/selection/align";
+import { runConnect } from "@features/editor/components/molecules/ConnectorControls";
 import { runBoolean, runFlatten, runOutlineStroke, toggleMask } from "@features/editor/components/molecules/BooleanControls";
 
 // WHAT THE PALETTE CAN DO, built from what the editor has right now: the tools of the mode on screen, the
@@ -82,6 +83,8 @@ export function buildPaletteActions(o: {
   modes: readonly EditorMode[];
   /** The Publishing workspace has a dock with tabs, and spreads. */
   publishing: boolean;
+  /** Two objects are selected: they can be joined. */
+  two?: boolean;
 }, tr: Translator = EN): PaletteAction[] {
   const out: PaletteAction[] = [];
   // One entry, written once: `text` gives its label and group in a language.
@@ -241,6 +244,11 @@ export function buildPaletteActions(o: {
   for (const op of ["union", "subtract", "intersect", "exclude"] as const) add(`edit:${op}`, (x) => ({ label: x.tx(BOOLEAN_NAMES[op]), group: x.t("Edit") }), () => runBoolean(op));
   add("edit:flatten", plain("Flatten", "Edit"), runFlatten);
   add("edit:outline", plain("Outline stroke", "Edit"), runOutlineStroke);
+  // Only with two objects to join: "connect" with nothing selected means the screens, in Flows.
+  if (o.two) {
+    add("edit:connect", plain("Connect with arrow", "Edit"), () => { runConnect(); });
+    add("edit:connect-elbow", plain("Elbow connector", "Edit"), () => { runConnect({ route: "elbow" }); });
+  }
   add("select:none", plain("Deselect", "Edit"), press("Escape"), "Esc");
   // The properties of what is selected: the field is in the panel, and its name typed here leads to it.
   const places: [string, MessageKey, MessageKey, PropertyPlace[]][] = [

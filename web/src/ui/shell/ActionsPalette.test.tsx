@@ -63,6 +63,12 @@ describe("buildPaletteActions", () => {
     expect(first("it", "duplicate")).toBe("edit:duplicate");
   });
 
+  it("offers to join two objects only while two are selected", () => {
+    const first = (two: boolean) => rankActions(buildPaletteActions({ ...base, publishing: false, two }, translator("en")), "connect")[0]?.id;
+    expect(first(true)).toBe("edit:connect");
+    expect(first(false)).toBe("mode:flows");
+  });
+
   it("cuts a question in Japanese or Chinese into its words", () => {
     expect(piecesOf("PNG書き出し")).toEqual(["PNG", "書き出し"]);
     expect(piecesOf("コードをダウンロード")).toEqual(["コード", "ダウンロード"]);

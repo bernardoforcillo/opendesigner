@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
 import { nodesOf } from "@/store/nodeMap";
 import { emptyScene } from "@/store/types";
 import type { NodeLite } from "@/store/types";
+import { contextMenuEntries } from "@/ui/contextMenuItems";
 import { ConnectorControls } from "@/ui/ConnectorControls";
 
 afterEach(cleanup);
@@ -27,8 +28,11 @@ describe("ConnectorControls", () => {
     useScene.setState({ camera: { x: 0, y: 0, zoom: 1 }, selection: [], gesture: null, sync: null });
     useScene.getState().setScene({ ...emptyScene("d", "t"), nodes: nodesOf({ a: rect("a", 0), b: rect("b", 200) }) });
     useScene.setState({ sync: sync as never, selection: ["a", "b"] });
-    render(<ConnectorControls />);
-    fireEvent.click(screen.getByRole("button", { name: "Connect with arrow" }));
+    const { container } = render(<ConnectorControls />);
+    // Made from the right-click menu: two objects selected offer no row of their own in the panel.
+    expect(container).toBeEmptyDOMElement();
+    const entry = contextMenuEntries(useScene.getState().scene!, ["a", "b"]).find((e) => "id" in e && e.id === "connect") as { onSelect: () => void };
+    act(() => entry.onSelect());
     const sel = useScene.getState().selection;
     expect(sel).toHaveLength(1);
     const made = useScene.getState().scene!.nodes.at(sel[0])!;

@@ -12,6 +12,8 @@ import { detachSelectedInstances, goToMainComponent, mainComponentOf, resetSelec
 import { maskIn, toggleMaskOps } from "@/tools/mask";
 import { canOutlineStroke } from "@/vector/outlineStroke";
 import { runOutlineStroke, toggleMask } from "@features/editor/components/molecules/BooleanControls";
+import { connectOps } from "@/vector/connect";
+import { runConnect } from "@features/editor/components/molecules/ConnectorControls";
 import { useContextMenu, type MenuEntry } from "@/ui/contextMenuStore";
 import { MOD } from "@/ui/modKey";
 
@@ -75,6 +77,10 @@ export function contextMenuEntries(scene: SceneState, selection: readonly string
     { id: "group", label: "Group selection", shortcut: `${mod}G`, disabled: !groupOps(scene, selection), onSelect: () => groupSelection(false) },
     { id: "ungroup", label: "Ungroup", shortcut: `${mod}⇧G`, disabled: !ungroupOps(scene, selection), onSelect: () => groupSelection(true) },
     ...(toggleMaskOps(scene, selection) && !selection.some((id) => maskIn(scene, scene.nodes.get(id))) ? [{ id: "mask", label: "Use as mask", onSelect: toggleMask } satisfies MenuEntry] : []),
+    ...(selection.length === 2 && connectOps(scene, selection[0]!, selection[1]!) ? [
+      { id: "connect", label: "Connect with arrow", onSelect: () => runConnect() },
+      { id: "connect-elbow", label: "Elbow connector", onSelect: () => runConnect({ route: "elbow" }) },
+    ] satisfies MenuEntry[] : []),
     ...(selection.length === 1 && scene.nodes.get(selection[0]!) && canOutlineStroke(scene.nodes.at(selection[0]!)) ? [{ id: "outline", label: "Outline stroke", onSelect: runOutlineStroke } satisfies MenuEntry] : []),
     { type: "separator" },
     { id: "front", label: "Bring to front", shortcut: `${mod}⇧]`, disabled: !can("front"), onSelect: () => arrangeSelection("front") },

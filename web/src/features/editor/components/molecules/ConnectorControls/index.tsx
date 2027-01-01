@@ -28,11 +28,11 @@ function runSet(opts: ConnectorOptions): void {
 }
 
 /**
- * Two nodes selected: "Connect". A connector selected: its route and arrowheads. The connector
- * keeps following the shapes it joins (store/connectors.ts).
+ * A connector selected: its route and arrowheads. It keeps following the shapes it joins (store/connectors.ts).
+ * To make one of two objects is in the right-click menu and in the palette: as the first row of the panel, for every
+ * two objects selected, it stood above aligning them.
  */
 export function ConnectorControls() {
-  const pair = useScene((s) => s.selection.length === 2 && !!s.scene && s.selection.every((id) => !!s.scene!.nodes.at(id)));
   // A string, not the spec object: a selector returning a fresh object every time never settles.
   const key = useScene((s) => {
     const n = s.selection.length === 1 ? s.scene?.nodes.at(s.selection[0]) : undefined;
@@ -53,11 +53,5 @@ export function ConnectorControls() {
       </div>
     );
   }
-  if (!pair) return null;
-  return (
-    <div role="group" aria-label={t("Connect")} className="flex shrink-0 items-center gap-0.5 border-b border-line px-2 py-1.5">
-      <button type="button" className={BTN} onClick={() => runConnect()}>{t("Connect with arrow")}</button>
-      <button type="button" className={BTN} onClick={() => runConnect({ route: "elbow" })}>{t("Elbow connector")}</button>
-    </div>
-  );
+  return null;
 }
