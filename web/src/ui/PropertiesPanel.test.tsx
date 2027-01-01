@@ -1697,6 +1697,22 @@ describe("instance overrides", () => {
     expect(field("X")).toBeEnabled();
   });
 
+  it("combined shapes are coloured as one, a plain group is not", async () => {
+    installScene(
+      groupNode("g", "a0", { meta: { "boolean.op": "subtract" }, fills: [{ r: 1, g: 0, b: 0, a: 1 }] }),
+      rectNode("a", "a1", { parentId: "g", width: 50, height: 50 }), rectNode("b", "a2", { parentId: "g", x: 25, width: 50, height: 50 }),
+      groupNode("p", "a3"), rectNode("c", "a4", { parentId: "p" }),
+    );
+    useScene.getState().setSelection(["p"]);
+    render(<PropertiesPanel />);
+    expect(screen.queryByText("Fill")).toBeNull();
+    act(() => useScene.getState().setSelection(["g"]));
+    for (const title of ["Appearance", "Fill", "Stroke", "Effects"]) expect(screen.getAllByText(title).length).toBeGreaterThan(0);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Remove fill" }));
+    expect(useScene.getState().scene!.nodes.at("g").fills.every((f) => f.a === 0)).toBe(true);
+    expect(useScene.getState().scene!.nodes.at("a").fills).toHaveLength(1);
+  });
+
   it("editing the fill of a master node emits ONE SetInstanceOverride and updates the shown value", async () => {
     installInstance();
     render(<PropertiesPanel />);

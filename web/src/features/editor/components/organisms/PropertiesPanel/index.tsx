@@ -1,3 +1,4 @@
+import { booleanOpOf } from "@/vector/regions";
 import { isAnchored, seenScene } from "@/store/variables";
 import { cellOf, readTable } from "@/tools/tableOps";
 import { groupSizeOps } from "@/tools/resizeNodes";
@@ -854,8 +855,9 @@ function PropertiesPanelBody() {
 
   // A group and an instance have no ink of their own: what is seen is their children, or the component. Opacity,
   // fill, stroke and effects written on them are drawn by nobody, so when nothing else is selected the panel
-  // does not offer them. An instance's colours are changed in "Override".
-  const hasInk = nodes.some((n) => n.kind !== "group" && n.kind !== "instance");
+  // does not offer them. An instance's colours are changed in "Override". Combined shapes are a group too, drawn as
+  // one in the group's own fill and stroke: theirs are the only ones that count.
+  const hasInk = nodes.some((n) => (n.kind !== "group" || booleanOpOf(n) !== null) && n.kind !== "instance");
   // An instance is as large as its component: a size typed here moved its box and not the drawing.
   const hasInstance = nodes.some((n) => n.kind === "instance");
 
