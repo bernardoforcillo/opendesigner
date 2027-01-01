@@ -2414,7 +2414,7 @@ export const de: Record<MessageKey, Message> = {
   "Perspective": "Perspektive",
   "Simulation": "Simulation",
   "Stylize": "Stilisieren",
-  "Transition": "Überblenden",
+  "Transition": "Übergang",
   "Utility": "Dienstprogramm",
   // EffectCraft: the parameter labels many effects share (animation/fx/labels.ts)
   "Amount": "Stärke",
