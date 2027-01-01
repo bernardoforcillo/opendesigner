@@ -166,6 +166,9 @@ describe("PreflightPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: /no title of its own/ }));
     expect(useDocNameEditing.getState().editing).toBe(true);
     useDocNameEditing.getState().setEditing(false);
+    fireEvent.click(screen.getByRole("button", { name: "Rename document" }));
+    expect(useDocNameEditing.getState().editing).toBe(true);
+    useDocNameEditing.getState().setEditing(false);
   });
 
   it("writes the contents again from the warning that they are out of date", () => {

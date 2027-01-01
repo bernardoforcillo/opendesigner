@@ -87,6 +87,7 @@ export function PreflightPanel() {
                     {last && <div className="pb-2 pl-7 pr-3 pt-0.5"><Button variant="primary" onPress={() => runStoryOn(last.id)} className="h-7 w-full">Add pages for the rest of the text</Button></div>}
                     {writable && issue.code.startsWith("outdated-") && <div className="pb-2 pl-7 pr-3 pt-0.5"><Button variant="primary" onPress={() => updateContents(issue.code.slice("outdated-".length) as ContentsKind)} className="h-7 w-full">Update it now</Button></div>}
                     {writable && issue.code === "font-not-embedded" && <div className="pb-2 pl-7 pr-3 pt-0.5"><Button onPress={() => useFontsDialog.getState().setOpen(true)} className="h-7 w-full">Upload a font…</Button></div>}
+                    {writable && issue.code === "book-untitled" && <div className="pb-2 pl-7 pr-3 pt-0.5"><Button onPress={() => goToIssue(issue)} className="h-7 w-full">Rename document</Button></div>}
                   </li>;
                 })}
               </ul>
