@@ -5,6 +5,8 @@ import { useScene } from "@/store/store";
 import { canWrite, useAccess } from "@/rpc/access";
 import { useT } from "@/i18n";
 import { ComponentThumb } from "@features/editor/components/atoms/ComponentThumb";
+import { showNode } from "@/canvas/zoomCommands";
+import { useContextMenu } from "@/ui/contextMenuStore";
 import { useComponentWindow } from "@/ui/ComponentDialog";
 import type { SceneState } from "@/store/types";
 import { membersOf } from "@/ui/componentOps";
@@ -91,6 +93,14 @@ export function ComponentsPanel() {
                     is only the visual hint of the action. */}
                 <RacButton
                   aria-label={label}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    useContextMenu.getState().show(e.clientX, e.clientY, [
+                      ...(canWrite(role) ? [{ id: "insert", label: "Insert", onSelect: () => { placeInstance(id); } }] : []),
+                      { id: "go-to-main", label: "Go to main component", onSelect: () => showNode(comp.rootNodeId) },
+                      ...(canWrite(role) ? [{ id: "edit", label: "Variants and properties…", onSelect: () => setEditing(id) }] : []),
+                    ]);
+                  }}
                   onPress={(e) => { if (!dragged.current || e.pointerType === "keyboard" || e.pointerType === "virtual") placeInstance(id); }}
                   className={
                     "group flex h-12 w-full items-center gap-2.5 rounded-lg border border-line bg-surface pl-1.5 pr-8 text-left outline-none " +

@@ -1,8 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
+import { ContextMenuHost } from "@/ui/ContextMenu";
 import { ComponentsPanel } from "@/ui/ComponentsPanel";
 import { useScene } from "@/store/store";
 import { useAccess } from "@/rpc/access";
@@ -77,6 +78,18 @@ describe("component list", () => {
     installWithComponent();
     render(<ComponentsPanel />);
     expect(screen.getByRole("button", { name: "Button" })).toBeInTheDocument();
+  });
+});
+
+describe("right click on a component", () => {
+  it("places it, or shows where the original is", () => {
+    installWithComponent();
+    render(<><ComponentsPanel /><ContextMenuHost /></>);
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Button" }));
+    expect(screen.getAllByRole("menuitem").map((m) => m.textContent!.trim())).toEqual(["Insert", "Go to main component", "Variants and properties…"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Go to main component" }));
+    expect(useScene.getState().selection).toEqual(["master"]);
+    expect(sync.sent).toHaveLength(0);
   });
 });
 
