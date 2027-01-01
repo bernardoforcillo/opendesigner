@@ -352,6 +352,13 @@ describe("FlowPanel: transitions", () => {
     expect(useScene.getState().scene!.transitions.t2).toBeDefined();
   });
 
+  it("the only way out of a hotspot has no chain to join", () => {
+    render(<FlowPanel />);
+    fireEvent.click(screen.getByRole("button", { name: /^Transition A to B\b/ }));
+    expect(screen.getByRole("combobox", { name: "Trigger" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add to if / else chain" })).toBeNull();
+  });
+
   it("the if / else chain: add to it, move within it, leave it (one gesture each)", () => {
     install(withFlows(baseScene(), [flowOf("f1", "A", "Pay")], [
       transition("p1", "f1", "A", "B", { label: "Big", elementId: "btn", guard: "total > 100" }),

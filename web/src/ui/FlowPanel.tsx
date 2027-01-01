@@ -14,7 +14,7 @@ import {
   createFlowOp, deleteFlowOp, deleteTransitionOp, editTransitionAnimationOp, editTransitionOp, joinChainOps, leaveChainOps, moveInChainOps,
   renameFlowOp, setStartOp, submit,
 } from "@/flow/commands";
-import { chainOf, evalGuard } from "@/flow/prototype";
+import { chainOf, evalGuard, sameHotspot } from "@/flow/prototype";
 import { flowLayout, flowLayoutOn } from "@/flow/layout";
 import { transitionsInWalkOrder } from "@/flow/order";
 import { TRIGGER_LABELS, issueSentence } from "@/flow/words";
@@ -118,6 +118,8 @@ function ChainRow({ scene, t }: { scene: SceneState; t: TransitionLite }) {
   const chain = chainOf(scene, t);
   const at = chain.findIndex((o) => o.id === t.id);
   if (at < 0) {
+    // One way out of a hotspot has nothing to be put in order with: the row comes with the second.
+    if (!Object.values(scene.transitions).some((o) => o.id !== t.id && sameHotspot(o, t))) return null;
     return (
       <Field label={tt("Chain")} wide>
         <Button aria-label={tt("Add to if / else chain")} className="h-auto! min-h-7 min-w-0 shrink! whitespace-normal py-1 text-left leading-snug" onPress={() => submit(joinChainOps(scene, t))}>Add to if / else chain</Button>
