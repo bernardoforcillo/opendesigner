@@ -18,6 +18,8 @@ export interface ToolContext {
   // A creation tool says it is done (a shape was drawn) and the editor goes back to the Select tool, as Figma
   // does: you draw once, then adjust what you drew. Absent where nothing owns the tool choice (tests).
   toolDone?: () => void;
+  // A double click on a path asks for its points: the editor goes to the Node tool.
+  editPoints?: () => void;
 }
 
 // A tool is an object of pure handlers: event routing (and pointer

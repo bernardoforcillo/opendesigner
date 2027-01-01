@@ -92,6 +92,28 @@ describe("nodeTool", () => {
     expect(subpaths()[0].anchors[0]).toMatchObject({ x: 0, y: 0 });
   });
 
+  it("finds and moves the anchors of a vector that stands in a screen", () => {
+    useScene.getState().setScene({ ...emptyScene("d", "t"), nodes: nodesOf({ v: { ...vec(), parentId: "s" }, s: { ...vec(), id: "s", kind: "frame", vector: undefined, strokes: [], x: 1000, y: 300, width: 400, height: 400 } }) });
+    const c = ctx();
+    nodeTool.onPointerDown!(at(1150, 350), c);
+    nodeTool.onPointerMove!(at(1180, 350), c);
+    nodeTool.onPointerUp!(at(1190, 360), c);
+    expect(useScene.getState().nodeEdit?.sel).toEqual({ sub: 0, index: 1 });
+    expect(node().x).toBe(50);
+    expect(node().width).toBeCloseTo(140);
+  });
+
+  it("a click away lets go of the point, and the next one is done with the path", () => {
+    const toolDone = vi.fn(), c = { ...ctx(), toolDone };
+    useScene.getState().setNodeEdit({ sel: { sub: 0, index: 1 } });
+    for (const calls of [0, 1]) {
+      nodeTool.onPointerDown!(at(400, 400), c);
+      nodeTool.onPointerUp!(at(400, 400), c);
+      expect(useScene.getState().nodeEdit?.sel).toBeNull();
+      expect(toolDone).toHaveBeenCalledTimes(calls);
+    }
+  });
+
   it("does nothing on a rotated vector", () => {
     useScene.getState().setScene({ ...emptyScene("d", "t"), nodes: nodesOf({ v: { ...vec(), rotation: 20 } }) });
     const c = ctx();

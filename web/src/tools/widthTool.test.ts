@@ -134,6 +134,18 @@ describe("widthTool", () => {
     expect(node().strokes[0].widthProfile).toBeUndefined();
   });
 
+  it("finds the path of a vector that stands in a screen", () => {
+    useScene.getState().setScene({ ...emptyScene("d", "t"), nodes: nodesOf({ v: { ...vec(), parentId: "s" }, s: { ...vec(), id: "s", kind: "frame", vector: undefined, strokes: [], x: 1000, y: 300, width: 400, height: 400 } }) });
+    const c = ctx();
+    widthTool.onPointerDown!(at(1100, 352), c);
+    widthTool.onPointerUp!(at(1100, 352), c);
+    expect(node().strokes[0].widthProfile).toEqual([{ position: 0.5, left: 1, right: 1 }]);
+    widthTool.onPointerDown!(at(1100, 345), c); // the point's upper handle
+    widthTool.onPointerMove!(at(1100, 335), c);
+    widthTool.onPointerUp!(at(1100, 335), c);
+    expect(Math.max(node().strokes[0].widthProfile![0]!.left, node().strokes[0].widthProfile![0]!.right)).toBeCloseTo(3);
+  });
+
   it("does nothing on a rotated vector", () => {
     load({ ...vec(), rotation: 20 });
     const c = ctx();

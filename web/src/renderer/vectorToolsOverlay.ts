@@ -1,4 +1,5 @@
 import { type Camera, worldToScreen } from "@/canvas/camera";
+import { localToWorld } from "@/canvas/transform";
 import type { SceneState } from "@/store/types";
 import type { BuilderPreview } from "@/store/store";
 import { widthHandles } from "@/vector/widthEdit";
@@ -25,7 +26,10 @@ export function drawWidthEdit(
   const dpr = devicePixelRatioOf();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const { accent } = themeColors();
-  const at = (x: number, y: number) => worldToScreen(cam, n.x + x, n.y + y);
+  const at = (x: number, y: number) => {
+    const w = localToWorld(state, n.parentId, n.x + x, n.y + y);
+    return worldToScreen(cam, w.x, w.y);
+  };
   ctx.lineWidth = 1;
   ctx.strokeStyle = accent;
   for (const h of handles) {

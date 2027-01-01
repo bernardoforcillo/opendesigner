@@ -7,7 +7,7 @@ import { type Bounds, unionBounds, worldBoundsToScreen } from "@/canvas/geometry
 import { cornerHandleOf } from "@/selection/cornerHandle";
 import { contentWorldBounds, isGroup } from "@/store/groups";
 import { isInstance } from "@/store/instances";
-import { applyTransform, worldBoundsOfNode, worldTransformOf } from "@/canvas/transform";
+import { applyTransform, localToWorld, worldBoundsOfNode, worldTransformOf } from "@/canvas/transform";
 import { gridBands, gridLines } from "@/store/layoutGrids";
 import type { SnapGuide } from "@/selection/snap";
 import {
@@ -718,7 +718,10 @@ export function drawNodeEdit(
   const dpr = devicePixelRatio();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const { accent } = themeColors();
-  const at = (x: number, y: number) => worldToScreen(cam, n.x + x, n.y + y);
+  const at = (x: number, y: number) => {
+    const w = localToWorld(state, n.parentId, n.x + x, n.y + y);
+    return worldToScreen(cam, w.x, w.y);
+  };
   ctx.lineWidth = 1;
   n.vector.subpaths.forEach((sp, si) => {
     sp.anchors.forEach((a, ai) => {

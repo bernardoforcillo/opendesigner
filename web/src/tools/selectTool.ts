@@ -34,6 +34,8 @@ import { useScene } from "@/store/store";
 import { useOverrideFocus } from "@/store/overrideFocus";
 import { usePanels } from "@/ui/shell/panels";
 import { cellOf, readTable, removeInOneStep, tableIdOf } from "@/tools/tableOps";
+import { connectorOf } from "@/vector/connector";
+import { editable } from "@/vector/editOps";
 import { enterTargetOf, selectionTargetOf, selectionTargetsOf, transformTargetsOf } from "@/store/groups";
 import { childrenOf, subtreeOf, topmostOf } from "@/store/tree";
 import { verticalOf } from "@/store/docSettings";
@@ -847,6 +849,8 @@ export function createSelectTool(): Tool {
             store.setSelection([enter]);
           } else if (scene.nodes.at(hitId)?.kind === "text" || scene.nodes.at(hitId)?.kind === "instance") {
             pendingTextEdit = hitId;
+          } else if (editable(scene.nodes.at(hitId)) && !connectorOf(scene.nodes.at(hitId)!)) {
+            pendingTextEdit = hitId; // a path opens on its points
           }
         } else {
           lastClick = { id: hitId, time: e.timeStamp };
@@ -1094,6 +1098,10 @@ export function createSelectTool(): Tool {
         const store = useScene.getState();
         store.setSelection([id]);
         const scene = ctx.getScene();
+        if (scene?.nodes.at(id)?.kind === "vector") {
+          ctx.editPoints?.();
+          return;
+        }
         if (scene?.nodes.at(id)?.kind === "instance") {
           // The words of an INSTANCE are written in its panel, one field per text: the double click goes to the
           // field of the word clicked. It used to do nothing, and nothing said where the word was changed.

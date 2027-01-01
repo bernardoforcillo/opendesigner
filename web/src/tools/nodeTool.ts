@@ -1,5 +1,6 @@
 import { useScene } from "@/store/store";
 import type { NodeLite, SubPathLite } from "@/store/types";
+import { worldToLocal } from "@/canvas/transform";
 import { hitTest } from "@/renderer/canvasRenderer";
 import { PEN_ANCHOR_GRAB_PX } from "@/renderer/overlayRenderer";
 import { editable, setPathOps } from "@/vector/editOps";
@@ -74,7 +75,12 @@ export function createNodeTool(): Tool {
     const sp = sps[d.sub];
     return replace(sps, d.sub, d.kind === "anchor" ? moveAnchor(sp, d.index, lx, ly) : moveHandle(sp, d.index, d.which, lx, ly, alt));
   };
-  const local = (n: NodeLite, p: { x: number; y: number }) => ({ x: p.x - n.x, y: p.y - n.y });
+  // n.x and n.y are written in the space of the parent: inside a screen that is not the page's.
+  const local = (n: NodeLite, w: { x: number; y: number }) => {
+    const { scene } = useScene.getState();
+    const p = scene ? worldToLocal(scene, n.parentId, w.x, w.y) : w;
+    return { x: p.x - n.x, y: p.y - n.y };
+  };
 
   return {
     id: "node",
@@ -86,7 +92,8 @@ export function createNodeTool(): Tool {
       const w = ctx.toWorld(e);
       const tol = PEN_ANCHOR_GRAB_PX / ctx.getCamera().zoom;
       const sel = st.nodeEdit?.sel ?? null;
-      const target = n ? pickNodeTarget(n.vector!.subpaths, w.x - n.x, w.y - n.y, tol, sel) : null;
+      const on = n ? local(n, w) : null;
+      const target = n && on ? pickNodeTarget(n.vector!.subpaths, on.x, on.y, tol, sel) : null;
       if (n && target?.kind === "handle") {
         drag = { ...target, node: n, started: false, sx: e.clientX, sy: e.clientY };
         return;
@@ -128,6 +135,8 @@ export function createNodeTool(): Tool {
       const hitNode = hit ? scene!.nodes.at(hit) : undefined;
       setSel(null);
       if (hitNode && hitNode.kind === "vector") st.setSelection([hitNode.id]);
+      // Away from the path with no point picked: done with it, as with a text one clicks away from.
+      else if (n && !sel) ctx.toolDone?.();
     },
 
     onPointerMove(e, ctx) {

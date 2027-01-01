@@ -57,6 +57,7 @@ import { onFxFileLoaded } from "@/animation/fx/files";
 import { onAudioLoaded } from "@/animation/audio/library";
 import { seenScene } from "@/store/variables";
 import { drawOverlay, drawNodeEdit } from "@/renderer/overlayRenderer";
+import { editable } from "@/vector/editOps";
 import { drawBuilderPreview, drawWidthEdit } from "@/renderer/vectorToolsOverlay";
 import { screenToWorld } from "@/canvas/camera";
 import { isInDialog, attachTools, eventToCanvasPoint, isTypingField, isUntouchedField } from "@/tools/toolManager";
@@ -345,6 +346,7 @@ export function App() {
           },
           // A creation tool that has drawn its shape hands control back to Select.
           toolDone: () => chooseTool("select"),
+          editPoints: () => { if (toolsForMode(useFlowUi.getState().mode, useAccess.getState().role).some((x) => x.id === "node")) chooseTool("node"); },
         };
         // Presence: who else is here, and where my cursor and selection are.
         // It starts after sync.start() because it must never delay the document.
@@ -584,7 +586,10 @@ export function App() {
           // a geometry that changes every frame (and the animated scale is not in the
           // selection box). Paused or scrubbing they follow the posed geometry.
           const pageNow = scene.pages.find((p) => p.id === useScene.getState().currentPageId) ?? scene.pages[0];
-          drawOverlay(octx, scene, camera, useTimeline.getState().playing ? [] : selection, marquee, snapGuides, penPreview, linkPreview, pageNow ? { page: pageNow, settings: scene.settings, left: isLeftPage(scene, pageNow), guides: effectiveGuides(scene, pageNow), partner: spread ? partnerSheet(scene, spread) : undefined } : null);
+          // Nor while a path's points or widths are edited: the box's handles sat on top of them and took no press.
+          const st = useScene.getState();
+          const onPoints = (st.nodeEdit !== null || st.widthEdit !== null) && selection.length === 1 && editable(scene.nodes.get(selection[0]!));
+          drawOverlay(octx, scene, camera, useTimeline.getState().playing || onPoints ? [] : selection, marquee, snapGuides, penPreview, linkPreview, pageNow ? { page: pageNow, settings: scene.settings, left: isLeftPage(scene, pageNow), guides: effectiveGuides(scene, pageNow), partner: spread ? partnerSheet(scene, spread) : undefined } : null);
           const peers = usePresence.getState().peers;
           {
             const ne = useScene.getState().nodeEdit;

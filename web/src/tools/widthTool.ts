@@ -1,5 +1,6 @@
 import { useScene } from "@/store/store";
 import type { NodeLite, WidthPointLite } from "@/store/types";
+import { worldToLocal } from "@/canvas/transform";
 import { hitTest } from "@/renderer/canvasRenderer";
 import { PEN_ANCHOR_GRAB_PX } from "@/renderer/overlayRenderer";
 import { editable } from "@/vector/editOps";
@@ -22,6 +23,13 @@ function targetNode(): NodeLite | null {
   if (!scene || selection.length !== 1) return null;
   const n = scene.nodes.get(selection[0]);
   return editable(n) ? n : null;
+}
+
+// n.x and n.y are written in the space of the parent: inside a screen that is not the page's.
+function local(n: NodeLite, w: { x: number; y: number }): { x: number; y: number } {
+  const { scene } = useScene.getState();
+  const p = scene ? worldToLocal(scene, n.parentId, w.x, w.y) : w;
+  return { x: p.x - n.x, y: p.y - n.y };
 }
 
 export function createWidthTool(): Tool {
@@ -51,7 +59,7 @@ export function createWidthTool(): Tool {
       const w = ctx.toWorld(e);
       const tol = PEN_ANCHOR_GRAB_PX / ctx.getCamera().zoom;
       if (n) {
-        const lx = w.x - n.x, ly = w.y - n.y;
+        const { x: lx, y: ly } = local(n, w);
         const handle = pickWidthHandle(widthHandles(n), lx, ly, tol);
         if (handle) {
           setSel(handle.index);
@@ -89,9 +97,9 @@ export function createWidthTool(): Tool {
         drag.started = true;
         st.beginGesture();
       }
-      const w = ctx.toWorld(e);
+      const p = local(drag.node, ctx.toWorld(e));
       // Each step is computed from the START node, so the drag never compounds.
-      st.applyLocalAll(setWidthProfileOps(drag.node, dragged(drag, w.x - drag.node.x, w.y - drag.node.y, e.altKey)));
+      st.applyLocalAll(setWidthProfileOps(drag.node, dragged(drag, p.x, p.y, e.altKey)));
     },
 
     onPointerUp(e, ctx) {
@@ -99,8 +107,8 @@ export function createWidthTool(): Tool {
       const d = drag;
       drag = null;
       if (!d.started) return;
-      const w = ctx.toWorld(e);
-      useScene.getState().endGesture(setWidthProfileOps(d.node, dragged(d, w.x - d.node.x, w.y - d.node.y, e.altKey)));
+      const p = local(d.node, ctx.toWorld(e));
+      useScene.getState().endGesture(setWidthProfileOps(d.node, dragged(d, p.x, p.y, e.altKey)));
     },
 
     onKeyDown(e) {

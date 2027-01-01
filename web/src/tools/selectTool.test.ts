@@ -1673,6 +1673,25 @@ describe("selectTool", () => {
       expect(useScene.getState().selection).toEqual(["r"]); // the normal click keeps selecting
     });
 
+    it("a double click on a path asks for its points, a drag of it does not, nor an arrow that follows two boxes", () => {
+      const corner = (x: number, y: number) => ({ x, y, inX: 0, inY: 0, outX: 0, outY: 0 });
+      const twice = (meta: Record<string, string>, to: number) => {
+        useScene.getState().setScene({ ...emptyScene("doc-1", "u"), nodes: nodesOf({
+          v: node("v", 0, "a0", { kind: "vector", meta, fills: [{ r: 0, g: 0, b: 0, a: 1 }], vector: { subpaths: [{ anchors: [corner(0, 0), corner(50, 0), corner(50, 50), corner(0, 50)], closed: true }] } }),
+        }) });
+        const tool = createSelectTool(), editPoints = vi.fn(), ctx = { ...fakeCtx(), editPoints };
+        tool.onPointerDown!(atT(25, 25, 0), ctx);
+        tool.onPointerUp!(atT(25, 25, 0), ctx);
+        tool.onPointerDown!(atT(25, 25, 50), ctx);
+        if (to !== 25) tool.onPointerMove!(atT(to, 25, 60), ctx);
+        tool.onPointerUp!(atT(to, 25, 70), ctx);
+        return editPoints.mock.calls.length;
+      };
+      expect(twice({}, 25)).toBe(1);
+      expect(twice({}, 90)).toBe(0);
+      expect(twice({ "connector.from": "a", "connector.to": "b" }, 25)).toBe(0);
+    });
+
     it("shift+double click does not enter editing (the multi-selection toggle remains)", () => {
       const tool = createSelectTool();
       const ctx = fakeCtx();
