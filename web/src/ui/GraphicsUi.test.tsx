@@ -232,6 +232,7 @@ describe("links", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show img2" }));
     expect(useScene.getState().currentPageId).toBe("page2");
     expect(useScene.getState().selection).toEqual(["img2"]);
+    expect(screen.getByRole("button", { name: "Show img2" })).toHaveAttribute("aria-current", "true");
   });
 });
 
