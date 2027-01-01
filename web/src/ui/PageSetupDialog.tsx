@@ -122,9 +122,8 @@ function PageSetup({ scene, page, onClose }: { scene: SceneState; page: PageLite
     <SideWindow label={t("Page setup")} width={400} className="flex max-h-[60vh] flex-col overflow-hidden sm:max-h-[85vh]" onClose={onClose}>
       <h2 className="px-4 pb-3 pt-4 text-[14px] font-semibold">{t("Page setup · {name}", { name: page.name || t("Page") })}</h2>
       <div className="relative flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-4 pb-3">
-      <p className="text-fg-subtle">
-        {t("A page with a size is a sheet of paper: it is drawn with its margins, columns and bleed, things snap to them, and PDF and EPUB export it as that sheet. Size 0 is an unbounded canvas. Units are points (1/72 in).")}
-      </p>
+      {/* What a sheet is, only for who does not have one yet: to everyone else it stood before the size they came for. */}
+      {setup.width === 0 && setup.height === 0 && <p className="text-fg-subtle">{t("Give the page a size and it becomes a sheet of paper, with margins, columns and bleed: PDF and EPUB export it as that sheet.")}</p>}
 
       <div className="grid grid-cols-[1fr_auto] items-center gap-2">
         <select aria-label={t("Page size")} className={cls.select} value={preset}
@@ -145,6 +144,7 @@ function PageSetup({ scene, page, onClose }: { scene: SceneState; page: PageLite
         <NumberField label="Width" minValue={0} value={setup.width} onCommit={(v) => set({ width: v })} />
         <NumberField label="Height" minValue={0} value={setup.height} onCommit={(v) => set({ height: v })} />
       </div>
+      <p className="-mt-1.5 text-[11px] text-fg-subtle">{t("Measures are in points (72 to an inch).")}</p>
 
       <span className={cls.label}>{t("Margins")}</span>
       {/* The label sits inside each field: two per row leave room for a long word ("Spaltenabstand") and its number. */}

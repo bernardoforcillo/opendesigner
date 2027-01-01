@@ -41,7 +41,10 @@ describe("PageSetupDialog", () => {
 
   it("picks a preset size for the page and applies it, one undo step", () => {
     render(<PageSetupDialog isOpen onOpenChange={() => {}} />);
+    // What a sheet is, until the page is one.
+    expect(screen.getByText(/^Give the page a size/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Page size"), { target: { value: "a5" } });
+    expect(screen.queryByText(/^Give the page a size/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
     expect(pages()[0]).toMatchObject({ id: "page1", width: 420, height: 595, marginLeft: 10 });
     expect(pages()[1].width).toBeUndefined();
