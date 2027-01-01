@@ -1950,8 +1950,6 @@ export const it: Record<MessageKey, Message> = {
   "Column width": "Larghezza colonna",
   "Row height": "Altezza riga",
   // Auto layout: grid tracks, padding, wrap
-  "Column {n}": "Colonna {n}",
-  "Row {n}": "Riga {n}",
   "Column {n} kind": "Tipo della colonna {n}",
   "Row {n} kind": "Tipo della riga {n}",
   "Padding": "Spaziatura interna",

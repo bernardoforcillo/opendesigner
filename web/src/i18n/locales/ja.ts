@@ -1950,8 +1950,6 @@ export const ja: Record<MessageKey, Message> = {
   "Column width": "列の幅",
   "Row height": "行の高さ",
   // Auto layout: grid tracks, padding, wrap
-  "Column {n}": "列 {n}",
-  "Row {n}": "行 {n}",
   "Column {n} kind": "列 {n} の種類",
   "Row {n} kind": "行 {n} の種類",
   "Padding": "パディング",

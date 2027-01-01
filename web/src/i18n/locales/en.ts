@@ -1787,8 +1787,6 @@ const PLAIN = [
   "Column width",
   "Row height",
   // Auto layout: grid tracks, padding, wrap
-  "Column {n}",
-  "Row {n}",
   "Column {n} kind",
   "Row {n} kind",
   "Padding",

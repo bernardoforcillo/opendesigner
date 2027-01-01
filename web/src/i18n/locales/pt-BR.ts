@@ -1950,8 +1950,6 @@ export const ptBR: Record<MessageKey, Message> = {
   "Column width": "Largura da coluna",
   "Row height": "Altura da linha",
   // Auto layout: grid tracks, padding, wrap
-  "Column {n}": "Coluna {n}",
-  "Row {n}": "Linha {n}",
   "Column {n} kind": "Tipo da coluna {n}",
   "Row {n} kind": "Tipo da linha {n}",
   "Padding": "Espaçamento interno",

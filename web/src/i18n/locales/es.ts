@@ -1950,8 +1950,6 @@ export const es: Record<MessageKey, Message> = {
   "Column width": "Ancho de columna",
   "Row height": "Alto de fila",
   // Auto layout: grid tracks, padding, wrap
-  "Column {n}": "Columna {n}",
-  "Row {n}": "Fila {n}",
   "Column {n} kind": "Tipo de la columna {n}",
   "Row {n} kind": "Tipo de la fila {n}",
   "Padding": "Margen interior",

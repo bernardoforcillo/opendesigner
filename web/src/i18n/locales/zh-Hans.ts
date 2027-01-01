@@ -1950,8 +1950,6 @@ export const zhHans: Record<MessageKey, Message> = {
   "Column width": "列宽",
   "Row height": "行高",
   // Auto layout: grid tracks, padding, wrap
-  "Column {n}": "第 {n} 列",
-  "Row {n}": "第 {n} 行",
   "Column {n} kind": "第 {n} 列类型",
   "Row {n} kind": "第 {n} 行类型",
   "Padding": "内边距",

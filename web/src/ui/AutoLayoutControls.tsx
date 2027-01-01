@@ -111,18 +111,17 @@ function TrackList({ axis, al, patch }: { axis: GridAxis; al: AutoLayoutLite; pa
         <IconButton icon="plus" label={columns ? "Add column" : "Add row"} size={24} onPress={() => patch({ [axis]: withTrackAdded(al, axis) })} />
       </div>
       {tracks.map((track, i) => (
-        <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-end gap-1.5">
-          <label className="flex flex-col gap-0.5">
-            <span className={cls.label}>{columns ? t("Column {n}", { n: i + 1 }) : t("Row {n}", { n: i + 1 })}</span>
-            <select
-              aria-label={columns ? t("Column {n} kind", { n: i + 1 }) : t("Row {n} kind", { n: i + 1 })} className={cls.select} value={track.kind}
-              onChange={(e) => patch({ [axis]: withTrackChanged(al, axis, i, { kind: e.target.value as "fixed" | "hug" | "fr", size: e.target.value === "fr" ? 1 : track.size }) })}
-            >
-              <option value="fixed">{t("Fixed")}</option>
-              <option value="hug">{t("Hug")}</option>
-              <option value="fr">{t("Fraction")}</option>
-            </select>
-          </label>
+        // Its number in front of it: a title over each one doubled the height of a grid.
+        <div key={i} className="grid grid-cols-[1rem_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-1.5">
+          <span aria-hidden="true" className="text-[11px] tabular-nums text-fg-subtle">{i + 1}</span>
+          <select
+            aria-label={columns ? t("Column {n} kind", { n: i + 1 }) : t("Row {n} kind", { n: i + 1 })} className={cls.select} value={track.kind}
+            onChange={(e) => patch({ [axis]: withTrackChanged(al, axis, i, { kind: e.target.value as "fixed" | "hug" | "fr", size: e.target.value === "fr" ? 1 : track.size }) })}
+          >
+            <option value="fixed">{t("Fixed")}</option>
+            <option value="hug">{t("Hug")}</option>
+            <option value="fr">{t("Fraction")}</option>
+          </select>
           {track.kind === "hug" ? <span /> : (
             <NumberField
               label={track.kind === "fr" ? "Weight|grid track" : "Size"} value={track.size} minValue={0}
@@ -198,7 +197,7 @@ export function AutoLayoutControls({ run: runAll }: { run: (build: (ids: readonl
             <>
               <TrackList axis="columns" al={al} patch={patch} />
               <TrackList axis="rows" al={al} patch={patch} />
-              <div className="grid grid-cols-2 gap-1.5">
+              <div className="flex flex-col gap-1.5">
                 <NumberField label="Column gap" {...number((a) => a.columnGap ?? 0)} minValue={0} onCommit={(v) => patch({ columnGap: v })} />
                 <NumberField label="Row gap" {...number((a) => a.rowGap ?? 0)} minValue={0} onCommit={(v) => patch({ rowGap: v })} />
               </div>

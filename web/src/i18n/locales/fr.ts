@@ -1951,8 +1951,6 @@ export const fr: Record<MessageKey, Message> = {
   "Column width": "Largeur de colonne",
   "Row height": "Hauteur de ligne",
   // Auto layout: grid tracks, padding, wrap
-  "Column {n}": "Colonne {n}",
-  "Row {n}": "Ligne {n}",
   "Column {n} kind": "Type de la colonne {n}",
   "Row {n} kind": "Type de la ligne {n}",
   "Padding": "Marge intérieure",

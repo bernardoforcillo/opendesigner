@@ -1950,8 +1950,6 @@ export const de: Record<MessageKey, Message> = {
   "Column width": "Spaltenbreite",
   "Row height": "Zeilenhöhe",
   // Auto layout: grid tracks, padding, wrap
-  "Column {n}": "Spalte {n}",
-  "Row {n}": "Zeile {n}",
   "Column {n} kind": "Typ von Spalte {n}",
   "Row {n} kind": "Typ von Zeile {n}",
   "Padding": "Innenabstand",

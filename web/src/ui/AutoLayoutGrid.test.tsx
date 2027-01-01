@@ -152,8 +152,7 @@ describe("Auto layout panel in another language", () => {
     const kind = screen.getByRole("combobox", { name: "Tipo della colonna 2" }) as HTMLSelectElement;
     expect([...kind.options].map((o) => o.textContent)).toEqual(["Fisso", "Adatta", "Frazione"]);
     expect([...kind.options].map((o) => o.value)).toEqual(["fixed", "hug", "fr"]);
-    expect(screen.getByText("Colonna 1")).toBeInTheDocument();
-    expect(screen.getByText("Riga 1")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Tipo della riga 1" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Rimuovi la riga 1" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Spazio tra colonne" })).toBeInTheDocument();
     expect(screen.getByText("Spaziatura interna")).toBeInTheDocument();
