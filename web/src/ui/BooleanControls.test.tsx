@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { cleanup, render, screen, fireEvent } from "@testing-library/react";
+import { act, cleanup, render, screen, fireEvent } from "@testing-library/react";
 import { useScene } from "@/store/store";
 import { nodesOf } from "@/store/nodeMap";
+import { contextMenuEntries } from "@/ui/contextMenuItems";
 import { emptyScene } from "@/store/types";
 import type { NodeLite } from "@/store/types";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
@@ -64,6 +65,20 @@ describe("BooleanControls", () => {
     expect(s.scene!.nodes.at("a")).toBeUndefined();
   });
 
+  it("one shape offers no row of its own: what it can become is in the right-click menu", () => {
+    useScene.setState({ selection: ["a"] });
+    const { container } = render(<BooleanControls />);
+    expect(container).toBeEmptyDOMElement();
+    const { scene, selection } = useScene.getState();
+    expect(contextMenuEntries(scene!, selection).some((e) => "id" in e && e.id === "outline")).toBe(false); // no stroke
+  });
+
+  const choose = (id: string) => {
+    const { scene, selection } = useScene.getState();
+    const entry = contextMenuEntries(scene!, selection).find((e) => "id" in e && e.id === id) as { onSelect: () => void };
+    act(() => entry.onSelect());
+  };
+
   it("a single node with a stroke offers Outline stroke, which turns it into a vector", () => {
     const n = rect("a", 0);
     useScene.getState().setScene({
@@ -71,8 +86,7 @@ describe("BooleanControls", () => {
       nodes: nodesOf({ a: { ...n, strokes: [{ color: { r: 0, g: 0, b: 1, a: 1 }, weight: 4, align: "center" }] } }),
     });
     useScene.setState({ selection: ["a"] });
-    render(<BooleanControls />);
-    fireEvent.click(screen.getByRole("button", { name: "Outline stroke" }));
+    choose("outline");
     const s = useScene.getState();
     expect(s.scene!.nodes.at(s.selection[0]).kind).toBe("vector");
     expect(s.scene!.nodes.at("a").strokes).toEqual([]);
@@ -81,7 +95,7 @@ describe("BooleanControls", () => {
   it("Use as mask toggles the flag on a single shape", () => {
     useScene.setState({ selection: ["a"] });
     render(<BooleanControls />);
-    fireEvent.click(screen.getByRole("button", { name: "Use as mask" }));
+    choose("mask");
     expect(useScene.getState().scene!.nodes.at("a").isMask).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Use as mask" }));
     expect(useScene.getState().scene!.nodes.at("a").isMask).toBeUndefined();

@@ -2,7 +2,7 @@ import { useScene } from "@/store/store";
 import { currentT, useT } from "@/i18n";
 import { isMaskShape } from "@/renderer/canvasRenderer";
 import { maskIn, toggleMaskOps } from "@/tools/mask";
-import { canOutlineStroke, outlineStrokeOps } from "@/vector/outlineStroke";
+import { outlineStrokeOps } from "@/vector/outlineStroke";
 import { flattenGroupOps, isBooleanSource, liveBooleanOps, setBooleanOpOps, BOOLEAN_NAMES, type BooleanOp } from "@/vector/boolean";
 import { booleanOpOf } from "@/vector/regions";
 
@@ -103,19 +103,17 @@ export function BooleanControls() {
       return !!n && isBooleanSource(scene, n);
     }).length;
   });
-  const maskable = useScene((s) => {
+  // Only to take it off. To make a mask of one shape is in the right-click menu and in the palette: as the first thing
+  // of the panel, for every shape, a command used once in a while stood above its position and its colour.
+  const masking = useScene((s) => {
     const n = s.selection.length === 1 ? s.scene?.nodes.at(s.selection[0]) : undefined;
-    return !n ? null : maskIn(s.scene!, n) ? "on" : isMaskShape(n) ? "off" : null;
+    return !!n && !!maskIn(s.scene!, n);
   });
   // A shape over (or under) anything else: a photo, a text, a group.
   const masksOthers = useScene((s) => s.selection.length >= 2 && s.selection.some((id) => {
     const n = s.scene?.nodes.get(id);
     return !!n && isMaskShape(n);
   }));
-  const outlinable = useScene((s) => {
-    const n = s.selection.length === 1 ? s.scene?.nodes.at(s.selection[0]) : undefined;
-    return !!n && canOutlineStroke(n);
-  });
   const liveOp = useScene((s) => {
     const n = s.selection.length === 1 ? s.scene?.nodes.at(s.selection[0]) : undefined;
     return n ? booleanOpOf(n) : null;
@@ -138,19 +136,14 @@ export function BooleanControls() {
       </div>
     );
   }
-  if (maskable !== null) {
+  if (masking) {
     // Each as wide as its words, and one under the other where they do not fit: halves broke the German one in two lines.
     const btn = "h-7 flex-auto whitespace-nowrap rounded-md px-1 text-[12px] text-fg-muted outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]";
     return (
       <div role="group" aria-label={t("Vector tools")} className="flex shrink-0 flex-wrap items-center gap-0.5 border-b border-line px-2 py-1.5">
-        <button type="button" aria-pressed={maskable === "on"} className={`${btn} ${maskable === "on" ? "bg-surface-3 text-fg" : ""}`} onClick={toggleMask}>
+        <button type="button" aria-pressed className={`${btn} bg-surface-3 text-fg`} onClick={toggleMask}>
           {t("Use as mask")}
         </button>
-        {outlinable && (
-          <button type="button" className={btn} onClick={runOutlineStroke}>
-            {t("Outline stroke")}
-          </button>
-        )}
       </div>
     );
   }

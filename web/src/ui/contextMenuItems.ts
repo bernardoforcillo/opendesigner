@@ -9,6 +9,9 @@ import { copySelection, cutSelection, duplicateSelection, pasteClipboard } from 
 import { selectAllIds, toggleSelectionVisible } from "@/tools/selectionKeys";
 import { groupOps, ungroupOps } from "@/tools/grouping";
 import { detachSelectedInstances, goToMainComponent, mainComponentOf, resetSelectedInstances, swapSelectedInstances } from "@/tools/instanceActions";
+import { maskIn, toggleMaskOps } from "@/tools/mask";
+import { canOutlineStroke } from "@/vector/outlineStroke";
+import { runOutlineStroke, toggleMask } from "@features/editor/components/molecules/BooleanControls";
 import { useContextMenu, type MenuEntry } from "@/ui/contextMenuStore";
 import { MOD } from "@/ui/modKey";
 
@@ -71,6 +74,8 @@ export function contextMenuEntries(scene: SceneState, selection: readonly string
     ...instanceEntries(scene, selection),
     { id: "group", label: "Group selection", shortcut: `${mod}G`, disabled: !groupOps(scene, selection), onSelect: () => groupSelection(false) },
     { id: "ungroup", label: "Ungroup", shortcut: `${mod}⇧G`, disabled: !ungroupOps(scene, selection), onSelect: () => groupSelection(true) },
+    ...(toggleMaskOps(scene, selection) && !selection.some((id) => maskIn(scene, scene.nodes.get(id))) ? [{ id: "mask", label: "Use as mask", onSelect: toggleMask } satisfies MenuEntry] : []),
+    ...(selection.length === 1 && scene.nodes.get(selection[0]!) && canOutlineStroke(scene.nodes.at(selection[0]!)) ? [{ id: "outline", label: "Outline stroke", onSelect: runOutlineStroke } satisfies MenuEntry] : []),
     { type: "separator" },
     { id: "front", label: "Bring to front", shortcut: `${mod}⇧]`, disabled: !can("front"), onSelect: () => arrangeSelection("front") },
     { id: "forward", label: "Bring forward", shortcut: `${mod}]`, disabled: !can("forward"), onSelect: () => arrangeSelection("forward") },
