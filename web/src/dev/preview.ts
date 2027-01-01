@@ -9,10 +9,16 @@ import { textOf } from "@/dev/codegen";
 //  - links between screens (`<a href="payment.html">`) would navigate the iframe
 //    to nowhere -> a micro-script intercepts them and notifies the parent page with
 //    postMessage, which changes the screen shown.
+// The same script keeps the preview with the selection: the parent names a node and it is outlined; a click on
+// anything that is not a link names the node under it to the parent.
 // The sandbox is `allow-scripts` WITHOUT allow-same-origin: the script is ours, but the
 // content cannot touch the parent page or its storage.
 
 export const PREVIEW_MSG = "odPreviewNav";
+/** From the preview: the id of the node that was clicked. */
+export const PREVIEW_PICK = "odPreviewPick";
+/** To the preview: the id of the node to outline, "" for none. */
+export const PREVIEW_MARK = "odPreviewMark";
 
 const MIME: Record<string, string> = {
   png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp",
@@ -28,8 +34,13 @@ function base64(bytes: Uint8Array): string {
 
 const INTERCEPT =
   `<script>document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[href]");` +
-  `if(!a)return;var h=a.getAttribute("href")||"";e.preventDefault();` +
-  `if(h&&!/^([a-z][a-z0-9+.-]*:|#)/i.test(h))parent.postMessage({${PREVIEW_MSG}:h},"*")},true)</script>`;
+  `if(!a){var n=e.target&&e.target.closest&&e.target.closest("[data-node-id]");if(n)parent.postMessage({${PREVIEW_PICK}:n.getAttribute("data-node-id")},"*");return}` +
+  `var h=a.getAttribute("href")||"";e.preventDefault();` +
+  `if(h&&!/^([a-z][a-z0-9+.-]*:|#)/i.test(h))parent.postMessage({${PREVIEW_MSG}:h},"*")},true);` +
+  // An outline takes no room, so the screen stays as it is.
+  `var m=null;addEventListener("message",function(e){if(e.source!==parent||!e.data||typeof e.data.${PREVIEW_MARK}!=="string")return;` +
+  `if(m){m.style.outline="";m.style.outlineOffset=""}m=null;document.querySelectorAll("[data-node-id]").forEach(function(n){if(!m&&n.getAttribute("data-node-id")===e.data.${PREVIEW_MARK})m=n});` +
+  `if(m){m.style.outline="2px solid #c2410c";m.style.outlineOffset="1px";m.scrollIntoView({block:"nearest",inline:"nearest"})}})</script>`;
 
 /** The document to put in `srcdoc` for the HTML file `path` (null if it does not exist). */
 export function previewDoc(files: readonly CodeFile[], path: string): string | null {

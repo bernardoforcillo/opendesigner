@@ -11,7 +11,7 @@ import {
   type CodeFile, type CodeTarget,
 } from "@/dev/codegen";
 import { highlight, langOf, type TokenKind } from "@/dev/highlight";
-import { PREVIEW_MSG, previewDoc, resolvePreviewHref } from "@/dev/preview";
+import { PREVIEW_MARK, PREVIEW_MSG, PREVIEW_PICK, previewDoc, resolvePreviewHref } from "@/dev/preview";
 import { useT } from "@/i18n";
 import { Badge, Button, EmptyState, Icon } from "@/ui/ds";
 import { SEGMENT, SEGMENTED_TRACK } from "@/ui/ds/flow-parts";
@@ -123,6 +123,13 @@ const CodeLines = memo(function CodeLines({ file, showAll, from, to }: { file: C
   );
 });
 
+/** Selects the node of a generated element. Inside an instance the id is a path, "instance/child": the instance is what the document has. */
+function selectGenerated(id: string | null): void {
+  const { scene } = useScene.getState();
+  const node = id?.split("/").find((x) => scene?.nodes.has(x));
+  if (scene && node) selectScreen(scene, node);
+}
+
 /** `nodeId`: what is selected inside the screen. Its lines are marked, and brought into view. */
 function CodeView({ file, nodeId }: { file: CodeFile; nodeId: string | null }) {
   const [showAll, setShowAll] = useState(false);
@@ -161,11 +168,7 @@ function CodeView({ file, nodeId }: { file: CodeFile; nodeId: string | null }) {
   const selectAt = (e: React.MouseEvent<HTMLDivElement>) => {
     const pre = code.current?.querySelector("code");
     if (!pre || e.detail > 1 || !window.getSelection()?.isCollapsed) return;
-    const id = nodeAtLine(text, Math.floor((e.clientY - pre.getBoundingClientRect().top) / LINE_H));
-    const st = useScene.getState();
-    // Inside an instance the id is a path, "instance/child": the instance is what the document has.
-    const node = id?.split("/").find((x) => st.scene?.nodes.has(x));
-    if (node && st.scene) selectScreen(st.scene, node);
+    selectGenerated(nodeAtLine(text, Math.floor((e.clientY - pre.getBoundingClientRect().top) / LINE_H)));
   };
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -195,15 +198,30 @@ function CodeView({ file, nodeId }: { file: CodeFile; nodeId: string | null }) {
 
 // --- preview -----------------------------------------------------------------
 
-function Preview({ files, path, onNavigate }: { files: readonly CodeFile[]; path: string | null; onNavigate: (path: string) => void }) {
+function Preview({ files, path, nodeId, onNavigate }: { files: readonly CodeFile[]; path: string | null; nodeId: string | null; onNavigate: (path: string) => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const doc = useMemo(() => (path ? previewDoc(files, path) : null), [files, path]);
   const { t } = useT();
+  // The screen at its own width, made smaller to fit beside the code: cut on the right, half of it was out of sight.
+  const shown = path ? files.find((f) => f.path === path) : undefined;
+  const width = useScene((s) => s.scene?.nodes.get((shown && nodeIdOfFile(shown)) ?? "")?.width ?? 0);
+  const area = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(0);
+  useEffect(() => {
+    const el = area.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setRoom(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const scale = width > 0 && room > 0 ? Math.min(1, room / width) : 1;
   // A click on a link inside the screen asks the parent to show the other one.
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow) return;
-      const href = (e.data as Record<string, unknown> | null)?.[PREVIEW_MSG];
+      const said = e.data as Record<string, unknown> | null;
+      if (typeof said?.[PREVIEW_PICK] === "string") return selectGenerated(said[PREVIEW_PICK]);
+      const href = said?.[PREVIEW_MSG];
       if (typeof href !== "string") return;
       const to = resolvePreviewHref(files, href);
       if (to) onNavigate(to);
@@ -211,6 +229,9 @@ function Preview({ files, path, onNavigate }: { files: readonly CodeFile[]; path
     window.addEventListener("message", onMsg);
     return () => window.removeEventListener("message", onMsg);
   }, [files, onNavigate]);
+  // The frame is sandboxed, so it has no origin to address.
+  const mark = () => frame.current?.contentWindow?.postMessage({ [PREVIEW_MARK]: nodeId ?? "" }, "*");
+  useEffect(() => { mark(); }, [nodeId]);
   return (
     <section aria-label={t("Preview")} className="flex min-h-0 min-w-0 flex-1 flex-col border-l border-line bg-canvas max-sm:border-l-0 max-sm:border-t">
       <div className="flex h-8 shrink-0 items-center gap-2 border-b border-line bg-surface px-3">
@@ -219,19 +240,22 @@ function Preview({ files, path, onNavigate }: { files: readonly CodeFile[]; path
         {path && <span className="min-w-0 truncate font-mono text-[11px] text-fg-subtle">{path}</span>}
       </div>
       <div className="relative min-h-0 flex-1 overflow-auto p-3">
+        <div ref={area} className="relative h-full min-h-[320px] overflow-hidden">
         {doc ? (
           <iframe
             ref={frame}
+            onLoad={mark}
             title={t("Preview of the generated screen")}
             srcDoc={doc}
             sandbox="allow-scripts"
             // `light`: the generated screen has its own background and must not inherit the editor theme.
-            style={{ colorScheme: "light" }}
-            className="h-full min-h-[320px] w-full rounded-md border border-line shadow-sm"
+            style={{ colorScheme: "light", ...(scale < 1 ? { width, height: `${100 / scale}%`, transform: `scale(${scale})` } : {}) }}
+            className="h-full w-full max-w-none origin-top-left rounded-md shadow-sm"
           />
         ) : (
           <EmptyState icon="eye" title={t("No screen to show")} hint={t("Select a screen or wait for generation.")} />
         )}
+        </div>
       </div>
     </section>
   );
@@ -278,6 +302,8 @@ export function CodeWorkbench() {
     if (!scene || selection.length === 0) return null;
     return screenOf(scene, selection[0])?.id ?? null;
   }, [scene, selection]);
+
+  const inScreen = selection.length > 0 && selection[0] !== screenId ? selection[0] : null;
 
   // The manually chosen file holds until the selection in the document changes.
   const [picked, setPicked] = useState<string | null>(null);
@@ -369,8 +395,8 @@ export function CodeWorkbench() {
         ) : (
           <>
             <FileTree files={files} target={target} selected={effective?.path ?? ""} onPick={pick} />
-            {effective && <CodeView file={effective} nodeId={selection.length > 0 && selection[0] !== screenId ? selection[0] : null} />}
-            {preview && <Preview files={htmlFiles} path={previewPath} onNavigate={onNavigate} />}
+            {effective && <CodeView file={effective} nodeId={inScreen} />}
+            {preview && <Preview files={htmlFiles} path={previewPath} nodeId={inScreen} onNavigate={onNavigate} />}
           </>
         )}
       </div>

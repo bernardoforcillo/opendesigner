@@ -316,6 +316,13 @@ describe("CodeWorkbench", () => {
     });
     await waitFor(() => expect(screen.getByTitle("Preview of the generated screen").getAttribute("srcdoc")).toContain("Page B"));
     expect(useScene.getState().selection).toEqual(["B"]);
+    // a click on something that is not a link selects it, and inside an instance, the instance
+    for (const [said, want] of [["btn", "btn"], ["A/inner", "A"], ["gone", "A"]]) {
+      act(() => { window.dispatchEvent(new MessageEvent("message", { data: { odPreviewPick: said }, source: (screen.getByTitle("Preview of the generated screen") as HTMLIFrameElement).contentWindow })); });
+      expect(useScene.getState().selection).toEqual([want]);
+    }
+    act(() => useScene.getState().setSelection(["B"]));
+    await waitFor(() => expect(screen.getByTitle("Preview of the generated screen").getAttribute("srcdoc")).toContain("Page B"));
     // a message from another window is ignored
     act(() => {
       window.dispatchEvent(new MessageEvent("message", { data: { odPreviewNav: "index.html" }, source: window }));
