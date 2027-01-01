@@ -33,11 +33,11 @@ function boxesIn(n: NodeLite, from: number, to: number): { boxes: Bounds[]; text
   const boxes: Bounds[] = [];
   let at = 0, text = "";
   for (const line of placeTextLines(measureFor(style), n, measureFor)) {
-    const pieces: { p: PlacedPiece; style: TextStyleLite }[] = line.segments
-      ? line.segments.filter((s) => !s.marker && !s.added && !s.inline).flatMap((s) => piecesOfSegment(s, line.y).map((p) => ({ p, style: s.style })))
+    const pieces: { p: PlacedPiece; style: TextStyleLite; angle?: number }[] = line.segments
+      ? line.segments.filter((s) => !s.marker && !s.added && !s.inline).flatMap((s) => piecesOfSegment(s, line.y).map((p) => ({ p, style: s.style, angle: s.angle })))
       : piecesOfLine(line).filter((p) => !p.marker).map((p) => ({ p, style }));
     let box: Bounds | null = null;
-    for (const { p, style: st } of pieces) {
+    for (const { p, style: st, angle } of pieces) {
       let a = -1, b = -1;
       for (let i = 0; i < p.text.length; i++) {
         if (/\s/.test(p.text[i]!)) continue;
@@ -49,7 +49,11 @@ function boxesIn(n: NodeLite, from: number, to: number): { boxes: Bounds[]; text
       let x0 = p.x + wide(p.text.slice(0, a)), x1 = p.x + wide(p.text.slice(0, b));
       if (directionOf(p.text, st) === "rtl") { const all = 2 * p.x + wide(p.text); [x0, x1] = [all - x1, all - x0]; }
       const size = fontSizeOf(st) * p.scale;
-      const y0 = p.y - size * 0.95, y1 = p.y + size * 0.25;
+      let y0 = p.y - size * 0.95, y1 = p.y + size * 0.25;
+      if (angle) { // along a path: the letter leans
+        const r = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => rotateAround({ x: x!, y: y! }, p, (angle * 180) / Math.PI));
+        x0 = Math.min(...r.map((c) => c.x)); x1 = Math.max(...r.map((c) => c.x)); y0 = Math.min(...r.map((c) => c.y)); y1 = Math.max(...r.map((c) => c.y));
+      }
       if (box) { x0 = Math.min(x0, box.x); x1 = Math.max(x1, box.x + box.width); }
       const top: number = box ? Math.min(y0, box.y) : y0, bottom: number = box ? Math.max(y1, box.y + box.height) : y1;
       box = { x: x0, y: top, width: x1 - x0, height: bottom - top };

@@ -38,6 +38,13 @@ describe("foundQuads", () => {
     expect(inList.x).toBeGreaterThan(100);
   });
 
+  it("leans with the letters along a path", () => {
+    const scene = on(text("the cat", { text: { content: "the cat", style: STYLE, onPath: [{ x: 0, y: 0 }, { x: 0, y: 200 }] } }));
+    const b = quadsBounds(foundQuads(scene, all(scene, "the")[0]!))!;
+    expect(b.y).toBeCloseTo(0); // from the start of the path, and as wide as the letters are tall
+    expect(b.width).toBeCloseTo(12);
+  });
+
   it("follows the rotation, and marks nothing when the words are not where they should be", () => {
     const scene = on(text("the cat", { rotation: 90, width: 100, height: 100 }));
     const b = quadsBounds(foundQuads(scene, all(scene, "the")[0]!))!;
