@@ -136,9 +136,8 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
   const choices = isOpen && scene ? familyChoices(scene) : [];
   const bases = all.filter((d) => cur && d.id !== cur.id && (d.kind === "character") === isChar);
 
-  // At the side and with no dimming: every change shows on the page at once.
   return (
-    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-end justify-end p-4 sm:items-start sm:pt-16">
+    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className={cls.sideOverlay}>
       <Modal className="max-h-[60vh] sm:max-h-[80vh] w-full max-w-[680px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Dialog aria-label={t("Styles")} className="flex flex-col gap-3 outline-none">
           <h2 className="text-[14px] font-semibold">{t("Styles")}</h2>

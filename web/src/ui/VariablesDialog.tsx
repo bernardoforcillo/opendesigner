@@ -74,8 +74,8 @@ export function VariablesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
   };
 
   return (
-    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Modal className="max-h-[85vh] w-full max-w-[720px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
+    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className={cls.sideOverlay}>
+      <Modal className="max-h-[60vh] sm:max-h-[80vh] w-full max-w-[720px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Dialog aria-label={t("Variables")} className="flex flex-col gap-3 outline-none">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-[14px] font-semibold">{t("Variables")}</h2>

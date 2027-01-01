@@ -214,9 +214,8 @@ function Form({ onDone }: { onDone: () => void }) {
 export function ObjectToolsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   const scene = useScene((s) => s.scene);
   if (!scene || !isOpen) return null;
-  // At the side and with no dimming: every change shows on the page at once.
   return (
-    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-end justify-end p-4 sm:items-start sm:pt-16">
+    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className={cls.sideOverlay}>
       <Modal className="flex max-h-[60vh] sm:max-h-[80vh] w-full max-w-[440px] flex-col overflow-hidden rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Form onDone={() => onOpenChange(false)} />
       </Modal>

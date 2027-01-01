@@ -3,7 +3,7 @@ import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useScene } from "@/store/store";
 import { createLayerOps, deleteLayerOps, moveToLayerOps, updateLayerOps } from "@/tools/layers";
-import { Button } from "@/ui/ds";
+import { Button, cls } from "@/ui/ds";
 
 // LAYERS (document menu): layers shared by all pages. Put objects on a layer, then hide or lock it — on every page at
 // once — or keep it out of the print. Objects on no layer are unaffected. See docs/graphics-colour.md.
@@ -23,8 +23,8 @@ export function LayersDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
   if (!scene || !isOpen) return null;
   const count = (id: string) => (isOpen ? [...scene.nodes.values()].filter((n) => n.layerId === id).length : 0);
   return (
-    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Modal className="max-h-[85vh] w-full max-w-[560px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
+    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className={cls.sideOverlay}>
+      <Modal className="max-h-[60vh] sm:max-h-[80vh] w-full max-w-[560px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Dialog aria-label={t("Layers")} className="flex flex-col gap-3 outline-none">
           <h2 className="text-[14px] font-semibold">{t("Layers")}</h2>
           <p className="text-fg-subtle">{t("Layers are shared by all pages. Hide or lock one and everything on it follows, on every page.")}</p>

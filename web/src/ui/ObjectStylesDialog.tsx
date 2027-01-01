@@ -37,8 +37,8 @@ export function ObjectStylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; 
   const users = cur ? [...scene.nodes.values()].filter((n) => n.objectStyleId === cur.id).length : 0;
 
   return (
-    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Modal className="max-h-[85vh] w-full max-w-[620px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
+    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className={cls.sideOverlay}>
+      <Modal className="max-h-[60vh] sm:max-h-[80vh] w-full max-w-[620px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Dialog aria-label={t("Object styles")} className="flex flex-col gap-3 outline-none">
           <h2 className="text-[14px] font-semibold">{t("Object styles")}</h2>
           <p className="text-fg-subtle">{t("Make a style from the look of the selected shape, apply it to others, and change it once for all of them.")}</p>

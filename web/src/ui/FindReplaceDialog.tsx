@@ -82,9 +82,8 @@ export function FindReplaceDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
   }
   const pageName = (id: string) => scene.pages.find((p) => p.id === id)?.name || t("Page");
 
-  // At the side and with no dimming: what is found is on the canvas, and has to be seen.
   return (
-    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-end justify-end p-4 sm:items-start sm:pt-16">
+    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className={cls.sideOverlay}>
       <Modal ref={panel} className="max-h-[50vh] w-full max-w-[360px] sm:max-h-[80vh] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Dialog aria-label={t("Find and change")} className="flex flex-col gap-3 outline-none">
           <h2 className="text-[14px] font-semibold">{t("Find and change")}</h2>

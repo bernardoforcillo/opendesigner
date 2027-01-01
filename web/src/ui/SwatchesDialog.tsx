@@ -101,8 +101,8 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
   const firstFill = selection.map((id) => scene.nodes.get(id)).find((n) => n && n.fills[0])?.fills[0];
 
   return (
-    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Modal className="max-h-[85vh] w-full max-w-[680px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
+    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className={cls.sideOverlay}>
+      <Modal className="max-h-[60vh] sm:max-h-[80vh] w-full max-w-[680px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Dialog aria-label={t("Swatches")} className="flex flex-col gap-3 outline-none">
           <h2 className="text-[14px] font-semibold">{t("Swatches")}</h2>
 
