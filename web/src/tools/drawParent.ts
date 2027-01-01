@@ -1,4 +1,8 @@
-import { worldToLocal } from "@/canvas/transform";
+import { unionBounds, type Bounds } from "@/canvas/geometry";
+import { localToWorld, localTransformOf, mapBounds, worldToLocal } from "@/canvas/transform";
+import { contentWorldBounds } from "@/store/groups";
+import { pageOf } from "@/store/instanceOps";
+import { ancestorsOf, childrenOf } from "@/store/tree";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { orderKeyBetween } from "@/store/orderKey";
 import type { NodeLite, SceneState } from "@/store/types";
@@ -53,47 +57,72 @@ export function drawTarget(
   return { parentId: best.id, x: p.x, y: p.y, room: best.width - p.x };
 }
 
+/** A frame this large standing on the page is a screen of its own: dragged over another one, it is only passing. */
+const SCREEN_MIN_SIDE = 160;
+
+function isScreen(scene: SceneState, n: NodeLite): boolean {
+  return n.kind === "frame" && scene.pages.some((p) => p.id === n.parentId)
+    && (Math.min(n.width, n.height) >= SCREEN_MIN_SIDE || Object.keys(n.meta ?? {}).some((k) => k.startsWith("flow.")));
+}
+
+/** The box of `n` in the space its x and y are written in, nothing cut away: a group's is that of what it holds. */
+function wholeBox(scene: SceneState, n: NodeLite): Bounds | null {
+  if (n.kind === "instance") {
+    const b = contentWorldBounds(scene, { ...n, parentId: "" });
+    return b ?? n;
+  }
+  if (n.kind !== "group") return n;
+  const t = localTransformOf(n);
+  const boxes = childrenOf(scene, n.id).filter((c) => c.visible).map((c) => wholeBox(scene, c)).filter((b): b is Bounds => b !== null);
+  return boxes.length === 0 ? null : mapBounds(t, unionBounds(boxes)!);
+}
+
 /**
- * MOVING IN AND OUT OF A SCREEN. The ops to add at the end of a drag so that what was dropped on a screen
- * becomes its child, and what was dragged off its screen goes back to the page: the same rule as drawing,
- * judged on the middle of the object. Without it a rectangle drawn beside a screen and then dragged onto it
- * only looks like part of the screen.
+ * MOVING IN AND OUT OF SCREENS AND CARDS. The ops to add at the end of a drag so that what was dropped on a frame
+ * becomes its child, and what was dragged off it goes to what is there instead: the same rule as drawing, judged on
+ * the middle of the object. Without it a rectangle dragged onto a card only looked like part of it, and a button
+ * dragged from one screen to the next stayed in the first, which cut it away: it was gone.
  *
- * `moved` holds the final position of each dragged node, in the space of its CURRENT parent. Screens
- * themselves are left alone (dragging one over another must not swallow it), and so is anything whose parent
- * is not a page or an upright screen: deeper nesting keeps its parent.
+ * `moved` holds the final position of each dragged node, in the space of its CURRENT parent. Screens themselves are
+ * left alone (dragging one over another must not swallow it). A frame inside a screen takes only what fits in it: a
+ * background is laid over a card, not put in it. What an auto layout arranges has its own way in (tools/layoutDrop.ts),
+ * and what is in a group, or in something turned, keeps its parent. `free` (Alt) lets it lie on a card without entering.
  */
-export function screenDropOps(scene: SceneState, moved: Readonly<Record<string, { x: number; y: number }>>): Op[] {
+export function screenDropOps(scene: SceneState, moved: Readonly<Record<string, { x: number; y: number }>>, free = false): Op[] {
   const ops: Op[] = [];
   const topKey = new Map<string, string | null>();
   const keyOnTopOf = (parentId: string) => {
-    if (!topKey.has(parentId)) {
-      let max: string | null = null;
-      for (const c of scene.nodes.values()) if (c.parentId === parentId && (max === null || c.orderKey > max)) max = c.orderKey;
-      topKey.set(parentId, max);
-    }
+    if (!topKey.has(parentId)) topKey.set(parentId, childrenOf(scene, parentId).at(-1)?.orderKey ?? null);
     const key = orderKeyBetween(topKey.get(parentId) ?? null, null);
     topKey.set(parentId, key);
     return key;
   };
   for (const [id, pos] of Object.entries(moved)) {
     const n = scene.nodes.at(id);
-    if (!n || n.kind === "frame") continue;
-    const parent = scene.nodes.at(n.parentId);
-    const onPage = scene.pages.some((p) => p.id === n.parentId);
-    if (!onPage && (!isLanding(scene, parent) || parent.id in moved)) continue;
-    const pageId = onPage ? n.parentId : parent!.parentId;
-    const wx = (onPage ? 0 : parent!.x) + pos.x, wy = (onPage ? 0 : parent!.y) + pos.y;
-    const cx = wx + n.width / 2, cy = wy + n.height / 2;
-    let target: NodeLite | null = null;
-    for (const f of scene.nodes.values()) {
-      if (!isLanding(scene, f) || f.parentId !== pageId || f.id in moved || !inside(f, cx, cy)) continue;
-      if (!target || f.orderKey > target.orderKey) target = f;
+    if (!n || isScreen(scene, n)) continue;
+    const above = ancestorsOf(scene, id);
+    if (above.some((a) => a.id in moved || a.kind !== "frame" || (a.rotation ?? 0) !== 0) || above.some((a) => a.id === n.parentId && a.autoLayout)) continue;
+    const pageId = pageOf(scene, id);
+    const own = wholeBox(scene, n);
+    if (!pageId || !own) continue;
+    const from = localToWorld(scene, n.parentId, 0, 0);
+    // Where its middle is, in the world: nothing around it is turned, so spaces differ by where they start.
+    const cx = from.x + own.x + (pos.x - n.x) + own.width / 2, cy = from.y + own.y + (pos.y - n.y) + own.height / 2;
+    const home = new Set(above.map((a) => a.id));
+    let target = pageId, at = pageId, ox = 0, oy = 0;
+    for (;;) {
+      // The topmost frame there, then what is in it.
+      const next: NodeLite | undefined = childrenOf(scene, at).filter((f) => f.kind === "frame" && f.visible && (f.rotation ?? 0) === 0 && f.id !== id && !(f.id in moved)
+        && (!f.locked || home.has(f.id)) && inside(f, cx - ox, cy - oy)
+        && (at === pageId || home.has(f.id) || (!free && own.width <= f.width && own.height <= f.height))).at(-1);
+      if (!next) break;
+      ox += next.x; oy += next.y; at = next.id;
+      if (at !== pageId && (!next.autoLayout || next.parentId === pageId)) target = at;
     }
-    const newParent = target?.id ?? pageId;
-    if (newParent === n.parentId) continue;
-    ops.push(makeReparentOp(id, newParent, keyOnTopOf(newParent)));
-    ops.push(makeSetPropsOp(id, { x: wx - (target?.x ?? 0), y: wy - (target?.y ?? 0) }, ["x", "y"]));
+    if (target === n.parentId) continue;
+    const p = worldToLocal(scene, target, from.x + pos.x, from.y + pos.y);
+    ops.push(makeReparentOp(id, target, keyOnTopOf(target)));
+    ops.push(makeSetPropsOp(id, { x: p.x, y: p.y }, ["x", "y"]));
   }
   return ops;
 }

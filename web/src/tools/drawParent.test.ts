@@ -94,4 +94,39 @@ describe("screenDropOps", () => {
     expect(keys[0] > "old").toBe(true);
     expect(keys[1] > keys[0]).toBe(true);
   });
+
+  const card = (over: Partial<NodeLite> = {}) => ({ ...frame("c", 20, 30), parentId: "a", width: 100, height: 100, ...over });
+
+  it("dropped on a card in a screen, a shape becomes part of the card, and leaves it again", () => {
+    const s = scene(frame("a", 100, 100), card(), rect("r", "a", 10, 300));
+    expect(summary(screenDropOps(s, { r: { x: 40, y: 50 } }))).toEqual(["reparent r -> c", "move r 20,20"]);
+    const within = scene(frame("a", 100, 100), card(), rect("r", "c", 20, 20));
+    expect(screenDropOps(within, { r: { x: 50, y: 50 } })).toEqual([]);
+    expect(summary(screenDropOps(within, { r: { x: 20, y: 200 } }))).toEqual(["reparent r -> a", "move r 40,230"]);
+    expect(summary(screenDropOps(within, { r: { x: 500, y: 0 } }))).toEqual(["reparent r -> page1", "move r 620,130"]);
+  });
+
+  it("what does not fit in the card lies on it, and so does what is dropped with Alt", () => {
+    const s = scene(frame("a", 100, 100), card(), { ...rect("r", "a", 10, 300), width: 150 }, rect("t", "a", 10, 300));
+    expect(screenDropOps(s, { r: { x: 0, y: 50 } })).toEqual([]);
+    expect(screenDropOps(s, { t: { x: 40, y: 50 } }, true)).toEqual([]);
+    // An auto layout has its own way in, which says between whom.
+    const row = scene(frame("a", 100, 100), card({ autoLayout: { direction: "horizontal" } as NodeLite["autoLayout"] }), rect("t", "a", 10, 300));
+    expect(screenDropOps(row, { t: { x: 40, y: 50 } })).toEqual([]);
+  });
+
+  it("a button, a card, a group go from one screen to the other: they stayed in the first, which cut them away", () => {
+    const s = scene(frame("a", 100, 100), frame("b", 400, 100), card(),
+      { ...frame("g", 0, 0), parentId: "a", kind: "group", width: 0, height: 0 }, rect("k", "g", 20, 200));
+    expect(summary(screenDropOps(s, { c: { x: 320, y: 30 } }))).toEqual(["reparent c -> b", "move c 20,30"]);
+    expect(summary(screenDropOps(s, { g: { x: 300, y: 0 } }))).toEqual(["reparent g -> b", "move g 0,0"]);
+    // What is inside the group is moved within it.
+    expect(screenDropOps(s, { k: { x: 320, y: 200 } })).toEqual([]);
+  });
+
+  it("a small frame beside a screen enters it; a step of a flow does not, however small", () => {
+    const small = (meta?: Record<string, string>) => scene(frame("a", 100, 100), { ...frame("i", 600, 600), width: 40, height: 40, meta });
+    expect(summary(screenDropOps(small(), { i: { x: 150, y: 200 } }))).toEqual(["reparent i -> a", "move i 50,100"]);
+    expect(screenDropOps(small({ "flow.kind": "decision" }), { i: { x: 150, y: 200 } })).toEqual([]);
+  });
 });

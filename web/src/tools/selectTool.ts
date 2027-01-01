@@ -1147,7 +1147,7 @@ export function createSelectTool(): Tool {
         const moved: Record<string, { x: number; y: number }> = {};
         for (const op of ops) if (op.kind.case === "setProps" && op.kind.value.patch) moved[op.kind.value.id] = { x: op.kind.value.patch.x, y: op.kind.value.patch.y };
         const entry = entryStep(e, ctx);
-        const landed = !scene ? [] : entry ? layoutDropOps(scene, Object.keys(dragStart), entry) : screenDropOps(scene, moved);
+        const landed = !scene ? [] : entry ? layoutDropOps(scene, Object.keys(dragStart), entry) : screenDropOps(scene, moved, lastMods.alt);
         useScene.getState().endGesture([...ops, ...landed]);
       } else if (toggleOff) {
         useScene.getState().toggleSelection(toggleOff);
