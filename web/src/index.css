@@ -52,12 +52,15 @@
     background: Highlight;
     color: HighlightText;
   }
-  :is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current]:not([aria-current="false"]), [data-selected="true"], [role^="menuitem"][data-focused], label:has(> input:is([type="radio"], [type="checkbox"]).sr-only:checked)) :not(input, [style*="background"], [style*="background"] *) { color: HighlightText; background-color: transparent; }
+  :is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current]:not([aria-current="false"]), [data-selected="true"], [role^="menuitem"][data-focused], label:has(> input:is([type="radio"], [type="checkbox"]).sr-only:checked)) :not(input, .rounded-full:is(.h-1\.5, .h-2, .size-1\.5, .size-2), [style*="background"], [style*="background"] *) { color: HighlightText; background-color: transparent; }
   input, select, textarea { forced-color-adjust: auto; }
+  input[type="color"] { forced-color-adjust: none; }
   /* A colour of the document, or a person's, is content. */
   [style*="background"] { forced-color-adjust: none; }
+  /* Dots, and bars that fill: their colour is all there is to them. */
+  span.rounded-full:is(.h-1\.5, .h-2, .size-1\.5, .size-2), [role="img"] > span[style*="width"], div.bg-accent[style*="width"] { forced-color-adjust: none; }
   /* Where the keyboard is. */
-  :focus-visible, label:has(> input.sr-only:focus-visible) { outline: 3px solid CanvasText; outline-offset: 1px; }
+  :focus-visible:not([role="dialog"], [role="alertdialog"]), label:has(> input.sr-only:focus-visible) { outline: 3px solid CanvasText; outline-offset: 1px; }
   /* Edges that were a shadow, and the main button, which was a colour. */
   .glass, .glass-thick { border: 1px solid CanvasText; background: Canvas; }
   :is(button, a).bg-accent:not([aria-pressed], [aria-checked], [aria-selected]) { border: 1px solid ButtonText; }
