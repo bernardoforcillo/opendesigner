@@ -59,6 +59,7 @@ import { arePieces } from "@/store/booleans";
 import { seenScene } from "@/store/variables";
 import { drawOverlay, drawNodeEdit } from "@/renderer/overlayRenderer";
 import { editable } from "@/vector/editOps";
+import { drawFoundText, useFoundText } from "@/renderer/foundText";
 import { drawBuilderPreview, drawWidthEdit } from "@/renderer/vectorToolsOverlay";
 import { screenToWorld } from "@/canvas/camera";
 import { isInDialog, attachTools, eventToCanvasPoint, isTypingField, isUntouchedField } from "@/tools/toolManager";
@@ -602,6 +603,8 @@ export function App() {
             if (we) drawWidthEdit(octx, measured, camera, selection, we.sel);
             const bp = useScene.getState().builderPreview;
             if (bp) drawBuilderPreview(octx, camera, bp);
+            const found = useFoundText.getState();
+            if (found.quads.length > 0 && found.pageId === pageNow?.id) drawFoundText(octx, camera, found.quads);
           }
           {
             const votes = tally(peers, useFacilitation.getState().votes);
@@ -658,6 +661,7 @@ export function App() {
       useFacilitation.subscribe(again),
       useFlowUi.subscribe(again),
       useCommentsUi.subscribe(again),
+      useFoundText.subscribe(again),
       useSpreadView.subscribe(invalidate),
       // The playhead, the pose and the recording draft: the playback tick
       // is the only frame producer while animating, with the timeline idle nothing

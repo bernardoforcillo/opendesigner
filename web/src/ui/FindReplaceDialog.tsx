@@ -1,11 +1,12 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useScene } from "@/store/store";
 import { canWrite, useAccess } from "@/rpc/access";
 import { MAX_MATCHES, findAll, replaceOps, type FindOptions, type Match } from "@/store/findReplace";
 import { Button, IconButton, cls } from "@/ui/ds";
-import { showWholeSelection } from "@/canvas/zoomCommands";
+import { showBounds, showWholeSelection } from "@/canvas/zoomCommands";
+import { foundQuads, quadsBounds, useFoundText } from "@/renderer/foundText";
 
 // FIND AND CHANGE (document menu): search the text of every page, jump to a match, change one or all. Plain
 // text, case, whole word or a regular expression ($1 in the replacement). A change is one gesture = one undo.
@@ -32,6 +33,7 @@ export function FindReplaceDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
   const [grep, setGrep] = useState(false);
   const [at, setAt] = useState(0);
   const panel = useRef<HTMLDivElement>(null);
+  const line = useRef<HTMLButtonElement>(null);
   // Whether the current match has been shown on the canvas: the first "Next" goes to the first match, not past it.
   const [seen, setSeen] = useState(false);
   // How many places the last Change or Change all rewrote. After "Change all" the list is empty and the line
@@ -39,12 +41,20 @@ export function FindReplaceDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
   const [changed, setChanged] = useState<number | null>(null);
   const opts: FindOptions = { query, matchCase, wholeWord, regex, grep };
   const found = useMemo(() => (isOpen && scene ? findAll(scene, { query, matchCase, wholeWord, regex, grep }) : []), [isOpen, scene, query, matchCase, wholeWord, regex, grep]);
-  if (!scene) return null;
   const error = Array.isArray(found) ? null : found.shown;
   const matches = Array.isArray(found) ? found : [];
   // The list stops at MAX_MATCHES. "Change all" does not: it used to change those only, and leave the rest of a book as it was.
   const more = matches.length >= MAX_MATCHES;
   const current = matches[Math.min(at, matches.length - 1)];
+
+  // The words themselves are marked on the page, as long as the window is open on them.
+  const marked = seen ? current : undefined;
+  useEffect(() => {
+    useFoundText.setState(scene && marked ? { pageId: marked.pageId, quads: foundQuads(scene, marked) } : { pageId: "", quads: [] });
+    line.current?.scrollIntoView?.({ block: "nearest" });
+  }, [scene, marked]);
+  useEffect(() => () => useFoundText.setState({ pageId: "", quads: [] }), []);
+  if (!scene) return null;
 
   function go(i: number, list: Match[] = matches) {
     if (list.length === 0) return;
@@ -55,7 +65,9 @@ export function FindReplaceDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
     const st = useScene.getState();
     st.setCurrentPage(m.pageId);
     st.setSelection([m.frameId ?? m.nodeId]);
-    showWholeSelection(panel.current);
+    const words = st.scene && quadsBounds(foundQuads(st.scene, m));
+    if (words) showBounds(words, panel.current);
+    else showWholeSelection(panel.current);
   }
   const next = () => go(seen ? at + 1 : at);
   const restart = () => { setAt(0); setSeen(false); };
@@ -108,10 +120,11 @@ export function FindReplaceDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
           <ul aria-label={t("Matches")} className="max-h-[200px] overflow-auto">
             {matches.slice(0, 200).map((m, i) => (
               <li key={`${m.nodeId}:${m.start}`}>
-                <button type="button" aria-current={i === at ? "true" : undefined}
+                <button type="button" ref={i === at ? line : undefined} aria-current={i === at ? "true" : undefined}
                   className={"flex w-full gap-2 rounded-md px-2 py-1 text-left " + (i === at ? "bg-accent-soft" : "hover:bg-surface-3")} onClick={() => go(i)}>
-                  <span className="shrink-0 text-fg-subtle">{pageName(m.pageId)}</span>
-                  <span className="truncate">{m.before}<mark className="rounded-sm bg-accent-soft font-semibold text-accent">{m.text.replace(/\s+/g, " ")}</mark>{m.after}</span>
+                  <span className="max-w-[35%] shrink-0 truncate text-fg-subtle" title={pageName(m.pageId)}>{pageName(m.pageId)}</span>
+                  {/* Little before the words: it is they that must not be cut. */}
+                  <span className="truncate">{m.before.length > 13 ? `…${m.before.slice(-12)}` : m.before}<mark className="rounded-sm bg-accent-soft font-semibold text-accent">{m.text.replace(/\s+/g, " ")}</mark>{m.after}</span>
                 </button>
               </li>
             ))}

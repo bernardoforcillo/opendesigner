@@ -64,7 +64,7 @@ These are markers in the content of a text, turned into something else when draw
 
 ## Find and change
 
-*Find and change…* searches the text of every page (master pages too) in reading order — plain text, match case, whole word, or a regular expression with `$1` in the replacement — lists the matches with their page, jumps to one (the view moves to it, and the window stays at the side, off what it found) (opens the page, selects the text), and changes one or all. Changes keep paragraph and character styles on their characters. The later frames of a thread are skipped (their text is the first frame's story). The editing field has the browser's spell checker switched on; there is no dictionary of our own.
+*Find and change…* searches the text of every page (master pages too) in reading order — plain text, match case, whole word, or a regular expression with `$1` in the replacement — lists the matches with their page, jumps to one (opens its page, selects its frame, marks the words themselves and moves the view to them; the window stays at the side), and changes one or all. Changes keep paragraph and character styles on their characters. The later frames of a thread are skipped (their text is the first frame's story). The editing field has the browser's spell checker switched on; there is no dictionary of our own.
 
 ## OpenType features
 
