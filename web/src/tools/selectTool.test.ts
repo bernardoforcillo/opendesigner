@@ -135,6 +135,18 @@ describe("selectTool, inside a screen", () => {
     expect(st().selection).toEqual(["a", "far"]);
   });
 
+  it("drawn from the page, takes the screen it goes round, or what it touches in it", () => {
+    install();
+    drag(-20, -20, 410, 410);
+    expect(st().selection).toEqual(["s"]);
+    drag(-20, -20, 100, 100);
+    expect(st().selection).toEqual(["a"]);
+    drag(-20, 150, 30, 200); // an empty corner of it
+    expect(st().selection).toEqual(["s"]);
+    drag(-20, 40, 470, 100);
+    expect(st().selection).toEqual(["a", "b", "out"]);
+  });
+
   it("a click selects the screen, and a screen selected is moved by dragging it", () => {
     install();
     drag(20, 20, 20, 20);

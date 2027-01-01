@@ -7,6 +7,7 @@ import {
   type Transform,
   invertTransform,
   mapVector,
+  worldBoundsOfNode,
   worldTransformOf,
 } from "@/canvas/transform";
 import { worldToScreen } from "@/canvas/camera";
@@ -204,6 +205,21 @@ function opensMarquee(scene: SceneState, id: string): boolean {
     && scene.pages.some((p) => p.id === n.parentId) && verticalOf(scene) !== "publishing"
     && childrenOf(scene, id).some((c) => c.visible && !c.locked)
     && boardTextOf(scene, id) === null && !Object.values(scene.components).some((c) => c.rootNodeId === id);
+}
+
+/**
+ * A marquee drawn FROM THE PAGE takes a screen only when it goes all round it; one that reaches into a screen takes
+ * what it touches there, or the screen when that is nothing. It took the screen and everything in it: nineteen
+ * objects for one screen, and a number typed in the panel was written on every one.
+ */
+function wholeScreens(scene: SceneState, ids: readonly string[], box: Bounds): string[] {
+  const touched = new Set(ids);
+  return ids.filter((id) => {
+    if (!opensMarquee(scene, id)) return true;
+    const b = worldBoundsOfNode(scene, scene.nodes.at(id)!);
+    const around = b.x >= box.x && b.y >= box.y && b.x + b.width <= box.x + box.width && b.y + b.height <= box.y + box.height;
+    return around || !subtreeOf(scene, id).some((n) => n.id !== id && touched.has(n.id));
+  });
 }
 
 function union(base: string[], extra: string[]): string[] {
@@ -1038,7 +1054,7 @@ export function createSelectTool(): Tool {
         const taken = scene && !isClick ? nodesInMarquee(scene, box, useScene.getState().currentPageId) : [];
         const own = scene && screen ? new Set(subtreeOf(scene, screen).map((n) => n.id)) : null;
         const inside = !scene ? []
-          : !screen || !own ? selectionTargetsOf(scene, taken, preMarqueeSelection ?? [])
+          : !screen || !own ? topmostOf(scene, selectionTargetsOf(scene, wholeScreens(scene, taken, box), preMarqueeSelection ?? []))
           : isClick ? [screen]
           : topmostOf(scene, selectionTargetsOf(scene, taken.filter((id) => id !== screen && own.has(id)), preMarqueeSelection ?? []));
         useScene.getState().setSelection(union(marqueeBase ?? [], inside));
