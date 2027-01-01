@@ -80,6 +80,9 @@ const EXAMPLES: { label: string; source: string }[] = [
 export function DiagramDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   const { t, tx } = useT();
   const [source, setSource] = useState("");
+  const [start, setStart] = useState("");
+  // What was written is not thrown away by a click beside the window, or by Escape: there is Cancel for that.
+  const changed = source.trim() !== "" && source !== start && !EXAMPLES.some((x) => x.source === source);
   const [editId, setEditId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -90,6 +93,7 @@ export function DiagramDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
     const d = selectedDiagram();
     setEditId(d?.id ?? null);
     setSource(d?.source ?? "");
+    setStart(d?.source ?? "");
     setError(null);
   }, [isOpen]);
 
@@ -112,7 +116,7 @@ export function DiagramDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
   };
 
   return (
-    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <ModalOverlay isDismissable={!changed} isKeyboardDismissDisabled={changed} isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <Modal className="max-h-[85vh] w-full max-w-[560px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Dialog aria-label={editId ? t("Edit diagram") : t("Create diagram")} className="flex flex-col gap-3 outline-none">
           <h2 className="text-[14px] font-semibold">{editId ? t("Edit diagram") : t("Create diagram")}</h2>

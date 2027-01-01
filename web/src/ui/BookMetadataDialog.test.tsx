@@ -80,4 +80,16 @@ describe("BookMetadataDialog", () => {
     render(<BookMetadataDialog isOpen onOpenChange={() => {}} />);
     expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Known");
   });
+
+  it("Escape does not throw away what was filled in", () => {
+    const onOpenChange = vi.fn();
+    render(<BookMetadataDialog isOpen onOpenChange={onOpenChange} />);
+    const title = screen.getByLabelText("Title"), was = (title as HTMLInputElement).value;
+    fireEvent.change(title, { target: { value: "Another title" } });
+    fireEvent.keyDown(title, { key: "Escape" });
+    expect(onOpenChange).not.toHaveBeenCalled();
+    fireEvent.change(title, { target: { value: was } });
+    fireEvent.keyDown(title, { key: "Escape" });
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
 });

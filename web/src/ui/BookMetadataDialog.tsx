@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { FoldedGroup } from "@/shared/components/molecules/FoldedGroup";
@@ -28,10 +28,13 @@ function run(ops: Ops) {
 }
 
 /** The editor proper: mounted only while the dialog is open, so its draft always starts from the document. */
-function Form({ onClose }: { onClose: () => void }) {
+function Form({ onClose, onChanged }: { onClose: () => void; onChanged: (changed: boolean) => void }) {
   const { t, tx } = useT();
   const scene = useScene((s) => s.scene)!;
   const [b, setB] = useState<BookLite>(scene.settings?.book ?? {});
+  const [start] = useState(b);
+  const changed = JSON.stringify(b) !== JSON.stringify(start);
+  useEffect(() => { onChanged(changed); return () => onChanged(false); }, [changed, onChanged]);
   const [release, setRelease] = useState<OnixRelease>("3.1");
   const set = <K extends keyof BookLite>(k: K, v: BookLite[K]) => setB((cur) => ({ ...cur, [k]: v }));
   const msg = bookToMsg(b);
@@ -192,12 +195,14 @@ function Form({ onClose }: { onClose: () => void }) {
 
 export function BookMetadataDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   const scene = useScene((s) => s.scene);
+  // What was filled in is not thrown away by a click beside the window, or by Escape: there is Cancel for that.
+  const [changed, setChanged] = useState(false);
   if (!scene || !isOpen) return null;
   return (
-    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <ModalOverlay isDismissable={!changed} isKeyboardDismissDisabled={changed} isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       {/* scroll-pb: the buttons stay at the bottom, over the fields. Without it, Tab took one to a field behind them. */}
       <Modal className="max-h-[90vh] w-full max-w-[680px] scroll-pb-20 overflow-auto max-sm:scroll-pb-28 rounded-xl glass-thick p-4 text-[13px] text-fg">
-        <Form onClose={() => onOpenChange(false)} />
+        <Form onClose={() => onOpenChange(false)} onChanged={setChanged} />
       </Modal>
     </ModalOverlay>
   );

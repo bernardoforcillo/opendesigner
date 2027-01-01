@@ -29,11 +29,16 @@ beforeEach(() => {
 });
 
 describe("DiagramDialog", () => {
-  it("is ready to type in, and Escape from there closes it", async () => {
+  it("is ready to type in; Escape closes it, but not over what was typed", async () => {
     const onOpenChange = vi.fn();
     render(<DiagramDialog isOpen onOpenChange={onOpenChange} />);
-    expect(document.activeElement).toBe(screen.getByLabelText("Mermaid code"));
-    await userEvent.keyboard("graph TD{Escape}");
+    const field = screen.getByRole("textbox", { name: "Mermaid code" });
+    await userEvent.keyboard("abc");
+    expect(field).toHaveValue("abc");
+    await userEvent.keyboard("{Escape}");
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await userEvent.clear(field);
+    await userEvent.keyboard("{Escape}");
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 

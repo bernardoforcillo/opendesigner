@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { StoryDialog } from "@/ui/StoryDialog";
 import { nodesOf } from "@/store/nodeMap";
@@ -26,5 +26,18 @@ describe("StoryDialog", () => {
     fireEvent.change(field, { target: { value: "first story, edited" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(useScene.getState().scene!.nodes.at("a")!.text!.content).toBe("first story, edited");
+  });
+
+  it("Escape closes it as long as nothing was written, and never throws away what was", () => {
+    const onOpenChange = vi.fn();
+    render(<StoryDialog id="b" isOpen onOpenChange={onOpenChange} />);
+    const field = screen.getByRole("textbox", { name: "Story text" });
+    fireEvent.change(field, { target: { value: "a new chapter" } });
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(field).toHaveValue("a new chapter");
+    fireEvent.change(field, { target: { value: "first story" } }); // as it was
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });
