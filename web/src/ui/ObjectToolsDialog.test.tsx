@@ -30,6 +30,16 @@ describe("ObjectToolsDialog", () => {
   it("renders nothing while closed", () => {
     expect(render(<ObjectToolsDialog isOpen={false} onOpenChange={() => {}} />).container.innerHTML).toBe("");
   });
+  it("lists its tools, open on the one that can be used now", () => {
+    const open = () => [...document.querySelectorAll("details")].filter((d) => d.open).map((d) => d.querySelector("summary")!.textContent);
+    const { unmount } = render(<ObjectToolsDialog isOpen onOpenChange={() => {}} />);
+    expect(document.querySelectorAll("details")).toHaveLength(7);
+    expect(open()).toEqual(["› Step and Repeat"]);
+    unmount();
+    act(() => useScene.getState().setSelection([]));
+    render(<ObjectToolsDialog isOpen onOpenChange={() => {}} />);
+    expect(open()).toEqual(["› QR code"]); // the others work on a selection, or on a search
+  });
   it("repeats the selection and selects the copies", () => {
     render(<ObjectToolsDialog isOpen onOpenChange={() => {}} />);
     fireEvent.change(screen.getByLabelText("Copies"), { target: { value: "2" } });

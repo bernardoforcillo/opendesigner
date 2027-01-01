@@ -11,6 +11,7 @@ import { selectionWorldBounds } from "@/renderer/overlayRenderer";
 import { shownError } from "@/i18n/errors";
 import { QR_LEVELS, qrMatrix, type QrLevel } from "@/tools/qrcode";
 import { Button, cls } from "@/ui/ds";
+import { FoldedGroup } from "@/shared/components/molecules/FoldedGroup";
 
 // OBJECT TOOLS (object menu): Step and Repeat, the Gap tool, frame fitting, clipping paths, QR codes, find/change on objects and
 // snippets. They work on the selection; every action is one undo step and says what it did (or why it could not) in the status line.
@@ -50,6 +51,7 @@ function Form({ onDone }: { onDone: () => void }) {
   const [toFill, setToFill] = useState("");
   const [snippet, setSnippet] = useState("");
   const [status, setStatus] = useState("");
+  const [onSelection] = useState(() => useScene.getState().selection.length > 0);
   const scene = () => useScene.getState().scene!;
   const selection = () => useScene.getState().selection;
   const reply = (r: string | unknown, ok: string) => setStatus(typeof r === "string" ? tx(r) : ok);
@@ -65,12 +67,12 @@ function Form({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <Dialog aria-label={t("Object tools")} className="flex flex-col gap-3 outline-none">
+    <Dialog aria-label={t("Object tools")} className="flex min-h-0 flex-col gap-3 outline-none">
       <h2 className="text-[14px] font-semibold">{t("Object tools")}</h2>
-      <p role="status" aria-label={t("Status")} className="min-h-[1.25rem] text-fg-subtle">{status}</p>
-
-      <section aria-label={t("Step and Repeat")} className="flex flex-col gap-1.5">
-        <h3 className="text-[12px] font-semibold">{t("Step and Repeat")}</h3>
+      {/* Seven tools that have little to do with one another: a list of them, open on the one that can be used now. */}
+      {/* Only the list scrolls: what an action answered, and the way out, stay in view. */}
+      <div className="-mx-4 flex min-h-0 flex-col gap-3 overflow-y-auto px-4">
+      <FoldedGroup title={t("Step and Repeat")} inUse={onSelection}>
         {/* Wraps: "Desplazamiento X" and "Y" beside "Copias" pushed the button out of the dialog on a phone. */}
         <div className="flex flex-wrap items-end gap-2">
           <label className="flex min-w-[5rem] flex-1 flex-col">{t("Copies")}<input aria-label={t("Copies")} className={cls.input} value={count} onChange={(e) => setCount(e.target.value)} /></label>
@@ -82,10 +84,9 @@ function Form({ onDone }: { onDone: () => void }) {
             reply(made, t("Copies made."));
           }}>{t("Repeat")}</Button>
         </div>
-      </section>
+      </FoldedGroup>
 
-      <section aria-label={t("Gap")} className="flex flex-col gap-1.5">
-        <h3 className="text-[12px] font-semibold">{t("Gap")}</h3>
+      <FoldedGroup title={t("Gap")} inUse={false}>
         <div className="flex items-end gap-2">
           <label className="flex flex-col">{t("Space")}<input aria-label={t("Gap size")} className={cls.input} value={gap} onChange={(e) => setGap(e.target.value)} /></label>
           <select aria-label={t("Gap direction")} className={cls.select} value={axis} onChange={(e) => setAxis(e.target.value as "x" | "y")}>
@@ -97,10 +98,9 @@ function Form({ onDone }: { onDone: () => void }) {
             reply(ops, t("Gap set."));
           }}>{t("Set gap")}</Button>
         </div>
-      </section>
+      </FoldedGroup>
 
-      <section aria-label={t("Frame fitting")} className="flex flex-col gap-1.5">
-        <h3 className="text-[12px] font-semibold">{t("Frame fitting")}</h3>
+      <FoldedGroup title={t("Frame fitting")} inUse={false}>
         <div className="flex flex-wrap gap-2">
           {([["fill", "Fill frame"], ["fit", "Fit content"], ["tile", "Tile"], ["frame-to-content", "Frame to content"], ["frame-to-children", "Frame to children"], ["fit-in-parent", "Fit in parent"]] as [FitMode, string][]).map(([m, label]) => (
             <Button key={m} onPress={() => {
@@ -111,10 +111,9 @@ function Form({ onDone }: { onDone: () => void }) {
             }}>{tx(label)}</Button>
           ))}
         </div>
-      </section>
+      </FoldedGroup>
 
-      <section aria-label={t("Clipping path")} className="flex flex-col gap-1.5">
-        <h3 className="text-[12px] font-semibold">{t("Clipping path")}</h3>
+      <FoldedGroup title={t("Clipping path")} inUse={false}>
         <p className="text-fg-subtle">{t("Select the content, then the shape last: the shape's outline clips everything else.")}</p>
         <div className="flex gap-2">
           <Button onPress={() => {
@@ -131,10 +130,9 @@ function Form({ onDone }: { onDone: () => void }) {
             reply(ops, t("Released."));
           }}>{t("Release")}</Button>
         </div>
-      </section>
+      </FoldedGroup>
 
-      <section aria-label={t("QR code")} className="flex flex-col gap-1.5">
-        <h3 className="text-[12px] font-semibold">{t("QR code")}</h3>
+      <FoldedGroup title={t("QR code")} inUse={!onSelection}>
         <div className="flex flex-wrap items-end gap-2">
           {/* The text is what the row is for: it takes the width, and the level picker only what it needs. The picker
               is as wide as it likes by default, which left the text field 25px and its label on three lines. On a
@@ -155,10 +153,9 @@ function Form({ onDone }: { onDone: () => void }) {
             reply(made, t("QR code added."));
           }}>{t("Add")}</Button>
         </div>
-      </section>
+      </FoldedGroup>
 
-      <section aria-label={t("Find and change objects")} className="flex flex-col gap-1.5">
-        <h3 className="text-[12px] font-semibold">{t("Find and change objects")}</h3>
+      <FoldedGroup title={t("Find and change objects")} inUse={false}>
         <div className="flex items-end gap-2">
           <select aria-label={t("Object kind")} className={cls.select} value={kind} onChange={(e) => setKind(e.target.value)}>
             <option value="">{t("Any kind")}</option>
@@ -185,10 +182,9 @@ function Form({ onDone }: { onDone: () => void }) {
             setStatus(tn("{n} changed.", found.length));
           }}>{t("Change fill")}</Button>
         </div>
-      </section>
+      </FoldedGroup>
 
-      <section aria-label={t("Snippets")} className="flex flex-col gap-1.5">
-        <h3 className="text-[12px] font-semibold">{t("Snippets")}</h3>
+      <FoldedGroup title={t("Snippets")} inUse={false}>
         <p className="text-fg-subtle">{t("A snippet is the selection as text: keep it in a file or a library and place it in any document.")}</p>
         <textarea aria-label={t("Snippet")} className={cls.input} rows={3} value={snippet} onChange={(e) => setSnippet(e.target.value)} />
         <div className="flex gap-2">
@@ -204,9 +200,13 @@ function Form({ onDone }: { onDone: () => void }) {
             reply(made, t("Snippet placed."));
           }}>{t("Place")}</Button>
         </div>
-      </section>
+      </FoldedGroup>
+      </div>
       {/* Inside the dialog: beside it, a screen reader that stays in the dialog never found the button. */}
-      <div className="flex justify-end"><Button onPress={onDone}>{t("Done")}</Button></div>
+      <div className="flex shrink-0 items-center justify-between gap-3">
+        <p role="status" aria-label={t("Status")} className="min-w-0 text-fg-muted">{status}</p>
+        <Button onPress={onDone}>{t("Done")}</Button>
+      </div>
     </Dialog>
   );
 }
@@ -216,7 +216,7 @@ export function ObjectToolsDialog({ isOpen, onOpenChange }: { isOpen: boolean; o
   if (!scene || !isOpen) return null;
   return (
     <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Modal className="max-h-[90vh] w-full max-w-[620px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
+      <Modal className="flex max-h-[90vh] w-full max-w-[620px] flex-col overflow-hidden rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Form onDone={() => onOpenChange(false)} />
       </Modal>
     </ModalOverlay>
