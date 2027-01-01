@@ -56,7 +56,7 @@ export function ObjectStyleControls() {
         <div className="flex flex-wrap gap-1.5">
           {!single.objectStyleId && (
             <Button onPress={() => {
-              const made = createObjectStyleOps(scene, single.id, `Style ${styles.length + 1}`);
+              const made = createObjectStyleOps(scene, single.id, t("Object style {n}", { n: styles.length + 1 }));
               if (made) run(made.ops);
             }}>New style from this</Button>
           )}

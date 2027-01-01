@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useLanguage } from "@/i18n";
 import { BoardDialog } from "@/ui/BoardDialog";
 import { DiagramDialog } from "@/ui/DiagramDialog";
@@ -8,7 +8,9 @@ import { LayersDialog } from "@/ui/LayersDialog";
 import { LinksDialog } from "@/ui/LinksDialog";
 import { ObjectToolsDialog } from "@/ui/ObjectToolsDialog";
 import { PluginsDialog } from "@/ui/PluginsDialog";
+import { StylesDialog } from "@/ui/StylesDialog";
 import { SwatchesDialog } from "@/ui/SwatchesDialog";
+import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
 import { emptyScene } from "@/store/types";
 
@@ -63,6 +65,15 @@ describe("dialogs follow the language", () => {
     render(<SwatchesDialog isOpen onOpenChange={noop} />);
     expect(screen.getByRole("heading", { name: "Muestras" })).toBeTruthy();
     expect(screen.getByLabelText("Modo de color")).toBeTruthy();
+  });
+
+  it("a new style is named in the language of the interface", () => {
+    act(() => { useLanguage.getState().set("it"); });
+    const submit = (op: Op) => { useScene.getState().applyPending(op); useScene.getState().apply(op); };
+    useScene.getState().setSync({ submit });
+    render(<StylesDialog isOpen onOpenChange={noop} />);
+    fireEvent.click(screen.getByRole("button", { name: "Nuovo stile di paragrafo" }));
+    expect(Object.values(useScene.getState().scene!.textStyles).map((d) => d.name)).toEqual(["Stile di paragrafo 1"]);
   });
 
   it("stays English by default", () => {

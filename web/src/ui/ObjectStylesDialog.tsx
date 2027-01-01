@@ -55,7 +55,7 @@ export function ObjectStylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; 
                 ))}
               </ul>
               {first && <Button className={cls.wraps} onPress={() => {
-                const made = createObjectStyleOps(scene, first, `Object style ${styles.length + 1}`);
+                const made = createObjectStyleOps(scene, first, t("Object style {n}", { n: styles.length + 1 }));
                 if (made) { run(made.ops); setSelected(made.id); }
               }}>{t("New from selection")}</Button>}
             </div>

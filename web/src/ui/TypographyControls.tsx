@@ -308,7 +308,7 @@ export function TypographyControls({ size, weight, align }: { size?: ReactNode; 
         <div className="flex flex-wrap gap-1.5">
           {single && !single.textStyleId && !ruled && (
             <Button onPress={() => {
-              const made = createStyleOps(scene, single, `Style ${styleList.length + 1}`);
+              const made = createStyleOps(scene, single, t("Style {n}", { n: styleList.length + 1 }));
               if (made) run(book ? [made.ops[0], ...formatOps(scene, [single.id], { paragraph: made.id })] : made.ops);
             }}>New style</Button>
           )}

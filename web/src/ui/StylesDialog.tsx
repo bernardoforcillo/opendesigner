@@ -114,7 +114,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
     const list = kind === "paragraph" ? paragraphs : characters;
     const def: TextStyleDefLite = {
       id: uuid(),
-      name: `${kind === "paragraph" ? "Paragraph" : "Character"} style ${list.length + 1}`,
+      name: t(kind === "paragraph" ? "Paragraph style {n}" : "Character style {n}", { n: list.length + 1 }),
       style: kind === "paragraph" ? { ...BLANK, fontSize: 16 } : { ...BLANK },
       ...(kind === "character" ? { kind: "character" as const } : {}),
     };

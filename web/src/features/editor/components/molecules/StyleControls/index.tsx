@@ -71,13 +71,14 @@ function SharedStyle({ name, onRename, children }: { name: string; onRename: (na
 export function NewPaintStyle({ target }: { target: PaintTarget }) {
   const scene = useScene((s) => s.scene);
   const sel = useSelected();
+  const { t } = useT();
   if (!scene || sel?.nodes.length !== 1) return null;
   const single = sel.nodes[0]!;
   const attached = paintStyleIdOf(single, target);
   if (attached || !(target === "fill" ? single.fills.some((f) => !isNoFill(f)) : single.strokes.length > 0)) return null;
   return (
     <IconButton icon="grid" size={24} label="New style from this" onPress={() => {
-      const made = createPaintStyleOps(single, target, `${target === "fill" ? "Fill" : "Stroke"} ${Object.keys(scene.paintStyles).length + 1}`);
+      const made = createPaintStyleOps(single, target, t(target === "fill" ? "Fill {n}" : "Stroke {n}", { n: Object.keys(scene.paintStyles).length + 1 }));
       if (made) run(made.ops);
     }} />
   );
@@ -159,7 +160,7 @@ export function EffectStyleControls() {
         <div className="flex flex-wrap gap-1.5">
           {canMake && (
             <Button onPress={() => {
-              const made = createEffectStyleOps(single, `Effects ${styles.length + 1}`);
+              const made = createEffectStyleOps(single, t("Effects {n}", { n: styles.length + 1 }));
               if (made) run(made.ops);
             }}>New style</Button>
           )}
