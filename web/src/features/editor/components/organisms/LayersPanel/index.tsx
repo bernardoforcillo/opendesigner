@@ -515,6 +515,11 @@ export function LayersPanel() {
   // extends it one node at a time, shift-click extends it by range -- the
   // same desktop semantics as selectTool on the canvas, free from
   // react-aria-components.
+  // A LETTER AFTER A CLICK IS A TOOL. The list takes letters to jump to the layer of that name, so with "Rectangle 1" in
+  // it R moved to that row and no rectangle could be drawn, while O, with no such name, gave the ellipse. The jump is
+  // for someone going through the list by keyboard: it is theirs again from the first arrow or Tab.
+  const [pointed, setPointed] = useState(false);
+
   // ENTER ON A TEXT'S ROW opens the text for typing, as it does on the canvas. It did nothing there, and the words
   // typed next were taken for shortcuts. In the capture phase: the list keeps Enter for itself.
   function typeInText(e: React.KeyboardEvent) {
@@ -694,6 +699,7 @@ export function LayersPanel() {
       dependencies={[renamingId, drag, mains]}
       selectionMode="multiple"
       selectionBehavior="replace"
+      disallowTypeAhead={pointed}
       selectedKeys={selectedKeys}
       onSelectionChange={onSelectionChange}
       renderEmptyState={() => (
@@ -908,7 +914,7 @@ export function LayersPanel() {
   );
 
   return (
-    <div className="flex h-full flex-col text-[13px] text-fg" onKeyDownCapture={typeInText}>
+    <div className="flex h-full flex-col text-[13px] text-fg" onPointerDownCapture={() => setPointed(true)} onKeyDownCapture={(e) => { if (/^(Arrow|Home$|End$|Page|Tab$)/.test(e.key)) setPointed(false); typeInText(e); }}>
       <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-line px-3">
         <Icon name="search" size={13} className="shrink-0 text-fg-subtle" />
         <input

@@ -158,6 +158,20 @@ describe("Enter on a row", () => {
 });
 
 describe("selection: click on a row", () => {
+  it("a letter jumps to the layer of that name by keyboard, and is left to the tools after a click", async () => {
+    installScene(rectNode("a", "a0", { name: "Box" }), rectNode("b", "a1", { name: "Rectangle 1" }));
+    render(<LayersPanel />);
+    const user = userEvent.setup();
+    const row = (name: string) => rows().find((r) => r.textContent?.startsWith(name))!;
+    await user.click(row("Box"));
+    await user.keyboard("r");
+    expect(document.activeElement).toBe(row("Box"));
+    await user.keyboard("{End}{ArrowDown}");
+    act(() => row("Box").focus());
+    await user.keyboard("r");
+    expect(document.activeElement).toBe(row("Rectangle 1"));
+  });
+
   it("gives the keys back to the canvas when the selection becomes another layer, but not to someone on the keyboard", async () => {
     installScene(rectNode("a", "a0", { name: "A" }), rectNode("b", "a1", { name: "B" }));
     render(<LayersPanel />);
