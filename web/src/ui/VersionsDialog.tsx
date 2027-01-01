@@ -1,4 +1,5 @@
 import { docNameFrom } from "@/shared/docName";
+import { usingFinger } from "@/selection/finger";
 import { useCallback, useEffect, useState } from "react";
 import { errorText } from "@/rpc/errorText";
 import { currentT, useT } from "@/i18n";
@@ -126,7 +127,9 @@ export function VersionsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
       </p>
 
       <div className="flex flex-wrap gap-2">
+        {/* Opened to give a name: it can be typed at once. Not under a finger, where the keyboard would cover the list. */}
         <input
+          autoFocus={!usingFinger()}
           aria-label={t("Version name")} className={`${cls.input} w-auto! min-w-60 flex-1`} value={name} maxLength={120}
           placeholder={t("e.g. Before the redesign")} onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && name.trim() !== "" && !busy) void save(); }}

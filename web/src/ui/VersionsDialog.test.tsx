@@ -44,6 +44,7 @@ describe("VersionsDialog", () => {
     await screen.findByRole("list", { name: "Saved versions" });
     const save = screen.getByRole("button", { name: "Save version" });
     expect(save).toBeDisabled();
+    expect(screen.getByLabelText("Version name")).toHaveFocus();
     fireEvent.change(screen.getByLabelText("Version name"), { target: { value: " Third " } });
     fireEvent.click(save);
     await waitFor(() => expect(client.createVersion).toHaveBeenCalledWith(expect.objectContaining({ docId: "doc-1", name: "Third" })));
