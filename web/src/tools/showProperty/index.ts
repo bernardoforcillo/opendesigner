@@ -16,10 +16,11 @@ function find(places: readonly PropertyPlace[]): HTMLElement | null {
     if (!box) continue;
     const title = box.querySelector<HTMLElement>('header [aria-expanded="false"]');
     if (title) title.click();
-    const at = field === undefined ? box.querySelector(":scope > :not(header)") : box.querySelector(`[data-field="${field}"]`);
-    // An empty section (no stroke yet) has only the "+" of its heading.
-    const target = at?.querySelector<HTMLElement>('input:checked, [role="radio"][tabindex="0"]') ?? at?.querySelector<HTMLElement>(FOCUSABLE)
-      ?? (field === undefined ? box.querySelector<HTMLElement>(`header > div ${FOCUSABLE.split(", ").join(", header > div ")}`) : null);
+    const at = field === undefined ? box : box.querySelector(`[data-field="${field}"]`);
+    const all = [...(at?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter((e) => !e.closest("header"));
+    // In a group of choices, the one in force. An empty section (no stroke yet) has only the "+" of its heading.
+    const target = all.find((e) => e instanceof HTMLInputElement && e.type === "radio" && e.checked) ?? all[0]
+      ?? (field === undefined ? [...box.querySelectorAll<HTMLElement>("header button:not([disabled])")].find((e) => !e.hasAttribute("aria-expanded")) : undefined);
     if (target) return target;
   }
   return null;

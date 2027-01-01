@@ -150,7 +150,7 @@ describe("buildPaletteActions", () => {
     const want: [string, string][] = [
       ["frame selection", "edit:frame"], ["wrap in frame", "edit:frame"], ["auto layout", "edit:autolayout"], ["detach", "edit:detach"],
       ["union", "edit:union"], ["subtract", "edit:subtract"], ["flatten", "edit:flatten"], ["outline stroke", "edit:outline"], ["deselect", "select:none"],
-      ["select parent", "select:parent"], ["select child", "select:children"], ["actual size", "zoom:100"], ["fit page", "zoom:fit"], ["remove", "edit:delete"],
+      ["select parent", "select:parent"], ["select child", "select:children"], ["actual size", "zoom:100"], ["flexbox", "edit:autolayout"], ["fit page", "zoom:fit"], ["remove", "edit:delete"],
       ["move tool", "tool:select"], ["move to front", "arrange:front"], ["preview", "flow:present"], ["inspect", "mode:dev"],
     ];
     for (const [q, id] of want) expect(rankActions(en, q)[0]?.id, q).toBe(id);

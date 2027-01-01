@@ -7,6 +7,7 @@ import userEvent from "@testing-library/user-event";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { layerDisplayName } from "@/store/layerName";
 import { LayersPanel, reorderKey, visibleRows } from "@/ui/LayersPanel";
+import { useRenameLayer } from "@/store/renameLayer";
 import { useScene } from "@/store/store";
 import { useAccess } from "@/rpc/access";
 import { emptyScene } from "@/store/types";
@@ -939,5 +940,24 @@ describe("the actions on the selection", () => {
     act(() => useScene.getState().setSelection(["a", "b"]));
     expect(above()).toBe(before);
     expect(screen.getByText("2 selected")).toBeInTheDocument();
+  });
+});
+
+describe("rename asked from the palette", () => {
+  it("clears the search and opens the name of the layer", async () => {
+    installScene(rectNode("a", "a0", { name: "A" }), rectNode("b", "a1", { name: "B" }));
+    render(<LayersPanel />);
+    fireEvent.change(screen.getByLabelText("Find layers"), { target: { value: "A" } });
+    expect(screen.queryByText("B")).toBeNull();
+    act(() => useRenameLayer.getState().ask("b"));
+    expect(screen.getByDisplayValue("B")).toHaveFocus();
+    expect(useRenameLayer.getState().id).toBeNull();
+  });
+
+  it("forgets a layer that is gone", () => {
+    installScene(rectNode("a", "a0", { name: "A" }));
+    render(<LayersPanel />);
+    act(() => useRenameLayer.getState().ask("gone"));
+    expect(useRenameLayer.getState().id).toBeNull();
   });
 });

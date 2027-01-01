@@ -46,7 +46,7 @@ const differences = (a: Doc, b: Doc): string[] => {
 
 const commands = buildPaletteActions({ tools: [], chooseTool: () => {}, modes: ["design"], publishing: true })
   // Creating a component has no op that takes it back yet (store/history.ts), and the clipboard is not the document.
-  .filter((a) => /^(edit|align|arrange|text):/.test(a.id) && !["edit:undo", "edit:redo", "edit:selectAll", "edit:component", "edit:copy", "edit:cut", "edit:paste"].includes(a.id));
+  .filter((a) => /^(edit|align|arrange|text):/.test(a.id) && !["edit:undo", "edit:redo", "edit:selectAll", "edit:component", "edit:rename", "edit:copy", "edit:cut", "edit:paste"].includes(a.id));
 
 const acted = new Map<string, number>();
 

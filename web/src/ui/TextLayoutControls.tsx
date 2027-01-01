@@ -24,8 +24,8 @@ function run(ops: Ops) {
   store.endGesture(ops);
 }
 
-const Box = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <section aria-label={title} className="flex flex-col gap-1.5 border-b border-line px-3 py-2.5">
+const Box = ({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) => (
+  <section data-section={id} aria-label={title} className="flex flex-col gap-1.5 border-b border-line px-3 py-2.5">
     <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">{title}</h3>
     {children}
   </section>
@@ -43,7 +43,7 @@ export function WrapControls() {
   if (!nodes.some((n) => isWrapper(n!)) && !panelShows(verticalOf(scene), "text-wrap")) return null;
   const offset = nodes.length === 1 ? wrapOffsetOf(nodes[0]!) : DEFAULT_WRAP_OFFSET;
   return (
-    <Box title={t("Text wrap")}>
+    <Box id="Text wrap" title={t("Text wrap")}>
       <label className="flex items-center gap-2 text-[13px]">
         <input type="checkbox" aria-label={t("Wrap text around this object")} checked={on} onChange={(e) => run(wrapOps(scene, selection, e.target.checked ? "box" : "", offset))} />
         {t("Text flows around it")}

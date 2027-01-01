@@ -88,7 +88,7 @@ export function ActionsPalette({ actions: given }: { actions: readonly PaletteAc
   }, []);
   useEffect(() => { if (open) { setQuery(""); setAt(0); setSent(null); } }, [open]);
 
-  const verbs = "add, insert, create, make, draw, change, edit, open, show, use, the, a, an";
+  const verbs = "add, insert, create, make, draw, change, edit, open, show, use, the, a, an, this, layer, object";
   const filler = `${t(verbs)}, ${verbs}`;
   const matches = useMemo(() => rankActions(actions, query, undefined, filler), [actions, query, filler]);
   const request = query.trim();

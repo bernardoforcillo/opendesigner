@@ -5,6 +5,7 @@ import { useFlowUi, type EditorMode } from "@/store/flowUi";
 import { useScene } from "@/store/store";
 import { useSpreadView } from "@/store/spread";
 import { showDockTab, type DockTab } from "@/store/dock";
+import { useRenameLayer } from "@/store/renameLayer";
 import { showLeftTab, usePanels, type LeftTab } from "@/ui/shell/panels";
 import { toggleTimeline } from "@/ui/timeline/shortcuts";
 import { TOOL_KEYS } from "@/ui/shell/ToolDock";
@@ -43,7 +44,7 @@ const MODE_LABEL: Record<EditorMode, MessageKey> = { board: "Board", design: "De
 // all, so one that did nothing has to say so: silence reads as a broken command.
 const ACTS_ON_SELECTION = /^(align|arrange|prop):|^zoom:selection$|^select:(parent|children)$|^text:(bold|italic|underline|strikethrough)$|^edit:(?!undo$|redo$|selectAll$|paste$|(add|duplicate|delete)-page$)/;
 // Their effect is not in the document when they return: the clipboard, or an answer from the server.
-const NOT_SEEN_AT_ONCE = new Set(["edit:copy", "edit:cut", "edit:component", "zoom:selection"]);
+const NOT_SEEN_AT_ONCE = new Set(["edit:copy", "edit:cut", "edit:component", "edit:rename", "zoom:selection"]);
 
 // It speaks of one command on one selection, in one mode: with any of them changed it would be a lie, so it goes by itself.
 function sayUntilNextChange(notice: string): void {
@@ -154,7 +155,7 @@ export function buildPaletteActions(o: {
     for (const [tab, label] of tabs) add(`dock:${tab}`, (x) => ({ label: x.t("Show {panel}", { panel: x.t(label) }), group: x.t("Panels") }), () => showDockTab(tab));
     // Masters are listed in the Pages tab: the word finds it.
     const pages = out.find((a) => a.id === "dock:pages");
-    if (pages) pages.also = [...new Set([tr, EN].flatMap((x) => [x.t("masters, master pages"), x.t("go to page")]))].join(", ");
+    if (pages) pages.also = [...new Set([tr, EN].flatMap((x) => [x.t("masters, master pages, header, footer"), x.t("go to page")]))].join(", ");
     const preflight = out.find((a) => a.id === "dock:preflight");
     if (preflight) preflight.also = [...new Set([tr, EN].map((x) => x.t("check the book, errors, warnings")))].join(", ");
   }
@@ -207,6 +208,17 @@ export function buildPaletteActions(o: {
   const press = (key: string, init: KeyboardEventInit = {}) => () => { handleSelectionKey(new KeyboardEvent("keydown", { key, ...init }), true); };
   add("select:parent", plain("Select the container", "Edit"), press("Enter", { shiftKey: true }), "⇧↵");
   add("select:children", plain("Select what is inside", "Edit"), press("Enter"), "↵");
+  add("edit:rename", plain("Rename", "Edit"), () => {
+    const [id] = useScene.getState().selection;
+    if (id === undefined) return;
+    const { mode, setMode } = useFlowUi.getState();
+    if (mode === "flows") setMode("design");
+    if (o.publishing) showDockTab("layers");
+    else showLeftTab("layers");
+    // After the palette has given the focus back: losing it closes the name.
+    setTimeout(() => useRenameLayer.getState().ask(id), 120);
+  });
+  out[out.length - 1]!.also = [...new Set([tr.t("layer name"), EN.t("layer name")])].join(", ");
   add("edit:hide", plain("Hide or show the selection", "Edit"), () => { toggleSelectionVisible(); }, modKey("H", true));
   add("text:bold", plain("Bold", "Text"), press("b", { code: "KeyB", ctrlKey: true }), modKey("B"));
   add("text:italic", plain("Italic", "Text"), press("i", { code: "KeyI", ctrlKey: true }), modKey("I"));
@@ -242,8 +254,10 @@ export function buildPaletteActions(o: {
   // The properties of what is selected: the field is in the panel, and its name typed here leads to it.
   const places: [string, MessageKey, MessageKey, PropertyPlace[]][] = [
     ["opacity", "Opacity", "transparency, transparent, alpha", [{ section: "Appearance" }]],
-    ["radius", "Corner radius", "rounded corners, round the corners", [{ section: "Layout", field: "R" }, { section: "Corners" }]],
+    ["radius", "Corner radius", "rounded corners, round the corners, border radius", [{ section: "Layout", field: "R" }, { section: "Corners" }]],
     ["rotation", "Rotation", "rotate, turn, angle", [{ section: "Layout", field: "Rot" }]],
+    ["padding", "Padding", "inner spacing, inner margin", [{ section: "Auto layout", field: "Left" }]],
+    ["text-wrap", "Text wrap", "wrap text around, runaround", [{ section: "Text wrap" }]],
     ["fill", "Fill", "background color, color, gradient", [{ section: "Fill" }]],
     ["stroke", "Stroke", "border, outline, arrow", [{ section: "Stroke" }]],
     ["effects", "Effects", "blur, glow, shadows", [{ section: "Effects" }]],
@@ -256,6 +270,7 @@ export function buildPaletteActions(o: {
   for (const [id, label, words, at] of places) {
     // In a book "grid" is the one the lines of text sit on, in the page setup.
     if (id === "grid" && o.publishing) continue;
+    if (id === "text-wrap" && !o.publishing) continue;
     add(`prop:${id}`, plain(label, "Properties"), () => {
       // The answer to the one asked before.
       if (useScene.getState().notice === none) useScene.setState({ notice: null });
@@ -267,8 +282,8 @@ export function buildPaletteActions(o: {
   const OTHER_NAMES: Record<string, MessageKey | readonly MessageKey[]> = {
     "align:hcenter": "align horizontal centers, align center", "align:middle": "align vertical centers, align middle",
     "align:distribute-h": "distribute horizontal spacing, space evenly", "align:distribute-v": "distribute vertical spacing, space evenly",
-    "zoom:100": "actual size", "zoom:fit": "fit page, fit window, fit to screen", "tool:select": "move tool, pointer",
-    "select:parent": "select parent", "select:children": "select child", "select:none": "select none",
+    "zoom:100": "actual size, zoom 100%", "zoom:fit": "fit page, fit window, fit to screen", "tool:select": "move tool, pointer",
+    "select:parent": "select parent", "select:children": "select child", "select:none": "select none", "edit:autolayout": "flexbox, flex, stack", "arrange:forward": "move up, move forward",
     "edit:shadow": ["Drop shadow", "shade, cast a shadow"], "edit:hide": "hide, make invisible", "text:italic": "italics, slanted", "zoom:in": "enlarge, magnify", "edit:frame": "wrap in frame", "edit:delete": "remove, clear", "arrange:front": "move to front", "arrange:back": "move to back",
     "edit:add-page": "add page, insert page",
     "edit:union": "boolean, merge shapes",

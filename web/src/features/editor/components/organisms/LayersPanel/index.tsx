@@ -6,6 +6,7 @@ import { useT } from "@/i18n";
 import { Button, GridList, GridListItem, ListLayout, Virtualizer } from "react-aria-components";
 import { EmptyState, Icon, IconButton, cls, type IconName } from "@/ui/ds";
 import type { Selection } from "react-aria-components";
+import { useRenameLayer } from "@/store/renameLayer";
 import { useScene } from "@/store/store";
 import { orderKeyBetween } from "@/store/orderKey";
 import { ancestorsOf, childIndexOf, childrenOf, isAncestorOf, subtreeOf, topmostOf } from "@/store/tree";
@@ -445,6 +446,29 @@ export function LayersPanel() {
 
   const virtualized = rows.length > VIRTUALIZE_AFTER_ROWS;
 
+  // "Rename" chosen elsewhere: the way to the layer is opened, the row is brought into view and its name is edited.
+  const scroller = useRef<HTMLDivElement | null>(null);
+  const asked = useRenameLayer((st) => st.id);
+  useEffect(() => {
+    if (asked === null) return;
+    const nodes = useScene.getState().scene?.nodes;
+    const above = new Set<string>();
+    for (let n = nodes?.get(asked); n && n.parentId && !above.has(n.parentId); n = nodes?.get(n.parentId)) above.add(n.parentId);
+    if (filtering) setQuery("");
+    if ([...above].some(isCollapsed)) {
+      setCollapsed((prev) => new Set([...prev].filter((id) => !above.has(id))));
+      setExpanded((prev) => new Set([...prev, ...above]));
+    }
+    const at = rows.findIndex((r) => r.node.id === asked);
+    // Not there yet: this runs again when the rows do.
+    if (at < 0 || filtering) { if (!nodes?.has(asked)) useRenameLayer.getState().ask(null); return; }
+    const el = scroller.current;
+    const top = at * ROW_HEIGHT;
+    if (el && virtualized && (top < el.scrollTop || top + ROW_HEIGHT > el.scrollTop + el.clientHeight)) el.scrollTop = Math.max(0, top - el.clientHeight / 2);
+    if (writable) setRenamingId(asked);
+    useRenameLayer.getState().ask(null);
+  }, [asked, rows, filtering, isCollapsed, virtualized, writable]);
+
   // The dragged row's subtree (root included): its ids are the INVALID drop
   // targets -- dropping into them would be a cycle. Precomputed
   // once per drag instead of at every row.
@@ -634,6 +658,7 @@ export function LayersPanel() {
 
   const list = (
     <GridList
+      ref={scroller}
       aria-label={t("Layers")}
       items={rows}
       // The CACHE of react-aria-components' items. With a dynamic
