@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useScene } from "@/store/store";
 import { useT } from "@/i18n";
 import type { NodeLite } from "@/store/types";
@@ -50,13 +50,24 @@ export function usesPaintStyleFor(scene: { paintStyles: Record<string, unknown> 
   });
 }
 
+/** The style made by the last press: the button is beside the title and the name field in the section, which takes it once. */
+let justMade: string | null = null;
+
 /** What the picked style is, to be changed in place: until here a shared colour could be made and deleted, never edited. */
-function SharedStyle({ name, onRename, children }: { name: string; onRename: (name: string) => void; children?: ReactNode }) {
+function SharedStyle({ id, name, onRename, children }: { id: string; name: string; onRename: (name: string) => void; children?: ReactNode }) {
   const { t } = useT();
+  const input = useRef<HTMLInputElement>(null);
+  // Born "Fill 1": the name is ready to be typed over, as in the windows of the styles.
+  useEffect(() => {
+    if (justMade !== id) return;
+    justMade = null;
+    input.current?.focus();
+    input.current?.select();
+  }, [id]);
   return (
     <div className="flex flex-col gap-1.5 rounded-lg border border-line p-2">
       <input
-        aria-label={t("Style name")} className={cls.input} defaultValue={name} key={name} maxLength={80} spellCheck={false}
+        ref={input} aria-label={t("Style name")} className={cls.input} defaultValue={name} key={name} maxLength={80} spellCheck={false}
         onBlur={(e) => { if (e.target.value.trim() === "") e.target.value = name; else onRename(e.target.value); }}
         onKeyDown={(e) => {
           e.stopPropagation(); // the canvas shortcuts must not act while typing
@@ -85,7 +96,7 @@ export function NewPaintStyle({ target }: { target: PaintTarget }) {
   return (
     <IconButton icon="grid" size={24} label="New style from this" onPress={() => {
       const made = createPaintStyleOps(single, target, t(target === "fill" ? "Fill {n}" : "Stroke {n}", { n: Object.keys(scene.paintStyles).length + 1 }));
-      if (made) run(made.ops);
+      if (made) { justMade = made.id; run(made.ops); }
     }} />
   );
 }
@@ -138,7 +149,7 @@ export function PaintStyleControls({ target }: { target: PaintTarget }) {
         ))}
       </select>
       {attached && (
-        <SharedStyle key={attached.id} name={attached.name} onRename={(v) => run(renamePaintStyleOps(scene, attached.id, v))}>
+        <SharedStyle key={attached.id} id={attached.id} name={attached.name} onRename={(v) => run(renamePaintStyleOps(scene, attached.id, v))}>
           {attached.paints.map((p, i) => (p.gradient || p.image || p.mesh ? (
             <div key={i} role="group" aria-label={t("Paint {n}", { n: i + 1 })}>
               <GradientControls
@@ -172,7 +183,7 @@ export function NewEffectStyle() {
   return (
     <IconButton icon="grid" size={24} label="New style from this" onPress={() => {
       const made = createEffectStyleOps(single, t("Effects {n}", { n: Object.keys(scene.effectStyles).length + 1 }));
-      if (made) run(made.ops);
+      if (made) { justMade = made.id; run(made.ops); }
     }} />
   );
 }
@@ -198,7 +209,7 @@ export function EffectStyleControls() {
         <option value="">{t("No style")}</option>
         {styles.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
       </select>
-      {attached && <SharedStyle key={attached.id} name={attached.name} onRename={(v) => run(renameEffectStyleOps(scene, attached.id, v))} />}
+      {attached && <SharedStyle key={attached.id} id={attached.id} name={attached.name} onRename={(v) => run(renameEffectStyleOps(scene, attached.id, v))} />}
       {attachedId && (
         <div className="flex flex-wrap gap-1.5">
           <Button onPress={() => run(applyEffectStyleOps(scene, sel.ids, ""))}>Detach</Button>

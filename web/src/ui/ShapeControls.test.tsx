@@ -157,10 +157,13 @@ describe("style controls", () => {
     expect(current().fillStyleId).toBe(id);
     rerender(<><NewPaintStyle target="fill" /><PaintStyleControls target="fill" /></>);
     expect(screen.getByRole("combobox", { name: "Fill style" })).toHaveValue(id);
+    // Its name is ready to be typed: once, not when it is applied again.
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Style name" }));
     fireEvent.click(screen.getByRole("button", { name: "Detach" }));
     expect(current().fillStyleId).toBeUndefined();
     fireEvent.change(screen.getByRole("combobox", { name: "Fill style" }), { target: { value: id } });
     expect(current().fillStyleId).toBe(id);
+    expect(document.activeElement).not.toBe(screen.getByRole("textbox", { name: "Style name" }));
     fireEvent.click(screen.getByRole("button", { name: "Delete style" }));
     expect(useScene.getState().scene!.paintStyles[id]).toBeUndefined();
     expect(current().fillStyleId).toBeUndefined();
