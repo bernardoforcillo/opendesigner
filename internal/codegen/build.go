@@ -217,6 +217,7 @@ func (b *builder) element(n *opendesignerv1.Node, c bctx) *Element {
 		}
 		n = v
 	}
+	n = b.followEnds(n)
 	switch n.GetShape().(type) {
 	case *opendesignerv1.Node_Group:
 		el = b.groupElement(n, c)
