@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { WrapControls } from "@/ui/TextLayoutControls";
 import { ObjectStyleControls } from "@/ui/GraphicsControls";
 import { ThreadControls } from "@/ui/ThreadControls";
+import { useFlowUi } from "@/store/flowUi";
 import { useScene } from "@/store/store";
 import { emptyScene } from "@/store/types";
 import type { NodeLite, Vertical } from "@/store/types";
@@ -39,6 +40,10 @@ describe("properties panel sections per vertical", () => {
     const box = screen.getByRole("region", { name: "Export the document" });
     expect(box).toHaveTextContent("PDF");
     expect(box).not.toHaveTextContent("EPUB"); // a book format: not on a screen design
+    // An app comes home as code: the button leads to Develop, where it is chosen and taken.
+    fireEvent.click(screen.getByRole("button", { name: "Get the code" }));
+    expect(useFlowUi.getState().mode).toBe("dev");
+    useFlowUi.getState().setMode("design");
     unmount();
     // With a layer selected the Export section exports that layer: the document's exports sit under it.
     install(undefined, rect);
@@ -50,6 +55,7 @@ describe("properties panel sections per vertical", () => {
     useScene.setState({ selection: [] });
     render(<PropertiesPanel />);
     expect(screen.getByRole("region", { name: "Export the document" })).toHaveTextContent("EPUB");
+    expect(screen.queryByRole("button", { name: "Get the code" })).toBeNull();
   });
 
   it("publishing offers the page-layout sections, product and design do not", () => {

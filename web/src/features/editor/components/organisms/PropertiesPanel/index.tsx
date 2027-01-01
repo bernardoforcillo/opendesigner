@@ -1,3 +1,4 @@
+import { goToStep } from "@/ui/dev/PipelineStepper";
 import { TextInside } from "@features/editor/components/molecules/TextInside";
 import { useFlowUi } from "@/store/flowUi";
 import { firstStroke } from "@/vector/firstStroke";
@@ -582,7 +583,8 @@ function OverrideTextField({
 // layer: the exports of the whole document sit here too, not only in the menu behind the logo.
 function DocumentExport({ inSection = false }: { inSection?: boolean }) {
   const { t } = useT();
-  const book = useScene((st) => verticalOf(st.scene) === "publishing");
+  const vertical = useScene((st) => verticalOf(st.scene));
+  const book = vertical === "publishing";
   const btn = "flex h-7 flex-1 items-center justify-center gap-1.5 rounded-md border border-line bg-surface text-[12px] font-medium text-fg outline-none hover:border-line-strong hover:bg-surface-2 focus-visible:shadow-[var(--ring)]";
   return (
     <section aria-label={t("Export the document")} className={`border-t border-line pt-3 ${inSection ? "mt-3" : "mx-3"}`}>
@@ -590,6 +592,8 @@ function DocumentExport({ inSection = false }: { inSection?: boolean }) {
       <div className="mt-2 flex gap-1.5">
         <button type="button" className={btn} onClick={() => void runDocumentExport("pdf")}><Icon name="download" size={12} /> PDF</button>
         {book && <button type="button" className={btn} onClick={() => void runDocumentExport("epub")}><Icon name="download" size={12} /> EPUB</button>}
+        {/* The code of an app is not one file to download: it is chosen and taken in Develop. */}
+        {vertical === "product" && <button type="button" className={btn} onClick={() => goToStep("ship", false)}><Icon name="code" size={12} /> {t("Get the code")}</button>}
       </div>
     </section>
   );
