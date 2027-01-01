@@ -582,6 +582,8 @@ export function drawOverlay(
   link: { from: Bounds; x: number; y: number } | null = null,
   // The page on screen with its sheet (size, margins, columns, bleed) and the document's baseline grid.
   sheet: (SheetSide & { page: PageLite; settings?: DocSettingsLite }) | null = null,
+  // Where the selection is measured, when what is drawn no longer has it: the pieces of a combined shape.
+  measured: SceneState = state,
 ): void {
   const { canvas } = ctx;
   const dpr = devicePixelRatio();
@@ -594,9 +596,9 @@ export function drawOverlay(
   const shown = shownAt(state, sheet);
   drawLayoutGrids(ctx, state, cam, shown);
   drawThreadPorts(ctx, state, cam, selection, ACCENT, shown);
-  drawCornerHandle(ctx, state, cam, selection, ACCENT);
+  drawCornerHandle(ctx, measured, cam, selection, ACCENT);
 
-  const frame = selectionFrame(state, selection);
+  const frame = selectionFrame(measured, selection);
   if (frame) {
     const box = worldBoundsToScreen(frame.bounds, cam);
     const rotated = frame.rotation % 360 !== 0;

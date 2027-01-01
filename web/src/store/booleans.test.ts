@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { nodesOf } from "@/store/nodeMap";
 import { emptyScene } from "@/store/types";
 import type { NodeLite, SceneState } from "@/store/types";
-import { deriveBooleans } from "@/store/booleans";
+import { arePieces, deriveBooleans } from "@/store/booleans";
 import { hitTest, nodesIntersecting } from "@/renderer/canvasRenderer";
 import { selectionFrame } from "@/renderer/overlayRenderer";
 import { contentWorldBounds } from "@/store/groups";
@@ -49,6 +49,22 @@ describe("a combined shape under the pointer", () => {
     const inside = (x: number, y: number) => nodesIntersecting(s, { x: 1020 + x, y: 310 + y, width: 5, height: 5 }, "page1").filter((id) => id !== "s");
     expect(inside(130, 130)).toEqual([]);
     expect(inside(10, 10)).toEqual(["a"]);
+  });
+});
+
+describe("a piece of a combined shape", () => {
+  it("is told from everything else, however deep: its frame is measured where the document has it", () => {
+    const s = sceneOf(
+      group("g", "subtract"), rect("a", "g", 20, 10, 100, 100, "a0"),
+      { ...group("in", "", { parentId: "g", orderKey: "a1" }), meta: {} }, rect("b", "in", 70, 60, 100, 100), rect("c", "page1", 0, 0, 5, 5, "a2"),
+    );
+    expect(arePieces(s, ["a"])).toBe(true);
+    expect(arePieces(s, ["c", "b"])).toBe(true);
+    expect(arePieces(s, ["g"])).toBe(false);
+    expect(arePieces(s, ["c"])).toBe(false);
+    // In what is drawn the group starts where its result does, which carries its pieces away.
+    expect(selectionFrame(resolveScene(s), ["a", "b"])).not.toMatchObject({ bounds: { x: 20, y: 10 } });
+    expect(selectionFrame(s, ["a", "b"])).toMatchObject({ bounds: { x: 20, y: 10, width: 150, height: 150 } });
   });
 });
 

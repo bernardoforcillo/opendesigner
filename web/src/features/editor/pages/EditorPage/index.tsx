@@ -55,6 +55,7 @@ import { SceneSurface } from "@/renderer/sceneSurface";
 import { useRenderer } from "@/store/rendererChoice";
 import { onFxFileLoaded } from "@/animation/fx/files";
 import { onAudioLoaded } from "@/animation/audio/library";
+import { arePieces } from "@/store/booleans";
 import { seenScene } from "@/store/variables";
 import { drawOverlay, drawNodeEdit } from "@/renderer/overlayRenderer";
 import { editable } from "@/vector/editOps";
@@ -589,13 +590,16 @@ export function App() {
           // Nor while a path's points or widths are edited: the box's handles sat on top of them and took no press.
           const st = useScene.getState();
           const onPoints = (st.nodeEdit !== null || st.widthEdit !== null) && selection.length === 1 && editable(scene.nodes.get(selection[0]!));
-          drawOverlay(octx, scene, camera, useTimeline.getState().playing || onPoints ? [] : selection, marquee, snapGuides, penPreview, linkPreview, pageNow ? { page: pageNow, settings: scene.settings, left: isLeftPage(scene, pageNow), guides: effectiveGuides(scene, pageNow), partner: spread ? partnerSheet(scene, spread) : undefined } : null);
+          // In what is drawn a piece of a combined shape is hidden, and not where it was: its frame is where the tools take hold of it.
+          const posed = st.scene && arePieces(st.scene, selection) ? posedScene() : null;
+          const measured = posed ? seenScene(posed) : scene;
+          drawOverlay(octx, scene, camera, useTimeline.getState().playing || onPoints ? [] : selection, marquee, snapGuides, penPreview, linkPreview, pageNow ? { page: pageNow, settings: scene.settings, left: isLeftPage(scene, pageNow), guides: effectiveGuides(scene, pageNow), partner: spread ? partnerSheet(scene, spread) : undefined } : null, measured);
           const peers = usePresence.getState().peers;
           {
             const ne = useScene.getState().nodeEdit;
-            if (ne) drawNodeEdit(octx, scene, camera, selection, ne.sel);
+            if (ne) drawNodeEdit(octx, measured, camera, selection, ne.sel);
             const we = useScene.getState().widthEdit;
-            if (we) drawWidthEdit(octx, scene, camera, selection, we.sel);
+            if (we) drawWidthEdit(octx, measured, camera, selection, we.sel);
             const bp = useScene.getState().builderPreview;
             if (bp) drawBuilderPreview(octx, camera, bp);
           }

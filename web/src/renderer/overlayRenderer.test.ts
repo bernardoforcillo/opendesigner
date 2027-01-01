@@ -327,6 +327,14 @@ describe("drawOverlay smoke test", () => {
     expect(calls.filter((c) => c === "strokeRect")).toHaveLength(9); // 1 bbox + 8 handle borders
   });
 
+  it("measures the selection on the document when what is drawn has hidden it", () => {
+    const s = emptyScene("d", "n");
+    const doc = { ...s, nodes: s.nodes.set("a", rect("a", 0, 0)) };
+    const { ctx, calls } = fakeCtx(800, 600);
+    drawOverlay(ctx, s, identityCam, ["a"], null, [], null, null, null, doc);
+    expect(calls.filter((c) => c === "strokeRect")).toHaveLength(9);
+  });
+
   it("draws nothing for a selection whose ids no longer exist in the scene", () => {
     const s = emptyScene("d", "n");
     const { ctx, calls } = fakeCtx(800, 600);

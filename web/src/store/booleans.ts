@@ -1,10 +1,10 @@
 import type { MultiPolygon } from "polygon-clipping";
 import type { Bounds } from "@/canvas/geometry";
 import { worldTransformOf } from "@/canvas/transform";
-import { booleanRegion, regionOf } from "@/vector/regions";
+import { booleanOpOf, booleanRegion, regionOf } from "@/vector/regions";
 import { recordDelta } from "@/store/sceneDelta";
 import { taggedOf } from "@/store/tagged";
-import { subtreeOf } from "@/store/tree";
+import { ancestorsOf, subtreeOf } from "@/store/tree";
 import { normalizeVector } from "@/store/vectorGeometry";
 import type { NodeLite, SceneState } from "@/store/types";
 
@@ -26,6 +26,11 @@ export function liveBooleanRoots(scene: SceneState): NodeLite[] {
     return false;
   };
   return [...live].map((id) => scene.nodes.at(id)).filter((n) => !inside(n));
+}
+
+/** Whether some of these are pieces of combined shapes: the canvas hides those, and only the document still says where they are. */
+export function arePieces(scene: SceneState, ids: readonly string[]): boolean {
+  return taggedOf(scene).booleans.size > 0 && ids.some((id) => ancestorsOf(scene, id).some((a) => booleanOpOf(a) !== null));
 }
 
 const regions = new WeakMap<SceneState, Map<string, MultiPolygon>>();
