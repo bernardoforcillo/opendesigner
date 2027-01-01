@@ -6,7 +6,7 @@ import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { ActionsPalette, offeredIn, offeredTo } from "@/ui/shell/ActionsPalette";
 import { useAccess } from "@/rpc/access";
 import { buildPaletteActions } from "@/ui/shell/paletteActions";
-import { rankActions, useActionsPalette, type PaletteAction } from "@/store/actions";
+import { piecesOf, rankActions, useActionsPalette, type PaletteAction } from "@/store/actions";
 import { useScene } from "@/store/store";
 import { useFlowUi } from "@/store/flowUi";
 import { emptyScene, type NodeLite } from "@/store/types";
@@ -61,6 +61,17 @@ describe("buildPaletteActions", () => {
     expect(first("fr", "masque")).toBe("edit:mask"); // not "Masquer", which hides
     expect(first("it", "corner")).toBe("prop:radius"); // the English name still finds it
     expect(first("it", "duplicate")).toBe("edit:duplicate");
+  });
+
+  it("cuts a question in Japanese or Chinese into its words", () => {
+    expect(piecesOf("PNG書き出し")).toEqual(["PNG", "書き出し"]);
+    expect(piecesOf("コードをダウンロード")).toEqual(["コード", "ダウンロード"]);
+    expect(piecesOf("查找和替换")).toEqual(["查找", "替换"]);
+    const first = (lang: "ja" | "zh-Hans", q: string) => rankActions(buildPaletteActions({ ...base, publishing: false }, translator(lang)), q)[0]?.id;
+    expect(first("ja", "PNG書き出し")).toBe("export-page:png");
+    expect(first("zh-Hans", "导出PNG")).toBe("export-page:png");
+    expect(first("ja", "取り消し")).toBe("edit:undo"); // not "取り消し線", the strikethrough
+    expect(first("zh-Hans", "猫")).toBeUndefined();
   });
 
   it("leads to a property by the words people use for it", () => {

@@ -283,7 +283,7 @@ export function buildPaletteActions(o: {
     "align:hcenter": "align horizontal centers, align center", "align:middle": "align vertical centers, align middle",
     "align:distribute-h": "distribute horizontal spacing, space evenly", "align:distribute-v": "distribute vertical spacing, space evenly",
     "zoom:100": "actual size, zoom 100%", "zoom:fit": "fit page, fit window, fit to screen", "tool:select": "move tool, pointer",
-    "select:parent": "select parent", "select:children": "select child", "select:none": "select none", "edit:autolayout": "flexbox, flex, stack", "arrange:forward": "move up, move forward",
+    "select:parent": "select parent", "select:children": "select child", "select:none": "select none", "edit:undo": "take back, revert", "edit:redo": "do again, repeat", "edit:autolayout": "flexbox, flex, stack", "arrange:forward": "move up, move forward",
     "edit:shadow": ["Drop shadow", "shade, cast a shadow"], "edit:hide": "hide, make invisible", "text:italic": "italics, slanted", "zoom:in": "enlarge, magnify", "edit:frame": "wrap in frame", "edit:delete": "remove, clear", "arrange:front": "move to front", "arrange:back": "move to back",
     "edit:add-page": "add page, insert page",
     "edit:union": "boolean, merge shapes",

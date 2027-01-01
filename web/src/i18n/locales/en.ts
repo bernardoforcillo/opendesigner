@@ -1033,6 +1033,8 @@ const PLAIN = [
   "whiteboard, vote, timer",
   "assets, library, symbols, variants",
   "timeline, motion, keyframe, fade",
+  "take back, revert",
+  "do again, repeat",
   "hyphenation, drop cap",
   "flexbox, flex, stack",
   "move up, move forward",

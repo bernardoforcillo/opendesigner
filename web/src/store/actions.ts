@@ -33,8 +33,24 @@ function tierOf(labelText: string, group: string, q: string): number {
   return label.startsWith(q) ? 0 : label.includes(` ${q}`) ? 1 : label.includes(q) ? 2 : fold(group).includes(q) ? 3 : -1;
 }
 
+/**
+ * The words of a question in Japanese or Chinese, which are written without spaces: cut where the script changes
+ * ("PNG書き出し"), at the particle that joins ("コードをダウンロード", "查找和替换"), and four signs in two and two ("段落样式").
+ */
+export function piecesOf(q: string): string[] {
+  return q.split(/[\s・、をと和与]+/u)
+    .flatMap((w) => w.match(/[\u30a0-\u30ff]+|(?:[\u4e00-\u9fff]+[\u3040-\u309f]*)+|[\u3040-\u309f]+|[^\u3040-\u30ff\u4e00-\u9fff]+/gu) ?? [])
+    .flatMap((w) => (/^[\u4e00-\u9fff]{4}$/u.test(w) ? [w.slice(0, 2), w.slice(2)] : [w]));
+}
+
 /** True when each word of the query begins some word of the given texts; a single word counts only if it is long, for its last letter. */
 function everyWordBegins(q: string, texts: readonly (string | undefined)[]): boolean {
+  if (/[\u3040-\u30ff\u4e00-\u9fff]/.test(q)) {
+    const all = fold(texts.filter(Boolean).join(" "));
+    const parts = piecesOf(q);
+    // The last sign may differ, as the last letter below: "書き出し" finds "書き出す".
+    return parts.length > 1 && parts.every((w) => all.includes(w) || (w.length >= 3 && all.includes(w.slice(0, -1))));
+  }
   const asked = q.split(/\s+/).filter(Boolean);
   if (asked.length === 0 || (asked.length === 1 && q.length < 6)) return false;
   // A hyphen stays in its word: with "post-it" cut in two, "do it" found the whiteboard ("Document", "it").
@@ -86,13 +102,14 @@ function ranked(actions: readonly PaletteAction[], query: string, limit?: number
     const shown = tierOf(a.label, a.group, q);
     const english = shown >= 0 || !a.alt ? -1 : tierOf(a.alt.label, a.alt.group, q);
     // The beginning of an English word says little to who writes another language: in Portuguese "cor" is the colour,
-    // not "Corner radius". In their own, the word itself comes before a longer one: "masque" is the mask, not "Masquer".
-    const named = shown === 0 && whole(a) === 1 ? 1.2 : shown >= 0 ? shown : english >= 0 && whole(a) === 1 ? Math.max(english, 1.6) : english;
+    // not "Corner radius". In their own, the word itself, in the name or in
+    // what the command is also called, comes before a longer one: "masque" is the mask, not "Masquer".
+    const named = shown === 0 && whole(a) === 1 ? 1.55 : shown >= 0 ? shown : english >= 0 && whole(a) === 1 ? Math.max(english, 1.6) : english;
     // Below the matches by name: a search word says what the command is about, not what it is called. Typed
     // whole, though, it beats a name that only has those letters inside a word: in Italian "linea" is the
     // pen that draws lines, not "Allinea in alto".
     const terms = a.also ? fold(a.also).split(/,\s*/) : [];
-    const inName = named < 0 || named >= 2;
+    const inName = named < 0 || named > 1.5;
     const byWord = inName && terms.includes(q) ? 1.5 : named >= 0 ? named : terms.some((w) => w.startsWith(q) || w.includes(` ${q}`)) ? 4 : -1;
     // Last: several words typed loosely ("object tools" for "Tools for objects", "pdf print"). Each must begin a
     // word of the command's texts, in any order -- people remember the words, not the phrase.

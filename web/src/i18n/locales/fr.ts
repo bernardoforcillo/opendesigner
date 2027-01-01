@@ -1153,6 +1153,8 @@ export const fr: Record<MessageKey, Message> = {
   "whiteboard, vote, timer": "tableau blanc, vote, minuteur",
   "assets, library, symbols, variants": "ressources, bibliothèque, symboles, variantes",
   "timeline, motion, keyframe, fade": "chronologie, mouvement, image clé, fondu, animer",
+  "take back, revert": "revenir en arrière",
+  "do again, repeat": "recommencer",
   "hyphenation, drop cap": "césure, lettrine",
   "flexbox, flex, stack": "flexbox, empiler",
   "move up, move forward": "avancer, monter",

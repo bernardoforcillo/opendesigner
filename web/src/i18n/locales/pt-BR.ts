@@ -1152,6 +1152,8 @@ export const ptBR: Record<MessageKey, Message> = {
   "whiteboard, vote, timer": "quadro branco, votação, cronômetro",
   "assets, library, symbols, variants": "recursos, biblioteca, símbolos, variantes",
   "timeline, motion, keyframe, fade": "linha do tempo, movimento, quadro-chave, esmaecer",
+  "take back, revert": "voltar atrás",
+  "do again, repeat": "fazer de novo",
   "hyphenation, drop cap": "hifenização, capitular",
   "flexbox, flex, stack": "flexbox, empilhar",
   "move up, move forward": "mover para a frente, subir",

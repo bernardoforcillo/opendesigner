@@ -1152,6 +1152,8 @@ export const it: Record<MessageKey, Message> = {
   "whiteboard, vote, timer": "lavagna, voto, votazione, timer",
   "assets, library, symbols, variants": "risorse, libreria, simboli, varianti",
   "timeline, motion, keyframe, fade": "linea temporale, linea del tempo, animare, anima, movimento, fotogramma, dissolvenza",
+  "take back, revert": "torna indietro",
+  "do again, repeat": "rifai, ripristina",
   "hyphenation, drop cap": "sillabazione, capolettera",
   "flexbox, flex, stack": "flexbox, disposizione automatica",
   "move up, move forward": "sposta avanti, sposta sopra",
