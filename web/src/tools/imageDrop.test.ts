@@ -358,6 +358,26 @@ describe("placeImages", () => {
   });
 });
 
+describe("a picture on a running text", () => {
+  const text = (id: string, x: number, meta?: Record<string, string>) => ({ id, kind: "text", parentId: "page1", name: id, visible: true, opacity: 1, x, y: 0, width: 300, height: 400, rotation: 0, orderKey: "a0", fills: [], strokes: [], cornerRadius: 0, clipsContent: false, text: { content: id, style: { fontFamily: "", fontSize: 16, fontWeight: "", lineHeight: 1.25, align: "left" } }, meta }) as never;
+  const wrapAt = async (x: number) => {
+    const [id] = await dropImages([fakeFile("a.png", "image/png")], { x, y: 100 }, deps({ measure: async () => ({ width: 100, height: 100 }) }));
+    return useScene.getState().scene!.nodes.get(id)!.meta?.["wrap.mode"];
+  };
+
+  it("pushes aside a story that runs through frames, and leaves a title or an empty spot alone", async () => {
+    installScene();
+    const scene = useScene.getState().scene!;
+    const page = scene.pages[0].id;
+    const on = (n: never) => ({ ...(n as object), parentId: page }) as never;
+    useScene.getState().setScene({ ...scene, nodes: scene.nodes.set("a", on(text("a", 0, { "text.next": "b" }))).set("b", on(text("b", 400))).set("title", on(text("title", 1000))) });
+    expect(await wrapAt(150)).toBe("box");
+    expect(await wrapAt(550)).toBe("box"); // the last frame of the story too
+    expect(await wrapAt(1150)).toBeUndefined();
+    expect(await wrapAt(2000)).toBeUndefined();
+  });
+});
+
 describe("a picture larger than the screen it lands on", () => {
   const screen = { id: "phone", kind: "frame", parentId: "page1", name: "Phone", visible: true, opacity: 1, x: 100, y: 50, width: 390, height: 844, rotation: 0, orderKey: "a0", fills: [], strokes: [], cornerRadius: 0, clipsContent: true };
   beforeEach(() => {

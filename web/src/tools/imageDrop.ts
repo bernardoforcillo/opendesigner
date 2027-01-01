@@ -6,6 +6,8 @@ import { useScene } from "@/store/store";
 import type { SceneState } from "@/store/types";
 import { keptIn, sheetRoom } from "@/tools/sheetRoom";
 import { contentWorldBounds } from "@/store/groups";
+import { isThreaded } from "@/store/threads";
+import { META_WRAP } from "@/store/wrap";
 import { nextOrderKey, orderKeyBetween } from "@/store/orderKey";
 import { uploadAsset, type AssetRef } from "@/rpc/assets";
 import { makeCreateNodeOp, uuid } from "@/tools/ops";
@@ -127,6 +129,16 @@ function landing(scene: SceneState, pageId: string, size: NaturalSize, point: { 
   const width = box.width * scale, height = box.height * scale;
   const at = keptIn(room, { x: target.x + (box.width - width) / 2, y: target.y + (box.height - height) / 2, width, height });
   return { parentId: target.parentId, width, height, x: Math.round(at.x), y: Math.round(at.y) };
+}
+
+/**
+ * Does a picture put there stand on a story that runs through frames? Its text then flows around the picture: it used
+ * to go under it, unseen, until the option was found at the foot of the panel. Not on a text by itself: the title of a
+ * cover is meant to lie with the picture, not to be pushed out of its box.
+ */
+function standsOnStory(scene: SceneState, at: { parentId: string; x: number; y: number; width: number; height: number }): boolean {
+  return [...scene.nodes.values()].some((n) => n.kind === "text" && n.visible && n.parentId === at.parentId && !n.fromMaster
+    && n.x < at.x + at.width && n.x + n.width > at.x && n.y < at.y + at.height && n.y + n.height > at.y && isThreaded(scene, n.id));
 }
 
 /** The files of a drag. Empty when there are none (text, link, …). */
@@ -258,6 +270,7 @@ export async function dropImages(
           y: at.y,
           width: at.width,
           height: at.height,
+          ...(standsOnStory(scene, at) ? { meta: { [META_WRAP]: "box" } } : {}),
           // The HASH, not the bytes: it is the invariant of the whole path.
           shape: { case: "image", value: { assetHash: ref.hash, originalName: files[index]?.name ?? "", pixelWidth: size.width, pixelHeight: size.height } },
         }),
