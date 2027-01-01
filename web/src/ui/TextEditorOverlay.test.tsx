@@ -294,6 +294,24 @@ describe("positioning", () => {
     } finally { tall.mockRestore(); }
   });
 
+  it("a text set in the middle or at the bottom of its box is typed there, not at the top", () => {
+    const tall = vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockReturnValue(40);
+    try {
+      const at = (verticalAlign?: "middle" | "bottom", height = 100) => {
+        cleanup();
+        const n = textNode("t1", "Ciao", { height });
+        installScene({ ...n, text: { ...n.text!, style: { ...n.text!.style, ...(verticalAlign ? { verticalAlign } : {}) } } });
+        useScene.setState({ editingNodeId: "t1" });
+        render(<TextEditorOverlay nodeId="t1" />);
+        return [field().style.paddingTop, field().style.height];
+      };
+      expect(at()).toEqual(["0px", "100px"]);
+      expect(at("middle")).toEqual(["30px", "100px"]);
+      expect(at("bottom")).toEqual(["60px", "100px"]);
+      expect(at("bottom", 30)).toEqual(["0px", "40px"]); // taller than its box: it starts at the top
+    } finally { tall.mockRestore(); }
+  });
+
   it("sits on the node: origin from worldToScreen, measures in SCREEN px", () => {
     useScene.setState({ camera: { x: 5, y: 7, zoom: 2 } });
     render(<TextEditorOverlay nodeId="t1" />);

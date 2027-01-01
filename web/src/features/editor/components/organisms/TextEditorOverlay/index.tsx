@@ -311,12 +311,20 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    const style = node && scene ? fieldLook(scene, node).style : undefined;
+    const inset = insetOf(style) * camera.zoom;
+    el.style.paddingTop = `${inset}px`;
     if (flowsOn) {
       if (el.style.height !== `${minHeight}px`) el.style.height = `${minHeight}px`;
       return;
     }
+    el.style.minHeight = "0px";
+    // A text set in the middle or at the bottom of its box is typed there too: the room left over goes above it.
     el.style.height = "0px";
-    el.style.height = `${Math.max(minHeight, el.scrollHeight)}px`;
+    const needs = el.scrollHeight, spare = Math.max(0, minHeight - needs);
+    el.style.paddingTop = `${inset + (style?.verticalAlign === "middle" ? spare / 2 : style?.verticalAlign === "bottom" ? spare : 0)}px`;
+    el.style.minHeight = `${minHeight}px`;
+    el.style.height = `${Math.max(minHeight, needs)}px`;
   });
 
   // LIVE preview on the canvas (and in everything that reads the scene: panels,
@@ -560,7 +568,10 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
         top: `${origin.y}px`,
         width: `${width}px`,
         minHeight: `${minHeight}px`,
-        padding: insetOf(style) > 0 ? `${insetOf(style) * camera.zoom}px` : undefined,
+        // The top one is set with the height, above.
+        paddingLeft: `${insetOf(style) * camera.zoom}px`,
+        paddingRight: `${insetOf(style) * camera.zoom}px`,
+        paddingBottom: `${insetOf(style) * camera.zoom}px`,
         transform: rotated ? `rotate(${rotation}deg)` : undefined,
         transformOrigin: rotated ? transformOrigin : undefined,
         fontFamily: style?.fontFamily || DEFAULT_FONT_FAMILY,
