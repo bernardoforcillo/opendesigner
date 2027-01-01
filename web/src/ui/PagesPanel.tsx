@@ -187,7 +187,8 @@ export function PagesPanel() {
           {current.isMaster
             ? masterRow(t("Based on"), t("Master this master is based on"), "masterId", t("None"))
             : masterRow(t("Master"), t("Master for this page"), "masterId", t("None"))}
-          {!current.isMaster && facing && masterRow(t("Left pages"), t("Master for left-hand pages"), "leftMasterId", t("Same as the master"))}
+          {/* Another master for the left-hand pages is a choice only with one on the page and a second to pick. */}
+          {!current.isMaster && facing && (current.leftMasterId || (current.masterId && choices.length > 1)) && masterRow(t("Left pages"), t("Master for left-hand pages"), "leftMasterId", t("Same as the master"))}
         </div>
       )}
       {writable && <div className="flex shrink-0 flex-wrap gap-1.5 border-t border-line p-2">

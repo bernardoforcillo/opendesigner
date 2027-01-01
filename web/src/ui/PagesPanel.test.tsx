@@ -35,6 +35,22 @@ afterEach(cleanup);
 describe("PagesPanel", () => {
   beforeEach(() => install(book()));
 
+  it("asks for a master of the left pages only where there is a choice", () => {
+    const show = (pages: SceneState["pages"]) => {
+      install({ ...book(), settings: { vertical: "publishing", facingPages: true }, pages });
+      render(<PagesPanel />);
+      const shown = screen.queryByRole("combobox", { name: "Master for left-hand pages" }) !== null;
+      cleanup();
+      return shown;
+    };
+    const m1 = { id: "m1", name: "A", isMaster: true, ...sheet }, m2 = { id: "m2", name: "B", isMaster: true, ...sheet };
+    const p = { id: "p", name: "Page", ...sheet };
+    expect(show([p, m1, m2])).toBe(false);
+    expect(show([{ ...p, masterId: "m1" }, m1])).toBe(false);
+    expect(show([{ ...p, masterId: "m1" }, m1, m2])).toBe(true);
+    expect(show([{ ...p, leftMasterId: "m1" }, m1])).toBe(true); // in use: always there
+  });
+
   it("lists the pages numbered without counting masters, and the masters apart", () => {
     render(<PagesPanel />);
     const pages = within(screen.getByRole("list", { name: "Pages" })).getAllByRole("button");
