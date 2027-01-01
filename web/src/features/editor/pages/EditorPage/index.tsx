@@ -1020,7 +1020,11 @@ export function App() {
           <canvas id="overlay" ref={overlayRef} className="pointer-events-none absolute inset-0 block h-full w-full" />
           {/* Onboarding: "Where do you start?" on an empty document, then the first steps. It does not
               capture the canvas's events outside the card (home/CanvasOnboarding.tsx). */}
-          <CanvasOnboarding onDrawScreen={() => chooseTool("frame")} onConnect={() => { useFlowUi.getState().setMode("flows"); chooseTool("connect"); }} connecting={toolId === "connect"} drawing={toolId !== "select" && toolId !== "hand"} />
+          {/* Out of sight in Develop, where the code covers it: Tab still stopped on its buttons, which nobody could
+              see. Hidden and not unmounted, because it measures the canvas to frame the document on opening. */}
+          <div className={mode === "dev" ? "invisible" : undefined}>
+            <CanvasOnboarding onDrawScreen={() => chooseTool("frame")} onConnect={() => { useFlowUi.getState().setMode("flows"); chooseTool("connect"); }} connecting={toolId === "connect"} drawing={toolId !== "select" && toolId !== "hand"} />
+          </div>
           {/* The text editing field: INSIDE this container because it is
               positioned `absolute` on the node's screen coordinates, and above
               the two canvases because it must cover them. `key`: one session per node,
@@ -1077,9 +1081,10 @@ export function App() {
             <ShipPanel />
           ) : mode === "flows" ? (
             // The screen's metadata at the top, the usual properties below.
-            <div className="flex h-full flex-col">
+            // On a short window the two scroll together: the metadata alone filled it, and no property could be reached.
+            <div className="flex h-full flex-col [@media(max-height:560px)]:block [@media(max-height:560px)]:overflow-y-auto">
               <ScreenMetaEditor />
-              <div className="relative min-h-0 flex-1 overflow-y-auto">
+              <div className="relative min-h-0 flex-1 overflow-y-auto [@media(max-height:560px)]:overflow-visible">
                 <PropertiesPanel />
               </div>
             </div>
