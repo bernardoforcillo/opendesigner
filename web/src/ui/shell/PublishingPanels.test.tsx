@@ -95,14 +95,13 @@ describe("ControlPanel text controls", () => {
     expect(screen.queryByRole("combobox", { name: "Paragraph style" })).toBeNull();
   });
 
-  it("takes the focus itself while nothing in it can: a keyboard can still scroll the bar on a narrow window", () => {
+  it("shows no field while nothing is selected, and the geometry once something is", () => {
     install(doc(), []);
-    const { unmount } = render(<ControlPanel />);
-    expect(screen.getByRole("group", { name: "Control" })).toHaveAttribute("tabindex", "0");
-    unmount();
-    install(doc(), ["t"]);
     render(<ControlPanel />);
-    expect(screen.getByRole("group", { name: "Control" })).not.toHaveAttribute("tabindex");
+    expect(screen.getByRole("group", { name: "Control" })).toHaveTextContent("Nothing selected");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    act(() => useScene.setState({ selection: ["t"] }));
+    expect(screen.getByRole("textbox", { name: "X" })).toBeEnabled();
   });
 
   it("contains its own hidden labels: one positioned against the page instead made a phone lay the whole editor out 548 px wide", () => {

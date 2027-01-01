@@ -46,21 +46,20 @@ afterEach(cleanup);
 beforeEach(() => install(book()));
 
 describe("ControlPanel", () => {
-  it("is disabled and empty with nothing selected", () => {
+  it("has no fields with nothing selected", () => {
     render(<ControlPanel />);
     expect(screen.getByText("Nothing selected")).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "X" })).toBeDisabled();
+    expect(screen.queryByRole("textbox")).toBeNull();
   });
 
-  it("a table's cell shows its numbers in fields that take no input: its table places it", () => {
+  it("a table's cell has no position or size to type: its table places it", () => {
     const base = useScene.getState().scene!;
     const made = createTableOps(base, "page1", 20, 30, 2, 2, 100, 28, 1)!;
     useScene.getState().setScene(made.ops.reduce(applyOp, base));
     const cell = readTable(useScene.getState().scene!, made.selection[0]!)!.cells.get("1,1")!.rect!;
     useScene.setState({ selection: [cell.id] });
     render(<ControlPanel />);
-    expect(screen.getByRole("textbox", { name: "X" })).toHaveValue("120");
-    for (const name of ["X", "Y", "W", "H"]) expect(screen.getByRole("textbox", { name })).toBeDisabled();
+    for (const name of ["X", "Y", "W", "H"]) expect(screen.queryByRole("textbox", { name })).toBeNull();
     // The table itself can be moved; its sides are its columns and rows, and are only read here.
     act(() => useScene.setState({ selection: [cell.parentId] }));
     expect(screen.getByRole("textbox", { name: "X" })).toBeEnabled();

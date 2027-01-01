@@ -103,11 +103,11 @@ export function ControlPanel() {
   const summary = useMemo(() => (scene ? selectionSummary(seenScene(scene), selection) : null), [scene, selection]);
   const { t, tn } = useT();
   const writable = canWrite(useAccess((s) => s.role));
-  // A group has no angle to show.
-  const fields = summary?.kind === "group" ? BOX_FIELDS : FIELDS;
-  // A table's cell is placed and sized by its table: its numbers are read here, not typed.
+  // A table's cell is placed and sized by its table, in the properties.
   const cellsOnly = !!scene && selection.length > 0 && selection.every((id) => cellOf(scene, id) !== null);
-  // So are the X and Y of an object anchored in a text.
+  // Fields that take nothing are not shown: none with nothing selected, none for a cell. A group has no angle.
+  const fields = !summary || cellsOnly ? [] : summary.kind === "group" ? BOX_FIELDS : FIELDS;
+  // The X and Y of an object anchored in a text are the text's.
   const textPlaced = !!scene && selection.length > 0 && selection.every((id) => isAnchored(scene, id));
 
   // The scene a label drag started from: a group is stretched from there, not from its own preview.
@@ -141,23 +141,22 @@ export function ControlPanel() {
   const strip = useScrollFade<HTMLDivElement>([summary?.kind, summary?.count]);
 
   return (
-    // The bar scrolls sideways on a narrow window. With nothing selected every field in it is disabled, so the
-    // bar itself takes the focus then: a keyboard can still scroll it.
-    <div ref={strip.ref} style={strip.style} role="group" aria-label={t("Control")} tabIndex={summary ? undefined : 0} className="relative flex h-10 shrink-0 items-center gap-2 overflow-x-auto border-b border-line bg-surface px-3 outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]">
+    // The bar scrolls sideways on a narrow window.
+    <div ref={strip.ref} style={strip.style} role="group" aria-label={t("Control")} className="relative flex h-10 shrink-0 items-center gap-2 overflow-x-auto border-b border-line bg-surface px-3">
       <span className="w-28 shrink-0 truncate text-[12px] font-medium text-fg-muted">{what}</span>
       {/* A link that cannot edit reads the geometry and the text settings: the same fields, attenuated and inert. */}
       <div className={"flex shrink-0 items-center gap-2" + (writable ? "" : " opacity-70")} {...(writable ? {} : { inert: "" })}>
       {fields.map((field) => {
-        const v = summary ? summary[field.key as "x"] : NaN;
+        const v = summary![field.key as "x"]; // no fields without a selection
         return (
           <div key={field.key} className="w-[92px] shrink-0">
             <NumberField
               label={field.label}
               glyph={field.glyph}
               minValue={field.minValue}
-              isDisabled={!summary || cellsOnly || sizedByTable(scene, selection, field.key) || (textPlaced && (field.key === "x" || field.key === "y"))}
-              value={summary && v !== MIXED ? (v as number) : NaN}
-              placeholder={summary && v === MIXED ? t("Mixed") : undefined}
+              isDisabled={sizedByTable(scene, selection, field.key) || (textPlaced && (field.key === "x" || field.key === "y"))}
+              value={v !== MIXED ? (v as number) : NaN}
+              placeholder={v === MIXED ? t("Mixed") : undefined}
               onCommit={(n) => commit(field, n)}
               onScrub={(n) => scrub(field, n)}
               onScrubEnd={(n) => scrubEnd(field, n)}
