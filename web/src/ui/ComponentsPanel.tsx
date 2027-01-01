@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button as RacButton } from "react-aria-components";
 import { Button, EmptyState, Icon, IconButton, cls } from "@/ui/ds";
 import { useScene } from "@/store/store";
@@ -7,7 +7,7 @@ import { useT } from "@/i18n";
 import { ComponentThumb } from "@features/editor/components/atoms/ComponentThumb";
 import { ComponentDialog } from "@/ui/ComponentDialog";
 import { createComponentFromSelection } from "@/tools/createComponent";
-import { placeInstance } from "@/tools/placeInstance";
+import { dragComponent, placeInstance } from "@/tools/placeInstance";
 
 // COMPONENTS PANEL (M4) — lists the document's components (SceneState.
 // components) and, with a click, PLACES an instance of the chosen one on the current
@@ -26,6 +26,8 @@ export function ComponentsPanel() {
   const entries = scene ? Object.entries(scene.components).filter(([, c]) => scene.nodes.at(c.rootNodeId) !== undefined) : [];
   // The component whose variants and properties are being edited (ComponentDialog).
   const [editing, setEditing] = useState<string | null>(null);
+  // The press became a drag onto the canvas: letting go on the card is not a click on it.
+  const dragged = useRef(false);
   // "Create component" is CONTEXTUAL: it exists only with exactly one node
   // selected (like selectTool's Ctrl/Cmd+Alt+K, which is replicated here: same
   // op, same gesture, same fallback name). With zero or several nodes there is
@@ -62,13 +64,19 @@ export function ComponentsPanel() {
           {entries.map(([id, comp]) => {
             const label = comp.name.trim() !== "" ? comp.name : t("Unnamed component");
             return (
-              <li key={id} className="relative">
+              <li
+                key={id} className="relative"
+                onPointerDownCapture={(e) => {
+                  dragged.current = false;
+                  if (canWrite(role)) dragComponent(e, id, () => { dragged.current = true; });
+                }}
+              >
                 {/* The whole card is the "Instantiate" button: the accessible name
                     is the component's (aria-label), the "+ Instantiate" on the right
                     is only the visual hint of the action and appears on hover. */}
                 <RacButton
                   aria-label={label}
-                  onPress={() => placeInstance(id)}
+                  onPress={(e) => { if (!dragged.current || e.pointerType === "keyboard" || e.pointerType === "virtual") placeInstance(id); }}
                   className={
                     "group flex h-12 w-full items-center gap-2.5 rounded-lg border border-line bg-surface pl-1.5 pr-8 text-left outline-none " +
                     "transition-colors hover:border-line-strong hover:bg-surface-2 data-[pressed]:bg-surface-3 " +

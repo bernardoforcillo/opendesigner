@@ -131,4 +131,40 @@ describe("placing an instance", () => {
     expect(useScene.getState().undoStack).toHaveLength(0);
     expect(useScene.getState().redoStack).toHaveLength(1);
   });
+
+  it("dragged onto the canvas it lands there, and a click still places one", async () => {
+    installWithComponent();
+    const canvas = document.createElement("canvas");
+    canvas.id = "scene";
+    document.body.append(canvas);
+    const under = document.elementFromPoint;
+    document.elementFromPoint = (x) => (x > 200 ? canvas : document.body);
+    try {
+      render(<ComponentsPanel />);
+      const card = screen.getByRole("button", { name: "Button" });
+      const at = (type: string, x: number, y: number) => new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0 });
+      const drag = (x: number, y: number) => {
+        card.dispatchEvent(at("pointerdown", 10, 10));
+        window.dispatchEvent(at("pointermove", x, y));
+      };
+      const placed = () => [...useScene.getState().scene!.nodes.values()].filter((n) => n.kind === "instance");
+      drag(600, 500);
+      expect(useScene.getState().layoutDrop?.ghost).toMatchObject({ x: 500, y: 440, width: 200, height: 120 });
+      window.dispatchEvent(at("pointerup", 600, 500));
+      expect(placed()).toEqual([expect.objectContaining({ x: 500, y: 440 })]);
+      expect(useScene.getState().layoutDrop).toBeNull();
+      // Let go on the panel, or given up with Esc: nothing.
+      drag(100, 500);
+      window.dispatchEvent(at("pointerup", 100, 500));
+      drag(600, 500);
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      window.dispatchEvent(at("pointerup", 600, 500));
+      expect(placed()).toHaveLength(1);
+      await userEvent.click(card);
+      expect(placed()).toHaveLength(2);
+    } finally {
+      document.elementFromPoint = under;
+      canvas.remove();
+    }
+  });
 });
