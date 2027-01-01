@@ -941,7 +941,6 @@ function PropertiesPanelBody() {
       {/* BOOLEAN operations on two or more shapes: they replace the selection by one vector. */}
       <BooleanControls />
       <ConnectorControls />
-      <PathControls />
       <TextOnPathControls />
       <AnchorControls />
       <TableControls />
@@ -995,6 +994,7 @@ function PropertiesPanelBody() {
       {/* THE PARAMETRIC SHAPE: polygon sides, star points, ellipse arc / ring, rectangle corner smoothing and
           independent radii (renders nothing for other shapes). */}
       <ShapeControls run={runGesture} />
+      <PathControls />
 
       {/* AUTO LAYOUT: for a frame, its controls; for any other
           selection, the "+" that wraps it in a frame with auto layout. */}

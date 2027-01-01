@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { NumberInput } from "@/shared/components/atoms/NumberInput";
 import { useScene } from "@/store/store";
+import { Section } from "@/ui/ds";
 import { useT } from "@/i18n";
 import { connectorOf } from "@/vector/connector";
 import { canClose } from "@/vector/pathOps";
@@ -64,14 +65,15 @@ export function PathControls() {
   const { t } = useT();
   if (pair) {
     return (
-      <div role="group" aria-label={t("Join paths")} className="flex shrink-0 items-center gap-0.5 border-b border-line px-2 py-1.5">
+      <div role="group" aria-label={t("Join paths")} className="flex shrink-0 items-center gap-0.5 border-t border-line px-2 py-1.5">
         <button type="button" className={BTN} onClick={runJoin}>{t("Join paths")}</button>
       </div>
     );
   }
   if (!single) return null;
   return (
-    <div role="group" aria-label={t("Path tools")} className="flex shrink-0 flex-wrap items-center gap-0.5 border-b border-line px-2 py-1.5">
+    <Section title="Path tools" defaultOpen={false}>
+    <div role="group" aria-label={t("Path tools")} className="flex flex-wrap items-center gap-0.5">
       <button type="button" className={BTN} onClick={() => runPathTool("smooth")}>{t("Smooth")}</button>
       <button type="button" className={BTN} onClick={() => runPathTool("corner")}>{t("Corners")}</button>
       <button type="button" className={BTN} onClick={() => runPathTool("simplify", 1)}>{t("Simplify")}</button>
@@ -88,5 +90,6 @@ export function PathControls() {
         <button type="button" className={BTN} onClick={() => runOffset(-distance)}>{t("Shrink")}</button>
       </span>
     </div>
+    </Section>
   );
 }

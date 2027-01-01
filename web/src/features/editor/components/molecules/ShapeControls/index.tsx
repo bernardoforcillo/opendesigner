@@ -110,6 +110,8 @@ export function ArrowheadControls({ run }: { run: Run }) {
   const { t } = useT();
   if (!n || n.kind !== "vector" || !n.vector?.subpaths.some((sp) => !sp.closed && sp.anchors.length >= 2)) return null;
   const stroke = n.strokes[0];
+  // An arrowhead is drawn by the stroke: with none there is nothing to put it on.
+  if (!stroke) return null;
   const pick = (label: MessageKey, value: ArrowHeadLite | undefined, set: (v: ArrowHeadLite | null) => (ids: readonly string[]) => Op[]) => (
     <label className="flex items-center gap-2 text-[11px] text-fg-subtle">
       <span className="w-16 shrink-0">{t(label)}</span>
@@ -123,8 +125,8 @@ export function ArrowheadControls({ run }: { run: Run }) {
   );
   return (
     <div className="flex flex-col gap-1.5">
-      {pick("Start", stroke?.startCap, (v) => (ids) => arrowheadOps(ids, lookup, { start: v }))}
-      {pick("End", stroke?.endCap, (v) => (ids) => arrowheadOps(ids, lookup, { end: v }))}
+      {pick("Start", stroke.startCap, (v) => (ids) => arrowheadOps(ids, lookup, { start: v }))}
+      {pick("End", stroke.endCap, (v) => (ids) => arrowheadOps(ids, lookup, { end: v }))}
     </div>
   );
 }

@@ -18,6 +18,7 @@ const vec = (id: string, x: number, ...sps: SubPathLite[]): NodeLite => ({
 const sq: SubPathLite = { anchors: [pt(0, 0), pt(100, 0), pt(100, 100), pt(0, 100)], closed: true };
 
 beforeEach(() => {
+  localStorage.clear(); // a section remembers that it was opened
   useScene.setState({ camera: { x: 0, y: 0, zoom: 1 }, selection: [], gesture: null, sync: null, undoStack: [], redoStack: [] });
 });
 
@@ -26,10 +27,14 @@ function load(nodes: Record<string, NodeLite>, selection: string[]) {
   useScene.setState({ sync: sync as never, selection });
 }
 
+// A section that starts closed: position and colour come first.
+const openTools = () => { fireEvent.click(screen.getByRole("button", { name: "Path tools" })); };
+
 describe("PathControls", () => {
   it("grows a shape by the distance in the field, as one undo step", () => {
     load({ a: vec("a", 0, sq) }, ["a"]);
     render(<PathControls />);
+    openTools();
     fireEvent.change(screen.getByLabelText("Offset distance"), { target: { value: "10" } });
     fireEvent.click(screen.getByRole("button", { name: "Grow" }));
     const n = useScene.getState().scene!.nodes.at("a");
@@ -46,6 +51,7 @@ describe("PathControls", () => {
   it("smooths every point", () => {
     load({ a: vec("a", 0, sq) }, ["a"]);
     render(<PathControls />);
+    openTools();
     fireEvent.click(screen.getByRole("button", { name: "Smooth" }));
     expect(useScene.getState().scene!.nodes.at("a").vector!.subpaths[0].anchors.some((q) => q.outX !== 0 || q.outY !== 0)).toBe(true);
   });
@@ -53,6 +59,7 @@ describe("PathControls", () => {
   it("closes a path left open, and opens it again; a line has nothing to close", () => {
     load({ a: vec("a", 0, { ...sq, closed: false }), l: vec("l", 0, { anchors: [pt(0, 0), pt(9, 0)], closed: false }) }, ["a"]);
     render(<PathControls />);
+    openTools();
     const closed = () => useScene.getState().scene!.nodes.at("a").vector!.subpaths[0].closed;
     fireEvent.click(screen.getByRole("button", { name: "Close path" }));
     expect([closed(), useScene.getState().undoStack.length]).toEqual([true, 1]);
