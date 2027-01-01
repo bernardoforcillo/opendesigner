@@ -50,6 +50,17 @@ func fillOf(c *RGB) []*opendesignerv1.Paint {
 	return []*opendesignerv1.Paint{solid(*c)}
 }
 
+// boxFill is the fill of a shape that may have none. An empty list would be drawn in the default grey, over what the box
+// goes around: "none" is a transparent colour.
+func boxFill(c *RGB) []*opendesignerv1.Paint {
+	if c == nil {
+		clear := color(RGB{})
+		clear.A = 0
+		return []*opendesignerv1.Paint{{Kind: &opendesignerv1.Paint_Solid{Solid: &opendesignerv1.SolidPaint{Color: clear}}}}
+	}
+	return fillOf(c)
+}
+
 func strokeOf(c *RGB, w float64) []*opendesignerv1.Stroke {
 	if c == nil {
 		return nil
@@ -92,13 +103,13 @@ func (b *builder) box(x Box) {
 	case ShapeEllipse:
 		n := b.base(orName(x.Name, "Ellipse"), x.X, x.Y, x.W, x.H)
 		n.Shape = &opendesignerv1.Node_Ellipse{Ellipse: &opendesignerv1.EllipseNode{}}
-		n.Fills, n.Strokes = fillOf(x.Fill), strokeOf(x.Stroke, x.StrokeW)
+		n.Fills, n.Strokes = boxFill(x.Fill), strokeOf(x.Stroke, x.StrokeW)
 		b.add(n)
 	case ShapeDiamond:
 		cx, cy := x.X+x.W/2, x.Y+x.H/2
 		pts := []Pt{{cx, x.Y}, {x.X + x.W, cy}, {cx, x.Y + x.H}, {x.X, cy}}
 		n := b.vector(orName(x.Name, "Decision"), [][]Pt{pts}, true)
-		n.Fills, n.Strokes = fillOf(x.Fill), strokeOf(x.Stroke, x.StrokeW)
+		n.Fills, n.Strokes = boxFill(x.Fill), strokeOf(x.Stroke, x.StrokeW)
 		b.add(n)
 	default:
 		n := b.base(orName(x.Name, "Shape"), x.X, x.Y, x.W, x.H)
@@ -107,7 +118,7 @@ func (b *builder) box(x Box) {
 			r = x.H / 2
 		}
 		n.Shape = &opendesignerv1.Node_Rect{Rect: &opendesignerv1.RectNode{CornerRadius: r2(r)}}
-		n.Fills, n.Strokes = fillOf(x.Fill), strokeOf(x.Stroke, x.StrokeW)
+		n.Fills, n.Strokes = boxFill(x.Fill), strokeOf(x.Stroke, x.StrokeW)
 		b.add(n)
 	}
 }

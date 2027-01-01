@@ -357,3 +357,25 @@ func TestLimitsAndErrors(t *testing.T) {
 
 func itoa(i int) string               { return fmt.Sprint(i) }
 func asErr(err error, t **Error) bool { return errors.As(err, t) }
+
+// The box around a loop or an alternative goes over nothing: with an empty list of fills it was drawn in the default grey.
+func TestSequenceFragmentIsTransparent(t *testing.T) {
+	res, err := Render(seqSrc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	frames := byName(res, "Fragment ")
+	n := 0
+	for _, f := range frames {
+		if f.GetRect() == nil || f.Name == "Fragment label" {
+			continue
+		}
+		n++
+		if len(f.Fills) != 1 || f.Fills[0].GetSolid().GetColor().GetA() != 0 {
+			t.Errorf("%s: fills %v", f.Name, f.Fills)
+		}
+	}
+	if n == 0 {
+		t.Fatal("no fragment drawn")
+	}
+}
