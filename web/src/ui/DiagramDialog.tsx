@@ -2,7 +2,7 @@ import { showWholeSelection } from "@/canvas/zoomCommands";
 import { useEffect, useState } from "react";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
-import { DiagramError, insertDiagram, renderDiagram, selectedDiagram } from "@/diagram/insert";
+import { clearCenter, DiagramError, insertDiagram, renderDiagram, selectedDiagram } from "@/diagram/insert";
 import { viewportCenter } from "@/tools/svgImport";
 
 // CREATE (OR EDIT) A DIAGRAM: you write or paste Mermaid text -- a
@@ -97,7 +97,7 @@ export function DiagramDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
     setBusy(true);
     try {
       const res = await renderDiagram(source);
-      const id = insertDiagram(res, viewportCenter(), editId ?? undefined);
+      const id = insertDiagram(res, clearCenter(viewportCenter(), res), editId ?? undefined);
       if (id === null) {
         setError(t("cannot insert the diagram (no document is open, or another edit is in progress)"));
         return;

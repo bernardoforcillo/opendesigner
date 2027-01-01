@@ -2,7 +2,7 @@ import { useState } from "react";
 import { NumberInput } from "@/shared/components/atoms/NumberInput";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
-import { insertDiagram } from "@/diagram/insert";
+import { clearCenter, insertDiagram } from "@/diagram/insert";
 import { BOARD_OBJECTS, BoardError, renderBoard, STICKY_COLORS, type BoardKind } from "@/board/board";
 import { showWholeSelection } from "@/canvas/zoomCommands";
 import { viewportCenter } from "@/tools/svgImport";
@@ -25,7 +25,9 @@ export function BoardDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
     setError(null);
     try {
       const res = await renderBoard({ kind, color, rows: kind === "table" ? rows : 0, columns: kind === "table" ? columns : 0 });
-      if (insertDiagram(res, viewportCenter()) === null) {
+      // A note or a small table may well be meant for what is in view; a whole board is not.
+      const at = viewportCenter();
+      if (insertDiagram(res, kind === "sticky" || kind === "table" ? at : clearCenter(at, res)) === null) {
         setError(t("cannot insert it (no document is open, or another edit is in progress)"));
         return;
       }

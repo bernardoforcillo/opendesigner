@@ -4,7 +4,9 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { NodeSchema, OpSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { Node, Op, RenderDiagramResponse } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { nextOrderKey } from "@/store/orderKey";
+import { contentWorldBounds } from "@/store/groups";
 import { useScene } from "@/store/store";
+import { seenScene } from "@/store/variables";
 import { docClient } from "@/rpc/client";
 
 // DIAGRAMS IN THE EDITOR.
@@ -49,6 +51,26 @@ export function selectedDiagram(): { id: string; source: string; kind: string } 
   const n = scene.nodes.get(selection[0]);
   const source = n?.meta?.[META_SOURCE];
   return n && source ? { id: n.id, source, kind: n.meta?.[META_KIND] ?? "" } : null;
+}
+
+/** Air between what is on the page and a drawing put beside it. */
+const BESIDE = 80;
+
+/**
+ * The centre for a drawing of this size: `at`, or, when that is over something, the free space to the right of all there
+ * is on the page. A diagram is no part of the screen it happened to cover, and neither could be read. A page with a
+ * size has no free space beside it.
+ */
+export function clearCenter(at: { x: number; y: number }, size: { width: number; height: number }): { x: number; y: number } {
+  const st = useScene.getState();
+  const page = st.scene?.pages.find((p) => p.id === st.currentPageId) ?? st.scene?.pages[0];
+  if (!st.scene || !page || (page.width && page.height)) return at;
+  const scene = seenScene(st.scene);
+  const taken = [...scene.nodes.values()].filter((n) => n.parentId === page.id && n.visible).map((n) => contentWorldBounds(scene, n)).filter((b) => b !== null);
+  const left = at.x - size.width / 2, top = at.y - size.height / 2;
+  if (!taken.some((b) => b.x < left + size.width && b.x + b.width > left && b.y < top + size.height && b.y + b.height > top)) return at;
+  const right = Math.max(...taken.map((b) => b.x + b.width)), first = Math.min(...taken.map((b) => b.y));
+  return { x: right + BESIDE + size.width / 2, y: first + size.height / 2 };
 }
 
 const createOp = (docId: string, node: Node): Op =>

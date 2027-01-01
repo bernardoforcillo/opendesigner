@@ -4,7 +4,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { NodeSchema, RenderDiagramResponseSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useScene } from "@/store/store";
 import { emptyScene } from "@/store/types";
-import { DiagramError, insertDiagram, renderDiagram, selectedDiagram, META_KIND, META_SOURCE } from "@/diagram/insert";
+import { clearCenter, DiagramError, insertDiagram, renderDiagram, selectedDiagram, META_KIND, META_SOURCE } from "@/diagram/insert";
 
 // A response as the server would give it: group root + two children.
 function response(source = "graph TD\nA-->B") {
@@ -28,6 +28,18 @@ const count = () => useScene.getState().scene?.nodes.size ?? 0;
 
 describe("insertDiagram", () => {
   beforeEach(installScene);
+
+  it("goes beside what is on the page rather than over it, and stays put on a sheet", () => {
+    const size = { width: 200, height: 100 };
+    expect(clearCenter({ x: 500, y: 300 }, size)).toEqual({ x: 500, y: 300 }); // an empty page
+    insertDiagram(response(), { x: 500, y: 300 });
+    const right = 400 + 150; // the children reach 150 from the group's corner
+    expect(clearCenter({ x: 520, y: 290 }, size)).toEqual({ x: right + 80 + 100, y: 260 + 50 });
+    expect(clearCenter({ x: 500, y: 900 }, size)).toEqual({ x: 500, y: 900 }); // nothing there
+    const scene = useScene.getState().scene!;
+    useScene.getState().setScene({ ...scene, pages: scene.pages.map((p) => ({ ...p, width: 600, height: 800 })) });
+    expect(clearCenter({ x: 520, y: 290 }, size)).toEqual({ x: 520, y: 290 });
+  });
 
   it("creates root and children under the page, centered, and selects the root", () => {
     const res = response();

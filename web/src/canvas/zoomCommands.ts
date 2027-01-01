@@ -45,12 +45,23 @@ export function selectionView(scene: SceneState, selection: string[], w: number,
   return frame ? cameraForBounds(rotatedAabb(frame.bounds, frame.rotation), w, h) : null;
 }
 
-/** Zooms out to what was just put on the canvas (and is selected) when it does not fit: a wide template came in cut on both sides. */
+/**
+ * Brings into view what was just put on the canvas (and is selected): zooms out when it does not fit -- a wide template
+ * came in cut on both sides -- and moves to it, at the zoom there was, when it went beside what was in view.
+ */
 export function showWholeSelection(): void {
   const st = useScene.getState();
   const canvas = document.getElementById("scene");
-  const cam = st.scene && selectionView(seenScene(st.scene), st.selection, canvas?.clientWidth ?? 0, canvas?.clientHeight ?? 0);
-  if (cam && cam.zoom < st.camera.zoom) st.setCamera(cam);
+  const w = canvas?.clientWidth ?? 0, h = canvas?.clientHeight ?? 0;
+  const scene = st.scene && seenScene(st.scene);
+  const frame = scene && selectionFrame(scene, st.selection);
+  const cam = scene && selectionView(scene, st.selection, w, h);
+  if (!frame || !cam) return;
+  if (cam.zoom < st.camera.zoom) return st.setCamera(cam);
+  const box = rotatedAabb(frame.bounds, frame.rotation), { x, y, zoom } = st.camera;
+  const left = box.x * zoom + x, top = box.y * zoom + y;
+  if (left >= 0 && top >= 0 && left + box.width * zoom <= w && top + box.height * zoom <= h) return;
+  st.setCamera(zoomAt(cam, zoom / cam.zoom, w / 2, h / 2)); // the same centre, no nearer than before
 }
 
 export function runZoom(cmd: ZoomCommand): void {

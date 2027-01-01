@@ -121,6 +121,16 @@ describe("showWholeSelection", () => {
     showWholeSelection();
     expect(useScene.getState().camera).toEqual({ x: 0, y: 0, zoom: 1 });
   });
+
+  it("moves to what is out of view, without coming nearer", () => {
+    withCanvas();
+    useScene.setState({ selection: ["a"], camera: { x: 5000, y: 0, zoom: 1 } });
+    showWholeSelection();
+    const { x, zoom } = useScene.getState().camera;
+    expect(zoom).toBe(1);
+    expect(x).toBeGreaterThanOrEqual(0);
+    expect(x).toBeLessThan(600);
+  });
 });
 
 describe("ZoomMenu", () => {
