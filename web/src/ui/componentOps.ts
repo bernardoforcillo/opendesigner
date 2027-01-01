@@ -2,7 +2,10 @@ import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { effectiveComponentId, parseNumber } from "@/store/components";
 import { remapAnchors } from "@/tools/anchoredCopies";
 import { nextOrderKey } from "@/store/orderKey";
-import { subtreeOf } from "@/store/tree";
+import { ancestorsOf, childrenOf, subtreeOf } from "@/store/tree";
+import type { Bounds } from "@/canvas/geometry";
+import { localToWorld, worldToLocal } from "@/canvas/transform";
+import { contentWorldBounds } from "@/store/groups";
 import { toPbNode } from "@/store/types";
 import type { ComponentLite, ComponentPropertyLite, ComponentSetLite, NodeLite, SceneState } from "@/store/types";
 import {
@@ -176,13 +179,47 @@ export function freeCombination(scene: SceneState, setId: string, base: Record<s
   return free[0] ?? null;
 }
 
+/** The room left between a variant and what is beside it. */
+const VARIANT_GAP = 40;
+
 /**
- * A new variant: a copy of the master of `fromId` (placed to its right) registered as another
- * member of the same set (at `x` when given), on the first free combination of options. Its properties are
+ * Where a copy of main component `root` goes: to its right, past what is there. A component made from a button in a
+ * screen had no room there, and its variant came out past the edge of the screen, cut away: one edited a thing that
+ * could not be seen. When it does not fit in the same frame, or the frame is an auto layout that it would stretch, it
+ * goes on the page, under the screen.
+ */
+export function variantSpot(scene: SceneState, root: NodeLite): { parentId: string; x: number; y: number } {
+  const origin = localToWorld(scene, root.parentId, root.x, root.y);
+  // Its size for a group is that of what it holds.
+  const box = contentWorldBounds(scene, root) ?? { ...origin, width: root.width, height: root.height };
+  const clear = (at: Bounds, parentId: string, down: boolean) => {
+    const there = childrenOf(scene, parentId).filter((n) => n.visible && n.id !== root.id).map((n) => contentWorldBounds(scene, n)).filter((b): b is Bounds => b !== null);
+    const hit = () => there.find((b) => at.x < b.x + b.width && b.x < at.x + at.width && at.y < b.y + b.height && b.y < at.y + at.height);
+    // Every step clears one thing for good.
+    for (let b = hit(); b; b = hit()) at = down ? { ...at, y: b.y + b.height + VARIANT_GAP } : { ...at, x: b.x + b.width + VARIANT_GAP };
+    return at;
+  };
+  const place = (parentId: string, at: Bounds) => ({ parentId, ...worldToLocal(scene, parentId, origin.x + at.x - box.x, origin.y + at.y - box.y) });
+  const right = { ...box, x: box.x + box.width + VARIANT_GAP };
+  const parent = scene.nodes.get(root.parentId);
+  if (!parent) return place(root.parentId, clear(right, root.parentId, false));
+  const frame = parent.kind === "frame" && !parent.autoLayout ? contentWorldBounds(scene, parent) : null;
+  if (frame) {
+    const at = clear(right, parent.id, false);
+    if (at.x + at.width <= frame.x + frame.width && at.y + at.height <= frame.y + frame.height) return place(parent.id, at);
+  }
+  const screen = ancestorsOf(scene, root.id).find((a) => !scene.nodes.has(a.parentId)) ?? parent;
+  const edge = contentWorldBounds(scene, screen) ?? box;
+  return place(screen.parentId, clear({ ...box, y: edge.y + edge.height + VARIANT_GAP }, screen.parentId, true));
+}
+
+/**
+ * A new variant: a copy of the master of `fromId` (see variantSpot for where) registered as another
+ * member of the same set, on the first free combination of options. Its properties are
  * copied with their targets pointing at the copies. Null when the component is not in a
  * set or the set has no free combination left (add an option first).
  */
-export function duplicateVariantOps(scene: SceneState, fromId: string, name: string, x?: number): { componentId: string; ops: Op[] } | null {
+export function duplicateVariantOps(scene: SceneState, fromId: string, name: string): { componentId: string; ops: Op[] } | null {
   const from = scene.components[fromId];
   if (!from?.setId) return null;
   const combo = freeCombination(scene, from.setId, from.variant);
@@ -191,11 +228,11 @@ export function duplicateVariantOps(scene: SceneState, fromId: string, name: str
   const sub = subtreeOf(scene, root.id);
   const ids = new Map(sub.map((n) => [n.id, uuid()]));
   const orderKey = nextOrderKey(scene);
+  const spot = variantSpot(scene, root);
   const ops: Op[] = sub.map((n) => {
     const copy: NodeLite = {
       ...remapAnchors(n, ids), id: ids.get(n.id)!,
-      parentId: n.id === root.id ? n.parentId : ids.get(n.parentId)!,
-      ...(n.id === root.id ? { name, x: x ?? n.x + n.width + 40, orderKey } : {}),
+      ...(n.id === root.id ? { name, ...spot, orderKey } : { parentId: ids.get(n.parentId)! }),
     };
     return makeCreateNodeOp(toPbNode(copy));
   });

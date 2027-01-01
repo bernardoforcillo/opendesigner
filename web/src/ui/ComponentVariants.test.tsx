@@ -7,7 +7,7 @@ import { emptyScene, type ComponentLite, type NodeLite, type SceneState } from "
 import { ComponentDialog } from "@/ui/ComponentDialog";
 import { InstanceControls } from "@/ui/InstanceControls";
 import {
-  addAxisOps, addOptionOps, addPropertyOps, chooseVariantOps, createSetOps, duplicateVariantOps, freeCombination, setPropertyValueOps, setVariantOps,
+  addAxisOps, addOptionOps, addPropertyOps, chooseVariantOps, createSetOps, duplicateVariantOps, freeCombination, setPropertyValueOps, setVariantOps, variantSpot,
 } from "@/ui/componentOps";
 
 class FakeSync {
@@ -102,6 +102,20 @@ describe("componentOps", () => {
     expect(after.nodes.at(copy.properties![0].targetNodeIds[0]).parentId).toBe(copy.rootNodeId);
     // Nothing free left after a third option is used: the next duplicate has nowhere to go.
     expect(duplicateVariantOps(after, "c1", "x")).not.toBeNull();                 // "hover" is still free
+  });
+
+  // A button in a screen had its variant past the edge of the screen, cut away.
+  it("puts a variant beside the original, or under the screen when there is no room in it", () => {
+    const at = (s: SceneState) => variantSpot(s, s.nodes.at("m1"));
+    expect(at(install())).toEqual({ parentId: "page1", x: 140, y: 0 });
+    const inFrame = (over: Partial<NodeLite>, more: NodeLite[] = []) => install((s) => {
+      for (const n of [base("f", { kind: "frame", x: 500, y: 100, height: 800, clipsContent: true, ...over }), { ...s.nodes.at("m1"), parentId: "f", x: 20, y: 700 }, ...more]) s.nodes = s.nodes.set(n.id, n);
+    });
+    expect(at(inFrame({ width: 600 }))).toEqual({ parentId: "f", x: 160, y: 700 });
+    expect(at(inFrame({ width: 200 }))).toEqual({ parentId: "page1", x: 520, y: 940 });
+    expect(at(inFrame({ width: 600, autoLayout: { direction: "horizontal" } as NodeLite["autoLayout"] })).parentId).toBe("page1");
+    // Under the variant that is there already.
+    expect(at(inFrame({ width: 200 }, [base("v", { kind: "frame", x: 520, y: 940 })]))).toEqual({ parentId: "page1", x: 520, y: 1020 });
   });
 
   it("property ops need targets of the right kind and a unique name", () => {

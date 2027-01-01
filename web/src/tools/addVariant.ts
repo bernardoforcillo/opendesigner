@@ -1,4 +1,7 @@
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
+import { cameraToFit, isFullyVisible } from "@/flow/camera";
+import { unionBounds } from "@/canvas/geometry";
+import { contentWorldBounds } from "@/store/groups";
 import { applyOp } from "@/store/applyOp";
 import { useScene } from "@/store/store";
 import type { SceneState } from "@/store/types";
@@ -29,18 +32,10 @@ export function addVariantOps(scene: SceneState, componentId: string): { ops: Op
     add(addOptionOps(cur, setId, axis.name, `Variant ${n}`));
   }
   const combo = freeCombination(cur, setId, cur.components[componentId]!.variant);
-  const members = membersOf(cur, setId);
-  const made = combo && duplicateVariantOps(cur, componentId, `${set.name} ${Object.values(combo).join(" ")}`, rightOf(cur, componentId, members.map((m) => m.c.rootNodeId)));
+  const made = combo && duplicateVariantOps(cur, componentId, `${set.name} ${Object.values(combo).join(" ")}`);
   if (!made) return null;
   add(made.ops);
   return { ops, rootId: cur.components[made.componentId]!.rootNodeId };
-}
-
-/** Where the copy starts: after the last variant beside the original, so that two copies never land on each other. */
-function rightOf(scene: SceneState, componentId: string, roots: readonly string[]): number {
-  const from = scene.nodes.at(scene.components[componentId]!.rootNodeId);
-  const beside = roots.map((id) => scene.nodes.get(id)).filter((n) => n && n.parentId === from.parentId && n.y < from.y + from.height && from.y < n.y + n.height);
-  return Math.max(...beside.map((n) => n!.x + n!.width)) + 40;
 }
 
 /** Adds a variant of the selected main component and selects it: ONE gesture. False when the selection is not one. */
@@ -53,6 +48,14 @@ export function addVariantOfSelection(): boolean {
   store.beginGesture();
   store.setSelection([made.rootId]);
   store.endGesture(made.ops);
+  // It may be past the edge of the view, under its screen: the view comes to hold both.
+  const st = useScene.getState();
+  const after = st.scene!;
+  const seen = (nodeId: string) => { const n = after.nodes.get(nodeId); return n ? contentWorldBounds(after, n) : null; };
+  const copy = seen(made.rootId), from = seen(scene!.components[id!]!.rootNodeId);
+  const el = typeof document !== "undefined" ? document.getElementById("scene") : null;
+  const w = el?.clientWidth || 800, h = el?.clientHeight || 600;
+  if (copy && !isFullyVisible(copy, st.camera, w, h)) st.setCamera(cameraToFit(from ? unionBounds([copy, from])! : copy, w, h));
   return true;
 }
 
