@@ -912,7 +912,7 @@ function PropertiesPanelBody() {
     return v.dash.length > 0 || v.cap !== "butt" || v.join !== "miter" || !!own?.sides || !!own?.widthProfile?.length || !!own?.brush;
   });
   const strokeRow = (
-    <div className="grid grid-cols-[minmax(0,1fr)_6.25rem] gap-1.5">
+    <div className="grid grid-cols-[minmax(0,1fr)_6.9rem] gap-1.5">
       <ColorField
         label="Stroke"
         // Like the fill: null on MIXED or on "no stroke". Writing
