@@ -194,8 +194,15 @@ describe("links", () => {
     install([{ ...img, width: 288, height: 144 }]);
     useScene.setState({ selection: ["img"] });
     render(<ImageLinkControls />);
-    expect(screen.getByText(/288 × 144 px · 96 ppi/)).toBeInTheDocument();
+    expect(screen.getByText("288 × 144 px")).toBeInTheDocument();
+    expect(screen.queryByText(/ppi/)).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
+  });
+  it("says the file's name only when the layer has another", () => {
+    install([{ ...img, name: "photo.jpg" }]);
+    useScene.setState({ selection: ["img"] });
+    render(<ImageLinkControls />);
+    expect(screen.queryByText("photo.jpg")).toBeNull();
   });
   it("lists every image and opens it on its page", () => {
     install([img, node({ id: "img2", kind: "image", fills: [], parentId: "page2", image: { assetHash: "b".repeat(64), originalName: "two.png" } })], { pages: [{ id: "page1", name: "One", width: 595, height: 842 }, { id: "page2", name: "Two", width: 595, height: 842 }] });

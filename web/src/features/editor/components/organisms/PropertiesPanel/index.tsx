@@ -998,6 +998,8 @@ function PropertiesPanelBody() {
           independent radii (renders nothing for other shapes). */}
       <ShapeControls run={runGesture} />
       <PathControls />
+      {/* What a picture is, before the fill and the stroke it seldom has. */}
+      <ImageLinkControls />
 
       {/* AUTO LAYOUT: for a frame, its controls; for any other
           selection, the "+" that wraps it in a frame with auto layout. */}
@@ -1276,7 +1278,6 @@ function PropertiesPanelBody() {
       {/* The layout-and-print controls (text wrap, image link, object style, mask and layer) come AFTER what every
           shape has: position and size first, as in Figma. Each renders nothing unless the selection calls for it. */}
       <WrapControls />
-      <ImageLinkControls />
       <ObjectStyleControls />
       <LayerControls />
 
