@@ -46,6 +46,17 @@ describe("drawTarget", () => {
     }
   });
 
+  it("on a card in a screen it is born in the card; on an auto layout, in the screen", () => {
+    const card = (over: Partial<NodeLite> = {}) => scene(frame("a", 100, 100), { ...frame("c", 20, 30), parentId: "a", width: 100, height: 100, ...over });
+    const at = { x: 130, y: 140 }, box = { ...at, width: 20, height: 20 };
+    expect(drawTarget(card(), "page1", at, box)).toEqual({ parentId: "c", x: 10, y: 10, room: 90 });
+    for (const over of [{ locked: true }, { autoLayout: { direction: "horizontal" } as NodeLite["autoLayout"] }]) {
+      expect(drawTarget(card(over), "page1", at, box)).toEqual({ parentId: "a", x: 30, y: 40, room: 170 });
+    }
+    // Begun on the card and drawn mostly out of it.
+    expect(drawTarget(card(), "page1", at, { ...at, width: 20, height: 220 }).parentId).toBe("a");
+  });
+
   it("of two overlapping screens the one on top takes it", () => {
     const two = scene(frame("a", 100, 100), frame("b", 120, 120));
     expect(drawTarget(two, "page1", { x: 150, y: 160 }, { x: 150, y: 160, width: 10, height: 10 }))

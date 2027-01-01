@@ -14,8 +14,8 @@ import { makeReparentOp, makeSetPropsOp } from "@/tools/ops";
 //
 // The rule is the one of design tools: the pointer went down inside a frame, and the middle of what was drawn
 // is inside it too. Starting on a screen and dragging mostly out of it is a new object beside the screen.
-// Only the frames standing directly on the page are candidates (the screens), and only unrotated ones: for
-// those the local position is a subtraction, and there is no doubt about what "inside" means.
+// The innermost frame counts: a label drawn on a card in a screen is the card's. Only unrotated ones: for those the
+// local position is a subtraction, and there is no doubt about what "inside" means.
 
 export interface DrawTarget {
   parentId: string;
@@ -45,16 +45,26 @@ export function drawTarget(
   const onPage: DrawTarget = { parentId: pageId, x: box.x, y: box.y };
   if (!scene) return onPage;
   const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
-  let best: NodeLite | null = null;
-  for (const n of scene.nodes.values()) {
-    if (n.kind !== "frame" || n.parentId !== pageId || !n.visible || n.locked || (n.rotation ?? 0) !== 0) continue;
-    if (!inside(n, anchor.x, anchor.y) || (!clicked && !inside(n, cx, cy))) continue;
-    // Two overlapping screens: the one drawn on top.
-    if (!best || n.orderKey > best.orderKey) best = n;
+  const at = frameUnder(scene, pageId, (f, ox, oy) => !f.locked && inside(f, anchor.x - ox, anchor.y - oy) && (clicked || inside(f, cx - ox, cy - oy)));
+  if (at === pageId) return onPage;
+  const p = worldToLocal(scene, at, box.x, box.y);
+  return { parentId: at, x: p.x, y: p.y, room: scene.nodes.at(at).width - p.x };
+}
+
+/**
+ * The innermost frame of `pageId` that takes something, going down through the topmost ones that `holds` says are there
+ * (it is given where their space starts in the world); the page itself when there is none. Hidden and turned frames are
+ * not gone into. An auto layout inside a screen is gone through and does not take: who enters it, and where, is decided
+ * by tools/layoutDrop.ts.
+ */
+function frameUnder(scene: SceneState, pageId: string, holds: (f: NodeLite, ox: number, oy: number) => boolean): string {
+  let target = pageId, ox = 0, oy = 0;
+  for (let at = pageId; ;) {
+    const next: NodeLite | undefined = childrenOf(scene, at).filter((f) => f.kind === "frame" && f.visible && (f.rotation ?? 0) === 0 && holds(f, ox, oy)).at(-1);
+    if (!next) return target;
+    if (at === pageId || !next.autoLayout) target = next.id;
+    ox += next.x; oy += next.y; at = next.id;
   }
-  if (!best) return onPage;
-  const p = worldToLocal(scene, best.id, box.x, box.y);
-  return { parentId: best.id, x: p.x, y: p.y, room: best.width - p.x };
 }
 
 /** A frame this large standing on the page is a screen of its own: dragged over another one, it is only passing. */
@@ -109,16 +119,8 @@ export function screenDropOps(scene: SceneState, moved: Readonly<Record<string, 
     // Where its middle is, in the world: nothing around it is turned, so spaces differ by where they start.
     const cx = from.x + own.x + (pos.x - n.x) + own.width / 2, cy = from.y + own.y + (pos.y - n.y) + own.height / 2;
     const home = new Set(above.map((a) => a.id));
-    let target = pageId, at = pageId, ox = 0, oy = 0;
-    for (;;) {
-      // The topmost frame there, then what is in it.
-      const next: NodeLite | undefined = childrenOf(scene, at).filter((f) => f.kind === "frame" && f.visible && (f.rotation ?? 0) === 0 && f.id !== id && !(f.id in moved)
-        && (!f.locked || home.has(f.id)) && inside(f, cx - ox, cy - oy)
-        && (at === pageId || home.has(f.id) || (!free && own.width <= f.width && own.height <= f.height))).at(-1);
-      if (!next) break;
-      ox += next.x; oy += next.y; at = next.id;
-      if (at !== pageId && (!next.autoLayout || next.parentId === pageId)) target = at;
-    }
+    const target = frameUnder(scene, pageId, (f, ox, oy) => f.id !== id && !(f.id in moved) && (!f.locked || home.has(f.id)) && inside(f, cx - ox, cy - oy)
+      && (f.parentId === pageId || home.has(f.id) || (!free && own.width <= f.width && own.height <= f.height)));
     if (target === n.parentId) continue;
     const p = worldToLocal(scene, target, from.x + pos.x, from.y + pos.y);
     ops.push(makeReparentOp(id, target, keyOnTopOf(target)));
