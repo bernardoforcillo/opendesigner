@@ -55,6 +55,18 @@ describe("rankActions", () => {
 describe("buildPaletteActions", () => {
   const base = { tools: [{ id: "select" as const, label: "Select" }, { id: "text" as const, label: "Text" }], chooseTool: () => {}, modes: ["design" as const, "flows" as const] };
 
+  it("leads to a property by the words people use for it", () => {
+    const it = buildPaletteActions({ ...base, publishing: false }, translator("it"));
+    const first = (q: string) => rankActions(it, q)[0]?.id;
+    expect(first("opacità")).toBe("prop:opacity");
+    expect(first("arrotonda gli angoli")).toBe("prop:radius");
+    expect(first("colore di sfondo")).toBe("prop:fill");
+    expect(first("testo giustificato")).toBe("prop:text-align");
+    expect(first("linea del tempo")).toBe("view:animation");
+    const book = buildPaletteActions({ ...base, publishing: true }, translator("it"));
+    expect(book.some((a) => a.id === "prop:grid")).toBe(false);
+  });
+
   it("opens the animation of a design, and gives no two commands the same key", () => {
     const all = buildPaletteActions({ ...base, tools: [...base.tools, { id: "builder", label: "Shape builder" }], publishing: false });
     const animation = all.find((a) => a.id === "view:animation")!;

@@ -217,6 +217,7 @@ export function NumberField({
     // "12.5" is thrown away. A typed "12,5" is taken too, whatever the keyboard (see ValueInput).
     <I18nProvider locale="en-US">
     <AriaNumberField
+      data-field={labelProp.split("|")[0]}
       value={value}
       minValue={minValue}
       isDisabled={isDisabled}

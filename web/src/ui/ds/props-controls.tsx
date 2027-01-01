@@ -101,6 +101,7 @@ export function SegRadio<T extends string>({
   const { tx } = useT();
   return (
     <RadioGroup
+      data-field={label.split("|")[0]}
       value={value}
       onChange={(v) => onChange(v as T)}
       orientation="horizontal"

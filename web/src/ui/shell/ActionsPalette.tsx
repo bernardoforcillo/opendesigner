@@ -34,7 +34,7 @@ export function offeredTo(role: Role | null, id: string): boolean {
   if (canWrite(role)) return true;
   if (id === "edit:undo" || id === "edit:redo") return canComment(role);
   if (id === "edit:selectAll" || id === "edit:copy") return true; // Ctrl/Cmd+C copies for a reader too
-  if (/^(edit|text|arrange|align):/.test(id) || id === "doc:rename") return false;
+  if (/^(edit|text|arrange|align|prop):/.test(id) || id === "doc:rename") return false;
   const entry = /^(?:doc|menu):(.+)$/.exec(id)?.[1];
   return entry === undefined || !EDIT_ONLY.includes(entry);
 }
@@ -43,7 +43,7 @@ export function offeredTo(role: Role | null, id: string): boolean {
 // after "select all" emptied the page behind the code). Undo and redo stay, as their keys do.
 export function offeredIn(mode: EditorMode, id: string): boolean {
   if (mode !== "dev" || id === "edit:undo" || id === "edit:redo") return true;
-  return !/^(edit|text|arrange|align):/.test(id);
+  return !/^(edit|text|arrange|align|prop):/.test(id);
 }
 
 export function ActionsPalette({ actions: given }: { actions: readonly PaletteAction[] }) {

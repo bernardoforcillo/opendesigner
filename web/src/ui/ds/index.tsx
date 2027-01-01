@@ -156,7 +156,7 @@ export function Section({
   const { tx } = useT();
   const [open, setOpen] = useSectionOpen(title, defaultOpen);
   return (
-    <section className={`border-t border-line first:border-t-0 ${className}`}>
+    <section data-section={title.split("|")[0]} className={`border-t border-line first:border-t-0 ${className}`}>
       <header className="flex h-8 items-center gap-1 pl-1.5 pr-3">
         <RacButton
           aria-expanded={open}

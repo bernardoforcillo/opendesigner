@@ -14,6 +14,7 @@ import { addShadowOps } from "@/ui/effectOps";
 import { effectsIntoStyles, withDrawnEffects } from "@/ui/styleOps";
 import { modKey } from "@/ui/modKey";
 import { handleSelectionKey, selectAllIds, toggleSelectionVisible, toggleTextLine } from "@/tools/selectionKeys";
+import { showProperty, type PropertyPlace } from "@/tools/showProperty";
 import { arrangeSelection, type ArrangeMode } from "@/tools/arrange";
 import { copySelection, cutSelection, duplicateSelection, pasteClipboard } from "@/tools/clipboard";
 import { setColumnsOps } from "@/store/columns";
@@ -40,7 +41,7 @@ const MODE_LABEL: Record<EditorMode, MessageKey> = { board: "Board", design: "De
 
 // The commands that act on what is selected. A panel hides the button that cannot act; the palette lists them
 // all, so one that did nothing has to say so: silence reads as a broken command.
-const ACTS_ON_SELECTION = /^(align|arrange):|^zoom:selection$|^select:(parent|children)$|^text:(bold|italic|underline|strikethrough)$|^edit:(?!undo$|redo$|selectAll$|paste$|(add|duplicate|delete)-page$)/;
+const ACTS_ON_SELECTION = /^(align|arrange|prop):|^zoom:selection$|^select:(parent|children)$|^text:(bold|italic|underline|strikethrough)$|^edit:(?!undo$|redo$|selectAll$|paste$|(add|duplicate|delete)-page$)/;
 // Their effect is not in the document when they return: the clipboard, or an answer from the server.
 const NOT_SEEN_AT_ONCE = new Set(["edit:copy", "edit:cut", "edit:component", "zoom:selection"]);
 
@@ -89,7 +90,7 @@ export function buildPaletteActions(o: {
   const plain = (label: MessageKey, group: MessageKey) => (x: Translator) => ({ label: x.t(label), group: x.t(group) });
   for (const t of o.tools) add(`tool:${t.id}`, (x) => ({ label: x.tx(t.label), group: x.t("Tools") }), () => o.chooseTool(t.id), TOOL_KEYS[t.id]);
   // What people ask for by another name: there is no line tool, a line is drawn with the pen.
-  const TOOL_ALSO: Partial<Record<ToolId, MessageKey>> = { text: "write, type, text box", ellipse: "circle, oval", rect: "square, box", polygon: "triangle, hexagon", pen: "line, curve, path" };
+  const TOOL_ALSO: Partial<Record<ToolId, MessageKey>> = { text: "write, type, text box", frame: "new screen, artboard", ellipse: "circle, oval", rect: "square, box", polygon: "triangle, hexagon", pen: "line, curve, path" };
   for (const a of out) {
     const also = TOOL_ALSO[a.id.slice(5) as ToolId];
     if (also) a.also = [...new Set([tr.t(also), EN.t(also)])].join(", ");
@@ -153,7 +154,9 @@ export function buildPaletteActions(o: {
     for (const [tab, label] of tabs) add(`dock:${tab}`, (x) => ({ label: x.t("Show {panel}", { panel: x.t(label) }), group: x.t("Panels") }), () => showDockTab(tab));
     // Masters are listed in the Pages tab: the word finds it.
     const pages = out.find((a) => a.id === "dock:pages");
-    if (pages) pages.also = [...new Set([tr.t("masters, master pages"), EN.t("masters, master pages")])].join(", ");
+    if (pages) pages.also = [...new Set([tr, EN].flatMap((x) => [x.t("masters, master pages"), x.t("go to page")]))].join(", ");
+    const preflight = out.find((a) => a.id === "dock:preflight");
+    if (preflight) preflight.also = [...new Set([tr, EN].map((x) => x.t("check the book, errors, warnings")))].join(", ");
   }
   if (o.publishing) {
     // Columns sit at the foot of a long text section; "columns" typed here must find them, not an agent.
@@ -236,6 +239,30 @@ export function buildPaletteActions(o: {
   add("edit:flatten", plain("Flatten", "Edit"), runFlatten);
   add("edit:outline", plain("Outline stroke", "Edit"), runOutlineStroke);
   add("select:none", plain("Deselect", "Edit"), press("Escape"), "Esc");
+  // The properties of what is selected: the field is in the panel, and its name typed here leads to it.
+  const places: [string, MessageKey, MessageKey, PropertyPlace[]][] = [
+    ["opacity", "Opacity", "transparency, transparent, alpha", [{ section: "Appearance" }]],
+    ["radius", "Corner radius", "rounded corners, round the corners", [{ section: "Layout", field: "R" }, { section: "Corners" }]],
+    ["rotation", "Rotation", "rotate, turn, angle", [{ section: "Layout", field: "Rot" }]],
+    ["fill", "Fill", "background color, color, gradient", [{ section: "Fill" }]],
+    ["stroke", "Stroke", "border, outline, arrow", [{ section: "Stroke" }]],
+    ["effects", "Effects", "blur, glow, shadows", [{ section: "Effects" }]],
+    ["grid", "Layout grid", "grid, modular grid", [{ section: "Layout grid" }]],
+    ["text-size", "Text size", "font size, bigger text, smaller text", [{ section: "Text", field: "Size" }]],
+    ["line-height", "Leading", "line height, line spacing", [{ section: "Text", field: "Line" }]],
+    ["text-align", "Text alignment", "justify, justified text, center text", [{ section: "Text", field: "Alignment" }]],
+  ];
+  const none = tr.t("What is selected does not have this property.");
+  for (const [id, label, words, at] of places) {
+    // In a book "grid" is the one the lines of text sit on, in the page setup.
+    if (id === "grid" && o.publishing) continue;
+    add(`prop:${id}`, plain(label, "Properties"), () => {
+      // The answer to the one asked before.
+      if (useScene.getState().notice === none) useScene.setState({ notice: null });
+      showProperty(at, o.publishing, () => sayUntilNextChange(none));
+    });
+    out[out.length - 1]!.also = [...new Set([tr.t(words), EN.t(words)])].join(", ");
+  }
   // The names other design tools give to what is called something else here.
   const OTHER_NAMES: Record<string, MessageKey | readonly MessageKey[]> = {
     "align:hcenter": "align horizontal centers, align center", "align:middle": "align vertical centers, align middle",
@@ -259,6 +286,6 @@ export function buildPaletteActions(o: {
   add("export-page:png", plain("Export page as PNG", "Export"), exportPage("png"));
   out[out.length - 1]!.also = [...new Set([tr.t("export image, page as image"), EN.t("export image, page as image")])].join(", ");
   add("export-page:svg", plain("Export page as SVG", "Export"), exportPage("svg"));
-  for (const a of out) if (ACTS_ON_SELECTION.test(a.id)) a.run = saysWhenIdle(a.run, tr, !NOT_SEEN_AT_ONCE.has(a.id));
+  for (const a of out) if (ACTS_ON_SELECTION.test(a.id)) a.run = saysWhenIdle(a.run, tr, !NOT_SEEN_AT_ONCE.has(a.id) && !a.id.startsWith("prop:"));
   return out;
 }
