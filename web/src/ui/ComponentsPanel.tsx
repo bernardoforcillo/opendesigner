@@ -43,7 +43,8 @@ export function ComponentsPanel() {
   // "Create component" is CONTEXTUAL: it exists only with exactly one node
   // selected (like selectTool's Ctrl/Cmd+Alt+K, which is replicated here: same
   // op, same gesture, same fallback name). With zero or several nodes there is
-  // nothing to do and the button is not drawn at all.
+  // nothing to do: the button in the header is not drawn, and the one of the empty
+  // panel is greyed -- it only taught a keyboard shortcut, which a phone has no way to press.
   const selection = useScene((s) => s.selection);
   const canCreate = selection.length === 1;
 
@@ -62,10 +63,10 @@ export function ComponentsPanel() {
         <EmptyState
           icon="components"
           title={t("No components")}
-          hint={canWrite(role) ? t("Select a layer and press Ctrl+Alt+K to turn it into a reusable component.") : t("This document has no reusable components yet.")}
+          hint={canWrite(role) ? t("Select a layer and make it a component: change the original, and every copy follows.") : t("This document has no reusable components yet.")}
           action={
-            canCreate ? (
-              <Button variant="secondary" icon="plus" onPress={createComponentFromSelection}>
+            canWrite(role) ? (
+              <Button variant="secondary" icon="plus" isDisabled={!canCreate} onPress={createComponentFromSelection}>
                 {t("Create component")}
               </Button>
             ) : undefined

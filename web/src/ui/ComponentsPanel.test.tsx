@@ -55,7 +55,8 @@ describe("empty state", () => {
     useScene.getState().setScene(emptyScene("doc-1", "Untitled"));
     render(<ComponentsPanel />);
     expect(screen.getByText("No components")).toBeInTheDocument();
-    expect(screen.queryByRole("button")).toBeNull();
+    // The way to make one is there, greyed until there is a layer to make it from.
+    expect(screen.getByRole("button", { name: "Create component" })).toBeDisabled();
   });
 
   it("someone who cannot edit is not told how to make a component", () => {

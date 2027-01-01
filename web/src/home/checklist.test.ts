@@ -3,6 +3,7 @@ import { emptyScene } from "@/store/types";
 import type { SceneState } from "@/store/types";
 import { baseScene, withFlows, flowOf, transition } from "@/flow/testSupport";
 import { checklistSteps, isChecklistComplete, onboardingMode, screenNodes } from "@/home/checklist";
+import { notePointer } from "@/selection/finger";
 import { loadDocPrefs, saveDocPrefs } from "@/home/docPrefs";
 import { en } from "@/i18n/locales/en";
 
@@ -15,6 +16,13 @@ describe("starter checklist", () => {
     expect(steps.map((s) => s.id)).toEqual(["draw", "connect", "present", "ship"]);
     expect(steps.map((s) => s.label)).toEqual(["Draw", "Connect", "Try", "Ship"]);
     expect(done(steps)).toEqual([]);
+  });
+
+  it("a finger is told to tap, a mouse to double-click", () => {
+    const first = () => checklistSteps(null, { ...NO_FLAGS, given: true })[0]!.hint;
+    expect(first()).toMatch(/^Double-click/);
+    notePointer("touch");
+    try { expect(first()).toMatch(/^Tap a text twice/); } finally { notePointer("mouse"); }
   });
 
   it("without a scene (not loaded yet) nothing is ticked", () => {

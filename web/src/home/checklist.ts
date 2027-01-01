@@ -1,3 +1,4 @@
+import { usingFinger } from "@/selection/finger";
 import type { SceneState } from "@/store/types";
 import { isPageRoot, isScreenNode } from "@/flow/screens";
 import { META_KEYS } from "@/flow/meta";
@@ -51,7 +52,7 @@ export function checklistSteps(scene: SceneState | null, flags: ChecklistFlags):
     { id: "ship", label: "Ship", hint: "Take the code home: Develop mode.", action: "Get the code", done: flags.shipped || allImplemented },
   ];
   if (flags.given) {
-    return [{ id: "edit", label: "Edit", hint: "Double-click a text to rewrite it. Select a button to change its words and its colour.", done: flags.edited === true }, ...rest];
+    return [{ id: "edit", label: "Edit", hint: usingFinger() ? "Tap a text twice to rewrite it. Select a button to change its words and its colour." : "Double-click a text to rewrite it. Select a button to change its words and its colour.", done: flags.edited === true }, ...rest];
   }
   return [
     { id: "draw", label: "Draw", hint: "A screen: key A, then drag on the board.", action: "Draw a screen", done: screens.length > 0 },
