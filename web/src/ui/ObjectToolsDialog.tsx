@@ -156,22 +156,22 @@ function Form({ onDone }: { onDone: () => void }) {
       </FoldedGroup>
 
       <FoldedGroup title={t("Find and change objects")} inUse={false}>
-        <div className="flex items-end gap-2">
-          <select aria-label={t("Object kind")} className={cls.select} value={kind} onChange={(e) => setKind(e.target.value)}>
+        <div className="grid grid-cols-2 gap-2">
+          <select aria-label={t("Object kind")} className={`${cls.select} col-span-2`} value={kind} onChange={(e) => setKind(e.target.value)}>
             <option value="">{t("Any kind")}</option>
             {["rect", "ellipse", "text", "image", "vector", "group", "frame"].map((k) => <option key={k} value={k}>{tx(k)}</option>)}
           </select>
           <input aria-label={t("Name matches")} className={cls.input} placeholder={t("Name (regex)")} value={nameRe} onChange={(e) => setNameRe(e.target.value)} />
           <input aria-label={t("Fill colour")} className={cls.input} placeholder={t("Fill #rrggbb")} value={fromFill} onChange={(e) => setFromFill(e.target.value)} />
         </div>
-        <div className="flex items-end gap-2">
+        <div className="flex flex-wrap items-end gap-2">
           <Button onPress={() => {
             const q = query();
             const found = typeof q === "string" ? q : findObjects(scene(), q);
             if (typeof found !== "string") useScene.getState().setSelection(found.map((n) => n.id));
             reply(found, tn("{n} found and selected.", (found as unknown[]).length));
           }}>{t("Find")}</Button>
-          <input aria-label={t("Change fill to")} className={cls.input} placeholder={t("New fill #rrggbb")} value={toFill} onChange={(e) => setToFill(e.target.value)} />
+          <input aria-label={t("Change fill to")} className={`${cls.input} flex-1 basis-52`} placeholder={t("New fill #rrggbb")} value={toFill} onChange={(e) => setToFill(e.target.value)} />
           <Button isDisabled={toFill === ""} onPress={() => {
             const q = query();
             const to = hex(toFill);
@@ -214,9 +214,10 @@ function Form({ onDone }: { onDone: () => void }) {
 export function ObjectToolsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   const scene = useScene((s) => s.scene);
   if (!scene || !isOpen) return null;
+  // At the side and with no dimming: every change shows on the page at once.
   return (
-    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Modal className="flex max-h-[90vh] w-full max-w-[620px] flex-col overflow-hidden rounded-xl glass-thick p-4 text-[13px] text-fg">
+    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-end justify-end p-4 sm:items-start sm:pt-16">
+      <Modal className="flex max-h-[60vh] sm:max-h-[80vh] w-full max-w-[440px] flex-col overflow-hidden rounded-xl glass-thick p-4 text-[13px] text-fg">
         <Form onDone={() => onOpenChange(false)} />
       </Modal>
     </ModalOverlay>
