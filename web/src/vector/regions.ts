@@ -1,4 +1,4 @@
-import polygonClipping from "polygon-clipping";
+import { clip as polygonClipping } from "@/vector/clip";
 import type { Geom, MultiPolygon, Pair, Ring } from "polygon-clipping";
 import { applyTransform, compose, invertTransform, localTransformOf, worldTransformOf, type Transform } from "@/canvas/transform";
 import { childrenOf } from "@/store/tree";

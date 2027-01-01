@@ -1,4 +1,4 @@
-import polygonClipping from "polygon-clipping";
+import { clip as polygonClipping } from "@/vector/clip";
 import type { MultiPolygon, Pair, Ring } from "polygon-clipping";
 import type { NodeLite, StrokeLite, WidthPointLite } from "@/store/types";
 import { vectorStyleOf } from "@/renderer/vectorStyle";

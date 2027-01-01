@@ -1,4 +1,4 @@
-import polygonClipping from "polygon-clipping";
+import { clip as polygonClipping } from "@/vector/clip";
 import type { MultiPolygon, Pair, Ring } from "polygon-clipping";
 import { create } from "@bufbuild/protobuf";
 import { NodeSchema } from "@/gen/opendesigner/v1/opendesigner_pb";
