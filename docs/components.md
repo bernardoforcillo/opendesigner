@@ -82,7 +82,7 @@ sides, rejections included.
 - **Editor**: in the Components panel, the pen button on a component opens the
   component dialog: create a variant set, add options and axes, move this component
   to another combination, duplicate it as a new variant, and add properties from the
-  nodes selected on the canvas (boolean: show/hide; text: content). A selected
+  layers ticked in the dialog, where the selected ones are ticked already (boolean: show/hide; text: content). A selected
   instance shows its variant selects and property controls in the properties panel;
   switching variant keeps the values of the properties the new variant also has.
 - **MCP**: `create_instance`, `list_component_sets`, `set_component_set`,
