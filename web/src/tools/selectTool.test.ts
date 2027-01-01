@@ -1,3 +1,4 @@
+import { useFlowUi } from "@/store/flowUi";
 import { applyOp } from "@/store/applyOp";
 import { createTableOps, readTable } from "@/tools/tableOps";
 import { makeSetTextOp } from "@/tools/ops";
@@ -95,6 +96,63 @@ beforeEach(() => {
   useScene.getState().setScene({
     ...emptyScene("doc-1", "u"),
     nodes: nodesOf({ a: node("a", 0, "a000000"), b: node("b", 100, "a000001") }),
+  });
+});
+
+describe("selectTool, inside a screen", () => {
+  const install = (over: object = {}) => useScene.getState().setScene({
+    ...emptyScene("doc-1", "u"),
+    nodes: nodesOf({
+      s: node("s", 0, "a0", { kind: "frame", width: 400, height: 400 }),
+      a: node("a", 50, "a1", { parentId: "s", y: 50, width: 40, height: 40 }),
+      b: node("b", 120, "a2", { parentId: "s", y: 50, width: 40, height: 40 }),
+      far: node("far", 300, "a3", { parentId: "s", y: 300, width: 40, height: 40 }),
+      out: node("out", 420, "a4", { y: 50, width: 40, height: 40 }),
+    }),
+    ...over,
+  });
+  const drag = (x: number, y: number, x2: number, y2: number, shift = false) => {
+    const tool = createSelectTool(), ctx = fakeCtx();
+    tool.onPointerDown!(at(x, y, shift), ctx);
+    tool.onPointerMove!(at(x2, y2, shift), ctx);
+    tool.onPointerUp!(at(x2, y2, shift), ctx);
+  };
+  const st = () => useScene.getState();
+  afterEach(() => useFlowUi.setState({ mode: "design" }));
+
+  it("a drag from its empty part takes the objects inside, and moves nothing", () => {
+    install();
+    drag(20, 20, 200, 100);
+    expect(st().selection).toEqual(["a", "b"]);
+    expect(st().scene!.nodes.at("s")!.x).toBe(0);
+    expect(st().undoStack).toHaveLength(0);
+    expect(st().marquee).toBeNull();
+    // Only of this screen, and added to what was chosen with Shift.
+    drag(280, 290, 480, 20);
+    expect(st().selection).toEqual([]);
+    st().setSelection(["a"]);
+    drag(280, 280, 350, 350, true);
+    expect(st().selection).toEqual(["a", "far"]);
+  });
+
+  it("a click selects the screen, and a screen selected is moved by dragging it", () => {
+    install();
+    drag(20, 20, 20, 20);
+    expect(st().selection).toEqual(["s"]);
+    expect(st().marquee).toBeNull();
+    drag(20, 20, 60, 20);
+    expect(st().scene!.nodes.at("s")!.x).toBe(40);
+  });
+
+  it("a book's frame and a screen in Flows move at once", () => {
+    install({ settings: { vertical: "publishing" } });
+    drag(20, 20, 60, 20);
+    expect(st().scene!.nodes.at("s")!.x).toBe(40);
+    install();
+    useFlowUi.setState({ mode: "flows" });
+    st().setSelection([]);
+    drag(20, 20, 60, 20);
+    expect(st().scene!.nodes.at("s")!.x).toBe(40);
   });
 });
 

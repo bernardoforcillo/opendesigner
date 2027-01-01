@@ -33,7 +33,9 @@ import { useOverrideFocus } from "@/store/overrideFocus";
 import { usePanels } from "@/ui/shell/panels";
 import { cellOf, readTable, removeInOneStep, tableIdOf } from "@/tools/tableOps";
 import { enterTargetOf, selectionTargetOf, selectionTargetsOf } from "@/store/groups";
-import { subtreeOf, topmostOf } from "@/store/tree";
+import { childrenOf, subtreeOf, topmostOf } from "@/store/tree";
+import { verticalOf } from "@/store/docSettings";
+import { useFlowUi } from "@/store/flowUi";
 import { groupOps, noteCellStays, ungroupOps } from "@/tools/grouping";
 import { creatingId, masterItemAt, overrideMasterItemOps } from "@/tools/pageOps";
 import { cornerHandleHit, cornerHandleOf, cornerRadiusAt, cornerRadiusOp } from "@/selection/cornerHandle";
@@ -188,6 +190,22 @@ export function nodesInMarquee(scene: SceneState, bounds: Bounds, currentPageId?
   return nodesIntersecting(scene, bounds, currentPageId);
 }
 
+// The shorter side from which a frame on the page is a SCREEN to work inside. Below it is a button or a small card,
+// grabbed as one thing.
+const SCREEN_MIN_SIDE = 160;
+
+/**
+ * A screen with something in it, where a drag from its empty part draws a marquee over its content. Not in a book,
+ * where a frame is a box of the layout, nor in Flows, where screens are arranged by dragging them; not a note of the board or a main component, which are picked up whole.
+ */
+function opensMarquee(scene: SceneState, id: string): boolean {
+  const n = scene.nodes.at(id);
+  return n?.kind === "frame" && !n.locked && useFlowUi.getState().mode === "design" && Math.min(n.width, n.height) >= SCREEN_MIN_SIDE
+    && scene.pages.some((p) => p.id === n.parentId) && verticalOf(scene) !== "publishing"
+    && childrenOf(scene, id).some((c) => c.visible && !c.locked)
+    && boardTextOf(scene, id) === null && !Object.values(scene.components).some((c) => c.rootNodeId === id);
+}
+
 function union(base: string[], extra: string[]): string[] {
   const seen = new Set(base);
   return [...base, ...extra.filter((id) => !seen.has(id))];
@@ -333,6 +351,8 @@ export function createSelectTool(): Tool {
   let marqueeAnchor: { x: number; y: number } | null = null;
   let marqueeBase: string[] | null = null;
   let preMarqueeSelection: string[] | null = null;
+  /** The screen the marquee was started in (opensMarquee): it takes only what is inside. null on the bare page. */
+  let marqueeIn: string | null = null;
 
   // --- double-click on a text node --------------------------------------------
   let lastClick: { id: string; time: number } | null = null;
@@ -586,6 +606,7 @@ export function createSelectTool(): Tool {
     marqueeAnchor = null;
     marqueeBase = null;
     preMarqueeSelection = null;
+    marqueeIn = null;
     useScene.getState().setMarquee(null);
   }
 
@@ -814,6 +835,19 @@ export function createSelectTool(): Tool {
         return;
       }
 
+      // THE EMPTY PART OF A SCREEN. A click selects the screen; a drag takes what is inside it. It used to carry the
+      // whole screen away, and several objects of one screen could only be picked one by one. A screen already
+      // selected is moved by dragging it, from anywhere.
+      const now = useScene.getState().selection;
+      if (target.id && target.id === hitId && !now.includes(hitId) && opensMarquee(scene, hitId)) {
+        preMarqueeSelection = now;
+        marqueeBase = e.shiftKey ? now : [];
+        marqueeAnchor = world;
+        marqueeIn = hitId;
+        store.setSelection(union(marqueeBase, [hitId]));
+        return;
+      }
+
       // Shift on a node already selected takes it out on RELEASE: pressed and dragged, it moves in a straight line
       // (see dragDelta), and taking it out at once left nothing to drag.
       toggleOff = target.mode === "toggle" && store.selection.includes(target.id) ? target.id : null;
@@ -899,7 +933,13 @@ export function createSelectTool(): Tool {
       }
       if (marqueeAnchor) {
         const world = ctx.toWorld(e);
-        useScene.getState().setMarquee(normalizeRect(marqueeAnchor.x, marqueeAnchor.y, world.x, world.y));
+        const box = normalizeRect(marqueeAnchor.x, marqueeAnchor.y, world.x, world.y);
+        if (marqueeIn && !useScene.getState().marquee) {
+          const slop = MARQUEE_SLOP_PX / ctx.getCamera().zoom;
+          if (box.width < slop && box.height < slop) return; // still a click on the screen
+          useScene.getState().setSelection(marqueeBase ?? []);
+        }
+        useScene.getState().setMarquee(box);
         return;
       }
       if (!dragAnchor || !dragStart) {
@@ -994,10 +1034,13 @@ export function createSelectTool(): Tool {
         // way to grab a group's content without entering it. The
         // context is the PRE-marquee selection: the current one was
         // cleared at pointerdown.
-        const inside =
-          scene && !isClick
-            ? selectionTargetsOf(scene, nodesInMarquee(scene, box, useScene.getState().currentPageId), preMarqueeSelection ?? [])
-            : [];
+        const screen = marqueeIn;
+        const taken = scene && !isClick ? nodesInMarquee(scene, box, useScene.getState().currentPageId) : [];
+        const own = scene && screen ? new Set(subtreeOf(scene, screen).map((n) => n.id)) : null;
+        const inside = !scene ? []
+          : !screen || !own ? selectionTargetsOf(scene, taken, preMarqueeSelection ?? [])
+          : isClick ? [screen]
+          : topmostOf(scene, selectionTargetsOf(scene, taken.filter((id) => id !== screen && own.has(id)), preMarqueeSelection ?? []));
         useScene.getState().setSelection(union(marqueeBase ?? [], inside));
         resetMarquee();
         return;
