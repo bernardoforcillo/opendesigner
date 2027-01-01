@@ -103,10 +103,9 @@ export function ComponentsPanel() {
                     <span title={label} className={`${variants > 1 ? "line-clamp-1 break-all" : "line-clamp-2 break-words"} font-medium leading-tight`}>{label}</span>
                     {variants > 1 && <span className="block text-[11px] leading-tight text-fg-subtle">{tn("{n} variants", variants)}</span>}
                   </span>
-                  {/* The sign of what a click does is always there; its word comes with the pointer, which has room for it. */}
+                  {/* The sign of what a click does. Its word came with the pointer and pushed the name onto a second line. */}
                   <span aria-hidden className="flex shrink-0 items-center gap-1 text-[11px] font-medium text-fg-subtle group-hover:text-fg">
                     <Icon name="plus" size={12} />
-                    <span className="hidden group-hover:inline group-data-[focus-visible]:inline">{t("Insert")}</span>
                   </span>
                 </RacButton>
                 <IconButton
