@@ -827,7 +827,7 @@ function PropertiesPanelBody() {
         <EmptyState
           icon="select"
           title={t("No selection")}
-          hint={inFlows ? (writable ? t("Select a screen to edit its metadata.") : t("Select a screen to read its metadata."))
+          hint={inFlows ? (writable ? t("Select a screen to set its type, status and route.") : t("Select a screen to see its type, status and route."))
             : writable ? t("Select an element on the canvas or in the layers to read and edit its properties.") : t("Select an element on the canvas or in the layers to read its properties.")}
         />
         <DocumentExport />

@@ -49,7 +49,7 @@ describe("ScreenMetaEditor", () => {
     try {
       select("A", "B");
       render(<ScreenMetaEditor />);
-      expect(screen.getByText("Select a screen to read its metadata.")).toBeInTheDocument();
+      expect(screen.getByText("Select a screen to see its type, status and route.")).toBeInTheDocument();
       cleanup();
       select("A");
       render(<ScreenMetaEditor />);

@@ -119,7 +119,7 @@ describe("without selection", () => {
     useFlowUi.getState().setMode("flows");
     try {
       render(<PropertiesPanel />);
-      expect(screen.getByText("Select a screen to edit its metadata.")).toBeInTheDocument();
+      expect(screen.getByText("Select a screen to set its type, status and route.")).toBeInTheDocument();
     } finally {
       useFlowUi.getState().setMode("design");
     }

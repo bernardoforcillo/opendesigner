@@ -55,7 +55,7 @@ export function ScreenMetaEditor() {
     return (
       <div className="flex items-center gap-2 border-b border-line px-3 py-3 text-[12px] text-fg-subtle">
         <FlowIcon name="device" size={14} className="shrink-0" />
-        <span>{writable ? t("Select a screen to edit its metadata.") : t("Select a screen to read its metadata.")}</span>
+        <span>{writable ? t("Select a screen to set its type, status and route.") : t("Select a screen to see its type, status and route.")}</span>
       </div>
     );
   }

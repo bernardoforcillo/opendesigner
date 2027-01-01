@@ -191,6 +191,20 @@ describe("FlowPanel: transitions", () => {
     expect(r2).toHaveAccessibleName("Transition B to C. Click. if cart=full. paid=true");
   });
 
+  it("the condition is a sentence in the reader's language, and the last way out is not a condition", () => {
+    const doc = populated();
+    install({ ...doc, transitions: { ...doc.transitions, t1: { ...doc.transitions.t1, guard: "else" } } });
+    act(() => { useLanguage.getState().set("it"); });
+    try {
+      render(<FlowPanel />);
+      expect(screen.getByText("se cart=full")).toBeInTheDocument();
+      expect(screen.getByText("altrimenti")).toBeInTheDocument();
+      expect(screen.queryByText(/^if/)).toBeNull();
+    } finally {
+      act(() => { useLanguage.getState().set("system"); });
+    }
+  });
+
   it("a row, or a flow, whose screens are on another page goes to that page", () => {
     const s = useScene.getState().scene!;
     act(() => useScene.setState({ scene: { ...s, pages: [...s.pages, { ...s.pages[0]!, id: "other", name: "Other" }] }, currentPageId: "other" }));

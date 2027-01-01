@@ -108,6 +108,9 @@ const ANIMATION_LABELS: Record<string, MessageKey> = {
   smart: "Smart animate", overlay: "Open as overlay", "set-variant": "Change component variant",
 };
 
+/** A guard that is the last way out of a chain, not a condition of its own. */
+const isElse = (guard: string) => /^(else|otherwise)$/i.test(guard.trim());
+
 // The if / else if / else chain of a hotspot (Transition.order): the branches the player tries in
 // sequence, the first whose guard holds applying. Outside a chain a transition is independent.
 function ChainRow({ scene, t }: { scene: SceneState; t: TransitionLite }) {
@@ -121,7 +124,7 @@ function ChainRow({ scene, t }: { scene: SceneState; t: TransitionLite }) {
       </Field>
     );
   }
-  const role = /^(else|otherwise)$/i.test(t.guard.trim()) ? "else" : at === 0 ? "if" : t.guard.trim() === "" ? tt("else (no condition)") : "else if";
+  const role = isElse(t.guard) ? "else" : at === 0 ? "if" : t.guard.trim() === "" ? tt("else (no condition)") : "else if";
   return (
     <Field label={tt("Chain")} wide>
       <span className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -277,7 +280,9 @@ function Transitions({ scene, flow }: { scene: SceneState; flow: FlowLite }) {
             const label = t.label.trim();
             // What the row shows under the two screens is read aloud too: two transitions between the same
             // screens differ only there.
-            const said = [label, t.trigger !== "" ? tx(TRIGGER_LABELS[t.trigger] ?? t.trigger) : "", t.guard !== "" ? `if ${t.guard}` : "", t.effect].filter(Boolean);
+            // A sentence for whoever reads the flow, so it is translated; the chain's own if / else stay as in code.
+            const when = t.guard === "" ? "" : isElse(t.guard) ? tt("otherwise") : tt("if {guard}", { guard: t.guard });
+            const said = [label, t.trigger !== "" ? tx(TRIGGER_LABELS[t.trigger] ?? t.trigger) : "", when, t.effect].filter(Boolean);
             return (
               <li
                 key={t.id}
@@ -307,7 +312,7 @@ function Transitions({ scene, flow }: { scene: SceneState; flow: FlowLite }) {
                   {(t.guard !== "" || t.effect !== "") && (
                     <span className="flex min-w-0 flex-wrap gap-1">
                       {t.guard !== "" && (
-                        <span className="max-w-full truncate rounded bg-warn-soft px-1.5 font-mono text-[11px] text-warn">{`if ${t.guard}`}</span>
+                        <span className="max-w-full truncate rounded bg-warn-soft px-1.5 font-mono text-[11px] text-warn">{when}</span>
                       )}
                       {t.effect !== "" && (
                         <span className="max-w-full truncate rounded bg-surface-3 px-1.5 font-mono text-[11px] text-fg-muted">{t.effect}</span>
