@@ -1,4 +1,4 @@
-import { pageOf } from "@/store/instanceOps";
+import { pageOf, showsItselfIn } from "@/store/instanceOps";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { Bounds } from "@/canvas/geometry";
 import { contentWorldBounds } from "@/store/groups";
@@ -77,6 +77,8 @@ function frameAt(scene: SceneState, dragged: ReadonlySet<string>, p: { x: number
   for (const n of [...scene.nodes.values()]) {
     if (!hasLayout(n) || !n.visible || pageOf(scene, n.id) !== page) continue;
     if (dragged.has(n.id) || [...dragged].some((d) => isAncestorOf(scene, d, n.id))) continue;
+    // Nor an instance in its own component.
+    if ([...dragged].some((d) => showsItselfIn(scene, d, n.id))) continue;
     const b = contentWorldBounds(scene, n);
     if (!b || p.x < b.x || p.x > b.x + b.width || p.y < b.y || p.y > b.y + b.height) continue;
     let depth = 0;

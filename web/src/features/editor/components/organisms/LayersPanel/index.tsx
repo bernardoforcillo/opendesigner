@@ -10,6 +10,7 @@ import { useRenameLayer } from "@/store/renameLayer";
 import { useScene } from "@/store/store";
 import { orderKeyBetween } from "@/store/orderKey";
 import { ancestorsOf, childIndexOf, childrenOf, isAncestorOf, subtreeOf, topmostOf } from "@/store/tree";
+import { showsItselfIn } from "@/store/instanceOps";
 import { sceneIndexOf } from "@/renderer/sceneIndex";
 import { makeReparentOp, makeSetPropsOp } from "@/tools/ops";
 import { canWrite, useAccess } from "@/rpc/access";
@@ -629,6 +630,8 @@ export function LayersPanel() {
     if (!plan) return;
     // A table's grid is its cells and nothing else: a cell is not dragged out of it, nor another layer into it.
     if (plan.kind !== "reorder" && (cellOf(cur, fromId) !== null || readTable(cur, plan.parentId) !== null)) return;
+    // Nor an instance into the component it shows, which would contain itself.
+    if (plan.kind !== "reorder" && showsItselfIn(cur, fromId, plan.parentId)) return;
     const store = useScene.getState();
     store.beginGesture();
     if (plan.kind === "reorder") {

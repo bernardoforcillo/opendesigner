@@ -50,6 +50,11 @@ export function instanceCycle(state: SceneState, id: string, componentId: string
   return containingComponents(state, id).some((host) => componentReaches(state, componentId, host, new Set()));
 }
 
+/** Put in `parentId`, node `id` would be part of a component that it shows: the component would contain itself. */
+export function showsItselfIn(state: SceneState, id: string, parentId: string): boolean {
+  return subtreeOf(state, id).some((n) => n.instance !== undefined && instanceCycle(state, parentId, n.instance.componentId));
+}
+
 function overrideTargetOk(state: SceneState, componentId: string, masterNodeId: string): boolean {
   if (!state.nodes.at(masterNodeId)) return false;
   const base = state.components[componentId];

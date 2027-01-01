@@ -1,7 +1,7 @@
 import { unionBounds, type Bounds } from "@/canvas/geometry";
 import { localToWorld, localTransformOf, mapBounds, worldToLocal } from "@/canvas/transform";
 import { contentWorldBounds } from "@/store/groups";
-import { pageOf } from "@/store/instanceOps";
+import { pageOf, showsItselfIn } from "@/store/instanceOps";
 import { ancestorsOf, childrenOf } from "@/store/tree";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { orderKeyBetween } from "@/store/orderKey";
@@ -119,7 +119,7 @@ export function screenDropOps(scene: SceneState, moved: Readonly<Record<string, 
     // Where its middle is, in the world: nothing around it is turned, so spaces differ by where they start.
     const cx = from.x + own.x + (pos.x - n.x) + own.width / 2, cy = from.y + own.y + (pos.y - n.y) + own.height / 2;
     const home = new Set(above.map((a) => a.id));
-    const target = frameUnder(scene, pageId, (f, ox, oy) => f.id !== id && !(f.id in moved) && (!f.locked || home.has(f.id)) && inside(f, cx - ox, cy - oy)
+    const target = frameUnder(scene, pageId, (f, ox, oy) => f.id !== id && !(f.id in moved) && (!f.locked || home.has(f.id)) && inside(f, cx - ox, cy - oy) && !showsItselfIn(scene, id, f.id)
       && (f.parentId === pageId || home.has(f.id) || (!free && own.width <= f.width && own.height <= f.height)));
     if (target === n.parentId) continue;
     const p = worldToLocal(scene, target, from.x + pos.x, from.y + pos.y);
