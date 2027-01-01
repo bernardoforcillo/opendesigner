@@ -17,7 +17,6 @@ import { StatusBar } from "@/ui/shell/StatusBar";
 import { PagesList } from "@/ui/shell/PagesList";
 import { ModeTabs } from "@/ui/shell/ModeTabs";
 import { ShareHeader } from "@/ui/shell/ShareHeader";
-import { ZoomMenu } from "@/ui/shell/ZoomMenu";
 import { useFindDialog, useVariablesDialog } from "@/store/dialogs";
 import { attachTextDrafts } from "@/store/textDraft";
 import { isNetworkFailure } from "@/store/networkError";
@@ -1095,12 +1094,11 @@ export function App() {
             </Tabs>
           </aside>
         ) : (
-        <aside aria-label={mode === "dev" ? t("Ship") : t("Properties")} className={`${rightOpen ? "flex" : "hidden"} ${mode === "dev" ? "w-72" : "w-64"} shrink-0 flex-col overflow-hidden ${ISLAND_CLS}`}>
+        <aside aria-label={mode === "dev" ? t("Ship") : t("Properties")} className={`${rightOpen ? "flex" : "hidden"} w-72 shrink-0 flex-col overflow-hidden ${ISLAND_CLS}`}>
           <ShareHeader presence={presenceBar} />
-          {/* The mode tabs and the zoom, at the top of the right panel as in a design tool. */}
-          <div className="flex h-10 shrink-0 items-center gap-1 border-b border-line pl-1.5 pr-1.5">
+          {/* The mode tabs, at the top of the right panel as in a design tool. */}
+          <div className="flex h-10 shrink-0 items-center gap-1 border-b border-line px-1.5">
             <ModeTabs />
-            <span className="ml-auto"><ZoomMenu /></span>
           </div>
           <div className="min-h-0 flex-1 overflow-hidden">
           {mode === "dev" ? (

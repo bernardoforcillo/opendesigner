@@ -1,3 +1,4 @@
+import { tryPrototype } from "@/flow/tryPrototype";
 import { addPage, deletePage, duplicatePage } from "@/tools/pageEdits";
 import { runZoom } from "@/canvas/zoomCommands";
 import type { PaletteAction } from "@/store/actions";
@@ -110,16 +111,8 @@ export function buildPaletteActions(o: {
     if (also) a.also = [...new Set([tr.t(also[0]), EN.t(also[0]), also[1], ...(also[2] ? [tr.t(also[2]), EN.t(also[2])] : [])].filter(Boolean))].join(", ");
   }
   if (o.modes.includes("flows")) {
-    // "present", "prototype" or "try" typed here must open the player, not only an agent: the play button
-    // lives in Flows and the pipeline step in Develop, and from Design neither is on screen.
-    add("flow:present", plain("Try the prototype", "Modes"), () => {
-      const scene = useScene.getState().scene;
-      const ui = useFlowUi.getState();
-      ui.setMode("flows");
-      // Without a flow there is nothing to present: we stop at Flows, as the pipeline step does.
-      if (scene && Object.keys(scene.flows).length > 0) ui.setPresenting(true);
-      else useScene.setState({ notice: tr.t("Connect two screens first: then the prototype can be tried.") });
-    });
+    // "present", "prototype" or "try" typed here must open the player, not only an agent.
+    add("flow:present", plain("Try the prototype", "Modes"), tryPrototype);
     // The button in Flows says "Present": that word finds it too.
     out[out.length - 1]!.also = [...new Set([tr, EN].flatMap((x) => [x.t("Present"), x.t("play, preview")]))].join(", ");
   }

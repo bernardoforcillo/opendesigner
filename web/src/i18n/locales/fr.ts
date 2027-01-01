@@ -6,7 +6,7 @@ import type { MessageKey } from "@/i18n/locales/en";
 export const fr: Record<MessageKey, Message> = {
   "Document": "Document", "Mode": "Mode", "Open left panel": "Ouvrir le panneau de gauche", "Close left panel": "Fermer le panneau de gauche",
   "Open right panel": "Ouvrir le panneau de droite", "Close right panel": "Fermer le panneau de droite",
-  "Board": "Tableau", "Design": "Conception", "Flows": "Parcours", "Develop": "Développement",
+  "Board": "Tableau", "Design": "Design", "Flows": "Parcours", "Develop": "Développement",
   "An infinite board: sticky notes, text and arrows": "Un tableau infini : notes adhésives, texte et flèches",
   "Draw the screens": "Dessinez les écrans",
   "Connect the screens and try the prototype": "Reliez les écrans et essayez le prototype",
@@ -2239,7 +2239,7 @@ export const fr: Record<MessageKey, Message> = {
   "No frame": "Sans cadre",
   // Home: verticals, journey, delete dialog, document cards, document not found
   "Publishing": "Édition",
-  "Design × Development": "Conception × Développement",
+  "Design × Development": "Design × Développement",
   "What do you want to publish?": "Que voulez-vous publier ?",
   "Start from a template or a blank page: set the sheet, lay out the text so it flows, style it once, and take a PDF or an EPUB home.": "Partez d’un modèle ou d’une page vierge : définissez la feuille, mettez en page le texte pour qu’il se déroule, stylez-le une fois et repartez avec un PDF ou un EPUB.",
   "What do you want to design today?": "Que voulez-vous concevoir aujourd’hui ?",

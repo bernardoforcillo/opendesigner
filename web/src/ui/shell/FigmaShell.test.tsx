@@ -1,7 +1,7 @@
 import { useAccess } from "@/rpc/access";
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
+import { act, render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { ModeTabs } from "@/ui/shell/ModeTabs";
 import { PagesList } from "@/ui/shell/PagesList";
@@ -103,5 +103,20 @@ describe("ShareHeader", () => {
     fireEvent.click(screen.getByRole("button", { name: "Share document" }));
     expect(useShareDialog.getState().open).toBe(true);
     useShareDialog.getState().setOpen(false);
+  });
+
+  it("tries the prototype from any mode; with nothing connected it says what is missing", () => {
+    render(<ShareHeader presence={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "Try the prototype" }));
+    expect(useFlowUi.getState()).toMatchObject({ mode: "flows", presenting: false });
+    expect(useScene.getState().notice).toMatch(/Connect two screens first/);
+    act(() => useScene.getState().setScene({ ...doc(), flows: { f: { id: "f", name: "F", startNodeId: "A", orderKey: "a" } } } as unknown as SceneState));
+    act(() => useFlowUi.getState().setMode("dev"));
+    fireEvent.click(screen.getByRole("button", { name: "Try the prototype" }));
+    expect(useFlowUi.getState()).toMatchObject({ mode: "flows", presenting: true });
+    act(() => useFlowUi.getState().setPresenting(false));
+    // A poster has no prototype.
+    act(() => useScene.getState().setScene(doc("design")));
+    expect(screen.queryByRole("button", { name: "Try the prototype" })).toBeNull();
   });
 });
