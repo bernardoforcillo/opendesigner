@@ -6,6 +6,8 @@ import { canWrite, useAccess } from "@/rpc/access";
 import { useT } from "@/i18n";
 import { ComponentThumb } from "@features/editor/components/atoms/ComponentThumb";
 import { ComponentDialog } from "@/ui/ComponentDialog";
+import type { SceneState } from "@/store/types";
+import { membersOf } from "@/ui/componentOps";
 import { createComponentFromSelection } from "@/tools/createComponent";
 import { dragComponent, placeInstance } from "@/tools/placeInstance";
 
@@ -18,12 +20,23 @@ import { dragComponent, placeInstance } from "@/tools/placeInstance";
 // is ONE gesture = one op (CreateNode of a node of kind "instance") = one undo entry,
 // and goes through beginGesture/endGesture like the tools and the other panels.
 
+/**
+ * The variant that stands for its set: the one with the first option of every axis, else the first there is. Each variant
+ * had a card of its own, and a button in six states filled the list with six times the same name; which one an
+ * instance shows is chosen on the instance.
+ */
+function firstOfSet(scene: SceneState, setId: string): string | undefined {
+  const there = membersOf(scene, setId).filter((m) => scene.nodes.has(m.c.rootNodeId));
+  const axes = scene.componentSets[setId]?.axes ?? [];
+  return (there.find((m) => axes.every((a) => m.c.variant?.[a.name] === a.options[0])) ?? there[0])?.id;
+}
+
 export function ComponentsPanel() {
-  const { t } = useT();
+  const { t, tn } = useT();
   const role = useAccess((s) => s.role);
   const scene = useScene((s) => s.scene);
   // A component whose layer was deleted stays registered, and comes back with an undo; there is nothing to place.
-  const entries = scene ? Object.entries(scene.components).filter(([, c]) => scene.nodes.at(c.rootNodeId) !== undefined) : [];
+  const entries = scene ? Object.entries(scene.components).filter(([id, c]) => scene.nodes.at(c.rootNodeId) !== undefined && (!c.setId || firstOfSet(scene, c.setId) === id)) : [];
   // The component whose variants and properties are being edited (ComponentDialog).
   const [editing, setEditing] = useState<string | null>(null);
   // The press became a drag onto the canvas: letting go on the card is not a click on it.
@@ -62,7 +75,9 @@ export function ComponentsPanel() {
       ) : (
         <ul aria-label={t("Components")} className="flex flex-col gap-1 px-2 pb-2">
           {entries.map(([id, comp]) => {
-            const label = comp.name.trim() !== "" ? comp.name : t("Unnamed component");
+            const set = comp.setId ? scene?.componentSets[comp.setId] : undefined;
+            const variants = scene && set ? membersOf(scene, set.id).filter((m) => scene.nodes.has(m.c.rootNodeId)).length : 0;
+            const label = (variants > 1 && set?.name.trim()) || comp.name.trim() || t("Unnamed component");
             return (
               <li
                 key={id} className="relative"
@@ -84,7 +99,10 @@ export function ComponentsPanel() {
                   }
                 >
                   <ComponentThumb rootNodeId={comp.rootNodeId} />
-                  <span title={label} className="line-clamp-2 min-w-0 flex-1 break-words font-medium leading-tight">{label}</span>
+                  <span className="min-w-0 flex-1">
+                    <span title={label} className={`${variants > 1 ? "line-clamp-1 break-all" : "line-clamp-2 break-words"} font-medium leading-tight`}>{label}</span>
+                    {variants > 1 && <span className="block text-[11px] leading-tight text-fg-subtle">{tn("{n} variants", variants)}</span>}
+                  </span>
                   <span
                     aria-hidden
                     className="hidden shrink-0 items-center gap-1 text-[11px] font-medium text-fg-subtle [@media(hover:none)]:flex group-hover:flex group-data-[focus-visible]:flex"

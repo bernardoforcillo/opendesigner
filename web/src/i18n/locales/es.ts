@@ -1350,6 +1350,7 @@ export const es: Record<MessageKey, Message> = {
   "No slips found.": "No se encontraron descuidos.",
   "Correct automatically": "Corregir automáticamente",
   "What is left is for you to judge.": "Lo que queda debes valorarlo tú.",
+  "{n} variants": { one: "{n} variante", other: "{n} variantes" },
   "{n} corrections made, which Undo takes back.": { one: "{n} corrección hecha; Deshacer la revierte.", other: "{n} correcciones hechas; Deshacer las revierte." },
   "There is already a condition with this name.": "Ya existe una condición con este nombre.",
   "Use letters without accents, digits, spaces, - and _.": "Usa letras sin acentos, cifras, espacios, - y _.",

@@ -1350,6 +1350,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "No slips found.": "未发现问题。",
   "Correct automatically": "自动更正",
   "What is left is for you to judge.": "其余的请自行判断。",
+  "{n} variants": { one: "{n}个变体", other: "{n}个变体" },
   "{n} corrections made, which Undo takes back.": { one: "已更正 {n} 处，可用“撤销”还原。", other: "已更正 {n} 处，可用“撤销”还原。" },
   "There is already a condition with this name.": "已有同名条件。",
   "Use letters without accents, digits, spaces, - and _.": "请使用不带重音的字母、数字、空格、- 和 _。",

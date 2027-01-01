@@ -1350,6 +1350,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "No slips found.": "Nenhum deslize encontrado.",
   "Correct automatically": "Corrigir automaticamente",
   "What is left is for you to judge.": "O que resta fica a seu critério.",
+  "{n} variants": { one: "{n} variante", other: "{n} variantes" },
   "{n} corrections made, which Undo takes back.": { one: "{n} correção feita; Desfazer a reverte.", other: "{n} correções feitas; Desfazer as reverte." },
   "There is already a condition with this name.": "Já existe uma condição com este nome.",
   "Use letters without accents, digits, spaces, - and _.": "Use letras sem acento, números, espaços, - e _.",

@@ -79,6 +79,26 @@ describe("component list", () => {
   });
 });
 
+describe("variants", () => {
+  // Each had a card: a button in six states filled the list with six times the same name.
+  it("a set is one card, with how many variants it has, and places its first one", async () => {
+    const scene = emptyScene("doc-1", "Untitled");
+    for (const id of ["m1", "m2"]) scene.nodes = scene.nodes.set(id, frameNode(id));
+    scene.componentSets = { s: { id: "s", name: "Button", axes: [{ name: "State", options: ["default", "hover"] }] } };
+    scene.components = {
+      b: { rootNodeId: "m2", name: "Button hover", setId: "s", variant: { State: "hover" } },
+      z: { rootNodeId: "m1", name: "Button main", setId: "s", variant: { State: "default" } },
+    };
+    useScene.getState().setScene(scene);
+    render(<ComponentsPanel />);
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.getByText("2 variants")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Button" }));
+    const id = useScene.getState().selection[0]!;
+    expect(useScene.getState().scene!.nodes.at(id).instance?.componentId).toBe("z");
+  });
+});
+
 describe("placing an instance", () => {
   it("emits ONE CreateNode of a node of kind instance, under the current page, and selects it", async () => {
     installWithComponent();

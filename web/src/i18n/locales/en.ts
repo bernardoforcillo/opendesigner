@@ -2218,6 +2218,7 @@ const PLAIN = [
 ] as const;
 
 const PLURALS = {
+  "{n} variants": { one: "{n} variant", other: "{n} variants" },
   "{n} corrections made, which Undo takes back.": { one: "{n} correction made, which Undo takes back.", other: "{n} corrections made, which Undo takes back." },
   "Imported {n} pages with their shapes and text. Images, effects, styles and master pages are not carried over.": { one: "Imported {n} page with its shapes and text. Images, effects, styles and master pages are not carried over.", other: "Imported {n} pages with their shapes and text. Images, effects, styles and master pages are not carried over." },
   "{n} images not uploaded: placeholder in its place": { one: "{n} image not uploaded: placeholder in its place", other: "{n} images not uploaded: placeholder in its place" },

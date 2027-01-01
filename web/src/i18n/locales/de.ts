@@ -1350,6 +1350,7 @@ export const de: Record<MessageKey, Message> = {
   "No slips found.": "Keine Fehler gefunden.",
   "Correct automatically": "Automatisch korrigieren",
   "What is left is for you to judge.": "Was übrig ist, müssen Sie selbst beurteilen.",
+  "{n} variants": { one: "{n} Variante", other: "{n} Varianten" },
   "{n} corrections made, which Undo takes back.": { one: "{n} Korrektur vorgenommen; „Rückgängig“ nimmt sie zurück.", other: "{n} Korrekturen vorgenommen; „Rückgängig“ nimmt sie zurück." },
   "There is already a condition with this name.": "Es gibt bereits eine Bedingung mit diesem Namen.",
   "Use letters without accents, digits, spaces, - and _.": "Verwenden Sie Buchstaben ohne Akzente, Ziffern, Leerzeichen, - und _.",
