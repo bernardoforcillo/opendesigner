@@ -91,6 +91,8 @@ describe("ReadinessPanel", () => {
 
     // resolved: the badge becomes "Ready" and the row passes
     expect(screen.getByText("Ready")).toBeInTheDocument();
+    expect(screen.queryByTestId("ready-routes")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^All good/ }));
     expect(screen.getByTestId("ready-routes")).toHaveAttribute("data-state", "pass");
 
     act(() => useScene.getState().undo());
@@ -103,6 +105,7 @@ describe("ReadinessPanel", () => {
     render(<ReadinessPanel />);
     fireEvent.click(screen.getByRole("button", { name: "Set the start" }));
     expect(useScene.getState().scene!.flows.f1.startId).toBe("B");
+    fireEvent.click(screen.getByRole("button", { name: /^All good/ }));
     expect(screen.getByTestId("ready-start")).toHaveAttribute("data-state", "pass");
   });
 
@@ -149,7 +152,7 @@ describe("ShipPanel", () => {
     setCodeFetcher(spy);
     withReport();
     render(<ShipPanel />);
-    fireEvent.click(screen.getByRole("button", { name: /^t-react\.zip$/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Download the project" }));
     await waitFor(() => expect(downloads).toHaveLength(1));
     expect(downloads[0].name).toBe("t-react.zip");
     expect(spy).toHaveBeenCalledWith("doc", "react", expect.anything());
@@ -159,7 +162,7 @@ describe("ShipPanel", () => {
   it("a server error is reported, and nothing is downloaded", async () => {
     setCodeFetcher(async () => { throw new Error("down"); });
     render(<ShipPanel />);
-    fireEvent.click(screen.getByRole("button", { name: /^t-react\.zip$/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Download the project" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("down");
     expect(downloads).toHaveLength(0);
   });
@@ -183,14 +186,14 @@ describe("ShipPanel", () => {
     setCodeFetcher(spy);
     withReport();
     render(<ShipPanel />);
-    fireEvent.click(screen.getByRole("button", { name: /^or t-swiftui\.zip \(SwiftUI\)$/ }));
+    fireEvent.click(screen.getByRole("button", { name: "SwiftUI" }));
     await waitFor(() => expect(downloads).toHaveLength(1));
     expect(downloads[0].name).toBe("t-swiftui.zip");
     expect(spy).toHaveBeenCalledWith("doc", "swiftui", expect.anything());
-    fireEvent.click(screen.getByRole("button", { name: /^or t-compose\.zip \(Jetpack Compose\)$/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Compose" }));
     await waitFor(() => expect(downloads).toHaveLength(2));
     expect(spy).toHaveBeenCalledWith("doc", "compose", expect.anything());
-    fireEvent.click(screen.getByRole("button", { name: /^or t-leptos\.zip \(Leptos \(Rust\)\)$/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Leptos" }));
     await waitFor(() => expect(downloads).toHaveLength(3));
     expect(downloads[2].name).toBe("t-leptos.zip");
     expect(spy).toHaveBeenCalledWith("doc", "leptos", expect.anything());
@@ -199,7 +202,7 @@ describe("ShipPanel", () => {
   it("without screens the zip button is disabled", () => {
     useScene.getState().setScene(emptyScene("doc", "t"));
     render(<ShipPanel />);
-    expect(screen.getByRole("button", { name: /^t-react\.zip$/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Download the project" })).toBeDisabled();
   });
 });
 

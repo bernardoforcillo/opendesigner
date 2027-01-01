@@ -4,7 +4,7 @@ import { useScene } from "@/store/store";
 import type { Progress, ReadinessItem } from "@/dev/readiness";
 import { issueSentence } from "@/flow/words";
 import { refText, useT } from "@/i18n";
-import { Badge, Button, EmptyState, Icon, cls } from "@/ui/ds";
+import { Badge, Button, EmptyState, Icon, Section, cls } from "@/ui/ds";
 import { DevIcon, type DevIconName } from "@/ui/ds/dev-parts";
 import { ReadyListSection } from "@/ui/dev/ReadyListSection";
 import { ReviewSection } from "@/ui/dev/ReviewSection";
@@ -13,7 +13,7 @@ import { applyFix, selectScreen, useReadiness } from "@/ui/dev/useReadiness";
 // "READINESS" (left column of Develop): the checklist that says whether the
 // document is ready to become code. Failures rise to the top, each
 // with its one-click "Fix" when possible; passed checks sit at the
-// bottom, faint. The computation is pure (dev/readiness.ts); here there is only the view.
+// bottom, folded. The computation is pure (dev/readiness.ts); here there is only the view.
 
 const STATE_ICON: Record<ReadinessItem["state"], { icon: DevIconName; cls: string }> = {
   pass: { icon: "circleCheck", cls: "text-ok" },
@@ -127,7 +127,9 @@ export function ReadinessPanel() {
   if (!r) return <EmptyState icon="info" title={t("No document")} />;
   const todo = r.items.filter((i) => i.state === "fail" || i.state === "warn");
   todo.sort((a, b) => Number(b.blocking && b.state === "fail") - Number(a.blocking && a.state === "fail"));
-  const rest = r.items.filter((i) => i.state === "pass" || i.state === "pending");
+  const rest = r.items.filter((i) => i.state === "pass");
+  // Not known yet, as the server has not answered: neither to fix nor good.
+  const pending = r.items.filter((i) => i.state === "pending");
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="readiness">
       <header className="flex h-10 shrink-0 items-center gap-2 border-b border-line px-3">
@@ -150,11 +152,12 @@ export function ReadinessPanel() {
             <ul>{todo.map((i) => <ItemRow key={i.id} item={i} />)}</ul>
           </section>
         )}
+        {pending.length > 0 && <ul className="border-t border-line py-1">{pending.map((i) => <ItemRow key={i.id} item={i} />)}</ul>}
         {rest.length > 0 && (
-          <section className="border-t border-line">
-            <h3 className={`${cls.sectionTitle} px-3 pb-0.5 pt-3`}>{t("All good")}</h3>
+          // Eight checks that passed say one thing, that nothing is left: their number does, and the list is a click away.
+          <Section title="All good" count={rest.length} defaultOpen={false} bare>
             <ul className="pb-2">{rest.map((i) => <ItemRow key={i.id} item={i} />)}</ul>
-          </section>
+          </Section>
         )}
         <ReadyListSection />
         <ReviewSection />

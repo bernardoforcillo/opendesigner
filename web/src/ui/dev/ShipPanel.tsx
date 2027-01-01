@@ -60,10 +60,10 @@ function Measurements({ m }: { m: Measurement }) {
 
 /** The other formats the project can be downloaded as, under the main React zip. */
 const OTHER_FORMATS: readonly { target: CodeTarget; label: string }[] = [
-  { target: "html", label: "HTML only" },
+  { target: "html", label: "HTML" },
   { target: "swiftui", label: "SwiftUI" },
-  { target: "compose", label: "Jetpack Compose" },
-  { target: "leptos", label: "Leptos (Rust)" },
+  { target: "compose", label: "Compose" },
+  { target: "leptos", label: "Leptos" },
 ];
 
 export function ShipPanel() {
@@ -113,7 +113,7 @@ export function ShipPanel() {
       <div className="relative min-h-0 flex-1 overflow-y-auto">
         <section className="flex flex-col gap-2 p-3">
           <Button variant="primary" icon="download" className="h-8 w-full" isDisabled={busy !== null || (r?.screens.length ?? 0) === 0} onPress={() => void download("react")}>
-            {busy === "react" ? t("Preparing the zip…") : zipName(docName, "react")}
+            {busy === "react" ? t("Preparing the zip…") : t("Download the project")}
           </Button>
           <p className="text-[12px] leading-snug text-fg-subtle">
             {fileCount > 0
@@ -126,17 +126,22 @@ export function ShipPanel() {
             </p>
           )}
           {error && <p role="alert" className="rounded-md bg-danger-soft px-2 py-1.5 text-[12px] leading-snug text-danger">{t("Export failed: {error}", { error })}</p>}
+          {/* By name, on one line: four file names as long as the document's took more room than the button. */}
+          <div role="group" aria-label={t("Other formats")} className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-[12px]">
+          <span aria-hidden="true" className="text-fg-subtle">{t("Other formats")}</span>
           {OTHER_FORMATS.map((f) => (
             <button
               key={f.target}
               type="button"
               disabled={busy !== null || (r?.screens.length ?? 0) === 0}
               onClick={() => void download(f.target)}
-              className="self-start rounded text-left text-[12px] text-accent outline-none hover:underline focus-visible:shadow-[var(--ring)] disabled:opacity-40"
+              title={zipName(docName, f.target)}
+              className="rounded text-accent outline-none hover:underline focus-visible:shadow-[var(--ring)] disabled:opacity-40"
             >
-              {busy === f.target ? t("Preparing the zip…") : t("or {file} ({format})", { file: zipName(docName, f.target), format: tx(f.label) })}
+              {busy === f.target ? t("Preparing the zip…") : tx(f.label)}
             </button>
           ))}
+          </div>
         </section>
 
         <div className="border-t border-line"><DevStatusSection /></div>
