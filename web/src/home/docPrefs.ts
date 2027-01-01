@@ -7,9 +7,13 @@ export interface DocPrefs {
   dismissed: boolean;
   presented: boolean;
   shipped: boolean;
+  /** It opened with screens already linked, from a template or from someone else: neither is this person's doing. */
+  given: boolean;
+  /** This person has changed something in it. */
+  edited: boolean;
 }
 
-const NONE: DocPrefs = { dismissed: false, presented: false, shipped: false };
+const NONE: DocPrefs = { dismissed: false, presented: false, shipped: false, given: false, edited: false };
 const key = (docId: string) => `opendesigner.onboarding.${docId}`;
 
 export function loadDocPrefs(docId: string): DocPrefs {
@@ -17,7 +21,7 @@ export function loadDocPrefs(docId: string): DocPrefs {
     const raw = localStorage.getItem(key(docId));
     if (!raw) return NONE;
     const v = JSON.parse(raw) as Partial<DocPrefs>;
-    return { dismissed: v.dismissed === true, presented: v.presented === true, shipped: v.shipped === true };
+    return { dismissed: v.dismissed === true, presented: v.presented === true, shipped: v.shipped === true, given: v.given === true, edited: v.edited === true };
   } catch {
     return NONE;
   }

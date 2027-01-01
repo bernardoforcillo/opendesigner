@@ -1848,6 +1848,7 @@ export const es: Record<MessageKey, Message> = {
   "Close getting started": "Cerrar Primeros pasos",
   "A screen: key A, then drag on the board.": "Una pantalla: tecla A y arrastra sobre la pizarra.",
   "Join two screens with an arrow: key K.": "Une dos pantallas con una flecha: tecla K.",
+  "Double-click a text to rewrite it. Select a button to change its words and its colour.": "Haz doble clic en un texto para reescribirlo. Selecciona un botón para cambiar sus palabras y su color.",
   "Try the prototype: Present, in Flows mode.": "Prueba el prototipo: Presentar, en el modo Flujos.",
   "Take the code home: Develop mode.": "Llévate el código: modo Desarrollo.",
   "Connect screens": "Conectar pantallas",

@@ -75,10 +75,10 @@ describe("onboardingMode", () => {
 describe("per-document preferences", () => {
   beforeEach(() => localStorage.clear());
   it("they all start off and are remembered per document", () => {
-    expect(loadDocPrefs("a")).toEqual({ dismissed: false, presented: false, shipped: false });
+    expect(loadDocPrefs("a")).toEqual({ dismissed: false, presented: false, shipped: false, given: false, edited: false });
     saveDocPrefs("a", { dismissed: true });
     saveDocPrefs("a", { presented: true });
-    expect(loadDocPrefs("a")).toEqual({ dismissed: true, presented: true, shipped: false });
+    expect(loadDocPrefs("a")).toEqual({ dismissed: true, presented: true, shipped: false, given: false, edited: false });
     expect(loadDocPrefs("b").dismissed).toBe(false);
   });
   it("an unreadable value in storage counts as 'off', not an error", () => {
@@ -89,7 +89,7 @@ describe("per-document preferences", () => {
 
 describe("the texts handed to the interface", () => {
   it("step labels and hints are catalog keys", () => {
-    for (const s of checklistSteps(null, NO_FLAGS)) {
+    for (const s of [...checklistSteps(null, NO_FLAGS), ...checklistSteps(null, { ...NO_FLAGS, given: true })]) {
       expect(en, s.label).toHaveProperty([s.label]);
       expect(en, s.hint).toHaveProperty([s.hint]);
     }

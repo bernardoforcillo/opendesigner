@@ -1689,6 +1689,7 @@ const PLAIN = [
   "Close getting started",
   "A screen: key A, then drag on the board.",
   "Join two screens with an arrow: key K.",
+  "Double-click a text to rewrite it. Select a button to change its words and its colour.",
   "Try the prototype: Present, in Flows mode.",
   "Take the code home: Develop mode.",
   "Connect screens", "Try the prototype", "Get the code",

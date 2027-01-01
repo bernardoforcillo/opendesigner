@@ -61,7 +61,7 @@ export function CanvasOnboarding({
   const docId = useScene((s) => s.scene?.id ?? "");
   const hasNodes = useScene((s) => (s.scene?.nodes.size ?? 0) > 0);
   const box = useRef<HTMLDivElement>(null);
-  const [prefs, setPrefs] = useState<DocPrefs>(() => (docId ? loadDocPrefs(docId) : { dismissed: false, presented: false, shipped: false }));
+  const [prefs, setPrefs] = useState<DocPrefs>(() => (docId ? loadDocPrefs(docId) : { dismissed: false, presented: false, shipped: false, given: false, edited: false }));
   const prefsFor = useRef(docId);
 
   // The document changes (or arrives): re-read its preferences.
@@ -74,6 +74,13 @@ export function CanvasOnboarding({
   const update = (patch: Partial<DocPrefs>) => {
     if (docId) setPrefs(saveDocPrefs(docId, patch));
   };
+
+  // The first change made here, by hand: what a template or a colleague does leaves nothing to undo.
+  const { given, edited } = prefs;
+  const changed = useScene((s) => s.canUndo);
+  useEffect(() => {
+    if (docId && changed && !edited) setPrefs(saveDocPrefs(docId, { edited: true }));
+  }, [docId, changed, edited]);
 
   // The prototype was opened: the "Present" step is done, forever.
   useEffect(() => {
@@ -109,8 +116,11 @@ export function CanvasOnboarding({
   // applied from the card frames itself, through `refit`.)
   useEffect(() => {
     if (!docId || fitted.current === docId) return;
+    const arrived = useScene.getState().scene;
+    if (!given && !edited && Object.keys(arrived?.transitions ?? {}).length > 0) setPrefs(saveDocPrefs(docId, { given: true }));
     if (!hasNodes) { fitted.current = docId; return; }
     if (fit()) fitted.current = docId;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [docId, hasNodes]);
 
   if (!docId || prefs.dismissed) return <div ref={box} className="pointer-events-none absolute inset-0" />;
@@ -167,6 +177,7 @@ function Live({
         if (sc && sc.nodes.size >= wantNodes && Object.keys(sc.transitions).length >= wantTransitions) break;
         await new Promise((r) => setTimeout(r, 100));
       }
+      if (wantTransitions > 0) update({ given: true });
       refit();
     } catch (e) {
       setError(errorText(e));
@@ -177,6 +188,7 @@ function Live({
 
   // Where the button of the next step leads: the same places as the stepper of Develop mode.
   const goTo = (id: StepId) => {
+    if (id === "edit") return;
     if (id === "draw") { useFlowUi.getState().setMode("design"); onDrawScreen(); return; }
     if (id === "connect" && onConnect) { onConnect(); return; }
     goToStep(id === "present" ? "try" : id, Object.keys(scene?.transitions ?? {}).length > 0);
@@ -325,6 +337,7 @@ function ProgressCard({ steps, connecting = false, onClose, onStep }: { steps: C
           ) : (
           <>
           <p className="text-[12px] leading-snug text-fg-muted">{tx(next.hint)}</p>
+          {next.action && <>
           {/* The hint names a key; the button does the same thing for who is looking for something to click. */}
           <RacButton
             onPress={() => onStep(next.goes ?? next.id)}
@@ -332,6 +345,7 @@ function ProgressCard({ steps, connecting = false, onClose, onStep }: { steps: C
           >
             {tx(next.action)} <Icon name="chevronRight" size={11} />
           </RacButton>
+          </>}
           </>
           )}
         </div>

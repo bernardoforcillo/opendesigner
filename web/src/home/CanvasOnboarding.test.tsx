@@ -25,7 +25,7 @@ describe("CanvasOnboarding", () => {
     useScene.getState().setScene(null);
     useFlowUi.getState().setPresenting(false);
   });
-  afterEach(cleanup);
+  afterEach(() => { cleanup(); useScene.setState({ canUndo: false }); });
 
   it("on an empty document it shows 'Where do you want to start?' with the templates, 'Draw a screen (A)' and the 4 steps", () => {
     install();
@@ -180,12 +180,29 @@ describe("CanvasOnboarding", () => {
     act(() => useFlowUi.getState().setMode("design"));
   });
 
+  it("what came ready-made is not ticked as done: the first step is to change something, and a change ticks it", () => {
+    useScene.setState({ canUndo: false });
+    install(withFlows(baseScene(), [flowOf("f", "A")], [transition("t", "f", "A", "B")]));
+    const { unmount } = render(<CanvasOnboarding onDrawScreen={() => {}} client={client()} />);
+    const steps = () => [...screen.getByRole("region", { name: "Getting started" }).querySelectorAll("li")].map((li) => [li.textContent!.replace(/^\d/, ""), li.getAttribute("data-done")]);
+    expect(steps()).toEqual([["Edit", "false"], ["Present", "false"], ["Ship", "false"]]);
+    expect(screen.getByText(/Double-click a text/)).toBeInTheDocument();
+    act(() => useScene.setState({ canUndo: true }));
+    expect(steps()[0]).toEqual(["Edit", "true"]);
+    expect(screen.getByRole("button", { name: "Try the prototype" })).toBeInTheDocument();
+    // Opened again, it is still this person's change.
+    unmount();
+    useScene.setState({ canUndo: false });
+    render(<CanvasOnboarding onDrawScreen={() => {}} client={client()} />);
+    expect(steps()[0]).toEqual(["Edit", "true"]);
+  });
+
   it("opening the prototype ticks 'Present' and remembers it", () => {
     install(withFlows(baseScene(), [flowOf("f", "A")], [transition("t", "f", "A", "B")]));
     render(<CanvasOnboarding onDrawScreen={() => {}} client={client()} />);
     act(() => useFlowUi.getState().setPresenting(true));
     const card = screen.getByRole("region", { name: "Getting started" });
-    expect(card).toHaveTextContent("3/4");
+    expect(card).toHaveTextContent("1/3");
     expect(loadDocPrefs("doc").presented).toBe(true); // baseScene() has id "doc"
   });
 
@@ -194,6 +211,7 @@ describe("CanvasOnboarding", () => {
     render(<CanvasOnboarding onDrawScreen={() => {}} client={client()} />);
     act(() => useFlowUi.getState().setPresenting(true));
     act(() => { window.dispatchEvent(new Event(SHIPPED_EVENT)); });
+    act(() => useScene.setState({ canUndo: true }));
     expect(screen.queryByRole("region", { name: "Getting started" })).not.toBeInTheDocument();
     expect(loadDocPrefs("doc")).toMatchObject({ presented: true, shipped: true, dismissed: true });
   });

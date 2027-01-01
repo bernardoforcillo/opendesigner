@@ -1848,6 +1848,7 @@ export const ja: Record<MessageKey, Message> = {
   "Close getting started": "「はじめに」を閉じる",
   "A screen: key A, then drag on the board.": "画面：A キーを押し、ボード上でドラッグ。",
   "Join two screens with an arrow: key K.": "2 つの画面を矢印でつなぐ：K キー。",
+  "Double-click a text to rewrite it. Select a button to change its words and its colour.": "テキストをダブルクリックすると書き換えられます。ボタンを選択すると、文言と色を変更できます。",
   "Try the prototype: Present, in Flows mode.": "プロトタイプを試す：フローモードの「プレゼン」。",
   "Take the code home: Develop mode.": "コードを持ち帰る：開発モード。",
   "Connect screens": "画面をつなぐ",

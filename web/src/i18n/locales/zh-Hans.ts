@@ -1848,6 +1848,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Close getting started": "关闭快速上手",
   "A screen: key A, then drag on the board.": "界面：按 A 键，然后在白板上拖动。",
   "Join two screens with an arrow: key K.": "用箭头连接两个界面：按 K 键。",
+  "Double-click a text to rewrite it. Select a button to change its words and its colour.": "双击文本即可改写。选择按钮即可更改其文字和颜色。",
   "Try the prototype: Present, in Flows mode.": "试用原型：在流程模式下点击演示。",
   "Take the code home: Develop mode.": "带走代码：开发模式。",
   "Connect screens": "连接屏幕",

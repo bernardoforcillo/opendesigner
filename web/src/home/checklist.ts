@@ -4,9 +4,10 @@ import { META_KEYS } from "@/flow/meta";
 
 // THE STARTER CHECKLIST: four steps that match the product's
 // journey (Design · Flows · Try · Develop). It TICKS ITSELF OFF by looking at the
-// document -- there is no "mark as done" to remember to press.
+// document -- there is no "mark as done" to remember to press. What came ready-made is not ticked as the person's own
+// work: in a template the first step is to change something, and drawing and connecting are not steps at all.
 
-export type StepId = "draw" | "connect" | "present" | "ship";
+export type StepId = "edit" | "draw" | "connect" | "present" | "ship";
 
 export interface ChecklistStep {
   id: StepId;
@@ -15,7 +16,7 @@ export interface ChecklistStep {
   /** A line saying what to do and with which key. */
   hint: string;
   /** The words on the button that takes you to this step, for who does not know the key. */
-  action: string;
+  action?: string;
   done: boolean;
   /** Where the button leads when it is not the step itself: one screen cannot be connected, the second comes first. */
   goes?: StepId;
@@ -28,6 +29,8 @@ export interface ChecklistStep {
 export interface ChecklistFlags {
   presented: boolean;
   shipped: boolean;
+  given?: boolean;
+  edited?: boolean;
 }
 
 /** The screens: the top-level frames of any page. */
@@ -43,13 +46,19 @@ export function checklistSteps(scene: SceneState | null, flags: ChecklistFlags):
   // when every screen has left the "planned" state: it is the signal that the
   // work was delivered even if someone else did the export.
   const allImplemented = screens.length > 0 && screens.every((n) => (n.meta?.[META_KEYS.status] ?? "planned") !== "planned");
+  const rest: ChecklistStep[] = [
+    { id: "present", label: "Present", hint: "Try the prototype: Present, in Flows mode.", action: "Try the prototype", done: flags.presented },
+    { id: "ship", label: "Ship", hint: "Take the code home: Develop mode.", action: "Get the code", done: flags.shipped || allImplemented },
+  ];
+  if (flags.given) {
+    return [{ id: "edit", label: "Edit", hint: "Double-click a text to rewrite it. Select a button to change its words and its colour.", done: flags.edited === true }, ...rest];
+  }
   return [
     { id: "draw", label: "Draw", hint: "A screen: key A, then drag on the board.", action: "Draw a screen", done: screens.length > 0 },
     screens.length === 1 && transitions === 0
       ? { id: "connect", label: "Connect", hint: "It takes two screens: draw the one this leads to.", action: "Draw another screen", done: false, goes: "draw" }
       : { id: "connect", label: "Connect", hint: "Join two screens with an arrow: key K.", action: "Connect screens", done: transitions > 0 },
-    { id: "present", label: "Present", hint: "Try the prototype: Present, in Flows mode.", action: "Try the prototype", done: flags.presented },
-    { id: "ship", label: "Ship", hint: "Take the code home: Develop mode.", action: "Get the code", done: flags.shipped || allImplemented },
+    ...rest,
   ];
 }
 
