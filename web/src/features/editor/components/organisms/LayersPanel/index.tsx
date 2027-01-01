@@ -500,6 +500,16 @@ export function LayersPanel() {
     return new Set(selection);
   }, [selection]);
 
+  // A LAYER CLICKED HERE, then duplicated, pasted or grouped: the selection is a new layer, but the focus stayed on the
+  // row of the old one. The arrows walked the list from there, and with Shift added parts of the original to the
+  // selection, when what was meant was to move the new one. A selection made elsewhere takes the keys back to the
+  // canvas. Someone going through the list by keyboard (the row shows its ring) stays where they are.
+  useEffect(() => {
+    if (lastEmitted.current && lastEmitted.current !== "all" && sameIds(lastEmitted.current, selection)) return;
+    const row = document.activeElement;
+    if (row instanceof HTMLElement && row.matches('[role="row"]:not([data-focus-visible])') && scroller.current?.contains(row)) row.blur();
+  }, [selection]);
+
   // GridList is CONTROLLED by selection (above) and writes here: a click
   // replaces the selection (selectionBehavior="replace"), ctrl/cmd-click
   // extends it one node at a time, shift-click extends it by range -- the

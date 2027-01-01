@@ -158,6 +158,24 @@ describe("Enter on a row", () => {
 });
 
 describe("selection: click on a row", () => {
+  it("gives the keys back to the canvas when the selection becomes another layer, but not to someone on the keyboard", async () => {
+    installScene(rectNode("a", "a0", { name: "A" }), rectNode("b", "a1", { name: "B" }));
+    render(<LayersPanel />);
+    const user = userEvent.setup();
+    const row = (name: string) => rows().find((r) => r.textContent?.startsWith(name))!;
+    await user.click(row("A"));
+    expect(useScene.getState().selection).toEqual(["a"]);
+    expect(document.activeElement).toBe(row("A"));
+    act(() => useScene.getState().setSelection(["b"])); // what a duplicate does
+    expect(document.activeElement).toBe(document.body);
+
+    await user.tab();
+    while (!document.activeElement?.matches('[role="row"]')) await user.tab();
+    const reached = document.activeElement;
+    act(() => useScene.getState().setSelection(reached === row("A") ? ["b"] : ["a"]));
+    expect(document.activeElement).toBe(reached);
+  });
+
   it("marks the layer that becomes a component", () => {
     installScene(rectNode("a", "a0", { name: "A" }), rectNode("b", "a1", { name: "B" }));
     render(<LayersPanel />);
