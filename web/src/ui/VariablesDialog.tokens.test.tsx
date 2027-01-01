@@ -48,9 +48,9 @@ describe("VariablesDialog tokens", () => {
     expect(Object.keys(useScene.getState().scene!.collections)).toHaveLength(0);
   });
 
-  it("exports JSON and CSS of what is there (disabled with nothing to export)", async () => {
+  it("exports JSON and CSS of what is there (not offered with nothing to export)", async () => {
     render(<VariablesDialog isOpen onOpenChange={() => {}} />);
-    expect(screen.getByRole("button", { name: "Export JSON" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Export JSON" })).toBeNull(); // nothing to export yet
     fireEvent.change(screen.getByLabelText("Tokens file"), { target: { files: [fileOf(JSON.stringify({ t: { $type: "number", gap: { $value: 8 } } }))] } });
     await waitFor(() => expect(screen.getByRole("button", { name: "Export CSS" })).not.toBeDisabled());
     fireEvent.click(screen.getByRole("button", { name: "Export CSS" }));

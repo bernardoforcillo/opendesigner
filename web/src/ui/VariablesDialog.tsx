@@ -106,8 +106,8 @@ export function VariablesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
             <input ref={fileInput} type="file" accept=".json,application/json" aria-label={t("Tokens file")} className="hidden"
               onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = ""; }} />
             <Button onPress={() => fileInput.current?.click()}>{t("Import tokens…")}</Button>
-            <Button isDisabled={collections.length === 0} onPress={() => exportAs("json")}>{t("Export JSON")}</Button>
-            <Button isDisabled={collections.length === 0} onPress={() => exportAs("css")}>{t("Export CSS")}</Button>
+            {collections.length > 0 && <Button onPress={() => exportAs("json")}>{t("Export JSON")}</Button>}
+            {collections.length > 0 && <Button onPress={() => exportAs("css")}>{t("Export CSS")}</Button>}
             <Button className="ml-auto" onPress={() => onOpenChange(false)}>{t("Done")}</Button>
           </div>
         </Dialog>
