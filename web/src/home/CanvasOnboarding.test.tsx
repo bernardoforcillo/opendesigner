@@ -27,7 +27,7 @@ describe("CanvasOnboarding", () => {
   });
   afterEach(() => { cleanup(); useScene.setState({ canUndo: false }); });
 
-  it("on an empty document it shows 'Where do you want to start?' with the templates, 'Draw a screen (A)' and the 4 steps", () => {
+  it("on an empty document it shows 'Where do you want to start?' with the templates, 'Add a screen' and the 4 steps", () => {
     install();
     render(<CanvasOnboarding onDrawScreen={() => {}} client={client()} />);
     const card = screen.getByRole("region", { name: "Where do you want to start?" });
@@ -35,7 +35,7 @@ describe("CanvasOnboarding", () => {
     for (const { name: n } of TEMPLATES.filter((t) => t.id !== "blank")) {
       expect(screen.getByRole("button", { name: `Apply the ${n} template` })).toBeInTheDocument();
     }
-    expect(screen.getByRole("button", { name: /Draw a screen/ })).toHaveTextContent("A");
+    expect(screen.getByRole("button", { name: /Add a screen/ })).toBeInTheDocument();
     const steps = screen.getByRole("list", { name: "Steps" }).querySelectorAll("li");
     expect([...steps].map((li) => li.textContent?.replace(/^\d/, ""))).toEqual(["Draw", "Connect", "Try", "Ship"]);
     expect([...steps].every((li) => li.getAttribute("data-done") === "false")).toBe(true);
@@ -60,11 +60,11 @@ describe("CanvasOnboarding", () => {
     expect(screen.getByRole("region", { name: "Where do you want to start?" })).toBeInTheDocument();
   });
 
-  it("'Draw a screen' notifies the editor (which activates the frame tool)", async () => {
+  it("'Add a screen' notifies the editor (which adds it)", async () => {
     install();
     const onDraw = vi.fn();
     render(<CanvasOnboarding onDrawScreen={onDraw} client={client()} />);
-    await userEvent.click(screen.getByRole("button", { name: /Draw a screen/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Add a screen/ }));
     expect(onDraw).toHaveBeenCalledTimes(1);
   });
 
@@ -156,7 +156,7 @@ describe("CanvasOnboarding", () => {
     // Even with the Connect tool in hand: there is nothing to drag to, and Flows has no tool to draw a screen.
     render(<CanvasOnboarding onDrawScreen={onDrawScreen} onConnect={onConnect} connecting client={client()} />);
     expect(screen.queryByText("Now drag from one screen to the one it leads to.")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Draw another screen" }));
+    await user.click(screen.getByRole("button", { name: "Add another screen" }));
     expect(onDrawScreen).toHaveBeenCalledTimes(1);
     expect(onConnect).not.toHaveBeenCalled();
     expect(useFlowUi.getState().mode).toBe("design");
@@ -230,7 +230,7 @@ describe("CanvasOnboarding in the other verticals", () => {
     expect(screen.getByRole("region", { name: "Where do you want to start?" })).toBeInTheDocument();
     for (const n of ["Book", "Magazine", "Report"]) expect(screen.getByRole("button", { name: `Apply the ${n} template` })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Apply the Onboarding template" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Draw a screen/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Add a screen/ })).toBeNull();
     expect(screen.queryByRole("list", { name: "Steps" })).toBeNull();
   });
 
@@ -334,7 +334,7 @@ describe("CanvasOnboarding in another language", () => {
     const card = screen.getByRole("region", { name: "Da dove vuoi iniziare?" });
     expect(card).toHaveTextContent("Un modello ti dà schermate già collegate, pronte da provare; oppure disegna le tue.");
     expect(screen.getByRole("button", { name: "Applica il modello Accesso e registrazione" })).toHaveTextContent("Accesso, registrazione, recupero, dashboard: con condizioni.");
-    expect(screen.getByRole("button", { name: /Disegna una schermata/ })).toHaveTextContent("A");
+    expect(screen.getByRole("button", { name: /Aggiungi una schermata/ })).toHaveTextContent("A");
     expect(screen.getByRole("button", { name: "Chiudi e non mostrare più per questo documento" })).toBeInTheDocument();
     const steps = screen.getByRole("list", { name: "Passaggi" }).querySelectorAll("li");
     expect([...steps].map((li) => li.textContent?.replace(/^\d/, ""))).toEqual(["Disegna", "Collega", "Prova", "Consegna"]);

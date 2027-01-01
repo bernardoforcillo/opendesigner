@@ -42,6 +42,7 @@ import { drawLayoutDrop, drawPeers, drawVotes } from "@/renderer/peersRenderer";
 import { drawCommentPins } from "@/renderer/commentsRenderer";
 import { draftWorld, pinsOf } from "@/comments/pins";
 import { useCommentsUi } from "@/store/commentsUi";
+import { addScreen } from "@/tools/addScreen";
 import { commentTool, withCommentPins } from "@/tools/commentTool";
 import { CommentsPanel } from "@/ui/CommentsPanel";
 import { PresenceBar } from "@/ui/PresenceBar";
@@ -1049,7 +1050,7 @@ export function App() {
           {/* Out of sight in Develop, where the code covers it: Tab still stopped on its buttons, which nobody could
               see. Hidden and not unmounted, because it measures the canvas to frame the document on opening. */}
           <div className={mode === "dev" ? "invisible" : undefined}>
-            <CanvasOnboarding onDrawScreen={() => chooseTool("frame")} onConnect={() => { useFlowUi.getState().setMode("flows"); chooseTool("connect"); }} connecting={toolId === "connect"} drawing={toolId !== "select" && toolId !== "hand"} />
+            <CanvasOnboarding onDrawScreen={() => { chooseTool("select"); addScreen(); }} onConnect={() => { useFlowUi.getState().setMode("flows"); chooseTool("connect"); }} connecting={toolId === "connect"} drawing={toolId !== "select" && toolId !== "hand"} />
           </div>
           {/* The text editing field: INSIDE this container because it is
               positioned `absolute` on the node's screen coordinates, and above

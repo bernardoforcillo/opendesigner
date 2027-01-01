@@ -55,9 +55,9 @@ export function checklistSteps(scene: SceneState | null, flags: ChecklistFlags):
     return [{ id: "edit", label: "Edit", hint: usingFinger() ? "Tap a text twice to rewrite it. Select a button to change its words and its colour." : "Double-click a text to rewrite it. Select a button to change its words and its colour.", done: flags.edited === true }, ...rest];
   }
   return [
-    { id: "draw", label: "Draw", hint: "A screen: key A, then drag on the board.", action: "Draw a screen", done: screens.length > 0 },
+    { id: "draw", label: "Draw", hint: "A screen: key A, then drag on the board.", action: "Add a screen", done: screens.length > 0 },
     screens.length === 1 && transitions === 0
-      ? { id: "connect", label: "Connect", hint: "It takes two screens: draw the one this leads to.", action: "Draw another screen", done: false, goes: "draw" }
+      ? { id: "connect", label: "Connect", hint: "It takes two screens: add the one this leads to.", action: "Add another screen", done: false, goes: "draw" }
       : { id: "connect", label: "Connect", hint: "Join two screens with an arrow: key K.", action: "Connect screens", done: transitions > 0 },
     ...rest,
   ];

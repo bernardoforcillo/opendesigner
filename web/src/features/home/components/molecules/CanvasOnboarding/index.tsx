@@ -2,7 +2,7 @@ import { canWrite, useAccess } from "@/rpc/access";
 import { errorText } from "@/rpc/errorText";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button as RacButton } from "react-aria-components";
-import { Icon, Kbd } from "@/ui/ds";
+import { Icon } from "@/ui/ds";
 import { useScene } from "@/store/store";
 import { useFlowUi } from "@/store/flowUi";
 import { docClient } from "@/rpc/client";
@@ -20,7 +20,7 @@ import { useT, type MessageKey } from "@/i18n";
 // ONBOARDING INSIDE THE EDITOR, over the canvas but NEVER against it:
 //
 //  - document without screens -> a card in the center, "Where do you want to start?": the
-//    templates (applied to THIS document), "Draw a screen (A)" and the
+//    templates (applied to THIS document), "Add a screen" and the
 //    four-step checklist;
 //  - with screens but an incomplete checklist -> a compact card at the top
 //    right showing the missing steps and ticking itself off;
@@ -287,7 +287,7 @@ function EmptyCard({
           isDisabled={!!busy}
           className="mt-2.5 flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-accent text-[13px] font-medium text-accent-fg outline-none hover:bg-accent-hover focus-visible:shadow-[var(--ring)] disabled:opacity-50"
         >
-          <Icon name="frame" size={14} /> {t("Draw a screen")} <Kbd>A</Kbd>
+          <Icon name="frame" size={14} /> {t("Add a screen")}
         </RacButton>
         )}
 

@@ -346,10 +346,10 @@ Typing into a table, and what becomes of it outside the page.
   left on an option just chosen (a screen's status, a checkbox). Delete, the arrows and the zoom keys do
   not until the canvas is clicked: on an option they belong to the option. Watch for a participant who
   presses Delete after a choice in a panel and sees nothing happen.
-- **The first connection, from a blank document.** Dry run: "Draw a screen", a drag, Ctrl+D ("Frame 1",
-  "Frame 2" beside it), "Connect screens", a drag from one to the other. The flow and its first
+- **The first connection, from a blank document.** Dry run: "Add a screen", "Add another screen" ("Screen 1",
+  "Screen 2" beside it), "Connect screens", a drag from one to the other. The flow and its first
   transition are made and the guide moves on to "Try". At that same moment the Flows panel raises
-  its first problem in red: 'Screen "Frame 2" is a dead end'. Correct, and it arrives just as a beginner
+  its first problem in red: 'Screen "Screen 2" is a dead end'. Correct, and it arrives just as a beginner
   has done the right thing: note what the participant says or does on seeing it. In the prototype, a click on
   the screen follows a link drawn from screen to screen ("the whole screen") when it is the only one;
   with two, the pills under the device choose. Before, the click did nothing and the pill was the only
