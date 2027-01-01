@@ -1521,6 +1521,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Export as InDesign IDML": "Exportar como InDesign IDML",
   "Export text as EPUB (reflowable)": "Exportar texto como EPUB (refluível)",
   "Export text as HTML (reflowable)": "Exportar texto como HTML (refluível)",
+  "More stroke options": "Mais opções de contorno",
   "More type options": "Mais opções de tipografia",
   "Recent": "Recentes",
   "No matching action": "Nenhuma ação corresponde",

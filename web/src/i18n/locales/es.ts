@@ -1521,6 +1521,7 @@ export const es: Record<MessageKey, Message> = {
   "Export as InDesign IDML": "Exportar como InDesign IDML",
   "Export text as EPUB (reflowable)": "Exportar texto como EPUB (reajustable)",
   "Export text as HTML (reflowable)": "Exportar texto como HTML (reajustable)",
+  "More stroke options": "Más opciones de trazo",
   "More type options": "Más opciones de tipografía",
   "Recent": "Recientes",
   "No matching action": "Ninguna acción coincide",

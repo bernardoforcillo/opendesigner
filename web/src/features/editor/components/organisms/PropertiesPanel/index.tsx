@@ -1,3 +1,5 @@
+import { vectorStyleOf } from "@/renderer/vectorStyle";
+import { FoldedGroup } from "@/shared/components/molecules/FoldedGroup";
 import { goToStep } from "@/ui/dev/PipelineStepper";
 import { TextInside } from "@features/editor/components/molecules/TextInside";
 import { useFlowUi } from "@/store/flowUi";
@@ -48,7 +50,7 @@ import { SegRadio, type SegOption } from "@/ui/ds/props-controls";
 import { NumberField } from "@/ui/fields/NumberField";
 import { ColorField } from "@/ui/fields/ColorField";
 import { GradientControls } from "@/ui/GradientControls";
-import { isNoFill } from "@/ui/gradientOps";
+import { fillKindOf, isNoFill } from "@/ui/gradientOps";
 import { BooleanControls } from "@/ui/BooleanControls";
 import { ConnectorControls } from "@/ui/ConnectorControls";
 import { PathControls } from "@/ui/PathControls";
@@ -902,6 +904,46 @@ function PropertiesPanelBody() {
       ? (summary.kind === MIXED ? t("Multiple selection") : t("Multiple selection · {kind}", { kind: tx(KIND_LABEL[summary.kind]) }))
       : (summary.kind === MIXED ? "" : `${isMain ? `${t("Component")} · ` : ""}${tx(KIND_LABEL[summary.kind])}`);
 
+  // The one paint the stroke's own controls can read: none when the layers differ or a shared style gives it.
+  const strokePaint = stroke && !strokesMixed && !strokeStyled ? stroke.color : null;
+  // Something of the folded half is in force: then it opens unfolded.
+  const strokeExtras = nodes.some((n) => {
+    const v = vectorStyleOf(n), own = n.strokes[0];
+    return v.dash.length > 0 || v.cap !== "butt" || v.join !== "miter" || !!own?.sides || !!own?.widthProfile?.length || !!own?.brush;
+  });
+  const strokeRow = (
+    <div className="grid grid-cols-[minmax(0,1fr)_6.25rem] gap-1.5">
+      <ColorField
+        label="Stroke"
+        // Like the fill: null on MIXED or on "no stroke". Writing
+        // a color stays possible in both cases -- and it is the way
+        // a stroke is CREATED (see firstStroke).
+        value={boundStroke !== undefined ? boundStroke : (stroke?.color ?? null)}
+        isDisabled={boundStroke !== undefined || strokeStyled}
+        placeholder={boundStroke === null ? t("Variables") : strokesMixed ? tx(MIXED_LABEL) : t("None")}
+        // The color goes down BARE, without alpha: strokeOps puts it back
+        // taking it from each node's stroke, exactly like
+        // fillOps. Composing it here from `stroke` would read it from the SUMMARY
+        // of the selection -- which on different strokes is null -- and
+        // would rewrite 1 on all.
+        onCommit={(rgb) => runGesture((ids) => strokeOps(ids, { color: rgb }))}
+      />
+      <NumberField
+        label="Thickness"
+        // No stroke = weight 0, and 0 stays writable: it is the way to
+        // turn off a stroke without removing it from the list (non-positive
+        // weight = nothing drawn and no overhang in the bounds,
+        // see canvas/geometry.ts::strokeOutset).
+        minValue={0}
+        value={strokesMixed ? NaN : (stroke?.weight ?? 0)}
+        placeholder={strokesMixed ? tx(MIXED_LABEL) : undefined}
+        onCommit={(v) => runGesture((ids) => strokeOps(ids, { weight: v }))}
+        onScrub={(v) => scrubStroke({ weight: v })}
+        onScrubEnd={(v) => scrubStrokeEnd({ weight: v })}
+      />
+    </div>
+  );
+
   return (
     // relative: the hidden labels and inputs of the fields are absolute, and without it they scrolled the whole page.
     <div className="relative flex h-full flex-col overflow-auto bg-surface text-[13px] text-fg">
@@ -1107,36 +1149,10 @@ function PropertiesPanelBody() {
       {hasInk && <Section title="Stroke" empty={!hasStroke} actions={<><NewPaintStyle target="stroke" />{paintAction("stroke", hasStroke, boundStroke !== undefined)}</>}>
         <div className="flex flex-col gap-2">
           <PaintStyleControls target="stroke" />
-          <div className="grid grid-cols-[1fr_7.5rem] gap-1.5">
-            <ColorField
-              label="Stroke"
-              // Like the fill: null on MIXED or on "no stroke". Writing
-              // a color stays possible in both cases -- and it is the way
-              // a stroke is CREATED (see firstStroke).
-              value={boundStroke !== undefined ? boundStroke : (stroke?.color ?? null)}
-              isDisabled={boundStroke !== undefined || strokeStyled}
-              placeholder={boundStroke === null ? t("Variables") : strokesMixed ? tx(MIXED_LABEL) : t("None")}
-              // The color goes down BARE, without alpha: strokeOps puts it back
-              // taking it from each node's stroke, exactly like
-              // fillOps. Composing it here from `stroke` would read it from the SUMMARY
-              // of the selection -- which on different strokes is null -- and
-              // would rewrite 1 on all.
-              onCommit={(rgb) => runGesture((ids) => strokeOps(ids, { color: rgb }))}
-            />
-            <NumberField
-              label="Thickness"
-              // No stroke = weight 0, and 0 stays writable: it is the way to
-              // turn off a stroke without removing it from the list (non-positive
-              // weight = nothing drawn and no overhang in the bounds,
-              // see canvas/geometry.ts::strokeOutset).
-              minValue={0}
-              value={strokesMixed ? NaN : (stroke?.weight ?? 0)}
-              placeholder={strokesMixed ? tx(MIXED_LABEL) : undefined}
-              onCommit={(v) => runGesture((ids) => strokeOps(ids, { weight: v }))}
-              onScrub={(v) => scrubStroke({ weight: v })}
-              onScrubEnd={(v) => scrubStrokeEnd({ weight: v })}
-            />
-          </div>
+          {/* Colour, thickness and, as on a fill, what kind of paint it is: that menu had a row of its own, with a black
+              square that read as a second colour. A gradient keeps the row and brings its own fields under it. */}
+          {strokePaint && fillKindOf(strokePaint) !== "solid" && strokeRow}
+          <GradientControls fill={strokePaint} run={runGesture} target="stroke" solid={strokeRow} />
           {(stroke || strokesMixed) && <SegRadio
             label="Position" showLabel={false}
             // On MIXED no choice selected (null, like for the text weights). Without a stroke there is nothing to place.
@@ -1144,13 +1160,15 @@ function PropertiesPanelBody() {
             options={STROKE_ALIGNMENTS}
             onChange={(v) => runGesture((ids) => strokeOps(ids, { align: v as StrokeAlignLite }))}
           />}
-          {/* A stroke can carry a gradient too: the same controls, aimed at the stroke's paint. */}
-          {stroke && !strokesMixed && !strokeStyled && <GradientControls fill={stroke.color} run={runGesture} target="stroke" />}
-          {stroke && !strokesMixed && stroke.weight > 0 && <StrokeStyleControls run={runGesture} />}
           <ArrowheadControls run={runGesture} />
-          <StrokeSidesControls run={runGesture} />
-          <WidthControls run={runGesture} />
-          <BrushControls run={runGesture} />
+          {stroke && !strokesMixed && (
+            <FoldedGroup key={selection.join(" ")} title={t("More stroke options")} inUse={strokeExtras}>
+              <StrokeStyleControls run={runGesture} />
+              <StrokeSidesControls run={runGesture} />
+              <WidthControls run={runGesture} />
+              <BrushControls run={runGesture} />
+            </FoldedGroup>
+          )}
         </div>
       </Section>}
 

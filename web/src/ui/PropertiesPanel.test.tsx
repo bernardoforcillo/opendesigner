@@ -1145,6 +1145,24 @@ describe("stroke", () => {
     expect(radioIn("Position", "Outside")).toBeChecked();
   });
 
+  it("keeps joins, dashes and sides folded until one is in use, and the thickness beside a gradient too", async () => {
+    installScene(
+      rectNode("a", "a0", { strokes: [strokeOf(4, "outside")] }),
+      rectNode("b", "a1", { strokes: [strokeOf(2, "inside")], meta: { "stroke.dash": "4,2" } }),
+    );
+    useScene.getState().setSelection(["a"]);
+    render(<PropertiesPanel />);
+    const group = () => screen.getByText("More stroke options").closest("details")!;
+    expect(group().open).toBe(false);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Stroke type: Solid" }));
+    await user.click(screen.getByRole("menuitemradio", { name: "Linear" }));
+    expect(screen.getByRole("button", { name: "Stroke type: Linear" })).toBeInTheDocument();
+    expect(screen.getAllByRole("textbox", { name: "Thickness" })).toHaveLength(1);
+    act(() => useScene.getState().setSelection(["b"]));
+    expect(group().open).toBe(true);
+  });
+
   it("a node WITHOUT strokes shows only the title and the + that makes one (1 px, in one undo step)", async () => {
     installScene(rectNode("a", "a0", { strokes: [] }));
     useScene.getState().setSelection(["a"]);
