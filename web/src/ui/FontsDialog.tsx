@@ -6,6 +6,7 @@ import { uploadAsset } from "@/rpc/assets";
 import { missingFamilies } from "@/export/preflight";
 import { useScene } from "@/store/store";
 import { makeDeleteFontOp } from "@/tools/ops";
+import { FileButton } from "@/shared/components/atoms/FileButton";
 import { Button, cls, EmptyState, IconButton } from "@/ui/ds";
 import { addFontOp, guessFontFromFilename, isFontFile } from "@/ui/typographyOps";
 
@@ -33,8 +34,6 @@ export function FontsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
   const [italic, setItalic] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Counts the fonts added, so that the file field starts empty after each: it went on showing the last file.
-  const [added, setAdded] = useState(0);
 
   const fonts = isOpen && scene ? Object.values(scene.fonts ?? {}).sort((a, b) =>
     a.family.localeCompare(b.family) || Number(a.weight) - Number(b.weight) || a.style.localeCompare(b.style)) : [];
@@ -43,10 +42,9 @@ export function FontsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
   // name of the file, so the families the texts ask for and the document lacks are offered.
   const missing = isOpen && scene && file ? [...missingFamilies(scene).keys()].filter((m) => m.toLowerCase() !== family.trim().toLowerCase()).slice(0, 4) : [];
 
-  const pick = async (f: File | null) => {
+  const pick = async (f: File) => {
     setFile(null);
     setError(null);
-    if (!f) return;
     // Said now, and by what the file is: a picture was taken as a font (the server keeps both), and any other file
     // was refused only at the end, with the advice to use a PNG.
     if (!isFontFile(new Uint8Array(await f.arrayBuffer()))) { setError(t("That file is not a font. Use TTF, OTF, WOFF or WOFF2.")); return; }
@@ -73,7 +71,6 @@ export function FontsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
       } else {
         setFile(null);
         setFamily("");
-        setAdded((n) => n + 1);
       }
     } catch (e) {
       setError(shownError(e, t("could not upload the font")));
@@ -107,8 +104,6 @@ export function FontsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
           )}
 
           <div className="flex flex-col gap-2 border-t border-line pt-3">
-            <input key={added} type="file" aria-label={t("Font file")} accept={ACCEPT} className="text-[12px]"
-              onChange={(e) => { void pick(e.target.files?.[0] ?? null); }} />
             {file && (
               <div className="grid grid-cols-[1fr_6rem_auto] items-center gap-2">
                 <input aria-label={t("Family name")} className={cls.input} value={family} maxLength={64} onChange={(e) => setFamily(e.target.value)} />
@@ -127,9 +122,10 @@ export function FontsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
             )}
             {error && <p role="alert" className="text-danger">{error}</p>}
             <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="primary" isDisabled={!file || busy || family.trim() === ""} onPress={() => void add()}>
+              <FileButton label={t("Font file")} accept={ACCEPT} className="mr-auto" isDisabled={busy} onFile={(f) => void pick(f)}>{t("Choose a file…")}</FileButton>
+              {file && <Button variant="primary" isDisabled={busy || family.trim() === ""} onPress={() => void add()}>
                 {busy ? t("Uploading…") : t("Add font")}
-              </Button>
+              </Button>}
               <Button onPress={() => onOpenChange(false)}>{t("Done")}</Button>
             </div>
           </div>

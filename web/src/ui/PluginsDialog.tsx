@@ -4,6 +4,7 @@ import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { EXAMPLE_PLUGIN, loadPlugins, parsePlugin, savePlugins, type Plugin } from "@/plugins/manifest";
 import { runPlugin } from "@/plugins/run";
 import { exampleWasmPlugin } from "@/plugins/wasmExample";
+import { FileButton } from "@/shared/components/atoms/FileButton";
 import { Button, cls, EmptyState, IconButton } from "@/ui/ds";
 
 // PLUGINS (document menu → Plugins…): small scripts that edit the document through a narrow API, run in
@@ -80,10 +81,7 @@ export function PluginsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
           />
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="primary" isDisabled={text.trim() === ""} onPress={() => install(text)}>{t("Install")}</Button>
-            <label className="cursor-pointer rounded-md px-2 py-1 text-fg-muted hover:bg-surface-3">
-              {t("From a file…")}
-              <input type="file" accept=".json,application/json" aria-label={t("Plugin file")} className="hidden" onChange={(e) => { void pickFile(e.target.files?.[0]); e.target.value = ""; }} />
-            </label>
+            <FileButton label={t("Plugin file")} accept=".json,application/json" onFile={(f) => void pickFile(f)}>{t("From a file…")}</FileButton>
             <button type="button" className="rounded-md px-2 py-1 text-fg-muted hover:bg-surface-3" onClick={() => setText(JSON.stringify(EXAMPLE_PLUGIN, null, 2))}>
               {t("Show an example")}
             </button>

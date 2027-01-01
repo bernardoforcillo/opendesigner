@@ -125,6 +125,13 @@ describe("SwatchesDialog: ICC profile and gradient swatches", () => {
 describe("ObjectStylesDialog and controls", () => {
   beforeEach(() => install([node({ id: "a", opacity: 0.5, cornerRadius: 4 }), node({ id: "b" })]));
 
+  it("with no style and nothing selected it says what to do first, and has no button that could not work", () => {
+    useScene.setState({ selection: [] });
+    render(<ObjectStylesDialog isOpen onOpenChange={() => {}} />);
+    expect(screen.getByText("Select a shape on the page, then open this window.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "New from selection" })).toBeNull();
+  });
+
   it("makes a style from the selection, applies it to another shape and redefines it once", () => {
     useScene.setState({ selection: ["a"] });
     render(<ObjectStylesDialog isOpen onOpenChange={() => {}} />);

@@ -30,7 +30,6 @@ function Form({ onDone }: { onDone: () => void }) {
   return (
     <Dialog aria-label={t("Ink manager")} className="flex flex-col gap-3 outline-none">
       <h2 className="text-[14px] font-semibold">{t("Ink manager")}</h2>
-      <p role="status" aria-label={t("Status")} className="min-h-[1.25rem] text-fg-subtle">{status}</p>
 
       <section aria-label={t("Process inks")} className="flex flex-col gap-1">
         <h3 className="text-[12px] font-semibold">{t("Process inks")}</h3>
@@ -71,13 +70,16 @@ function Form({ onDone }: { onDone: () => void }) {
       <section aria-label={t("Overprint")} className="flex flex-col gap-1.5">
         <h3 className="text-[12px] font-semibold">{t("Overprint")}</h3>
         <p className="text-fg-subtle">{tn("{n} objects overprint. Written to the PDF; not shown on screen.", report.overprint)}</p>
-        <div className="flex flex-wrap gap-2">
+        {selection.length === 0 ? <p className="text-fg-subtle">{t("Select a layer first.")}</p> : <div className="flex flex-wrap gap-2">
           {(["fill", "stroke", "both", "off"] as OverprintMode[]).map((m) => (
-            <Button key={m} isDisabled={selection.length === 0} onPress={() => act(overprintOps(scene, selection, m), m === "off" ? t("Overprint cleared.") : t("Overprint {mode} set.", { mode: tx(m) }))}>{m === "off" ? t("Clear overprint") : t("Overprint {mode}", { mode: tx(m) })}</Button>
+            <Button key={m} onPress={() => act(overprintOps(scene, selection, m), m === "off" ? t("Overprint cleared.") : t("Overprint {mode} set.", { mode: tx(m) }))}>{m === "off" ? t("Clear overprint") : t("Overprint {mode}", { mode: tx(m) })}</Button>
           ))}
-        </div>
+        </div>}
       </section>
-      <div className="flex justify-end"><Button onPress={onDone}>{t("Done")}</Button></div>
+      <div className="flex items-center justify-between gap-3">
+        <p role="status" aria-label={t("Status")} className="min-w-0 text-fg-muted">{status}</p>
+        <Button onPress={onDone}>{t("Done")}</Button>
+      </div>
     </Dialog>
   );
 }

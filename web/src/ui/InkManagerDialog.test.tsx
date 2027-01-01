@@ -37,6 +37,7 @@ describe("InkManagerDialog", () => {
   });
   it("needs a selection to set overprint", () => {
     render(<InkManagerDialog isOpen onOpenChange={() => {}} />);
-    expect((screen.getByText("Overprint both") as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByText("Overprint both")).toBeNull();
+    expect(screen.getByText("Select a layer first.")).toBeInTheDocument();
   });
 });

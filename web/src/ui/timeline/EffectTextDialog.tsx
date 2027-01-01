@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { shownError } from "@/i18n/errors";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { create } from "zustand";
+import { FileButton } from "@/shared/components/atoms/FileButton";
 import { Button, cls } from "@/ui/ds";
 import { useScene } from "@/store/store";
 import { addPropertyTracks, commitClip, useTimeline } from "@/animation/timelineStore";
@@ -41,9 +42,9 @@ function Form({ target }: { target: Target }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const close = useEffectText((s) => s.close);
-  const pickFile = async (id: string, file: File | undefined) => {
+  const pickFile = async (id: string, file: File) => {
     const docId = useScene.getState().scene?.id;
-    if (!file || !docId) return;
+    if (!docId) return;
     setBusy(true);
     setNote(t("Reading {name}…", { name: file.name }));
     try {
@@ -90,11 +91,11 @@ function Form({ target }: { target: Target }) {
           <StrokePad value={values[s.id] ?? ""} aspect={aspect} onChange={(v) => setValues((o) => ({ ...o, [s.id]: v }))} />
         </div>
       ) : s.file ? (
-        <label key={s.id} className="flex flex-col gap-1">
+        <div key={s.id} className="flex flex-col items-start gap-1">
           {fxParamLabel(s.label, tx)}
-          <input type="file" aria-label={fxParamLabel(s.label, tx)} accept={s.file} disabled={busy} className="text-[12px]" onChange={(e) => void pickFile(s.id, e.target.files?.[0])} />
+          <FileButton label={fxParamLabel(s.label, tx)} accept={s.file} isDisabled={busy} onFile={(f) => void pickFile(s.id, f)}>{t("Choose a file…")}</FileButton>
           <span role="status" className="text-[11px] text-fg-subtle">{note !== "" ? note : (values[s.id] ?? "") !== "" ? t("A file is attached.") : t("No file yet: the layer is drawn without the effect.")}</span>
-        </label>
+        </div>
       ) : (
         <label key={s.id} className="flex flex-col gap-1">
           {fxParamLabel(s.label, tx)}
@@ -106,8 +107,8 @@ function Form({ target }: { target: Target }) {
         </label>
       ))}
       <div className="flex flex-wrap justify-end gap-2">
-        <Button onPress={close}>Cancel</Button>
-        <Button variant="primary" isDisabled={busy || (target.mode === "add" && missingFile)} onPress={apply}>{target.mode === "add" ? "Add" : "Apply"}</Button>
+        <Button onPress={close}>{t("Cancel")}</Button>
+        <Button variant="primary" isDisabled={busy || (target.mode === "add" && missingFile)} onPress={apply}>{target.mode === "add" ? t("Add") : t("Apply")}</Button>
       </div>
     </Dialog>
   );

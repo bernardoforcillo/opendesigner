@@ -19,7 +19,7 @@ describe("FontsDialog", () => {
     render(<FontsDialog isOpen onOpenChange={() => {}} />);
     choose("Brand-Bold.ttf", "\x89PNG\r\n");
     expect(await screen.findByRole("alert")).toHaveTextContent("That file is not a font. Use TTF, OTF, WOFF or WOFF2.");
-    expect(screen.getByRole("button", { name: "Add font" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Add font" })).toBeNull();
   });
 
   it("takes a font, reading family and weight from its name", async () => {

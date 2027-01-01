@@ -3,6 +3,7 @@ import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useScene } from "@/store/store";
 import { mergeOps, parseTable, placeholdersOnPage } from "@/tools/dataMerge";
+import { FileButton } from "@/shared/components/atoms/FileButton";
 import { Button } from "@/ui/ds";
 
 // DATA MERGE (document menu): a page with {{Field}} placeholders in its text, and a CSV/TSV table with
@@ -44,15 +45,10 @@ export function DataMergeDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
           <p>{t("Template page: {name}", { name: page?.name || "—" })} · {used.length > 0 ? t("placeholders: {list}", { list: used.map((f) => `{{${f}}}`).join(" ") }) : t("no placeholders on it")}</p>
           <textarea aria-label={t("Table")} autoFocus rows={7} value={source} onChange={(e) => setSource(e.target.value)} placeholder={"Name,City\nAda,London\nGrace,New York"}
             className="w-full rounded-md border border-line bg-surface p-2 font-mono text-[12px]" />
-          <div className="flex items-center gap-2">
-            <label className="text-fg-subtle">
-              {t("or choose a file")}{" "}
-              <input type="file" aria-label={t("Table file")} accept=".csv,.tsv,.txt,text/csv,text/plain" onChange={(e) => { void e.target.files?.[0]?.text().then(setSource); }} />
-            </label>
-          </div>
           {table.headers.length > 0 && <p role="status">{tn("{n} records", table.rows.length)}, {t("fields: {fields}", { fields: table.headers.join(", ") })}</p>}
           {table.rows.length > 0 && missing.length > 0 && <p role="alert" className="text-danger">{t("No column for {fields}; those stay as written.", { fields: missing.map((f) => `{{${f}}}`).join(", ") })}</p>}
           <div className="flex flex-wrap justify-end gap-2">
+            <FileButton label={t("Table file")} accept=".csv,.tsv,.txt,text/csv,text/plain" className="mr-auto" onFile={(f) => void f.text().then(setSource)}>{t("Choose a file…")}</FileButton>
             <Button onPress={() => onOpenChange(false)}>{t("Cancel")}</Button>
             <Button variant="primary" isDisabled={!ready} onPress={create}>{t("Create merged pages")}</Button>
           </div>

@@ -33,6 +33,7 @@ export function ObjectStylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; 
   const styles = isOpen ? Object.values(scene.objectStyles).sort((a, b) => a.name.localeCompare(b.name)) : [];
   const cur = styles.find((d) => d.id === selected) ?? null;
   const first = selection.find((id) => stylable(scene.nodes.get(id)));
+  const empty = styles.length === 0 && !first; // no style, and nothing to make one from
   const users = cur ? [...scene.nodes.values()].filter((n) => n.objectStyleId === cur.id).length : 0;
 
   return (
@@ -42,8 +43,8 @@ export function ObjectStylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; 
           <h2 className="text-[14px] font-semibold">{t("Object styles")}</h2>
           <p className="text-fg-subtle">{t("Make a style from the look of the selected shape, apply it to others, and change it once for all of them.")}</p>
           {/* One above the other on a phone: side by side the fields were left with a letter of their name. */}
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-[200px_minmax(0,1fr)]">
-            <div className="flex flex-col gap-2">
+          <div className={"grid grid-cols-[minmax(0,1fr)] gap-3" + (empty ? "" : " sm:grid-cols-[200px_minmax(0,1fr)]")}>
+            <div className={empty ? "hidden" : "flex flex-col gap-2"}>
               <ul aria-label={t("Object styles")} className="flex max-h-[260px] flex-col gap-px overflow-auto">
                 {styles.map((d) => (
                   <li key={d.id}>
@@ -53,13 +54,13 @@ export function ObjectStylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; 
                   </li>
                 ))}
               </ul>
-              <Button className={cls.wraps} isDisabled={!first} onPress={() => {
-                const made = first && createObjectStyleOps(scene, first, `Object style ${styles.length + 1}`);
+              {first && <Button className={cls.wraps} onPress={() => {
+                const made = createObjectStyleOps(scene, first, `Object style ${styles.length + 1}`);
                 if (made) { run(made.ops); setSelected(made.id); }
-              }}>{t("New from selection")}</Button>
+              }}>{t("New from selection")}</Button>}
             </div>
             <div className="flex min-w-0 flex-col gap-2">
-              {!cur ? <p className="text-fg-subtle">{t("Select a style, or make one from a shape.")}</p> : (
+              {!cur ? <p className="text-fg-subtle">{empty ? t("Select a shape on the page, then open this window.") : t("Select a style, or make one from a shape.")}</p> : (
                 <>
                   <NameField label={t("Object style name")} key={cur.id + ":name"} name={cur.name} onRename={(name) => run(updateObjectStyleOps(scene, cur.id, { name }))} />
                   <span className={cls.label}>{t("It sets")}</span>
@@ -77,8 +78,8 @@ export function ObjectStylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; 
                   </select>
                   <p className="text-fg-subtle">{users === 0 ? t("Not used yet.") : tn("Used by {n} objects", users)}</p>
                   <div className="flex flex-wrap gap-2">
-                    <Button isDisabled={selection.length === 0} onPress={() => run(applyObjectStyleOps(scene, selection, cur.id))}>{t("Apply to selection")}</Button>
-                    <Button isDisabled={!first} onPress={() => { if (first) run(redefineObjectStyleOps(scene, cur.id, first)); }}>{t("Redefine from selection")}</Button>
+                    {selection.length > 0 && <Button onPress={() => run(applyObjectStyleOps(scene, selection, cur.id))}>{t("Apply to selection")}</Button>}
+                    {first && <Button onPress={() => run(redefineObjectStyleOps(scene, cur.id, first))}>{t("Redefine from selection")}</Button>}
                     <Button variant="danger" onPress={() => { run(deleteObjectStyleOps(scene, cur.id)); setSelected(null); }}>{t("Delete")}</Button>
                   </div>
                 </>
