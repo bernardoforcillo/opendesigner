@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { useT } from "@/i18n";
-import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { useScene } from "@/store/store";
 import { convertSpotsOps, inkReport, mergeSpotsOps, overprintOps, type OverprintMode } from "@/tools/inks";
 import { platesOf, separationView, trapSuggestions } from "@/tools/printPreview";
 import { Button, cls } from "@/ui/ds";
+import { showNode } from "@/canvas/zoomCommands";
+import { ListDialog } from "@/shared/components/molecules/ListDialog";
 
 // INK MANAGER (document menu): the process and spot inks of the document, spot -> process conversion, ink aliases, and overprint for the
-// selection. Overprint is written to the PDF; the screen does not simulate it.
+// selection. Overprint is written to the PDF; the screen does not simulate it. The inks change on the page at once, and the
+// selection matters to it, so it stands at the side.
 
 type Ops = Parameters<ReturnType<typeof useScene.getState>["endGesture"]>[0];
 function run(ops: Ops) {
@@ -17,7 +19,7 @@ function run(ops: Ops) {
   store.endGesture(ops);
 }
 
-function Form({ onDone }: { onDone: () => void }) {
+function Inks({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
   const { t, tn, tx } = useT();
   const scene = useScene((s) => s.scene)!;
   const selection = useScene((s) => s.selection);
@@ -28,9 +30,8 @@ function Form({ onDone }: { onDone: () => void }) {
   const traps = trapSuggestions(scene);
   const act = (ops: Ops | string, done: string) => { if (typeof ops === "string") setStatus(ops); else { run(ops); setStatus(done); } };
   return (
-    <Dialog aria-label={t("Ink manager")} className="flex flex-col gap-3 outline-none">
-      <h2 className="text-[14px] font-semibold">{t("Ink manager")}</h2>
-
+    <ListDialog side title={t("Ink manager")} width={440} isOpen onOpenChange={onOpenChange}
+      footer={<p role="status" aria-label={t("Status")} className="min-w-0 flex-1 text-fg-muted">{status}</p>}>
       <section aria-label={t("Process inks")} className="flex flex-col gap-1">
         <h3 className="text-[12px] font-semibold">{t("Process inks")}</h3>
         <p>{t("{swatches}, {objects} painted with them.", { swatches: tn("{n} CMYK swatches", report.process.swatches), objects: tn("{n} objects", report.process.objects) })}</p>
@@ -64,7 +65,18 @@ function Form({ onDone }: { onDone: () => void }) {
         <h3 className="text-[12px] font-semibold">{t("Trapping")}</h3>
         {traps.length === 0
           ? <p className="text-fg-subtle">{t("No touching shapes need a trap.")}</p>
-          : <p role="alert">{tn("{n} edges could show a white gap if the plates misregister:", traps.length)} {traps.slice(0, 5).map((tr) => `${scene.nodes.get(tr.spread)?.name ?? tr.spread} ${tr.kind === "centered" ? "/" : t("into")} ${scene.nodes.get(tr.under)?.name ?? tr.under}`).join(", ")}{traps.length > 5 ? "…" : ""}. {t("Advice only; nothing is changed.")}</p>}
+          : <>
+            <p role="alert">{tn("{n} edges could show a white gap if the plates misregister:", traps.length)}</p>
+            <div className="-mx-1 flex flex-col">
+              {traps.slice(0, 5).map((tr) => (
+                <button key={`${tr.spread} ${tr.under}`} type="button" className="truncate rounded-sm px-1 py-1 text-left hover:bg-surface-3" onClick={(e) => showNode(tr.spread, e.currentTarget.closest("[role=dialog]"))}>
+                  {`${scene.nodes.get(tr.spread)?.name ?? tr.spread} ${tr.kind === "centered" ? "/" : t("into")} ${scene.nodes.get(tr.under)?.name ?? tr.under}`}
+                </button>
+              ))}
+              {traps.length > 5 && <span className="px-1">…</span>}
+            </div>
+            <p className="text-fg-subtle">{t("Advice only; nothing is changed.")}</p>
+          </>}
       </section>
 
       <section aria-label={t("Overprint")} className="flex flex-col gap-1.5">
@@ -76,22 +88,12 @@ function Form({ onDone }: { onDone: () => void }) {
           ))}
         </div>}
       </section>
-      <div className="flex items-center justify-between gap-3">
-        <p role="status" aria-label={t("Status")} className="min-w-0 text-fg-muted">{status}</p>
-        <Button onPress={onDone}>{t("Done")}</Button>
-      </div>
-    </Dialog>
+    </ListDialog>
   );
 }
 
 export function InkManagerDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   const scene = useScene((s) => s.scene);
   if (!scene || !isOpen) return null;
-  return (
-    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Modal className="max-h-[90vh] w-full max-w-[560px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
-        <Form onDone={() => onOpenChange(false)} />
-      </Modal>
-    </ModalOverlay>
-  );
+  return <Inks onOpenChange={onOpenChange} />;
 }

@@ -2,8 +2,10 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen, fireEvent, act, cleanup } from "@testing-library/react";
 import { InkManagerDialog } from "@/ui/InkManagerDialog";
 import { useScene } from "@/store/store";
-import { emptyScene } from "@/store/types";
 import { createSwatchOps } from "@/tools/swatches";
+import { makeCreateNodeOp } from "@/tools/ops";
+import { emptyScene, toPbNode } from "@/store/types";
+import { orderKeyBetween } from "@/store/orderKey";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 
 beforeEach(() => {
@@ -39,5 +41,26 @@ describe("InkManagerDialog", () => {
     render(<InkManagerDialog isOpen onOpenChange={() => {}} />);
     expect(screen.queryByText("Overprint both")).toBeNull();
     expect(screen.getByText("Select a layer first.")).toBeInTheDocument();
+  });
+  it("an edge that needs a trap leads to its shape, which overprint then acts on", () => {
+    act(() => {
+      const st = useScene.getState();
+      for (const spec of [{ name: "Cyan", cmyk: { c: 100, m: 0, y: 0, k: 0 } }, { name: "Yellow", cmyk: { c: 0, m: 0, y: 100, k: 0 } }])
+        for (const op of createSwatchOps(useScene.getState().scene!, spec)!.ops) st.apply(op);
+      const scene = useScene.getState().scene!;
+      const ink = (name: string) => Object.values(scene.variables).find((v) => v.name === name)!.id;
+      const rect = (id: string, x: number, bound: string) => st.apply(makeCreateNodeOp(toPbNode({
+        id, parentId: "page1", orderKey: orderKeyBetween(null, null) + id, name: id, visible: true, opacity: 1, x, y: 0, width: 10, height: 10, rotation: 0,
+        fills: [{ r: 1, g: 1, b: 1, a: 1 }], strokes: [], kind: "rect", cornerRadius: 0, clipsContent: false, bindings: { "fills.0": bound },
+      })));
+      rect("sea", 0, ink("Cyan"));
+      rect("sun", 10, ink("Yellow"));
+    });
+    render(<InkManagerDialog isOpen onOpenChange={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "sun into sea" }));
+    expect(useScene.getState().selection).toEqual(["sun"]);
+    fireEvent.click(screen.getByRole("button", { name: "Overprint fill" }));
+    expect(screen.getByLabelText("Trapping").textContent).toContain("No touching shapes need a trap.");
+    expect(screen.getByLabelText("Status").textContent).toBe("Overprint fill set.");
   });
 });
