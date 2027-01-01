@@ -12,7 +12,6 @@ afterEach(() => useFlowUi.getState().setMode("design"));
 function renderTopBar(overrides: Partial<Parameters<typeof TopBar>[0]> = {}) {
   return render(
     <TopBar
-      mode="design"
       presence={<span>fake-presence</span>}
       onNewDocument={vi.fn()}
       connection="connected"
@@ -28,7 +27,7 @@ describe("TopBar", () => {
     expect(screen.getByRole("button", { name: "Document menu" })).toBeInTheDocument();
   });
 
-  it("leaves the modes to the right panel (the Publishing workspace keeps its one here)", () => {
+  it("leaves the modes to the right panel", () => {
     renderTopBar();
     expect(screen.queryByRole("radiogroup", { name: "Mode" })).toBeNull();
   });

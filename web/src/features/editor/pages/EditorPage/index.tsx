@@ -889,7 +889,7 @@ export function App() {
       {/* Landmarks (header, main) let a screen reader jump between the bar, the panels and the drawing;
           `contents`, so they take no part in the layout. */}
       <header className="contents">
-        <TopBar mode={mode} presence={vertical === "publishing" ? presenceBar : null} onNewDocument={() => navigate(HOME_TEMPLATES_PATH)} connection={connection} statusLabel={statusLabel} />
+        <TopBar presence={vertical === "publishing" ? presenceBar : null} onNewDocument={() => navigate(HOME_TEMPLATES_PATH)} connection={connection} statusLabel={statusLabel} />
         {publishing && <ControlPanel />}
       </header>
       {/* THE THREE COLUMNS: left panel, canvas in the middle, properties on the right.

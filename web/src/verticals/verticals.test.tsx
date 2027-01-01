@@ -64,11 +64,11 @@ describe("vertical definitions", () => {
 });
 
 describe("mode tabs by vertical", () => {
-  // Board, Design, Flows and Develop are the tabs at the top of the right panel; Publishing's one mode is in the top bar.
+  // Board, Design, Flows and Develop are the tabs at the top of the right panel; Publishing has one and shows no switch.
   const bar = () => {
     const publishing = useScene.getState().scene?.settings?.vertical === "publishing";
     return render(publishing
-      ? <TopBar mode="design" presence={null} onNewDocument={() => {}} connection="connected" statusLabel="ok" />
+      ? <TopBar presence={null} onNewDocument={() => {}} connection="connected" statusLabel="ok" />
       : <ModeTabs />);
   };
   const modes = () => screen.getAllByRole("radio").map((r) => r.textContent);
@@ -85,10 +85,10 @@ describe("mode tabs by vertical", () => {
     expect(modes()).toEqual(["Board", "Design"]);
   });
 
-  it("publishing offers a single Layout mode", () => {
+  it("publishing has one mode, so there is nothing to choose", () => {
     openAs("publishing");
     bar();
-    expect(modes()).toEqual(["Layout"]);
+    expect(screen.queryByRole("radio")).toBeNull();
   });
 });
 

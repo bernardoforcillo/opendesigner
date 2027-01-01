@@ -14,7 +14,7 @@ describe("TopBar: still saving", () => {
   it("says so when a change takes a while to reach the server, and stops when it has", () => {
     vi.useFakeTimers();
     useScene.getState().setScene(emptyScene("d", "Untitled"));
-    render(<TopBar mode="design" presence={null} onNewDocument={() => {}} connection="connected" statusLabel="Connected" />);
+    render(<TopBar presence={null} onNewDocument={() => {}} connection="connected" statusLabel="Connected" />);
     act(() => { useScene.getState().applyPending(rename()); });
     // An ordinary edit is confirmed at once: nothing is said in the first moment.
     act(() => { vi.advanceTimersByTime(1000); });
@@ -31,7 +31,7 @@ describe("TopBar: still saving", () => {
   it("leaves the connection's own words when it is not connected", () => {
     vi.useFakeTimers();
     useScene.getState().setScene(emptyScene("d", "Untitled"));
-    render(<TopBar mode="design" presence={null} onNewDocument={() => {}} connection="reconnecting" statusLabel="Reconnecting…" />);
+    render(<TopBar presence={null} onNewDocument={() => {}} connection="reconnecting" statusLabel="Reconnecting…" />);
     act(() => { useScene.getState().applyPending(rename()); });
     act(() => { vi.advanceTimersByTime(3000); });
     expect(screen.queryByText("Saving changes…")).toBeNull();
