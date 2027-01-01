@@ -200,6 +200,17 @@ describe("the baseline grid", () => {
 });
 
 describe("WrapCache", () => {
+  it("does not keep a copy of a long paragraph for every key typed in it", () => {
+    const cache = new WrapCache(8000, 20_000);
+    const base: TextStyleLite = { fontFamily: "", fontSize: 10, fontWeight: "", lineHeight: 1.2, align: "left" };
+    const rich = { paragraphs: [], runs: [] };
+    const long = "parola ".repeat(500); // 3,500 characters
+    for (let i = 0; i < 100; i++) layoutRich(() => (s) => s.length * 6, long + "x".repeat(i), base, rich, 300, cache);
+    expect(cache.kept).toBeLessThanOrEqual(10); // twice what 20,000 characters hold, not a hundred
+    for (let i = 0; i < 100; i++) layoutRich(() => (s) => s.length * 6, `breve ${i}`, base, rich, 300, cache);
+    expect(cache.kept).toBeGreaterThanOrEqual(100); // short ones are still all there
+  });
+
   it("gives the same layout as breaking the lines every time", () => {
     const cache = new WrapCache(20); // small: both generations are used
     const measure = (st: TextStyleLite) => (s: string) => [...s].reduce((n, ch) => n + (ch === "i" ? 3 : 6) * (st.fontWeight === "700" ? 1.2 : 1), 0);

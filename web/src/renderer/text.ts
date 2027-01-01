@@ -913,14 +913,22 @@ export class WrapCache {
   private young = new Map<string, Built[]>();
   private old = new Map<string, Built[]>();
   private readonly styles = new WeakMap<TextStyleLite, string>();
-  constructor(private readonly size = 8000) {}
+  private weight = 0;
+  // `size` counts paragraphs and `room` what they weigh, in characters: each key typed in a long paragraph makes
+  // another whole copy of it, and a thousand keys in a page-long one took 50 MB.
+  constructor(private readonly size = 8000, private readonly room = 1_500_000) {}
 
-  clear(): void { this.young.clear(); this.old.clear(); }
+  /** How many paragraphs are kept now. */
+  get kept(): number { return this.young.size + this.old.size; }
+
+  clear(): void { this.young.clear(); this.old.clear(); this.weight = 0; }
 
   /** The lines of a paragraph starting at `at`, made by `wrap` the first time. The caller may change what it gets. */
   get(room: string, pieces: readonly Frag[], at: number, wrap: () => Built[]): Built[] {
     let key = room;
+    let weight = 0;
     for (const p of pieces) {
+      weight += p.text.length + 100; // a hundred for the line and the piece themselves, however short
       let style = this.styles.get(p.style);
       if (style === undefined) this.styles.set(p.style, (style = JSON.stringify(p.style)));
       key += `\n${style}\n${p.text}`;
@@ -928,7 +936,8 @@ export class WrapCache {
     const hit = this.young.get(key) ?? this.old.get(key);
     const made = hit ?? moved(wrap(), -at);
     if (!this.young.has(key)) {
-      if (this.young.size >= this.size) { this.old = this.young; this.young = new Map(); }
+      if (this.young.size >= this.size || this.weight + weight > this.room) { this.old = this.young; this.young = new Map(); this.weight = 0; }
+      this.weight += weight;
       this.young.set(key, made);
     }
     return moved(made, at);
