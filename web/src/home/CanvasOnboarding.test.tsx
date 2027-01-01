@@ -1,3 +1,4 @@
+import { makeDeletePageOp } from "@/tools/ops";
 import { useAccess } from "@/rpc/access";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -187,7 +188,10 @@ describe("CanvasOnboarding", () => {
     const steps = () => [...screen.getByRole("region", { name: "Getting started" }).querySelectorAll("li")].map((li) => [li.textContent!.replace(/^\d/, ""), li.getAttribute("data-done")]);
     expect(steps()).toEqual([["Edit", "false"], ["Try", "false"], ["Ship", "false"]]);
     expect(screen.getByText(/Double-click a text/)).toBeInTheDocument();
-    act(() => useScene.setState({ canUndo: true }));
+    // An empty page more is not that change.
+    act(() => useScene.setState({ canUndo: true, undoStack: [[makeDeletePageOp("page2")]] }));
+    expect(steps()[0]).toEqual(["Edit", "false"]);
+    act(() => useScene.setState({ canUndo: true, undoStack: [] }));
     expect(steps()[0]).toEqual(["Edit", "true"]);
     expect(screen.getByRole("button", { name: "Try the prototype" })).toBeInTheDocument();
     // Opened again, it is still this person's change.

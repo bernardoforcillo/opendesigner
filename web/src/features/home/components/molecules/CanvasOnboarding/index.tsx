@@ -77,7 +77,8 @@ export function CanvasOnboarding({
 
   // The first change made here, by hand: what a template or a colleague does leaves nothing to undo.
   const { given, edited } = prefs;
-  const changed = useScene((s) => s.canUndo);
+  // Adding or moving pages is not yet the change the step asks for: it was ticked on an empty second page.
+  const changed = useScene((s) => s.canUndo && !(s.undoStack.length > 0 && s.undoStack.flat().every((op) => op.kind.case?.endsWith("Page"))));
   useEffect(() => {
     if (docId && changed && !edited) setPrefs(saveDocPrefs(docId, { edited: true }));
   }, [docId, changed, edited]);
