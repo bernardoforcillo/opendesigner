@@ -447,6 +447,21 @@ describe("+ Property and presets", () => {
     act(() => useRenderer.getState().setChoice("cpu"));
   });
 
+  it("+ Effect with a second layer: picking the layer adds the effect, with that layer", async () => {
+    tl().openClip("k");
+    useScene.getState().setSelection(["btn"]);
+    render(<TimelinePanel />);
+    await userEvent.click(screen.getByRole("button", { name: "Add effect" }));
+    await userEvent.type(await screen.findByRole("searchbox", { name: "Search effects" }), "stabilizer color");
+    expect(screen.getAllByRole("menuitem")).toHaveLength(1); // the words in any order; not Warp Stabilizer
+    await userEvent.click(screen.getByRole("menuitem"));
+    const layers = await screen.findByRole("menu", { name: /Color Stabilizer/ });
+    await userEvent.click(within(layers).getAllByRole("menuitem")[0]!);
+    const added = sc().clips.k.tracks.filter((x) => x.prop.includes("ec.color.colorstabilizer"));
+    expect(new Set(added.map((x) => x.prop)).size).toBe(added.length);
+    expect(added).toHaveLength(2); // the layer, and the first parameter: once each
+  });
+
   it("+ Effect says why a layer elsewhere cannot join a clip that has tracks", async () => {
     tl().openClip("k");
     const other = Object.keys(Object.fromEntries([...sc().nodes.values()].map((n) => [n.id, n]))).find((id) => isOutsideClip(sc(), sc().clips.k, [id]))!;

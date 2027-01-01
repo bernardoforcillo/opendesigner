@@ -1,5 +1,5 @@
-import { Button as RacButton, Header, Menu, MenuItem, MenuSection, MenuTrigger, Popover, Separator, SubmenuTrigger } from "react-aria-components";
-import { Icon } from "@/ui/ds";
+import { Autocomplete, Button as RacButton, Header, Input, Menu, MenuItem, MenuSection, MenuTrigger, Popover, SearchField, Separator, SubmenuTrigger, useFilter, type Key } from "react-aria-components";
+import { cls, Icon } from "@/ui/ds";
 import { AnimIcon } from "@/ui/ds/anim-parts";
 import { useScene } from "@/store/store";
 import { useTimeline, addPropertyTracks, applyPreset } from "@/animation/timelineStore";
@@ -122,11 +122,14 @@ export function PresetMenu() {
   );
 }
 
-const CATEGORIES = [...new Set(FX_CATALOG.map((e) => e.category))];
+// What most people look for comes first; the plumbing of a compositing program after it, in the catalog's own order.
+const COMMON = ["Blur & Sharpen", "Color Correction", "Stylize", "Distort", "Generate", "Perspective", "Noise & Grain", "Simulation", "Transition", "Text"];
+const CATEGORIES = [...new Set([...COMMON, ...FX_CATALOG.map((e) => e.category).filter((c) => c !== "Obsolete"), "Obsolete"])];
 
 /** "+ Effect": the EffectCraft effects, by category; the ones OpenDesigner can draw first. */
 export function AddEffectMenu() {
   const { t, tx } = useT();
+  const { contains } = useFilter({ sensitivity: "base" });
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   const node = scene && selection.length > 0 ? scene.nodes.get(selection[0]) : undefined;
@@ -137,6 +140,19 @@ export function AddEffectMenu() {
     ? [...scene.nodes.values()].filter((n) => n.id !== node.id && n.kind !== "unknown").map((n) => ({ id: n.id, name: n.name.trim() !== "" ? n.name : n.kind })).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 80)
     : [];
 
+  // Given to the list and to each submenu of layers: a submenu does not pass its choice up to the menu it opens from.
+  const add = (k: Key) => {
+    // "layer:<effect>:<node>" / "layer2:<effect>:<node>" is a layer picked for an effect that uses one or two, otherwise "<effect>"
+    const raw = String(k);
+    const m = /^(layer2?):([^:]+):(.+)$/.exec(raw);
+    const def = fxDef(m ? m[2] : raw);
+    if (!scene || !def) return;
+    // an effect with text asks for it first (the layer it was picked with, if any, is kept for when the text is typed)
+    if (def.strings) { useEffectText.getState().open({ effectId: def.id, mode: "add", layerId: m?.[1] === "layer" ? m[3] : undefined }); return; }
+    const first = `fx.${def.id}.${def.params[0].id}`;
+    addPropertyTracks(scene, selection, m ? [fxLayerProp(def.id, m[3], m[1] === "layer2" ? 2 : 1), first] : first);
+  };
+
   return (
     <MenuTrigger>
       <RacButton aria-label={t("Add effect")} isDisabled={!node} className={TRIGGER}>
@@ -144,20 +160,17 @@ export function AddEffectMenu() {
         {t("Effect")}
       </RacButton>
       <Popover placement="bottom start" offset={6} className={POPOVER}>
-        {outside ? <OutsideNote /> : <Menu
+        {/* Some three hundred of them: found by name, or by the name of their category, every word wherever it is.
+            The list keeps its height: a shorter one would jump to the other side of the button while typing. */}
+        {outside ? <OutsideNote /> : <Autocomplete filter={(text, query) => query.trim().split(/\s+/).every((w) => contains(text, w))}>
+        <SearchField aria-label={t("Search effects")} autoFocus className="p-1">
+          <Input placeholder={t("Search effects")} className={`${cls.input} w-full [&::-webkit-search-cancel-button]:hidden`} />
+        </SearchField>
+        <Menu
+          renderEmptyState={() => <p className="px-2 py-1.5 text-fg-subtle">{t("No effect with that name.")}</p>}
           aria-label={t("Effect to add")}
-          className="max-h-[360px] overflow-y-auto outline-none"
-          onAction={(k) => {
-            // "layer:<effect>:<node>" / "layer2:<effect>:<node>" is a layer picked for an effect that uses one or two, otherwise "<effect>"
-            const raw = String(k);
-            const m = /^(layer2?):([^:]+):(.+)$/.exec(raw);
-            const def = fxDef(m ? m[2] : raw);
-            if (!scene || !def) return;
-            // an effect with text asks for it first (the layer it was picked with, if any, is kept for when the text is typed)
-            if (def.strings) { useEffectText.getState().open({ effectId: def.id, mode: "add", layerId: m?.[1] === "layer" ? m[3] : undefined }); return; }
-            const first = `fx.${def.id}.${def.params[0].id}`;
-            addPropertyTracks(scene, selection, m ? [fxLayerProp(def.id, m[3], m[1] === "layer2" ? 2 : 1), first] : first);
-          }}
+          className="h-[300px] overflow-y-auto outline-none"
+          onAction={add}
         >
           {CATEGORIES.map((cat) => {
             const items = FX_CATALOG.filter((e) => e.category === cat);
@@ -169,15 +182,15 @@ export function AddEffectMenu() {
                 {ready.map((e) =>
                   fxDef(e.id)?.needsLayer || fxDef(e.id)?.layerOptional ? (
                     [...(fxDef(e.id)?.layerOptional ? [0] : []), 1, ...(fxDef(e.id)?.needsLayer === 2 ? [2] : [])].map((slot) => slot === 0 ? (
-                      <MenuItem key={`${e.id}:plain`} id={e.id} textValue={e.name} className={ITEM}>{e.name}</MenuItem>
+                      <MenuItem key={`${e.id}:plain`} id={e.id} textValue={`${e.name} ${tx(cat)}`} className={ITEM}>{e.name}</MenuItem>
                     ) : (
                       <SubmenuTrigger key={`${e.id}:${slot}`}>
-                        <MenuItem id={`${e.id}:${slot}`} textValue={e.name} className={ITEM}>
+                        <MenuItem id={`${e.id}:${slot}`} textValue={`${e.name} ${tx(cat)}`} className={ITEM}>
                           {e.name}
                           <span className="ml-auto text-[11px] text-fg-subtle">{fxDef(e.id)?.needsLayer === 2 ? (slot === 1 ? t("inner layer ›") : t("outer layer ›")) : fxDef(e.id)?.layerOptional ? t("on a layer ›") : t("layer ›")}</span>
                         </MenuItem>
                         <Popover className={POPOVER} offset={4}>
-                          <Menu aria-label={t("Layer for {name}", { name: e.name })} className="max-h-[300px] overflow-y-auto outline-none">
+                          <Menu aria-label={t("Layer for {name}", { name: e.name })} onAction={add} className="max-h-[300px] overflow-y-auto outline-none">
                             {layers.length === 0 && <MenuItem id="none" isDisabled textValue={t("No other layers")} className={ITEM}>{t("No other layers")}</MenuItem>}
                             {layers.map((l) => (
                               <MenuItem key={l.id} id={`${slot === 2 ? "layer2" : "layer"}:${e.id}:${l.id}`} textValue={l.name} className={ITEM}>{l.name}</MenuItem>
@@ -187,13 +200,14 @@ export function AddEffectMenu() {
                       </SubmenuTrigger>
                     ))
                   ) : (
-                    <MenuItem key={e.id} id={e.id} textValue={e.name} className={ITEM}>{e.name}</MenuItem>
+                    <MenuItem key={e.id} id={e.id} textValue={`${e.name} ${tx(cat)}`} className={ITEM}>{e.name}</MenuItem>
                   ),
                 )}
               </MenuSection>
             );
           })}
-        </Menu>}
+        </Menu>
+        </Autocomplete>}
         <Separator className="mx-1 my-1 border-t border-line" />
         <p className="max-w-[240px] px-2 py-1 text-[11px] leading-snug text-fg-subtle">
           {t("Effects are seen in the editor only, not in Present or in what you export. Add more parameters with + Property.")}

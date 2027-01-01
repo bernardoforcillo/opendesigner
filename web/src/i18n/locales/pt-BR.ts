@@ -2345,6 +2345,8 @@ export const ptBR: Record<MessageKey, Message> = {
   "The path draws itself from zero": "O caminho se desenha do zero",
   "Add effect": "Adicionar efeito",
   "Effect to add": "Efeito a adicionar",
+  "Search effects": "Buscar efeitos",
+  "No effect with that name.": "Nenhum efeito com esse nome.",
   "inner layer ›": "camada interna ›",
   "outer layer ›": "camada externa ›",
   "on a layer ›": "sobre uma camada ›",

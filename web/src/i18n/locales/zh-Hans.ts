@@ -2345,6 +2345,8 @@ export const zhHans: Record<MessageKey, Message> = {
   "The path draws itself from zero": "路径从零开始自行描绘",
   "Add effect": "添加效果",
   "Effect to add": "要添加的效果",
+  "Search effects": "搜索效果",
+  "No effect with that name.": "没有该名称的效果。",
   "inner layer ›": "内层 ›",
   "outer layer ›": "外层 ›",
   "on a layer ›": "在图层上 ›",

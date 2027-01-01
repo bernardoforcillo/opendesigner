@@ -2345,6 +2345,8 @@ export const ja: Record<MessageKey, Message> = {
   "The path draws itself from zero": "パスがゼロから描かれる",
   "Add effect": "エフェクトを追加",
   "Effect to add": "追加するエフェクト",
+  "Search effects": "エフェクトを検索",
+  "No effect with that name.": "その名前のエフェクトはありません。",
   "inner layer ›": "内側のレイヤー ›",
   "outer layer ›": "外側のレイヤー ›",
   "on a layer ›": "レイヤー上に ›",

@@ -2177,6 +2177,8 @@ const PLAIN = [
   "The path draws itself from zero",
   "Add effect",
   "Effect to add",
+  "Search effects",
+  "No effect with that name.",
   "inner layer ›",
   "outer layer ›",
   "on a layer ›",

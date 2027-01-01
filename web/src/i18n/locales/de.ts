@@ -2345,6 +2345,8 @@ export const de: Record<MessageKey, Message> = {
   "The path draws itself from zero": "Der Pfad zeichnet sich von null an selbst",
   "Add effect": "Effekt hinzufügen",
   "Effect to add": "Hinzuzufügender Effekt",
+  "Search effects": "Effekte suchen",
+  "No effect with that name.": "Kein Effekt mit diesem Namen.",
   "inner layer ›": "innere Ebene ›",
   "outer layer ›": "äußere Ebene ›",
   "on a layer ›": "auf einer Ebene ›",
