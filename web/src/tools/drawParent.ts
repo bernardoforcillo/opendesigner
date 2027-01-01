@@ -27,7 +27,7 @@ function inside(n: NodeLite, x: number, y: number): boolean {
 }
 
 /** A frame standing directly on a page, upright and usable: what a drawing or a drop can land in. */
-function isLanding(scene: SceneState, n: NodeLite | undefined): n is NodeLite {
+export function isLanding(scene: SceneState, n: NodeLite | undefined): n is NodeLite {
   return !!n && n.kind === "frame" && n.visible && !n.locked && (n.rotation ?? 0) === 0 && scene.pages.some((p) => p.id === n.parentId);
 }
 

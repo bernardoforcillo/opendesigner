@@ -802,6 +802,32 @@ describe("pasteClipboard", () => {
     expect(at(c!)).toMatchObject({ x: 10 + PASTE_OFFSET, y: 10 + PASTE_OFFSET });
   });
 
+  it("pastes into the screen chosen, where the copy stood in its own or in the middle", async () => {
+    setClipboard(null);
+    installScene([
+      rect("s1", { kind: "frame", x: 0, y: 0, width: 400, height: 800 }),
+      rect("s2", { kind: "frame", x: 500, y: 0, width: 400, height: 800 }),
+      rect("tiny", { kind: "frame", x: 1000, y: 0, width: 200, height: 200 }),
+      rect("btn", { parentId: "s1", x: 20, y: 700, width: 100, height: 40 }),
+    ]);
+    const store = () => useScene.getState();
+    store().setSelection(["btn"]);
+    await copySelection();
+    const pasteOn = async (ids: string[]) => {
+      store().setSelection(ids);
+      const [id] = await pasteClipboard();
+      return store().scene!.nodes.at(id!)!;
+    };
+    expect(await pasteOn(["s2"])).toMatchObject({ parentId: "s2", x: 20, y: 700 });
+    expect(await pasteOn(["s2"])).toMatchObject({ parentId: "s2", x: 20 + PASTE_OFFSET, y: 700 + PASTE_OFFSET });
+    expect(await pasteOn(["tiny"])).toMatchObject({ parentId: "tiny", x: 50, y: 80 });
+    expect(await pasteOn(["btn"])).toMatchObject({ parentId: "s1" });
+    // A whole screen goes beside, never inside another.
+    store().setSelection(["tiny"]);
+    await copySelection();
+    expect((await pasteOn(["s2"])).parentId).toBe(store().scene!.nodes.at("s2")!.parentId);
+  });
+
   it("repeats the distance a copy was moved by, until something else is selected", () => {
     installScene([rect("f", { kind: "frame", x: 0, y: 0, width: 600, height: 400 }), rect("a", { parentId: "f", x: 10, y: 20, width: 100, height: 100 })]);
     const store = () => useScene.getState();

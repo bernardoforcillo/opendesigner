@@ -30,7 +30,7 @@ import { makeCreateNodeOp, makeSetFlowOp, makeSetTextOp, makeSetTransitionOp, uu
 import { isInDialog, isTypingField } from "@/tools/toolManager";
 import { dropImages, freeCenter } from "@/tools/imageDrop";
 import { pasteTextAt } from "@/tools/textTool";
-import { drawTarget } from "@/tools/drawParent";
+import { drawTarget, isLanding } from "@/tools/drawParent";
 import { keptIn, sheetRoom } from "@/tools/sheetRoom";
 import { placeTableOps } from "@/tools/placeDocument";
 import { MAX_TABLE_SIDE, META_TABLE_SPAN, META_TABLE_TEXT, addRowOps, cellOf, cellTextNeed, resizeTableOps, readTable, removeInOneStep, tableIdOf } from "@/tools/tableOps";
@@ -865,6 +865,48 @@ function ontoPage(scene: SceneState, nodes: readonly NodeLite[], pageId: string 
   return moved ? out : null;
 }
 
+const chosen = () => {
+  const { scene, selection } = useScene.getState();
+  return scene && chosenScreen(scene, selection);
+};
+
+/** The screen the selection points at: the one selected, or the one everything selected stands in. */
+function chosenScreen(scene: SceneState, selection: readonly string[]): NodeLite | null {
+  const nodes = selection.flatMap((id) => scene.nodes.at(id) ?? []);
+  if (nodes.length === 0 || nodes.length !== selection.length || verticalOf(scene) === "publishing") return null;
+  if (nodes.length === 1 && isLanding(scene, nodes[0])) return nodes[0]!;
+  const parent = scene.nodes.at(nodes[0]!.parentId);
+  return nodes.every((n) => n.parentId === parent?.id) && isLanding(scene, parent) ? parent : null;
+}
+
+/**
+ * PASTED INTO THE SCREEN CHOSEN. A button copied on one screen and pasted with another selected went back to the
+ * first, next to the original, and had to be dragged across. It goes where it stood in its own screen when it fits
+ * there, in the middle otherwise. null for what stays under the rules below: a copy pasted in its own screen, a
+ * whole screen (it goes beside), objects of several containers, or something larger than the screen.
+ */
+function ontoScreen(scene: SceneState, nodes: readonly NodeLite[], screen: NodeLite): NodeLite[] | null {
+  const ids = new Set(nodes.map((n) => n.id));
+  const roots = nodes.filter((n) => !ids.has(n.parentId) || n.parentId === n.id);
+  const home = roots[0]?.parentId;
+  if (home === undefined || home === screen.id || ids.has(screen.id) || !roots.every((n) => n.parentId === home)) return null;
+  const onPage = !scene.nodes.has(home); // a page, or another document's: a frame from there is a screen
+  if (onPage && roots.every((n) => n.kind === "frame")) return null;
+  // A group has no box of its own: what it holds does.
+  const boxes = (n: NodeLite, dx: number, dy: number, depth = 0): { x: number; y: number; r: number; b: number }[] =>
+    n.kind === "group" && depth < 100
+      ? nodes.filter((c) => c.parentId === n.id && c.id !== n.id).flatMap((c) => boxes(c, dx + n.x, dy + n.y, depth + 1))
+      : [{ x: dx + n.x, y: dy + n.y, r: dx + n.x + n.width, b: dy + n.y + n.height }];
+  const all = roots.flatMap((n) => boxes(n, 0, 0));
+  if (all.length === 0) return null;
+  const x = Math.min(...all.map((o) => o.x)), y = Math.min(...all.map((o) => o.y));
+  const r = Math.max(...all.map((o) => o.r)), b = Math.max(...all.map((o) => o.b));
+  if (r - x > screen.width || b - y > screen.height) return null;
+  const same = scene.nodes.at(home)?.kind === "frame" && x >= 0 && y >= 0 && r <= screen.width && b <= screen.height;
+  const dx = same ? 0 : Math.round((screen.width - (r - x)) / 2 - x), dy = same ? 0 : Math.round((screen.height - (b - y)) / 2 - y);
+  return nodes.map((n) => (roots.includes(n) ? { ...n, parentId: screen.id, x: n.x + dx, y: n.y + dy } : n));
+}
+
 /** The same place as on the page they left, one step aside for each copy already standing there. */
 function freeStep(scene: SceneState, nodes: readonly NodeLite[], pageId: string): number {
   const ids = new Set(nodes.map((n) => n.id));
@@ -875,12 +917,13 @@ function freeStep(scene: SceneState, nodes: readonly NodeLite[], pageId: string)
   return step;
 }
 
-function pasteNodes(given: readonly NodeLite[], links?: readonly TransitionLite[], starts?: readonly { flowId: string; nodeId: string }[], carried?: ClipboardLinks, step?: Step): string[] {
+function pasteNodes(given: readonly NodeLite[], links?: readonly TransitionLite[], starts?: readonly { flowId: string; nodeId: string }[], carried?: ClipboardLinks, step?: Step, into?: NodeLite | null): string[] {
   const store = useScene.getState();
   const scene = store.scene;
   if (!scene || given.length === 0) return [];
   const pageId = store.currentPageId;
-  const elsewhere = ontoPage(scene, given, pageId);
+  const landed = into ? ontoScreen(scene, given, into) : null;
+  const elsewhere = landed ?? ontoPage(scene, given, pageId);
   const nodes = elsewhere ?? given;
   // Same guard as undo/redo (store.ts): with a gesture open (a drag in progress)
   // the ops would end up in the gesture BASE, and the next pointerup
@@ -892,7 +935,7 @@ function pasteNodes(given: readonly NodeLite[], links?: readonly TransitionLite[
   const aside = besideScreens(scene, nodes);
   const source = new Map(nodes.map((n) => [n.id, n]));
   const beside = aside && step ? aside.map((n) => (source.has(n.parentId) ? n : { ...n, x: source.get(n.id)!.x + step.x, y: source.get(n.id)!.y + step.y })) : aside;
-  const { ops, roots: ids, copyOf } = beside ? pasteOps(scene, beside, 0) : pasteOps(scene, nodes, elsewhere ? freeStep(scene, nodes, pageId!) : step ?? PASTE_OFFSET);
+  const { ops, roots: ids, copyOf } = beside ? pasteOps(scene, beside, 0) : pasteOps(scene, nodes, elsewhere ? freeStep(scene, nodes, landed ? into!.id : pageId!) : step ?? PASTE_OFFSET);
   // THE COPY OF A SCREEN KEEPS ITS LINKS. A transition that leaves a copied node is copied with it: from the
   // copy, on the copy's own button, to the same destination -- or to the destination's copy when that was copied
   // too. Without them a duplicated screen was a dead end in the prototype, to be wired again by hand.
@@ -1161,7 +1204,7 @@ export async function pasteClipboard(): Promise<string[]> {
     // Our own copy, pasted as it was: with the links it had then.
     const own = clipboardMemory.nodes;
     const mine = own && parsed.nodes === own.list ? own : null;
-    return pasteNodes(parsed.nodes, mine?.links, mine?.starts, mine ? undefined : parsed.carried);
+    return pasteNodes(parsed.nodes, mine?.links, mine?.starts, mine ? undefined : parsed.carried, undefined, chosen());
   } finally {
     pasting = false;
   }
