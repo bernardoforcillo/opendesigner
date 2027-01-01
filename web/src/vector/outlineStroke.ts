@@ -6,7 +6,7 @@ import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { applyTransform, localTransformOf, worldTransformOf } from "@/canvas/transform";
 import { orderKeyBetween } from "@/store/orderKey";
 import { childrenOf } from "@/store/tree";
-import { normalizeVector } from "@/store/vectorGeometry";
+import { normalizeVector, subpathFills } from "@/store/vectorGeometry";
 import type { NodeLite, SceneState } from "@/store/types";
 import { toPbFills, toPbSubPaths } from "@/store/types";
 import { vectorStyleOf } from "@/renderer/vectorStyle";
@@ -178,7 +178,9 @@ export function outlineStrokeOps(scene: SceneState, id: string): OutlineResult |
     shape: { case: "vector", value: { subpaths: toPbSubPaths(norm.subpaths) } },
   });
   const ops: Op[] = [makeCreateNodeOp(node)];
-  const keepsFill = n.fills.length > 0 && n.kind !== "vector";
+  // An open path is all stroke, whatever fill it was born with; a closed one went away with its fill, and only its
+  // outline was left. A fill that is not seen is no reason to leave an invisible shape behind.
+  const keepsFill = n.fills.some((f) => f.a > 0 || f.gradient || f.image || f.mesh) && (n.kind !== "vector" || !!n.vector?.subpaths.some(subpathFills));
   ops.push(keepsFill ? makeSetPropsOp(n.id, { strokes: [] }, ["strokes"]) : makeDeleteOp(n.id));
   return { ops, selection: [newId] };
 }

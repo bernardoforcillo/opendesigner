@@ -48,6 +48,18 @@ describe("outline stroke", () => {
   it("a node without a fill is replaced by its outline", () => {
     const { out } = run(sceneOf(rect({ fills: [] })));
     expect(out.nodes.at("r")).toBeUndefined();
+    const unseen = run(sceneOf(rect({ fills: [{ r: 0, g: 0, b: 0, a: 0 }] })));
+    expect(unseen.out.nodes.at("r")).toBeUndefined();
+  });
+
+  it("a closed path keeps its fill, as any other shape; an open one is all stroke", () => {
+    const path = (closed: boolean) => rect({
+      kind: "vector", vector: { subpaths: [{ closed, anchors: [[0, 0], [100, 0], [100, 60]].map(([x, y]) => ({ x: x!, y: y!, inX: 0, inY: 0, outX: 0, outY: 0 })) }] } as NodeLite["vector"],
+    });
+    const { out } = run(sceneOf(path(true)));
+    expect(out.nodes.at("r").strokes).toEqual([]);
+    expect(out.nodes.at("r").fills).toHaveLength(1);
+    expect(run(sceneOf(path(false))).out.nodes.at("r")).toBeUndefined();
   });
 
   it("an open line: butt vs square caps and round joins", () => {
