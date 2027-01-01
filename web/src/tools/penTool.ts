@@ -6,7 +6,7 @@ import { nextOrderKey } from "@/store/orderKey";
 import { useScene } from "@/store/store";
 import { normalizeVector } from "@/store/vectorGeometry";
 import type { PenPreview, PointLite } from "@/store/vectorGeometry";
-import { toPbFills, toPbSubPaths } from "@/store/types";
+import { toPbFills, toPbStrokes, toPbSubPaths } from "@/store/types";
 import type { AnchorLite, FillLite } from "@/store/types";
 import { PEN_ANCHOR_GRAB_PX } from "@/renderer/overlayRenderer";
 import { makeCreateNodeOp, uuid } from "@/tools/ops";
@@ -324,6 +324,9 @@ function penPreviewOf(state: PenState): PenPreview | null {
 
 // --- the adapter: the machine attached to the store --------------------------
 
+/** The weight a line drawn with the pen is born with. */
+const PEN_LINE = 2;
+
 export function createPenTool(): Tool {
   let state: PenState = PEN_IDLE;
 
@@ -366,7 +369,9 @@ export function createPenTool(): Tool {
       y: target.y,
       width: box.width,
       height: box.height,
-      fills: toPbFills([ink]),
+      // An open path is a line. Born with a fill, it showed the thin line of an outline that has no stroke, and the
+      // panel said "Stroke: none, weight 0": nothing there told how to make it thicker.
+      ...(path.closed ? { fills: toPbFills([ink]) } : { strokes: toPbStrokes([{ color: ink, weight: PEN_LINE, align: "center" }]) }),
       shape: { case: "vector", value: { subpaths: toPbSubPaths(subpaths) } },
     });
     const store = useScene.getState();

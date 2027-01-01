@@ -363,6 +363,10 @@ describe("penTool", () => {
     expect(inside).toMatchObject({ parentId: "screen", x: 50, y: 50 });
     const beside = draw([[600, 250], [700, 250]]);
     expect(beside).toMatchObject({ parentId: "page1", x: 600, y: 250 });
+    // A line is a stroke one can make thicker; a shape closed on its first point is filled.
+    expect([beside.strokes[0]?.weight, beside.fills.length]).toEqual([2, 0]);
+    const closed = draw([[250, 250], [350, 250], [350, 350], [250, 250]]);
+    expect([closed.strokes.length, closed.fills.length]).toEqual([0, 1]);
     // On another page the path goes there, not on the first one.
     useScene.setState({ currentPageId: "page2" });
     expect(draw([[600, 250], [700, 250]]).parentId).toBe("page2");
