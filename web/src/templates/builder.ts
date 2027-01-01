@@ -197,9 +197,10 @@ export class Screen {
   button(label: string, x: number, y: number, w: number, testId: string, variant: "primary" | "secondary" | "link" = "primary", h = 48): string {
     const meta = { [META_KEYS.testId]: testId, [META_KEYS.testText]: label };
     if (variant === "link") {
-      // A link is just text: the box is the hotspot.
+      // A link is just text: the box is the hotspot, and the words sit in the middle of it.
       const t = this.text(label, x, y, w, { size: 14, weight: "500", color: PALETTE.accent, align: "center", name: `Link ${label}`, h });
       t.meta = meta;
+      t.text!.style.verticalAlign = "middle";
       return t.id;
     }
     const primary = variant === "primary";
