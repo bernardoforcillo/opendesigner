@@ -14,6 +14,8 @@ import { showsItselfIn } from "@/store/instanceOps";
 import { reparentInPlaceOps } from "@/tools/reparentInPlace";
 import { sceneIndexOf } from "@/renderer/sceneIndex";
 import { makeSetPropsOp } from "@/tools/ops";
+import { applyOp } from "@/store/applyOp";
+import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { canWrite, useAccess } from "@/rpc/access";
 import { openContextMenu } from "@/ui/contextMenuItems";
 import type { NodeLite, SceneState } from "@/store/types";
@@ -173,6 +175,42 @@ export function dropPlanFor(scene: SceneState, fromId: string, overId: string, z
   if (cellOf(scene, fromId) !== null || readTable(scene, plan.parentId) !== null) return null;
   // Nor an instance into the component it shows, which would contain itself.
   return showsItselfIn(scene, fromId, plan.parentId) ? null : plan;
+}
+
+/** What a drag of row `fromId` moves: every selected layer when it is one of them, from the front to the back. */
+function draggedLayers(scene: SceneState, selection: readonly string[], fromId: string): string[] {
+  const top = topmostOf(scene, selection);
+  if (top.length < 2 || !selection.some((id) => id === fromId)) return [fromId];
+  const left = new Set(top), out: string[] = [];
+  const walk = (parentId: string) => {
+    for (const n of [...childrenOf(scene, parentId)].reverse()) {
+      if (left.has(n.id)) out.push(n.id);
+      else walk(n.id);
+    }
+  };
+  for (const p of scene.pages) walk(p.id);
+  return out;
+}
+
+/** The drop of several layers: the first as if alone, each of the others right under the one before. null: not there. */
+export function layersDrop(scene: SceneState, ids: readonly string[], overId: string, zone?: DropZone): { ops: Op[]; parentId: string; into: boolean } | null {
+  const over = scene.nodes.get(overId);
+  if (!over || ids.some((id) => id === overId || isAncestorOf(scene, id, overId))) return null;
+  const first = dropPlanFor(scene, ids[0]!, overId, zone);
+  const into = first?.kind === "reparent" && first.parentId === overId;
+  const parentId = into ? overId : over.parentId;
+  // Refused; the first one being in its place already is no reason to leave the others.
+  if (!first && scene.nodes.get(ids[0]!)?.parentId !== parentId) return null;
+  const ops: Op[] = [];
+  let at = scene, plan = first;
+  ids.forEach((id, i) => {
+    if (i > 0) plan = dropPlanFor(at, id, ids[i - 1]!, "below");
+    if (!plan) return;
+    const step = plan.kind === "reorder" ? [makeSetPropsOp(id, { orderKey: plan.key }, ["order_key"])] : reparentInPlaceOps(at, id, plan.parentId, plan.key);
+    ops.push(...step);
+    at = step.reduce(applyOp, at);
+  });
+  return ops.length > 0 ? { ops, parentId, into } : null;
 }
 
 function planFor(scene: SceneState, fromId: string, overId: string, zone?: DropZone): DropPlan | null {
@@ -448,7 +486,7 @@ export function LayersPanel() {
   // The drag in progress: which row is being moved and which one the pointer is on
   // right now (`over` starts from the row itself, that is "not moved yet").
   // null = no drag in progress.
-  const [drag, setDrag] = useState<{ from: string; over: string; zone?: DropZone } | null>(null);
+  const [drag, setDrag] = useState<{ ids: readonly string[]; over: string; zone?: DropZone } | null>(null);
 
   // The tree's visible rows. STABLE identity until scene, page or
   // expansion change (a selection alone does not touch them):
@@ -510,7 +548,7 @@ export function LayersPanel() {
   // targets -- dropping into them would be a cycle. Precomputed
   // once per drag instead of at every row.
   const dragSubtree = useMemo(
-    () => (drag && scene ? new Set(subtreeOf(scene, drag.from).map((n) => n.id)) : null),
+    () => (drag && scene ? new Set(drag.ids.flatMap((id) => subtreeOf(scene, id).map((n) => n.id))) : null),
     [drag, scene],
   );
 
@@ -655,31 +693,27 @@ export function LayersPanel() {
     store.endGesture([makeSetPropsOp(id, { orderKey: key }, ["order_key"])]);
   }
 
-  // Performs the drop of `fromId` onto row `overId`. One drop = ONE gesture = ONE op =
-  // ONE undo entry: reorder (SetProperties order_key) if it stays among siblings,
+  // Performs the drop of `ids` onto row `overId`. One drop = ONE gesture =
+  // ONE undo entry, and for each layer one op: reorder (SetProperties order_key) if it stays among siblings,
   // ReparentNode if it changes container. The plan is computed on the store's FRESH
   // scene (not on a closure that might have aged).
-  function performDrop(fromId: string, overId: string, zone?: DropZone) {
+  function performDrop(ids: readonly string[], overId: string, zone?: DropZone) {
     const cur = useScene.getState().scene;
     if (!cur) return;
-    const plan = dropPlanFor(cur, fromId, overId, zone);
-    if (!plan) return;
+    const drop = layersDrop(cur, ids, overId, zone);
+    if (!drop) return;
     const store = useScene.getState();
     store.beginGesture();
-    if (plan.kind === "reorder") {
-      store.endGesture([makeSetPropsOp(fromId, { orderKey: plan.key }, ["order_key"])]);
-      return;
-    }
-    // Reparenting: the destination container must be EXPANDED, so the node
+    // The destination container must be EXPANDED, so the node
     // just dropped inside is immediately visible instead of vanishing into a
     // collapsed branch. (If the parent is a page, it is never in `collapsed`: no-op.)
     setCollapsed((prev) => {
-      if (!prev.has(plan.parentId)) return prev;
+      if (!prev.has(drop.parentId)) return prev;
       const next = new Set(prev);
-      next.delete(plan.parentId);
+      next.delete(drop.parentId);
       return next;
     });
-    store.endGesture(reparentInPlaceOps(cur, fromId, plan.parentId, plan.key));
+    store.endGesture(drop.ops);
   }
 
   // The release arrives on the WINDOW and not on the row: the pointer can
@@ -689,10 +723,10 @@ export function LayersPanel() {
   // drag is in progress.
   useEffect(() => {
     if (!drag) return;
-    const { from, over, zone } = drag;
+    const { ids, over, zone } = drag;
     const drop = () => {
       setDrag(null);
-      performDrop(from, over, zone);
+      performDrop(ids, over, zone);
     };
     // The browser cancelled the gesture (system gesture, lost capture):
     // it is abandoned without reordering, as the tools' onPointerCancel does
@@ -750,19 +784,19 @@ export function LayersPanel() {
       {(row) => {
         const n = row.node;
         const label = layerDisplayName(n);
-        const dragging = drag?.from === n.id;
+        const dragging = !!drag?.ids.includes(n.id);
         // INVALID target during a drag: the dragged row would drop into its
         // own subtree (cycle). It is not offered -- the core would reject it
         // (ErrCycle) and the panel must not even pretend it is possible.
         const invalidTarget = !!drag && !dragging && !!dragSubtree?.has(n.id);
         // How the drop would land HERE: "into" = inside this container,
         // "beside" = reorder/reparent next to it. Decided by the same
-        // dropPlanFor that performs the drop, so the preview cannot lie about
+        // layersDrop that performs the drop, so the preview cannot lie about
         // what will happen.
         let dropMode: "into" | "beside" | "under" | null = null;
         if (drag && drag.over === n.id && !dragging && !invalidTarget && scene) {
-          const plan = dropPlanFor(scene, drag.from, n.id, drag.zone);
-          if (plan) dropMode = plan.kind === "reparent" && plan.parentId === n.id ? "into" : drag.zone === "below" ? "under" : "beside";
+          const drop = layersDrop(scene, drag.ids, n.id, drag.zone);
+          if (drop) dropMode = drop.into ? "into" : drag.zone === "below" ? "under" : "beside";
         }
         return (
           <GridListItem
@@ -787,7 +821,7 @@ export function LayersPanel() {
               if (!drag) return;
               const r = e.currentTarget.getBoundingClientRect();
               const zone = r.height > 0 ? dropZone((e.clientY - r.top) / r.height, isContainer(n), row.hasChildren && row.expanded) : undefined;
-              if (drag.over !== n.id || drag.zone !== zone) setDrag({ from: drag.from, over: n.id, zone });
+              if (drag.over !== n.id || drag.zone !== zone) setDrag({ ids: drag.ids, over: n.id, zone });
             }}
             className={[
               // h-7 = ROW_HEIGHT (28): the same fixed height that lets the
@@ -864,7 +898,8 @@ export function LayersPanel() {
               onPointerDown={(e) => {
                 e.stopPropagation();
                 // `disabled` stops clicks, not this: the list of a search, or of who may only look, was still draggable.
-                if (!filtering && writable) setDrag({ from: n.id, over: n.id });
+                const st = useScene.getState();
+                if (!filtering && writable && st.scene) setDrag({ ids: draggedLayers(st.scene, st.selection, n.id), over: n.id });
               }}
               onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => {

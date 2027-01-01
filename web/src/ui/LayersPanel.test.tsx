@@ -866,6 +866,24 @@ describe("albero: drag per riparentare", () => {
     expect(useScene.getState().scene!.nodes.at("r")).toMatchObject({ parentId: "f1", x: 20 });
   });
 
+  it("moves every selected layer when the dragged one is among them, in one step and in their order", () => {
+    installScene(
+      frameNode("f", "a5", { name: "Frame" }),
+      rectNode("a", "a4", { name: "A" }), rectNode("b", "a3", { name: "B" }), rectNode("c", "a2", { name: "C" }), rectNode("d", "a1", { name: "D" }),
+    );
+    render(<LayersPanel />);
+    const store = () => useScene.getState();
+    const inFrame = () => [...store().scene!.nodes.values()].filter((n) => n.parentId === "f").sort((x, y) => (x.orderKey < y.orderKey ? 1 : -1)).map((n) => n.id);
+    const undoBefore = store().undoStack.length;
+    act(() => store().setSelection(["d", "a", "c"]));
+    dragOnto("C", "Frame");
+    expect(inFrame()).toEqual(["a", "c", "d"]);
+    expect(store().undoStack).toHaveLength(undoBefore + 1);
+    // One that is not selected goes alone.
+    dragOnto("B", "Frame");
+    expect(inFrame()).toEqual(["b", "a", "c", "d"]);
+  });
+
   it("is not dragged while the list shows the results of a search", () => {
     installScene(frameNode("f", "a1", { name: "Frame" }), rectNode("r", "a0", { name: "Rect" }));
     render(<LayersPanel />);
