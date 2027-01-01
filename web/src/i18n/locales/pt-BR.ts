@@ -2016,6 +2016,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "The text flows from the first selected frame into the next, in selection order.": "O texto flui do primeiro quadro selecionado para o seguinte, na ordem da seleção.",
   "Edit story…": "Editar história…",
   "Add next frame": "Adicionar próximo quadro",
+  "Continue on a new page": "Continuar em uma nova página",
   "Unlink after this frame": "Desvincular após este quadro",
   // Instance commands
   "Swap instance": "Trocar instância",

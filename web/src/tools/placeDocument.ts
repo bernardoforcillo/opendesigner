@@ -881,9 +881,10 @@ export function placeChaptersOps(scene: SceneState, read: readonly PlacedParagra
 /**
  * The text left over after frame `fromId` (the last of its story, on a page that has a sheet) given PAGES TO RUN ON:
  * while text is left over a page with that page's setup is added after it, with a frame on its text area that
- * the previous one flows into. `guess`: how many pages to try first. Pages the text does not reach are not added.
+ * the previous one flows into. `guess`: how many pages to try first. Pages the text does not reach are not added,
+ * but for the first `keep`: a page asked for before there is text for it. `last`: the last frame made.
  */
-export function runOnOps(scene: SceneState, fromId: string, guess = 1): { ops: Op[]; pages: number } {
+export function runOnOps(scene: SceneState, fromId: string, guess = 1, keep = 0): { ops: Op[]; pages: number; last?: string } {
   const from = scene.nodes.get(fromId);
   const page = from ? scene.pages.find((p) => p.id === from.parentId) : undefined;
   if (!from || from.kind !== "text" || !from.text || from.meta?.[META_NEXT] || !page || (page.width ?? 0) <= 0 || (page.height ?? 0) <= 0) return { ops: [], pages: 0 };
@@ -921,9 +922,9 @@ export function runOnOps(scene: SceneState, fromId: string, guess = 1): { ops: O
     now = chain();
   }
   // Pages the text did not reach are not added.
-  while (groups.length > 0 && (now.flowed.nodes.get(groups[groups.length - 1]!.id)?.text?.content ?? "").trim() === "") groups.pop();
+  while (groups.length > keep && (now.flowed.nodes.get(groups[groups.length - 1]!.id)?.text?.content ?? "").trim() === "") groups.pop();
   const ops = groups.flatMap((g) => g.ops);
-  return { ops: ops.some((op) => op.kind.case === "movePage") ? withReseat(scene, ops) : ops, pages: groups.length };
+  return { ops: ops.some((op) => op.kind.case === "movePage") ? withReseat(scene, ops) : ops, pages: groups.length, last: groups.at(-1)?.id };
 }
 
 /** The smallest text a table is given to keep its words whole. */

@@ -1,4 +1,4 @@
-import { showWholeSelection } from "@/canvas/zoomCommands";
+import { showNode, showWholeSelection } from "@/canvas/zoomCommands";
 import { panelShows } from "@/verticals";
 import { NumberInput } from "@/shared/components/atoms/NumberInput";
 import { verticalOf } from "@/store/docSettings";
@@ -20,7 +20,8 @@ import { MAX_COLUMNS, columnsOf, gutterOf, setColumnsOps } from "@/store/columns
 //
 //   · two or more text frames selected  ->  "Thread frames": the text flows from the first into the
 //     next, in the order they were selected;
-//   · one frame  ->  "Add next frame" (a new empty frame beside it, linked), and "Unlink after this frame"
+//   · one frame  ->  "Add next frame" (a new empty frame beside it, linked; on a sheet with no room there, a new page
+//     with the frame on its text area), and "Unlink after this frame"
 //     when it flows into another.
 //
 // Each button is ONE gesture = one undo step.
@@ -50,6 +51,21 @@ export function runStoryOn(lastId: string): void {
 }
 
 const GAP = 24;
+
+/** Would a frame like `n`, beside it, run off its sheet? What is out there is not printed. */
+function noRoomBeside(scene: SceneState, n: NodeLite): boolean {
+  const width = scene.pages.find((p) => p.id === n.parentId)?.width ?? 0;
+  return width > 0 && n.x + 2 * n.width + GAP > width;
+}
+
+/** A page after this one, with a frame the story goes on in: ONE gesture. */
+function continueOnNewPage(id: string): void {
+  const { scene } = useScene.getState();
+  const more = scene ? runOnOps(scene, id, 1, 1) : null;
+  if (!more?.last) return;
+  run(more.ops);
+  showNode(more.last);
+}
 
 export function ThreadControls() {
   const [storyOpen, setStoryOpen] = useState(false);
@@ -134,7 +150,10 @@ export function ThreadControls() {
       <StoryDialog id={n.id} isOpen={storyOpen} onOpenChange={setStoryOpen} />
       {info && <p className="text-[11px] text-fg-subtle">{info}{headOf(scene, n.id) !== n.id ? ` · ${t("edit the text in the first frame")}` : ""}</p>}
       {last && <Button variant="primary" onPress={() => runStoryOn(last.id)} className="h-7 w-full">Add pages for the rest of the text</Button>}
-      {!hasNext && <Button onPress={() => addNext(n)} className="h-7 w-full">Add next frame</Button>}
+      {!hasNext && (noRoomBeside(scene, n)
+        // With text left over the button above does this, for as many pages as it takes.
+        ? !last && <Button onPress={() => continueOnNewPage(n.id)} className="h-7 w-full">Continue on a new page</Button>
+        : <Button onPress={() => addNext(n)} className="h-7 w-full">Add next frame</Button>)}
       {hasNext && <Button onPress={() => run(unlinkOps(scene, n.id))} className="h-7 w-full">Unlink after this frame</Button>}
     </div>
   );

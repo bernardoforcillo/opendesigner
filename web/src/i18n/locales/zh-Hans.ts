@@ -2016,6 +2016,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "The text flows from the first selected frame into the next, in selection order.": "文本按选择顺序从第一个选中的文本框流入下一个。",
   "Edit story…": "编辑故事…",
   "Add next frame": "添加下一个文本框",
+  "Continue on a new page": "在新页面上继续",
   "Unlink after this frame": "断开此文本框之后的串接",
   // Instance commands
   "Swap instance": "替换实例",

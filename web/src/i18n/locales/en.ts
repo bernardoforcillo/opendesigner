@@ -1853,6 +1853,7 @@ const PLAIN = [
   "The text flows from the first selected frame into the next, in selection order.",
   "Edit story…",
   "Add next frame",
+  "Continue on a new page",
   "Unlink after this frame",
   // Instance commands
   "Swap instance",

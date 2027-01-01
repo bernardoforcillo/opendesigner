@@ -2017,6 +2017,7 @@ export const fr: Record<MessageKey, Message> = {
   "The text flows from the first selected frame into the next, in selection order.": "Le texte s’écoule du premier bloc sélectionné vers le suivant, dans l’ordre de sélection.",
   "Edit story…": "Modifier l’article…",
   "Add next frame": "Ajouter le bloc suivant",
+  "Continue on a new page": "Continuer sur une nouvelle page",
   "Unlink after this frame": "Rompre le lien après ce bloc",
   // Instance commands
   "Swap instance": "Permuter l’instance",

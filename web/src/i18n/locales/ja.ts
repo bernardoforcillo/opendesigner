@@ -2016,6 +2016,7 @@ export const ja: Record<MessageKey, Message> = {
   "The text flows from the first selected frame into the next, in selection order.": "テキストは選択した順に、最初のフレームから次のフレームへ流れる。",
   "Edit story…": "ストーリーを編集…",
   "Add next frame": "次のフレームを追加",
+  "Continue on a new page": "新しいページに続ける",
   "Unlink after this frame": "このフレーム以降の連結を解除",
   // Instance commands
   "Swap instance": "インスタンスを入れ替え",

@@ -2016,6 +2016,7 @@ export const it: Record<MessageKey, Message> = {
   "The text flows from the first selected frame into the next, in selection order.": "Il testo scorre dal primo riquadro selezionato al successivo, nell’ordine di selezione.",
   "Edit story…": "Modifica tutto il testo…",
   "Add next frame": "Aggiungi riquadro successivo",
+  "Continue on a new page": "Continua su una nuova pagina",
   "Unlink after this frame": "Scollega dopo questo riquadro",
   // Instance commands
   "Swap instance": "Sostituisci istanza",

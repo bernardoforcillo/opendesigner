@@ -87,6 +87,23 @@ describe("ThreadControls", () => {
     expect(node("A").meta?.[META_NEXT]).toBeUndefined();
   });
 
+  it("with no room beside it on the sheet, the story goes on over a new page, in view", () => {
+    install(["A"], frame("A", { x: 10, y: 10 }, "story"));
+    const sc = useScene.getState().scene!;
+    useScene.getState().setScene({ ...sc, pages: sc.pages.map((p) => ({ ...p, width: 120, height: 60, marginTop: 10, marginBottom: 10, marginLeft: 10, marginRight: 10 })) });
+    useScene.setState({ selection: ["A"] });
+    render(<ThreadControls />);
+    expect(screen.queryByRole("button", { name: "Add next frame" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Continue on a new page" }));
+    const { scene, currentPageId, selection, undoStack } = useScene.getState();
+    const next = node("A").meta![META_NEXT];
+    expect(scene!.pages).toHaveLength(2);
+    expect(node(next)).toMatchObject({ parentId: scene!.pages[1].id, x: 10, y: 10, width: 100, height: 40 });
+    expect(currentPageId).toBe(scene!.pages[1].id);
+    expect(selection).toEqual([next]);
+    expect(undoStack).toHaveLength(1);
+  });
+
   it("shows where a frame sits in its chain and unlinks after it", () => {
     install(["A"], frame("A", { meta: { [META_NEXT]: "B" } }, "story"), frame("B", { x: 200 }));
     render(<ThreadControls />);
