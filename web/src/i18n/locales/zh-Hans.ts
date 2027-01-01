@@ -2207,7 +2207,8 @@ export const zhHans: Record<MessageKey, Message> = {
   // Share dialog (the sentences with a word in bold)
   "could not read the access settings": "无法读取访问设置",
   "Copy this link:": "复制此链接：",
-  "This document is {state}: anyone who can reach this server can read and edit it (fine on a trusted network). Protect it to reach it only through share links, each one view-only, comment-only, edit or owner.": "此文档处于{state}状态：任何能访问此服务器的人都可以查看和编辑（在可信网络中没有问题）。保护后只能通过共享链接访问，每个链接可设为仅查看、仅评论、编辑或所有者。",
+  "This document is {state}: anyone who can reach this server can read and edit it.": "此文档处于{state}状态：任何能访问此服务器的人都可以查看和编辑。",
+  "To choose who can only look, comment or edit, protect it: then only the links you make open it.": "要决定谁只能查看、评论或编辑，请保护文档：之后只能通过您创建的链接打开。",
   "open": "开放",
   "Select a frame to see whether it is ready for dev, or any layer to read its annotations.": "选择画框可查看其是否可开发，选择图层可阅读其标注。",
   "No frame is marked ready for dev yet.": "尚无画框被标记为可开发。",

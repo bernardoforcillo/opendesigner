@@ -2207,7 +2207,8 @@ export const ptBR: Record<MessageKey, Message> = {
   // Share dialog (the sentences with a word in bold)
   "could not read the access settings": "não foi possível ler as configurações de acesso",
   "Copy this link:": "Copie este link:",
-  "This document is {state}: anyone who can reach this server can read and edit it (fine on a trusted network). Protect it to reach it only through share links, each one view-only, comment-only, edit or owner.": "Este documento está {state}: qualquer pessoa que alcance este servidor pode ler e editar (tudo bem em uma rede confiável). Proteja-o para que só seja acessado por links de compartilhamento, cada um somente leitura, somente comentário, edição ou proprietário.",
+  "This document is {state}: anyone who can reach this server can read and edit it.": "Este documento está {state}: qualquer pessoa que alcance este servidor pode ler e editar.",
+  "To choose who can only look, comment or edit, protect it: then only the links you make open it.": "Para escolher quem pode só ver, comentar ou editar, proteja-o: ele só abrirá com os links que você criar.",
   "open": "aberto",
   "Select a frame to see whether it is ready for dev, or any layer to read its annotations.": "Selecione um quadro de tela para ver se está pronto para desenvolvimento, ou qualquer camada para ler suas anotações.",
   "No frame is marked ready for dev yet.": "Nenhum quadro de tela foi marcado como pronto para desenvolvimento ainda.",

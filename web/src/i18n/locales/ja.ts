@@ -2207,7 +2207,8 @@ export const ja: Record<MessageKey, Message> = {
   // Share dialog (the sentences with a word in bold)
   "could not read the access settings": "アクセス設定を読み込めませんでした",
   "Copy this link:": "このリンクをコピー：",
-  "This document is {state}: anyone who can reach this server can read and edit it (fine on a trusted network). Protect it to reach it only through share links, each one view-only, comment-only, edit or owner.": "このドキュメントは{state}です：このサーバーに到達できる人は誰でも閲覧・編集できます（信頼できるネットワークなら問題ありません）。保護すると共有リンクからのみ到達でき、リンクごとに閲覧のみ・コメントのみ・編集・オーナーを指定できます。",
+  "This document is {state}: anyone who can reach this server can read and edit it.": "このドキュメントは{state}です：このサーバーに到達できる人は誰でも閲覧・編集できます。",
+  "To choose who can only look, comment or edit, protect it: then only the links you make open it.": "閲覧のみ・コメント・編集を人ごとに決めるには、保護してください。作成したリンクからのみ開けるようになります。",
   "open": "公開",
   "Select a frame to see whether it is ready for dev, or any layer to read its annotations.": "フレームを選択すると開発準備の状態を、レイヤーを選択すると注釈を確認できます。",
   "No frame is marked ready for dev yet.": "開発準備完了とマークされたフレームはまだありません。",

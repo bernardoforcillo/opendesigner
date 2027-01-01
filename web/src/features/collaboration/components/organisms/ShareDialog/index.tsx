@@ -92,7 +92,7 @@ export function ShareDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
 
   const owner = access?.enabled === true && access.role === "owner";
   // Two sentences carry one word in bold, so each is cut at its placeholder.
-  const [openBefore, openAfter = ""] = t("This document is {state}: anyone who can reach this server can read and edit it (fine on a trusted network). Protect it to reach it only through share links, each one view-only, comment-only, edit or owner.").split("{state}");
+  const [openBefore, openAfter = ""] = t("This document is {state}: anyone who can reach this server can read and edit it.").split("{state}");
   const [protectedBefore, protectedAfter = ""] = t("This document is {state}. Only these links reach it. A link is shown once, when it is made; revoke it to cut it off at once. This browser holds the owner link.").split("{state}");
   return (
     <ListDialog title={t("Share")} width={540} isOpen={isOpen} onOpenChange={onOpenChange} error={error}
@@ -114,12 +114,15 @@ export function ShareDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
           <p className="text-fg-subtle">
             {openBefore}<strong>{t("open")}</strong>{openAfter}
           </p>
-          {/* An open document is shared by its address: the dialog called Share hands it over, instead of
-              leaving the person to find the address bar. */}
+          {/* An open document is shared by its address: what the dialog called Share is opened for comes first, and
+              protecting it, which changes who can come in, is a second choice with its own words. */}
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="primary" isDisabled={busy} onPress={() => void protect()}>{t("Protect with share links")}</Button>
-            <Button onPress={() => { void copy(window.location.href).then(() => setCopied(true)); }}>{t("Copy link")}</Button>
+            <Button variant="primary" onPress={() => { void copy(window.location.href).then(() => setCopied(true)); }}>{t("Copy link")}</Button>
             <span role="status" className="text-[12px] text-ok">{copied ? t("Link copied") : ""}</span>
+          </div>
+          <div className="mt-1 flex flex-col items-start gap-2 border-t border-line pt-3">
+            <p className="text-fg-subtle">{t("To choose who can only look, comment or edit, protect it: then only the links you make open it.")}</p>
+            <Button isDisabled={busy} onPress={() => void protect()}>{t("Protect with share links")}</Button>
           </div>
         </>
       ) : !owner ? (

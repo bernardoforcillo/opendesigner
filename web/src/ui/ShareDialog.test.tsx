@@ -37,7 +37,10 @@ describe("ShareDialog", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     render(<ShareDialog isOpen onOpenChange={() => {}} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Copy link" }));
+    // What the dialog was opened for comes before the choice that changes who can come in.
+    const copyLink = await screen.findByRole("button", { name: "Copy link" });
+    expect(copyLink.compareDocumentPosition(screen.getByRole("button", { name: "Protect with share links" }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    fireEvent.click(copyLink);
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Link copied"));
     expect(writeText).toHaveBeenCalledWith(window.location.href);
   });

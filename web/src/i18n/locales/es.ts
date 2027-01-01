@@ -2207,7 +2207,8 @@ export const es: Record<MessageKey, Message> = {
   // Share dialog (the sentences with a word in bold)
   "could not read the access settings": "no se pudieron leer los ajustes de acceso",
   "Copy this link:": "Copia este enlace:",
-  "This document is {state}: anyone who can reach this server can read and edit it (fine on a trusted network). Protect it to reach it only through share links, each one view-only, comment-only, edit or owner.": "Este documento está {state}: cualquiera que llegue a este servidor puede leerlo y editarlo (correcto en una red de confianza). Protégelo para que solo se acceda con enlaces para compartir, cada uno de solo lectura, solo comentarios, edición o propietario.",
+  "This document is {state}: anyone who can reach this server can read and edit it.": "Este documento está {state}: cualquiera que llegue a este servidor puede leerlo y editarlo.",
+  "To choose who can only look, comment or edit, protect it: then only the links you make open it.": "Para elegir quién puede solo ver, comentar o editar, protégelo: se abrirá solo con los enlaces que crees.",
   "open": "abierto",
   "Select a frame to see whether it is ready for dev, or any layer to read its annotations.": "Selecciona un marco para ver si está listo para desarrollo, o cualquier capa para leer sus anotaciones.",
   "No frame is marked ready for dev yet.": "Aún no hay ningún marco marcado como listo para desarrollo.",

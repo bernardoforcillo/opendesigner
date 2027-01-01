@@ -2040,7 +2040,8 @@ const PLAIN = [
   // Share dialog (the sentences with a word in bold)
   "could not read the access settings",
   "Copy this link:",
-  "This document is {state}: anyone who can reach this server can read and edit it (fine on a trusted network). Protect it to reach it only through share links, each one view-only, comment-only, edit or owner.",
+  "This document is {state}: anyone who can reach this server can read and edit it.",
+  "To choose who can only look, comment or edit, protect it: then only the links you make open it.",
   "open",
   "Select a frame to see whether it is ready for dev, or any layer to read its annotations.",
   "No frame is marked ready for dev yet.",
