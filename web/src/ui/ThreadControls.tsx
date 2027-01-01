@@ -1,3 +1,4 @@
+import { showWholeSelection } from "@/canvas/zoomCommands";
 import { panelShows } from "@/verticals";
 import { NumberInput } from "@/shared/components/atoms/NumberInput";
 import { verticalOf } from "@/store/docSettings";
@@ -86,6 +87,7 @@ export function ThreadControls() {
       makeSetPropsOp(n.id, { meta: withMeta(n, META_NEXT, copy.id) }, ["meta"]),
     ]);
     useScene.getState().setSelection([copy.id]);
+    showWholeSelection(); // beside the last one, it is often past the edge of the view
   }
 
   if (nodes.length >= 2) {
