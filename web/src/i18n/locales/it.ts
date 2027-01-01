@@ -287,7 +287,6 @@ export const it: Record<MessageKey, Message> = {
   "Table \"{name}\" runs past the bottom of its page; the rows below the edge are not printed.": "La tabella «{name}» supera il fondo della pagina; le righe sotto il bordo non vengono stampate.",
   "\"{name}\" stops at the edge of the paper: take it on to the end of the bleed, or a white sliver may show when trimmed.": "«{name}» si ferma al bordo del foglio: allargalo fino alla fine dell’abbondanza, altrimenti al taglio può comparire un filetto bianco.",
   "The copied cells are too many for one table (at most {n} rows and {n} columns): they were pasted as text.": "Le celle copiate sono troppe per una tabella (al massimo {n} righe e {n} colonne): sono state incollate come testo.",
-  "A cell is placed by its table: size it here, by column width and row height.": "Una cella è posizionata dalla sua tabella: si dimensiona qui, con larghezza colonna e altezza riga.",
   "A table cell stays in its table: it cannot be grouped or wrapped in a frame.": "Una cella resta nella sua tabella: non si può raggruppare né racchiudere in un riquadro.",
   "Export page as PNG": "Esporta la pagina come PNG",
   "Export page as SVG": "Esporta la pagina come SVG",

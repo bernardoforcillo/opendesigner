@@ -171,22 +171,20 @@ export function TableControls() {
     <Box title={t("Table")}>
       <p className="text-[12px] text-fg-subtle">{summary}</p>
       {(rs > 1 || cs > 1) && <Button onPress={() => run(withRoomForText(scene, tableId, splitCellOps(scene, tableId, r, c)))}>Split cell</Button>}
-      <div className="grid grid-cols-2 gap-1.5">
-        <Button className={cls.wraps} isDisabled={!cell} onPress={() => run(addRowOps(scene, tableId, r - 1))}>Row above</Button>
-        <Button className={cls.wraps} isDisabled={!cell} onPress={() => run(addRowOps(scene, tableId, r))}>Row below</Button>
-        <Button className={cls.wraps} isDisabled={!cell} onPress={() => run(addColumnOps(scene, tableId, c - 1))}>Column left</Button>
-        <Button className={cls.wraps} isDisabled={!cell} onPress={() => run(addColumnOps(scene, tableId, c))}>Column right</Button>
-        <Button className={cls.wraps} variant="danger" isDisabled={!cell || table.rows.length <= 1} onPress={() => deleteAndStay(deleteRowOps(scene, tableId, r), tableId, r, c)}>Delete row</Button>
-        <Button className={cls.wraps} variant="danger" isDisabled={!cell || table.cols.length <= 1} onPress={() => deleteAndStay(deleteColumnOps(scene, tableId, c), tableId, r, c)}>Delete column</Button>
-      </div>
+      {cell && <div className="grid grid-cols-2 gap-1.5">
+        <Button className={cls.wraps} onPress={() => run(addRowOps(scene, tableId, r - 1))}>Row above</Button>
+        <Button className={cls.wraps} onPress={() => run(addRowOps(scene, tableId, r))}>Row below</Button>
+        <Button className={cls.wraps} onPress={() => run(addColumnOps(scene, tableId, c - 1))}>Column left</Button>
+        <Button className={cls.wraps} onPress={() => run(addColumnOps(scene, tableId, c))}>Column right</Button>
+        <Button className={cls.wraps} variant="danger" isDisabled={table.rows.length <= 1} onPress={() => deleteAndStay(deleteRowOps(scene, tableId, r), tableId, r, c)}>Delete row</Button>
+        <Button className={cls.wraps} variant="danger" isDisabled={table.cols.length <= 1} onPress={() => deleteAndStay(deleteColumnOps(scene, tableId, c), tableId, r, c)}>Delete column</Button>
+      </div>}
       {cell && (
         <div className="grid gap-1.5">
           <NumberField label="Column width" minValue={8} value={table.cols[c]} onCommit={(v) => run(withRoomForText(scene, tableId, resizeTableOps(scene, tableId, "col", c, v)))} />
           <NumberField label="Row height" minValue={8} value={table.rows[r]} onCommit={(v) => run(resizeTableOps(scene, tableId, "row", r, v))} />
         </div>
       )}
-      {/* Why the position and size fields of a cell take no input (PropertiesPanel, ControlPanel). */}
-      {cell && <p className="text-[11px] text-fg-subtle">{t("A cell is placed by its table: size it here, by column width and row height.")}</p>}
     </Box>
   );
 }

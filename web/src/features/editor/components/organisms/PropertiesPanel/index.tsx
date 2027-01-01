@@ -861,6 +861,9 @@ function PropertiesPanelBody() {
   // fill, stroke and effects written on them are drawn by nobody, so when nothing else is selected the panel
   // does not offer them. An instance's colours are changed in "Override". Combined shapes are a group too, drawn as
   // one in the group's own fill and stroke: theirs are the only ones that count.
+  // A table's cell is placed and sized by its table (column width and row height, in its section above): five fields
+  // that took nothing, and a note to say why, are not shown.
+  const inTable = !!scene && nodes.length > 0 && nodes.every((n) => cellOf(scene, n.id) !== null);
   const hasInk = nodes.some((n) => (n.kind !== "group" || booleanOpOf(n) !== null) && n.kind !== "instance");
   // An instance is as large as its component: a size typed here moved its box and not the drawing.
   const hasInstance = nodes.some((n) => n.kind === "instance");
@@ -952,13 +955,12 @@ function PropertiesPanelBody() {
 
       {/* LAYOUT: position, size, rotation and (rectangles) radius, in a
           two-column grid of fields with the prefix INSIDE (X, Y, W, H, °, R). */}
-      <Section title="Layout">
+      {!(inTable && (summary.kind !== "rect" || selectionHasRadii)) && <Section title="Layout">
         <div className="grid grid-cols-2 gap-1.5">
-          {geometryFields.map((field) => (
+          {!inTable && geometryFields.map((field) => (
             <NumberField
               key={field.key}
-              // A table's cell is placed and sized by its table (column width and row height, above).
-              isDisabled={sizedByTable(scene, selection, field.key) || (hasInstance && (field.key === "width" || field.key === "height")) || (!!scene && nodes.every((n) => cellOf(scene, n.id) !== null || ((field.key === "x" || field.key === "y") && isAnchored(scene, n.id))))}
+              isDisabled={sizedByTable(scene, selection, field.key) || (hasInstance && (field.key === "width" || field.key === "height")) || (!!scene && (field.key === "x" || field.key === "y") && nodes.every((n) => cellOf(scene, n.id) !== null || isAnchored(scene, n.id)))}
               label={field.label}
               glyph={field.glyph}
               minValue={field.minValue}
@@ -992,7 +994,7 @@ function PropertiesPanelBody() {
             />
           )}
         </div>
-      </Section>
+      </Section>}
 
       {/* THE PARAMETRIC SHAPE: polygon sides, star points, ellipse arc / ring, rectangle corner smoothing and
           independent radii (renders nothing for other shapes). */}

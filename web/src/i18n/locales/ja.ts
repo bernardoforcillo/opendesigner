@@ -287,7 +287,6 @@ export const ja: Record<MessageKey, Message> = {
   "Table \"{name}\" runs past the bottom of its page; the rows below the edge are not printed.": "表「{name}」がページの下端を超えています。端より下の行は印刷されません。",
   "\"{name}\" stops at the edge of the paper: take it on to the end of the bleed, or a white sliver may show when trimmed.": "「{name}」は用紙の端で止まっています。裁ち落としの端まで広げないと、断裁時に白い隙間が出ることがあります。",
   "The copied cells are too many for one table (at most {n} rows and {n} columns): they were pasted as text.": "コピーしたセルが多すぎて 1 つの表にできません(最大 {n} 行 {n} 列)。テキストとして貼り付けました。",
-  "A cell is placed by its table: size it here, by column width and row height.": "セルの位置は表が決めます。大きさはここで列の幅と行の高さから設定します。",
   "A table cell stays in its table: it cannot be grouped or wrapped in a frame.": "セルは表の中にとどまります。グループ化やフレームで囲むことはできません。",
   "Export page as PNG": "ページを PNG として書き出す",
   "Export page as SVG": "ページを SVG として書き出す",

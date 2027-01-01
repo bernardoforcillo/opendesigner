@@ -8,6 +8,7 @@ import { TableControls, TextOnPathControls, WrapControls } from "@/ui/TextLayout
 import { useScene } from "@/store/store";
 import { useAccess } from "@/rpc/access";
 import { useLanguage } from "@/i18n";
+import { PropertiesPanel } from "@/ui/PropertiesPanel";
 import { createTableOps, readTable } from "@/tools/tableOps";
 import { emptyScene, type NodeLite, type SceneState } from "@/store/types";
 
@@ -137,8 +138,6 @@ describe("layout controls", () => {
     const cell = readTable(scene(), id)!.cells.get("0,0")!.text!;
     useScene.setState({ selection: [cell.id] });
     render(<TableControls />);
-    // Says why the cell's position and size fields take no input.
-    expect(screen.getByText(/A cell is placed by its table/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Row below" }));
     fireEvent.click(screen.getByRole("button", { name: "Column right" }));
     expect(readTable(scene(), id)).toMatchObject({ rows: [36, 36, 36], cols: [120, 120, 120] });
@@ -149,6 +148,21 @@ describe("layout controls", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete row" }));
     expect(readTable(scene(), id)!.rows).toHaveLength(1);
     expect(useScene.getState().selection).toEqual([readTable(scene(), id)!.cells.get("0,0")!.text!.id]);
+  });
+  it("a cell is sized in its table's section alone; the whole table has the fields of any object", () => {
+    install([]);
+    const made = createTableOps(scene(), "page1", 0, 0, 2, 2)!;
+    made.ops.forEach((o) => new FakeSync().submit(o));
+    const id = made.selection[0];
+    useScene.setState({ selection: [readTable(scene(), id)!.cells.get("0,0")!.text!.id] });
+    const { unmount } = render(<PropertiesPanel />);
+    expect(screen.queryByRole("textbox", { name: "X" })).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Column width" })).toBeEnabled();
+    unmount();
+    useScene.setState({ selection: [id] });
+    render(<PropertiesPanel />);
+    expect(screen.getByRole("textbox", { name: "X" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Row above" })).toBeNull(); // which row? a cell says it
   });
   it("merges the selected cells of a table and splits the merged cell again", () => {
     install([]);

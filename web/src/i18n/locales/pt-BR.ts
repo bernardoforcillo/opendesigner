@@ -287,7 +287,6 @@ export const ptBR: Record<MessageKey, Message> = {
   "Table \"{name}\" runs past the bottom of its page; the rows below the edge are not printed.": "A tabela “{name}” ultrapassa a parte inferior da página; as linhas abaixo da borda não são impressas.",
   "\"{name}\" stops at the edge of the paper: take it on to the end of the bleed, or a white sliver may show when trimmed.": "“{name}” para na borda do papel: estenda até o fim da sangria, ou uma faixa branca pode aparecer após o corte.",
   "The copied cells are too many for one table (at most {n} rows and {n} columns): they were pasted as text.": "As células copiadas são muitas para uma tabela (no máximo {n} linhas e {n} colunas): foram coladas como texto.",
-  "A cell is placed by its table: size it here, by column width and row height.": "A célula é posicionada pela tabela: o tamanho é definido aqui, pela largura da coluna e pela altura da linha.",
   "A table cell stays in its table: it cannot be grouped or wrapped in a frame.": "A célula permanece na tabela: não pode ser agrupada nem colocada em um quadro.",
   "Export page as PNG": "Exportar a página como PNG",
   "Export page as SVG": "Exportar a página como SVG",
