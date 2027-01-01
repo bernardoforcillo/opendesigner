@@ -259,6 +259,8 @@ describe("TypographyControls in another language", () => {
     expect(options("Stile di paragrafo")[0]).toHaveTextContent("Nessuno stile di paragrafo");
     // The character's only once there is one to choose.
     expect(screen.queryByRole("combobox", { name: "Stile di carattere" })).toBeNull();
+    // Its name stands beside it: on a chapter the menu said "Mixed", and not of what.
+    expect(screen.getByText("Stile di paragrafo")).toBeInTheDocument();
     act(() => { useScene.setState((s) => ({ scene: { ...s.scene!, textStyles: { ...s.scene!.textStyles, c: { ...HEADING, id: "c", name: "Emphasis", kind: "character" } } } })); });
     expect(options("Stile di carattere")[0]).toHaveTextContent("Nessuno stile di carattere");
     expect(screen.getByRole("button", { name: "Modifica stili…" })).toBeInTheDocument();
