@@ -1519,6 +1519,7 @@ export const fr: Record<MessageKey, Message> = {
   "Export text as EPUB (reflowable)": "Exporter le texte en EPUB (redistribuable)",
   "Export text as HTML (reflowable)": "Exporter le texte en HTML (redistribuable)",
   "More type options": "Plus d’options typographiques",
+  "Recent": "Récents",
   "No matching action": "Aucune action ne correspond",
   "Hide CMYK": "Masquer CMJN",
   "Agent connection": "Connexion de l’agent", "No agent connected. Requests wait until one joins.": "Aucun agent connecté. Les demandes attendent qu’un agent arrive.", "Agent connected: {names}": "Agent connecté : {names}",

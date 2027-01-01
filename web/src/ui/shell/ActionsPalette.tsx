@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { Kbd } from "@/ui/ds";
 import { useT } from "@/i18n";
-import { rankActions, useActionsPalette, type PaletteAction } from "@/store/actions";
+import { rankActions, recentActions, rememberAction, restingActions, useActionsPalette, type PaletteAction } from "@/store/actions";
 import { useScene } from "@/store/store";
 import { agentNames, usePresence } from "@/store/presence";
 import { useFlowUi, type EditorMode } from "@/store/flowUi";
@@ -92,6 +92,8 @@ export function ActionsPalette({ actions: given }: { actions: readonly PaletteAc
   const filler = `${t(verbs)}, ${verbs}`;
   const matches = useMemo(() => rankActions(actions, query, undefined, filler), [actions, query, filler]);
   const request = query.trim();
+  // Read when it opens: the list does not move under the highlight.
+  const resting = useMemo(() => restingActions(actions, open ? recentActions() : [], t("Recent")), [actions, open, t]);
   const askAgent = async () => {
     const st = useScene.getState();
     const ctx = intentContextOf(st.scene, st.selection, st.currentPageId, useFlowUi.getState().mode);
@@ -118,10 +120,10 @@ export function ActionsPalette({ actions: given }: { actions: readonly PaletteAc
     i.status === "pending" ? t("Waiting for the agent") : i.status === "working" ? t("Agent is working") : i.status === "done" ? t("Done") : i.status === "failed" ? t("Failed") : t("Cancelled");
   // The agent row goes last and is only a row, not a command: it stays in the palette to say it was copied.
   const results: PaletteAction[] = useMemo(
-    () => (request === "" ? matches : [...matches, { id: AGENT_ID, label: t("Ask the agent: {query}", { query: request }), group: t("Agent"), keys: modKey("↵"), run: () => { void askAgent(); } }]),
+    () => (request === "" ? resting : [...matches, { id: AGENT_ID, label: t("Ask the agent: {query}", { query: request }), group: t("Agent"), keys: modKey("↵"), run: () => { void askAgent(); } }]),
     // askAgent only reads the stores and the request; it is rebuilt with it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [matches, request, t],
+    [matches, resting, request, t],
   );
   const active = Math.min(at, Math.max(0, results.length - 1));
   useEffect(() => { listRef.current?.children[active]?.scrollIntoView?.({ block: "nearest" }); }, [active]);
@@ -129,6 +131,7 @@ export function ActionsPalette({ actions: given }: { actions: readonly PaletteAc
   const run = (a: PaletteAction | undefined) => {
     if (!a) return;
     if (a.id === AGENT_ID) { a.run(); return; }
+    rememberAction(a.id);
     setOpen(false);
     a.run();
   };

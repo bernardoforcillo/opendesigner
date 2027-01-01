@@ -1518,6 +1518,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Export text as EPUB (reflowable)": "将文本导出为 EPUB（可重排）",
   "Export text as HTML (reflowable)": "将文本导出为 HTML（可重排）",
   "More type options": "更多文字选项",
+  "Recent": "最近使用",
   "No matching action": "没有匹配的操作",
   "Hide CMYK": "隐藏 CMYK",
   "Agent connection": "智能体连接", "No agent connected. Requests wait until one joins.": "没有已连接的智能体。请求会等待，直到有智能体加入。", "Agent connected: {names}": "已连接的智能体：{names}",

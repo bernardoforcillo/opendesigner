@@ -1518,6 +1518,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Export text as EPUB (reflowable)": "Exportar texto como EPUB (refluível)",
   "Export text as HTML (reflowable)": "Exportar texto como HTML (refluível)",
   "More type options": "Mais opções de tipografia",
+  "Recent": "Recentes",
   "No matching action": "Nenhuma ação corresponde",
   "Hide CMYK": "Ocultar CMYK",
   "Agent connection": "Conexão do agente", "No agent connected. Requests wait until one joins.": "Nenhum agente conectado. Os pedidos esperam até que um entre.", "Agent connected: {names}": "Agente conectado: {names}",

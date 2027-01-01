@@ -1518,6 +1518,7 @@ export const ja: Record<MessageKey, Message> = {
   "Export text as EPUB (reflowable)": "テキストを EPUB として書き出す（リフロー）",
   "Export text as HTML (reflowable)": "テキストを HTML として書き出す（リフロー）",
   "More type options": "その他の文字オプション",
+  "Recent": "最近使用",
   "No matching action": "一致する操作がありません",
   "Hide CMYK": "CMYK を隠す",
   "Agent connection": "エージェントの接続", "No agent connected. Requests wait until one joins.": "エージェントが接続されていません。接続されるまで依頼は待機します。", "Agent connected: {names}": "接続中のエージェント: {names}",

@@ -28,6 +28,35 @@ export const useActionsPalette = create<{ open: boolean; setOpen: (open: boolean
 
 const MAX_RESULTS = 60;
 
+const RECENT_KEY = "od.palette.recent";
+const MAX_RECENT = 5;
+/** The commands run from the palette, the latest first. A convenience of this browser: nothing is lost without it. */
+export function recentActions(): string[] {
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
+    return Array.isArray(kept) ? kept.filter((x): x is string => typeof x === "string").slice(0, MAX_RECENT) : [];
+  } catch { return []; }
+}
+export function rememberAction(id: string): void {
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify([id, ...recentActions().filter((x) => x !== id)].slice(0, MAX_RECENT))); } catch { /* no storage */ }
+}
+
+// What people come for and no button on the canvas offers.
+const STARTERS = ["menu:place-image", "menu:table", "doc:find", "export:pdf", "export:epub", "doc:share", "doc:versions"];
+
+/**
+ * What the palette shows before anything is typed: the commands just used (under the group `recent`), then the ones people
+ * come for, then the rest. The tools are last: they are in the bar below, and filled the whole list.
+ */
+export function restingActions(actions: readonly PaletteAction[], used: readonly string[], recent: string): PaletteAction[] {
+  const byId = new Map(actions.map((a) => [a.id, a]));
+  const pick = (ids: readonly string[]) => ids.flatMap((id) => byId.get(id) ?? []);
+  const first = [...pick(used).map((a) => ({ ...a, group: recent })), ...pick(STARTERS.filter((id) => !used.includes(id)))];
+  const rest = actions.filter((a) => !first.some((f) => f.id === a.id));
+  const isTool = (a: PaletteAction) => a.id.startsWith("tool:");
+  return [...first, ...rest.filter((a) => !isTool(a)), ...rest.filter(isTool)];
+}
+
 function tierOf(labelText: string, group: string, q: string): number {
   const label = fold(labelText);
   return label.startsWith(q) ? 0 : label.includes(` ${q}`) ? 1 : label.includes(q) ? 2 : fold(group).includes(q) ? 3 : -1;

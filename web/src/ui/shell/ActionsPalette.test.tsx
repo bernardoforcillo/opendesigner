@@ -6,7 +6,7 @@ import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { ActionsPalette, offeredIn, offeredTo } from "@/ui/shell/ActionsPalette";
 import { useAccess } from "@/rpc/access";
 import { buildPaletteActions } from "@/ui/shell/paletteActions";
-import { piecesOf, rankActions, useActionsPalette, type PaletteAction } from "@/store/actions";
+import { restingActions, piecesOf, rankActions, useActionsPalette, type PaletteAction } from "@/store/actions";
 import { useScene } from "@/store/store";
 import { useFlowUi } from "@/store/flowUi";
 import { emptyScene, type NodeLite } from "@/store/types";
@@ -320,14 +320,28 @@ describe("ActionsPalette", () => {
 
   it("moves the highlight with the arrows and runs it on a click", () => {
     const runB = vi.fn();
-    render(<ActionsPalette actions={[act1("a", "Alpha"), act1("b", "Beta", "Tools", runB)]} />);
+    render(<ActionsPalette actions={[act1("a", "Zeta one"), act1("b", "Zeta two", "Tools", runB)]} />);
     act(() => useActionsPalette.getState().setOpen(true));
     const box = screen.getByRole("combobox", { name: /Search/ });
-    expect(screen.getByRole("option", { name: /Alpha/ })).toHaveAttribute("aria-selected", "true");
+    fireEvent.change(box, { target: { value: "zeta" } });
+    expect(screen.getByRole("option", { name: /Zeta one/ })).toHaveAttribute("aria-selected", "true");
     fireEvent.keyDown(box, { key: "ArrowDown" });
-    expect(screen.getByRole("option", { name: /Beta/ })).toHaveAttribute("aria-selected", "true");
-    fireEvent.click(screen.getByRole("option", { name: /Beta/ }));
+    expect(screen.getByRole("option", { name: /Zeta two/ })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(screen.getByRole("option", { name: /Zeta two/ }));
     expect(runB).toHaveBeenCalled();
+  });
+
+  it("before anything is typed shows what was just used, then what people come for; the tools are last", () => {
+    const list = [act1("tool:rect", "Rectangle"), act1("view:fit", "Fit", "View"), act1("doc:share", "Share…", "Document")];
+    expect(restingActions(list, [], "Recent").map((a) => a.id)).toEqual(["doc:share", "view:fit", "tool:rect"]);
+    localStorage.clear();
+    render(<ActionsPalette actions={list} />);
+    act(() => useActionsPalette.getState().setOpen(true));
+    fireEvent.change(screen.getByRole("combobox", { name: /Search/ }), { target: { value: "fit" } });
+    fireEvent.keyDown(screen.getByRole("combobox", { name: /Search/ }), { key: "Enter" });
+    act(() => useActionsPalette.getState().setOpen(true));
+    expect(screen.getAllByRole("option")[0]).toHaveTextContent("FitRecent");
+    localStorage.clear();
   });
 
   it("says so when nothing matches", () => {
