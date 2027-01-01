@@ -1,5 +1,6 @@
 import { isAnchored, seenScene } from "@/store/variables";
-import { cellOf } from "@/tools/tableOps";
+import { cellOf, readTable } from "@/tools/tableOps";
+import { groupSizeOps } from "@/tools/resizeNodes";
 import { usePosedScene } from "@/animation/posedScene";
 import { useT } from "@/i18n";
 import { Fragment, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -92,26 +93,22 @@ interface NumericField {
   glyph?: string;
 }
 
-// POSITION and SIZE are separate because a GROUP has the first and not the
-// second: a group has no box of its own (store/groups.ts) -- its frame
-// is the union of the children, and width/height on the node stay the zeros it
-// was born with. Showing W/H on a group is not just a wrong number: typing
-// into it sends an op that BOTH implementations of apply accept, that
-// does not change a pixel on the canvas, and that still costs a network send and an
-// undo entry. Rotation lives in SIZE_FIELDS ("Rot" and not "R", already taken
-// by the rectangle's radius): the handle gives the gesture, the field gives the number.
-export const POSITION_FIELDS: readonly NumericField[] = [
+// X, Y, W and H hold for everything, a GROUP included: it has no box of its own (store/groups.ts), so its W and H are
+// its content's, and a number typed there stretches the content as its handles do (tools/resizeNodes). The ANGLE is
+// separate because a group has none to show. "Rot" and not "R", already taken by the rectangle's radius: the
+// handle gives the gesture, the field gives the number.
+export const BOX_FIELDS: readonly NumericField[] = [
   { key: "x", label: "X", mask: "x" },
   { key: "y", label: "Y", mask: "y" },
-];
-
-export const SIZE_FIELDS: readonly NumericField[] = [
   { key: "width", label: "W", mask: "width", minValue: 0 },
   { key: "height", label: "H", mask: "height", minValue: 0 },
-  { key: "rotation", label: "Rot", mask: "rotation", glyph: "°" },
 ];
 
-const GEOMETRY_FIELDS: readonly NumericField[] = [...POSITION_FIELDS, ...SIZE_FIELDS];
+export const GEOMETRY_FIELDS: readonly NumericField[] = [...BOX_FIELDS, { key: "rotation", label: "Rot", mask: "rotation", glyph: "°" }];
+
+/** A table is a group whose sides are its columns and rows: set there, and only read in W and H. */
+export const sizedByTable = (scene: SceneState | null, ids: readonly string[], key: NumericField["key"]) =>
+  (key === "width" || key === "height") && !!scene && ids.some((id) => scene.nodes.at(id)?.kind === "group" && readTable(scene, id) !== null);
 
 // "R" as radius: same ONE-LETTER convention as X/Y/W/H, which in
 // design editors is the norm and keeps the grid tight. The label is also
@@ -178,17 +175,18 @@ function PrintColor({ children }: { children: ReactNode }) {
   return show ? <>{children}</> : null;
 }
 
-export function numericOps(ids: readonly string[], field: NumericField, value: number): Op[] {
-  const scene = useScene.getState().scene;
+/** `scene`: the one the values are worked out on. While a label is dragged it is the one the drag started from. */
+export function numericOps(ids: readonly string[], field: NumericField, value: number, scene: SceneState | null = useScene.getState().scene): Op[] {
   // A table's cell is placed and sized by its table (row height and column width, above): a number typed in
   // X, Y, W, H or the angle would take it out of the grid. An object anchored in a text has its place from the text.
   const placed = field.key === "x" || field.key === "y";
-  return ids.filter((id) => !scene || (cellOf(scene, id) === null && !(placed && isAnchored(scene, id)))).map((id) => {
+  return ids.filter((id) => !scene || (cellOf(scene, id) === null && !(placed && isAnchored(scene, id)))).flatMap((id) => {
     const n = scene?.nodes.at(id);
+    if (scene && n?.kind === "group" && (field.key === "width" || field.key === "height")) return groupSizeOps(scene, id, field.key, value);
     const v = scene && n && (field.key === "x" || field.key === "y")
       ? positionValueFor(scene, n, field.key, value)
       : value;
-    return makeSetPropsOp(id, patchFor(field.key, v), [field.mask]);
+    return [makeSetPropsOp(id, patchFor(field.key, v), [field.mask])];
   });
 }
 
@@ -670,7 +668,7 @@ function PropertiesPanelBody() {
       scrubBase.current = store.scene;
       store.beginGesture();
     }
-    const ops = numericOps(store.selection, field, sized(field, value));
+    const ops = numericOps(store.selection, field, sized(field, value), scrubBase.current ?? undefined);
     for (const op of scrubBase.current ? withTextBoxes(scrubBase.current, ops, { preview: true }) : ops) store.applyLocal(op);
   }
 
@@ -680,7 +678,7 @@ function PropertiesPanelBody() {
   function scrubEnd(field: NumericField, value: number) {
     const store = useScene.getState();
     if (!store.gesture) return; // scrub did not start (selection emptied mid-drag)
-    const ops = numericOps(store.selection, field, sized(field, value));
+    const ops = numericOps(store.selection, field, sized(field, value), scrubBase.current ?? undefined);
     store.endGesture(scrubBase.current ? withTextBoxes(scrubBase.current, ops) : ops);
     scrubBase.current = null;
   }
@@ -851,17 +849,8 @@ function PropertiesPanelBody() {
       onPress={() => runGesture((ids) => (target === "fill" ? fillOps(ids, NEW_FILL) : strokeOps(ids, {})))} />
   );
 
-  // W/H disappear as soon as ONE selected node is a group, not only when all
-  // are (`summary.kind === "group"`): the field writes the same value
-  // on EVERY node of the selection, so in a mixed selection the op would reach
-  // the group anyway. And the number shown would already be a lie -- the group's
-  // zeros enter the summary and make it "Mixed" even when every real
-  // shape has the same width.
-  //
-  // X/Y instead STAY, and for a group they mean what they mean for
-  // all the others: the top-left corner of the frame (see
-  // selectionSummary and positionValueFor).
-  const geometryFields = nodes.some((n) => n.kind === "group") ? POSITION_FIELDS : GEOMETRY_FIELDS;
+  // A group has no angle to show; the rest it has, its content's (see BOX_FIELDS).
+  const geometryFields = nodes.some((n) => n.kind === "group") ? BOX_FIELDS : GEOMETRY_FIELDS;
 
   // A group and an instance have no ink of their own: what is seen is their children, or the component. Opacity,
   // fill, stroke and effects written on them are drawn by nobody, so when nothing else is selected the panel
@@ -964,7 +953,7 @@ function PropertiesPanelBody() {
             <NumberField
               key={field.key}
               // A table's cell is placed and sized by its table (column width and row height, above).
-              isDisabled={(hasInstance && (field.key === "width" || field.key === "height")) || (!!scene && nodes.every((n) => cellOf(scene, n.id) !== null || ((field.key === "x" || field.key === "y") && isAnchored(scene, n.id))))}
+              isDisabled={sizedByTable(scene, selection, field.key) || (hasInstance && (field.key === "width" || field.key === "height")) || (!!scene && nodes.every((n) => cellOf(scene, n.id) !== null || ((field.key === "x" || field.key === "y") && isAnchored(scene, n.id))))}
               label={field.label}
               glyph={field.glyph}
               minValue={field.minValue}

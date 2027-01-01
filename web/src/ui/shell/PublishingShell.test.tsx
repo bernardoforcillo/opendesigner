@@ -5,7 +5,7 @@ import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { ControlPanel } from "@/ui/shell/ControlPanel";
 import { StatusBar } from "@/ui/shell/StatusBar";
 import { ToolDock } from "@/ui/shell/ToolDock";
-import { POSITION_FIELDS, SIZE_FIELDS, numericOps } from "@/ui/PropertiesPanel";
+import { GEOMETRY_FIELDS, numericOps } from "@/ui/PropertiesPanel";
 import { useScene } from "@/store/store";
 import { applyOp } from "@/store/applyOp";
 import { createTableOps, readTable } from "@/tools/tableOps";
@@ -61,6 +61,13 @@ describe("ControlPanel", () => {
     render(<ControlPanel />);
     expect(screen.getByRole("textbox", { name: "X" })).toHaveValue("120");
     for (const name of ["X", "Y", "W", "H"]) expect(screen.getByRole("textbox", { name })).toBeDisabled();
+    // The table itself can be moved; its sides are its columns and rows, and are only read here.
+    act(() => useScene.setState({ selection: [cell.parentId] }));
+    expect(screen.getByRole("textbox", { name: "X" })).toBeEnabled();
+    for (const name of ["W", "H"]) {
+      expect(screen.getByRole("textbox", { name })).toBeDisabled();
+      expect(Number((screen.getByRole("textbox", { name }) as HTMLInputElement).value)).toBeGreaterThan(0);
+    }
   });
 
   it("an object anchored in a text shows where the text puts it, and takes a size but no position", () => {
@@ -75,7 +82,7 @@ describe("ControlPanel", () => {
     expect(screen.getByRole("textbox", { name: "X" })).toHaveValue("40");
     for (const name of ["X", "Y"]) expect(screen.getByRole("textbox", { name })).toBeDisabled();
     expect(screen.getByRole("textbox", { name: "W" })).toBeEnabled();
-    const [x, , w] = [...POSITION_FIELDS, ...SIZE_FIELDS];
+    const [x, , w] = GEOMETRY_FIELDS;
     expect(numericOps(["pic12345", "a"], x, 5)).toHaveLength(1);
     expect(numericOps(["pic12345", "a"], w, 5)).toHaveLength(2);
   });

@@ -6,21 +6,16 @@ import { usingFinger } from "@/selection/finger";
 import {
   type Transform,
   invertTransform,
-  mapBounds,
   mapVector,
-  worldBoundsOfNode,
   worldTransformOf,
 } from "@/canvas/transform";
 import { worldToScreen } from "@/canvas/camera";
 import { angleOf, centerOf, normalizeDegrees, rotateAround, snapDegrees } from "@/canvas/transform";
 import { isAnchored } from "@/store/variables";
 import { selectionFrame, selectionWorldBounds } from "@/renderer/overlayRenderer";
-import { resizeVector } from "@/store/vectorGeometry";
 import { withTextBoxes } from "@/ui/textBox";
-import type { SubPathLite } from "@/store/types";
 import {
   applyFrameResize,
-  applyFrameResizeToNode,
   cursorForFrameHit,
   cursorForHandle,
   hitTestFrame,
@@ -37,7 +32,7 @@ import { useScene } from "@/store/store";
 import { useOverrideFocus } from "@/store/overrideFocus";
 import { usePanels } from "@/ui/shell/panels";
 import { cellOf, readTable, removeInOneStep, tableIdOf } from "@/tools/tableOps";
-import { enterTargetOf, selectionTargetOf, selectionTargetsOf, transformTargetsOf } from "@/store/groups";
+import { enterTargetOf, selectionTargetOf, selectionTargetsOf } from "@/store/groups";
 import { subtreeOf, topmostOf } from "@/store/tree";
 import { groupOps, noteCellStays, ungroupOps } from "@/tools/grouping";
 import { creatingId, masterItemAt, overrideMasterItemOps } from "@/tools/pageOps";
@@ -47,7 +42,8 @@ import { wrapSelectionInFrame } from "@/tools/wrapFrame";
 import { detachSelectedInstances } from "@/tools/instanceActions";
 import { screenDropOps } from "@/tools/drawParent";
 import { computeLayoutDrop, layoutDropOps, reorderableParent, type LayoutDrop } from "@/tools/layoutDrop";
-import { makeCreateComponentOp, makeSetPropsOp, makeSetVectorPathOp, uuid } from "@/tools/ops";
+import { makeCreateComponentOp, makeSetPropsOp, uuid } from "@/tools/ops";
+import { resizedOps, resizeStartOf, type ResizeStart } from "@/tools/resizeNodes";
 import type { SceneState } from "@/store/types";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { Tool, ToolContext } from "@/tools/types";
@@ -290,13 +286,7 @@ export function createSelectTool(): Tool {
   // world+toLocal (nesting, T1) and rotation (T2) together: a rotated node
   // inside a multiple selection is not mapped like the others (handles.ts::
   // applyFrameResizeToNode), and a flip also changes its angle.
-  let resizeStartNodes:
-    | Record<string, { bounds: Bounds; rotation: number; toLocal: Transform }>
-    | null = null;
-  // The starting GEOMETRY of only the selected vector nodes (T4). Captured
-  // at pointerdown like the bounds and for the same reason: the preview ops are
-  // absolute and are always recomputed from the initial state.
-  let resizeStartVectors: Record<string, SubPathLite[]> | null = null;
+  let resizeStartNodes: Record<string, ResizeStart> | null = null;
   /** The scene the resize started from: the height a text takes at its new width is read against it. */
   let resizeStartScene: SceneState | null = null;
   let resizeStarted = false;
@@ -405,7 +395,6 @@ export function createSelectTool(): Tool {
     resizeAnchor = null;
     resizeStartFrame = null;
     resizeStartNodes = null;
-    resizeStartVectors = null;
     resizeStartScene = null;
     resizeStarted = false;
     resizeTargets = null;
@@ -549,51 +538,7 @@ export function createSelectTool(): Tool {
     // resize math -- flip and keepAspect included -- remains that of
     // resizeTransform, unchanged: here it is wrapped, not rewritten.
     const r = resizeFrame(resizeStartFrame, resizeHandle, dx, dy, { keepAspect: mods.shift });
-    const ops: Op[] = [];
-    for (const [id, start] of Object.entries(resizeStartNodes)) {
-      const next = applyFrameResizeToNode(start.bounds, start.rotation, r);
-      // The computation happens in the WORLD (where the frame is), then the box goes back into the
-      // PARENT space before ending up in an op (T1 nesting): in the model
-      // x/y/width/height are relative to the parent, and writing a world box there
-      // would shift a nested node by its container's offset. For a node
-      // child of a page toLocal is the identity and localBounds === next.bounds.
-      const localBounds = mapBounds(start.toLocal, next.bounds);
-      // The angle enters the mask ONLY when it really changes (a node aligned
-      // with the frame -- the normal case -- sends exactly the op as before). It changes
-      // when a non-uniform scale or a flip turns the node's
-      // axes: without sending it, the node would be seen with the new shape and the old
-      // angle, i.e. outside the box.
-      ops.push(
-        next.rotation === start.rotation
-          ? makeSetPropsOp(id, localBounds, ["x", "y", "width", "height"])
-          : makeSetPropsOp(
-              id,
-              { ...localBounds, rotation: next.rotation },
-              ["x", "y", "width", "height", "rotation"],
-            ),
-      );
-      // A VECTOR node carries its geometry inside the SAME gesture: the
-      // anchors are lengths in local coordinates, not fractions of the box,
-      // so without this second op the box would grow and the ink
-      // would stay its size -- violating the proto invariant (after a
-      // SetVectorPath the geometry's local bbox is (0,0)-(width,height)). The
-      // scale comes from the group transformation (r.transform), the same that
-      // just mapped the box; in preview the two coalescing keys
-      // (`s|id|...` and `v|id`, see store.ts::previewKey) do not crush each
-      // other, and it is a single undo entry.
-      const start0 = resizeStartVectors?.[id];
-      if (!start0) continue;
-      // resizeVector measures the anchors against the box in the node's LOCAL space
-      // (anchors are local). For a child of a page it is identical to the
-      // world box; for a nested node it is brought back to local as above.
-      const localStart = mapBounds(start.toLocal, start.bounds);
-      ops.push(makeSetVectorPathOp(id, resizeVector(
-        start0,
-        localStart,
-        { signed: r.transform.signedW, start: r.transform.startW },
-        { signed: r.transform.signedH, start: r.transform.startH },
-      )));
-    }
+    const ops = resizedOps(resizeStartNodes, r);
     // A side dragged on a text: it wraps elsewhere, and its box follows (ui/textBox.ts).
     return { ops: resizeStartScene ? withTextBoxes(resizeStartScene, ops, { preview }) : ops, guides };
   }
@@ -751,27 +696,10 @@ export function createSelectTool(): Tool {
         // because transforming the container already transforms the child. The GROUP
         // bbox remains instead that of the ENTIRE selection (frameOfSelection),
         // on which the overlay drew the handles just grabbed.
-        const start: Record<string, { bounds: Bounds; rotation: number; toLocal: Transform }> = {};
-        // The starting geometry of only the vector nodes (T4): used by
-        // resizeOps to scale the anchors together with the box.
-        const startVectors: Record<string, SubPathLite[]> = {};
-        for (const sid of transformTargetsOf(scene, topmostOf(scene, store.selection))) {
-          const n = scene.nodes.at(sid);
-          if (!n || cellOf(scene, sid) !== null) continue; // a table's cell: see the drag below
-          // bounds in WORLD (like the frame and the pointer) + toLocal to go back
-          // to parent-local when writing the op -- see resizeStartNodes.
-          start[sid] = {
-            bounds: worldBoundsOfNode(scene, n),
-            rotation: n.rotation,
-            toLocal: parentToLocal(scene, n.parentId),
-          };
-          if (n.kind === "vector" && n.vector) startVectors[sid] = n.vector.subpaths;
-        }
         resizeHandle = overlay.handle;
         resizeAnchor = world;
         resizeStartFrame = frameOfSelection(ctx);
-        resizeStartNodes = start;
-        resizeStartVectors = startVectors;
+        resizeStartNodes = resizeStartOf(scene, store.selection);
         resizeStartScene = scene;
         resizeTargets = prepareSnapTargets(snapTargets(scene, snapExclude(scene, store.selection), store.currentPageId));
         resizeStarted = false;

@@ -1420,9 +1420,7 @@ describe("alignment", () => {
 // union of the children and its x/y are the TRANSLATION that contributes to them.
 // The panel instead showed the raw fields -- W=0 H=0 on a group that is
 // perfectly visible, and an X that is not the frame's left edge.
-//   - W/H disappear as soon as the selection contains a group: there is no box to
-//     rewrite, and the op would go out anyway (accepted by both
-//     implementations of apply, invisible on canvas, a wasted undo entry);
+//   - W/H are its content's, and typing one stretches the content, as the handles do;
 //   - X/Y stay and for a group mean what they mean for all the
 //     others: the top-left corner of the frame, in the parent's space.
 
@@ -1435,31 +1433,37 @@ function groupWithChild() {
 }
 
 describe("groups — geometric fields", () => {
-  it("a group does not show W/H: it has no box of its own to rewrite", () => {
-    groupWithChild();
-
+  it("W and H of a group are its content's, and a typed one stretches the content in one step", async () => {
+    installScene(
+      groupNode("g", "a1", { x: 100 }),
+      rectNode("c", "a0", { parentId: "g", x: 10, y: 20, width: 30, height: 40 }),
+      rectNode("d", "a1", { parentId: "g", x: 50, y: 20, width: 20, height: 20 }),
+    );
     useScene.getState().setSelection(["g"]);
-    const { rerender } = render(<PropertiesPanel />);
-    expect(field("X")).toBeInTheDocument();
-    expect(field("Y")).toBeInTheDocument();
-    expect(screen.queryByRole("textbox", { name: "W" })).toBeNull();
-    expect(screen.queryByRole("textbox", { name: "H" })).toBeNull();
-
-    // The child is a rectangle like any other: the four fields are back.
-    useScene.getState().setSelection(["c"]);
-    rerender(<PropertiesPanel />);
-    expect(screen.getByRole("textbox", { name: "W" })).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "H" })).toBeInTheDocument();
+    render(<PropertiesPanel />);
+    expect(field("W")).toHaveValue("60");
+    expect(field("H")).toHaveValue("40");
+    expect(screen.queryByRole("textbox", { name: "Rot" })).toBeNull();
+    const user = userEvent.setup();
+    await user.clear(field("W"));
+    await user.type(field("W"), "120{Enter}");
+    const at = (id: string) => useScene.getState().scene!.nodes.at(id);
+    expect(at("c")).toMatchObject({ x: 10, y: 20, width: 60, height: 40 });
+    expect(at("d")).toMatchObject({ x: 90, y: 20, width: 40, height: 20 });
+    expect(at("g")).toMatchObject({ x: 100, width: 0 });
+    expect(field("W")).toHaveValue("120");
+    expect(useScene.getState().undoStack).toHaveLength(1);
   });
 
-  it("not even in a MIXED group+rectangle selection: the op would reach the group too", () => {
+  it("a group and a rectangle together each take the number", async () => {
     groupWithChild();
     useScene.getState().setSelection(["g", "solo"]);
     render(<PropertiesPanel />);
-
-    expect(screen.queryByRole("textbox", { name: "W" })).toBeNull();
-    expect(screen.queryByRole("textbox", { name: "H" })).toBeNull();
-    expect(field("X")).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.clear(field("H"));
+    await user.type(field("H"), "80{Enter}");
+    expect(useScene.getState().scene!.nodes.at("c")).toMatchObject({ x: 10, y: 20, width: 30, height: 80 });
+    expect(useScene.getState().scene!.nodes.at("solo").height).toBe(80);
   });
 
   it("X/Y show the FRAME's origin, not the group's (0,0) translation", () => {

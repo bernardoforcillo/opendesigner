@@ -1,4 +1,4 @@
-import { frameOriginOf } from "@/store/groups";
+import { anchoredSize, frameOriginOf } from "@/store/groups";
 import type { FillLite, NodeLite, SceneState, StrokeLite } from "@/store/types";
 
 // The layers panel shows the FRONT at the top of the list: it is the INVERSE
@@ -81,6 +81,8 @@ export function selectionSummary(scene: SceneState, ids: readonly string[]): Sel
   // are the translation it contributes to its children, see groups.ts::
   // frameOriginOf). Computed once here because two fields need them.
   const origins = nodes.map((n) => frameOriginOf(scene, n));
+  // Nor is a group's size its own: it is its content's, the one the selection frame draws.
+  const sizes = nodes.map((n) => (n.kind === "group" ? anchoredSize(scene, n) : n));
   return {
     count: nodes.length,
     name: summarize(nodes, (n) => n.name),
@@ -89,8 +91,8 @@ export function selectionSummary(scene: SceneState, ids: readonly string[]): Sel
     opacity: summarize(nodes, (n) => n.opacity),
     x: summarize(origins, (o) => o.x),
     y: summarize(origins, (o) => o.y),
-    width: summarize(nodes, (n) => n.width),
-    height: summarize(nodes, (n) => n.height),
+    width: summarize(sizes, (s) => s.width),
+    height: summarize(sizes, (s) => s.height),
     rotation: summarize(nodes, (n) => n.rotation),
     cornerRadius: summarize(nodes, (n) => n.cornerRadius),
     fills: summarize(nodes, (n) => n.fills, sameFills),

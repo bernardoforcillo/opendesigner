@@ -1,12 +1,12 @@
 import { isAnchored, seenScene } from "@/store/variables";
 import { cellOf } from "@/tools/tableOps";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { useScrollFade } from "@/shared/hooks/useScrollFade";
 import { useScene } from "@/store/store";
 import { canWrite, useAccess } from "@/rpc/access";
 import { MIXED, selectionSummary } from "@/store/selectors";
 import { NumberField } from "@/ui/fields/NumberField";
-import { POSITION_FIELDS, SIZE_FIELDS, numericOps } from "@/ui/PropertiesPanel";
+import { BOX_FIELDS, GEOMETRY_FIELDS, numericOps, sizedByTable } from "@/ui/PropertiesPanel";
 import { applyStyle } from "@/ui/shell/StylesPanel";
 import { characterStyleOf, effectiveStyle, paragraphStyleOf, styleOps } from "@/ui/typographyOps";
 import { withTextBoxes } from "@/ui/textBox";
@@ -19,7 +19,7 @@ import { useT, type MessageKey } from "@/i18n";
 // Properties panel (numericOps), so a typed value or a label drag is ONE undo step either way.
 //
 // With nothing selected the fields stay in place, empty and disabled: the strip does not jump.
-const FIELDS = [...POSITION_FIELDS, ...SIZE_FIELDS];
+const FIELDS = GEOMETRY_FIELDS;
 
 const SELECT_CLS = "h-7 min-w-0 rounded-md border border-line bg-surface px-1.5 text-[12px] text-fg outline-none focus-visible:shadow-[var(--ring)] disabled:opacity-50";
 const ALIGNS: readonly TextAlignLite[] = ["left", "center", "right", "justify"];
@@ -100,12 +100,15 @@ export function ControlPanel() {
   const summary = useMemo(() => (scene ? selectionSummary(seenScene(scene), selection) : null), [scene, selection]);
   const { t, tn } = useT();
   const writable = canWrite(useAccess((s) => s.role));
-  // A group has no box of its own (store/groups.ts): W and H would be zeros that move nothing.
-  const fields = summary?.kind === "group" ? POSITION_FIELDS : FIELDS;
+  // A group has no angle to show.
+  const fields = summary?.kind === "group" ? BOX_FIELDS : FIELDS;
   // A table's cell is placed and sized by its table: its numbers are read here, not typed.
   const cellsOnly = !!scene && selection.length > 0 && selection.every((id) => cellOf(scene, id) !== null);
   // So are the X and Y of an object anchored in a text.
   const textPlaced = !!scene && selection.length > 0 && selection.every((id) => isAnchored(scene, id));
+
+  // The scene a label drag started from: a group is stretched from there, not from its own preview.
+  const scrubBase = useRef<SceneState | null>(null);
 
   function commit(field: (typeof FIELDS)[number], value: number) {
     const store = useScene.getState();
@@ -116,13 +119,17 @@ export function ControlPanel() {
   function scrub(field: (typeof FIELDS)[number], value: number) {
     const store = useScene.getState();
     if (store.selection.length === 0) return;
-    if (!store.gesture) store.beginGesture();
-    for (const op of numericOps(store.selection, field, value)) store.applyLocal(op);
+    if (!store.gesture) {
+      scrubBase.current = store.scene;
+      store.beginGesture();
+    }
+    for (const op of numericOps(store.selection, field, value, scrubBase.current ?? undefined)) store.applyLocal(op);
   }
   function scrubEnd(field: (typeof FIELDS)[number], value: number) {
     const store = useScene.getState();
     if (!store.gesture) return;
-    store.endGesture(numericOps(store.selection, field, value));
+    store.endGesture(numericOps(store.selection, field, value, scrubBase.current ?? undefined));
+    scrubBase.current = null;
   }
 
   const kind = summary ? (summary.kind === MIXED ? t("Mixed") : t(KIND_LABELS[summary.kind as NodeLite["kind"]])) : null;
@@ -145,7 +152,7 @@ export function ControlPanel() {
               label={field.label}
               glyph={field.glyph}
               minValue={field.minValue}
-              isDisabled={!summary || cellsOnly || (textPlaced && (field.key === "x" || field.key === "y"))}
+              isDisabled={!summary || cellsOnly || sizedByTable(scene, selection, field.key) || (textPlaced && (field.key === "x" || field.key === "y"))}
               value={summary && v !== MIXED ? (v as number) : NaN}
               placeholder={summary && v === MIXED ? t("Mixed") : undefined}
               onCommit={(n) => commit(field, n)}
