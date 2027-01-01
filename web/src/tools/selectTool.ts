@@ -4,6 +4,7 @@ import { canWrite, useAccess } from "@/rpc/access";
 import { normalizeRect, boundsOfNode, type Bounds } from "@/canvas/geometry";
 import { usingFinger } from "@/selection/finger";
 import {
+  applyTransform,
   type Transform,
   invertTransform,
   mapVector,
@@ -33,7 +34,7 @@ import { useScene } from "@/store/store";
 import { useOverrideFocus } from "@/store/overrideFocus";
 import { usePanels } from "@/ui/shell/panels";
 import { cellOf, readTable, removeInOneStep, tableIdOf } from "@/tools/tableOps";
-import { enterTargetOf, selectionTargetOf, selectionTargetsOf } from "@/store/groups";
+import { enterTargetOf, selectionTargetOf, selectionTargetsOf, transformTargetsOf } from "@/store/groups";
 import { childrenOf, subtreeOf, topmostOf } from "@/store/tree";
 import { verticalOf } from "@/store/docSettings";
 import { useFlowUi } from "@/store/flowUi";
@@ -346,7 +347,9 @@ export function createSelectTool(): Tool {
   // round angle. The reference's total is snapped and the resulting delta
   // is used for all.
   let rotateRef = 0;
-  let rotateStartNodes: Record<string, { bounds: Bounds; rotation: number }> | null = null;
+  // `center` is in the WORLD, where the frame and the pointer are; `toLocal` takes the result back to the parent's
+  // space, the one x and y are written in.
+  let rotateStartNodes: Record<string, { center: { x: number; y: number }; width: number; height: number; rotation: number; toLocal: Transform }> | null = null;
   let rotateStarted = false;
 
   // --- live corner (selection/cornerHandle.ts) ------------------------------------
@@ -620,10 +623,11 @@ export function createSelectTool(): Tool {
       // The node's center rotates around that of the frame (for a single
       // selection the two coincide and this is exactly the identity), and the node turns
       // on itself by the same delta: together, a rigid rotation.
-      const c = rotateAround(centerOf(start.bounds), rotateCenter!, delta);
+      const turned = rotateAround(start.center, rotateCenter!, delta);
+      const c = applyTransform(start.toLocal, turned.x, turned.y);
       return makeSetPropsOp(id, {
-        x: c.x - start.bounds.width / 2,
-        y: c.y - start.bounds.height / 2,
+        x: c.x - start.width / 2,
+        y: c.y - start.height / 2,
         rotation: normalizeDegrees(start.rotation + delta),
       }, ["x", "y", "rotation"]);
     });
@@ -762,10 +766,15 @@ export function createSelectTool(): Tool {
       if (overlay?.kind === "rotate") {
         const frame = frameOfSelection(ctx);
         if (frame) {
-          const start: Record<string, { bounds: Bounds; rotation: number }> = {};
-          for (const sid of store.selection) {
+          // The same targets as the resize: a group turns by turning what is in it, and a node selected with
+          // its container already turns with the container.
+          const start: NonNullable<typeof rotateStartNodes> = {};
+          for (const sid of transformTargetsOf(scene, topmostOf(scene, store.selection))) {
             const n = scene.nodes.at(sid);
-            if (n) start[sid] = { bounds: boundsOfNode(n), rotation: n.rotation };
+            if (!n || cellOf(scene, sid) !== null) continue;
+            const c = centerOf(boundsOfNode(n));
+            const parent = worldTransformOf(scene, n.parentId);
+            start[sid] = { center: applyTransform(parent, c.x, c.y), width: n.width, height: n.height, rotation: n.rotation, toLocal: invertTransform(parent) };
           }
           rotateCenter = centerOf(frame.bounds);
           rotateStartAngle = angleOf(rotateCenter, world);

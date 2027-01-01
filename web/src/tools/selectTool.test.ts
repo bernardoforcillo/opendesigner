@@ -949,6 +949,37 @@ describe("selectTool", () => {
       expect(b.y).toBeCloseTo(50, 9);
     });
 
+    it("turns in place what stands in a screen, and a group by its contents", () => {
+      const turn = (selection: string[]) => {
+        useScene.getState().setScene({ ...emptyScene("doc-1", "u"), nodes: nodesOf({
+          s: node("s", 1000, "a0", { kind: "frame", y: 300, width: 400, height: 400 }),
+          g: node("g", 100, "a1", { parentId: "s", y: 100, kind: "group", width: 0, height: 0 }),
+          a: node("a", 0, "a2", { parentId: "g" }),
+          b: node("b", 100, "a3", { parentId: "g" }),
+        }) });
+        useScene.getState().setSelection(selection);
+      };
+      const quarter = (right: number, cx: number) => { // from outside the bottom right corner, by +90 degrees about the centre
+        const tool = createSelectTool(), ctx = fakeCtx();
+        const from = { x: right + 8, y: 458 }, c = { x: cx, y: 425 };
+        const to = { x: c.x - (from.y - c.y), y: c.y + (from.x - c.x) };
+        tool.onPointerDown!(at(from.x, from.y), ctx);
+        tool.onPointerMove!(at(to.x, to.y), ctx);
+        tool.onPointerUp!(at(to.x, to.y), ctx);
+      };
+      const look = (id: string) => { const n = useScene.getState().scene!.nodes.at(id)!; return [n.x, n.y, n.rotation].map((v) => Math.round(v * 1e6) / 1e6 + 0); };
+
+      turn(["a"]);
+      quarter(1150, 1125);
+      expect(look("a")).toEqual([0, 0, 90]);
+
+      turn(["g"]);
+      quarter(1250, 1175);
+      expect(look("g")).toEqual([100, 100, 0]);
+      expect(look("a")).toEqual([50, -50, 90]);
+      expect(look("b")).toEqual([50, 50, 90]);
+    });
+
     it("a click on the rotate zone without moving sends nothing", () => {
       useScene.getState().setSelection(["a"]);
       const sync = new FakeSync();
