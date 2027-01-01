@@ -54,7 +54,7 @@ export function InstanceActions() {
         })}
         <div className="flex flex-wrap gap-1.5">
           {single && mainComponentOf(scene, single.id) && <Button onPress={() => goToMainComponent()}>Go to main component</Button>}
-          <Button isDisabled={!hasChanges} onPress={() => resetSelectedInstances()}>Reset all changes</Button>
+          {hasChanges && <Button onPress={() => resetSelectedInstances()}>Reset all changes</Button>}
           <Button onPress={() => detachSelectedInstances()}>Detach instance</Button>
         </div>
       </div>

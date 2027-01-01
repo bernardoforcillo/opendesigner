@@ -796,7 +796,7 @@ export const ja: Record<MessageKey, Message> = {
   "Column span": "列の範囲",
   "Row span": "行の範囲",
   "Fill container": "コンテナを埋める",
-  "Auto (in the flow)": "自動 (フロー内)",
+  "In the flow": "フロー内", "Min": "最小", "Max": "最大",
   "Absolute": "絶対",
   "Layout position": "レイアウト位置",
   "Grid cell": "グリッドセル",

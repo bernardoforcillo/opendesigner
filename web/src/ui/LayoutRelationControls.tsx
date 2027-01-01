@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { withTextBoxes } from "@/ui/textBox";
 import { useScene } from "@/store/store";
 import { useT, type MessageKey } from "@/i18n";
@@ -34,9 +35,9 @@ const V: { value: ConstraintLite; label: MessageKey }[] = [
   { value: "center", label: "Center" }, { value: "scale", label: "Scale" },
 ];
 
-const LIMITS: { field: LimitField; label: MessageKey }[] = [
-  { field: "minWidth", label: "Min width" }, { field: "maxWidth", label: "Max width" },
-  { field: "minHeight", label: "Min height" }, { field: "maxHeight", label: "Max height" },
+const LIMITS: { field: LimitField; label: MessageKey; side: "Min" | "Max" }[] = [
+  { field: "minWidth", label: "Min width", side: "Min" }, { field: "maxWidth", label: "Max width", side: "Max" },
+  { field: "minHeight", label: "Min height", side: "Min" }, { field: "maxHeight", label: "Max height", side: "Max" },
 ];
 
 const CELLS: { field: CellField; label: MessageKey }[] = [
@@ -114,14 +115,14 @@ export function LayoutRelationControls() {
               <select aria-label={t("Layout position")} className={cls.select} value={pos ?? "__mixed"}
                 onChange={(e) => run(positioningOps(scene, selection, e.target.value as "auto" | "absolute"))}>
                 {pos === undefined && <option value="__mixed" disabled>{t("Mixed")}</option>}
-                <option value="auto">{t("Auto (in the flow)")}</option>
+                <option value="auto">{t("In the flow")}</option>
                 <option value="absolute">{t("Absolute")}</option>
               </select>
             </label>
             {pos === "absolute" ? constraintRows() : <>{sized("x") && row("x", "Width")}{sized("y") && row("y", "Height")}</>}
-            {limited && <LimitFields nodes={nodes} />}
           </div>
         </Section>
+        {limited && <Section title="Size limits" defaultOpen={false}><LimitFields nodes={nodes} /></Section>}
         {inGrid && pos !== "absolute" && (
           <Section title="Grid cell">
             <div className="grid grid-cols-2 gap-1.5">
@@ -140,14 +141,19 @@ export function LayoutRelationControls() {
 
 /** Min/max width and height (0 = no limit), clamped by the auto layout engine. */
 function LimitFields({ nodes }: { nodes: NodeLite[] }) {
+  const { t } = useT();
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   if (!scene) return null;
   return (
-    <div className="grid grid-cols-2 gap-1.5">
-      {LIMITS.map(({ field, label }) => (
-        <NumberField key={field} label={label} value={limitOf(nodes, field) ?? NaN} minValue={0}
+    // The side alone in each field: four whole names were cut to the same "Min wid…" twice over.
+    <div className="grid grid-cols-[4rem_1fr_1fr] items-center gap-1.5">
+      {LIMITS.map(({ field, label, side }) => (
+        <Fragment key={field}>
+        {side === "Min" && <span aria-hidden className={cls.label}>{field === "minWidth" ? t("Width") : t("Height")}</span>}
+        <NumberField label={label} glyph={t(side)} value={limitOf(nodes, field) ?? NaN} minValue={0}
           onCommit={(v) => run(limitOps(scene, selection, field, v))} />
+        </Fragment>
       ))}
     </div>
   );

@@ -731,7 +731,7 @@ const PLAIN = [
   "Column span",
   "Row span",
   "Fill container",
-  "Auto (in the flow)",
+  "In the flow", "Min", "Max",
   "Absolute",
   "Layout position",
   "Grid cell",

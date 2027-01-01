@@ -82,6 +82,9 @@ describe("ShapeControls", () => {
   it("a rectangle has Smoothing and Independent corners; checking it shows four radii", () => {
     install(node("a"));
     render(<ShapeControls run={run} />);
+    // Closed while neither is in use.
+    expect(screen.queryByRole("textbox", { name: "Smoothing" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Corners" }));
     commit("Smoothing", "60");
     expect(current().cornerSmoothing).toBe(0.6);
     fireEvent.click(screen.getByRole("checkbox", { name: "Independent corners" }));

@@ -797,7 +797,7 @@ export const fr: Record<MessageKey, Message> = {
   "Column span": "Étendue de colonnes",
   "Row span": "Étendue de lignes",
   "Fill container": "Remplir le conteneur",
-  "Auto (in the flow)": "Automatique (dans le flux)",
+  "In the flow": "Dans le flux", "Min": "Min.", "Max": "Max.",
   "Absolute": "Absolu",
   "Layout position": "Position dans la mise en page",
   "Grid cell": "Cellule de la grille",

@@ -796,7 +796,7 @@ export const es: Record<MessageKey, Message> = {
   "Column span": "Columnas que ocupa",
   "Row span": "Filas que ocupa",
   "Fill container": "Llenar el contenedor",
-  "Auto (in the flow)": "Automático (en el flujo)",
+  "In the flow": "En el flujo", "Min": "Mín.", "Max": "Máx.",
   "Absolute": "Absoluto",
   "Layout position": "Posición en el diseño",
   "Grid cell": "Celda de la cuadrícula",

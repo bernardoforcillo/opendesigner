@@ -75,7 +75,8 @@ export function ShapeControls({ run }: { run: Run }) {
       />
     );
     return (
-      <Section title="Corners">
+      // The radius is with the size, above: these two are for now and then, and open when one is in use.
+      <Section title="Corners" defaultOpen={radii !== undefined || (n.cornerSmoothing ?? 0) > 0}>
         <div className="flex flex-col gap-1.5">
           <NumberField
             label="Smoothing" suffix="%" value={Math.round((n.cornerSmoothing ?? 0) * 100)} minValue={0}

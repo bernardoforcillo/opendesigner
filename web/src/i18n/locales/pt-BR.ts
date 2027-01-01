@@ -796,7 +796,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Column span": "Extensão de colunas",
   "Row span": "Extensão de linhas",
   "Fill container": "Preencher o contêiner",
-  "Auto (in the flow)": "Automático (no fluxo)",
+  "In the flow": "No fluxo", "Min": "Mín.", "Max": "Máx.",
   "Absolute": "Absoluto",
   "Layout position": "Posição no layout",
   "Grid cell": "Célula da grade",

@@ -796,7 +796,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Column span": "跨列数",
   "Row span": "跨行数",
   "Fill container": "填满容器",
-  "Auto (in the flow)": "自动（在流中）",
+  "In the flow": "在流中", "Min": "最小", "Max": "最大",
   "Absolute": "绝对",
   "Layout position": "布局位置",
   "Grid cell": "网格单元格",

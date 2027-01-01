@@ -796,7 +796,7 @@ export const de: Record<MessageKey, Message> = {
   "Column span": "Spaltenspanne",
   "Row span": "Zeilenspanne",
   "Fill container": "Container füllen",
-  "Auto (in the flow)": "Automatisch (im Fluss)",
+  "In the flow": "Im Fluss", "Min": "Min.", "Max": "Max.",
   "Absolute": "Absolut",
   "Layout position": "Layout-Position",
   "Grid cell": "Rasterzelle",
