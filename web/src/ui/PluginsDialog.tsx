@@ -72,7 +72,7 @@ export function PluginsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
       )}
 
       <textarea
-        aria-label={t("Plugin JSON")} className={`${cls.input} h-28 font-mono text-[12px]`} value={text} spellCheck={false}
+        aria-label={t("Plugin JSON")} className={`${cls.code} h-28`} value={text} spellCheck={false}
         placeholder='{ "name": "…", "permissions": ["read", "write"], "code": "…" }'
         onChange={(e) => setText(e.target.value)}
       />

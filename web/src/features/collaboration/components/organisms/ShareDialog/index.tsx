@@ -101,7 +101,7 @@ export function ShareDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
         <div role="status" className="flex w-full flex-col gap-1 rounded-md bg-ok-soft p-2">
           <span className="text-[12px] text-ok">{t("Copy it now: it is not shown again.")}</span>
           <div className="flex gap-2">
-            <input aria-label={t("New link")} readOnly className={`${cls.input} min-w-0 flex-1 font-mono text-[12px]`} value={made.url} onFocus={(e) => e.currentTarget.select()} />
+            <input aria-label={t("New link")} readOnly className={`${cls.code} min-w-0 flex-1`} value={made.url} onFocus={(e) => e.currentTarget.select()} />
             {/* The link is shown once: the button says when it has it, so nobody closes the dialog on a guess. */}
             <Button onPress={() => { void copy(made.url).then(() => setCopiedMade(made.link.id)); }}>{copiedMade === made.link.id ? t("Copied") : t("Copy")}</Button>
           </div>
@@ -147,10 +147,10 @@ export function ShareDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
             ))}
           </ul>
           <div className="flex flex-wrap items-center gap-2">
-            <select aria-label={t("Link role")} className="h-8 rounded-md border border-line bg-surface px-2" value={role} onChange={(e) => setRole(e.target.value as typeof role)}>
+            <select aria-label={t("Link role")} className={cls.select} value={role} onChange={(e) => setRole(e.target.value as typeof role)}>
               {ROLES.map(([r, text]) => <option key={r} value={r}>{t("Anyone with the link {role}", { role: tx(text) })}</option>)}
             </select>
-            <input aria-label={t("Link label")} className={`${cls.input} min-w-32! flex-1`} placeholder={t("Label (e.g. Client review)")} maxLength={60} value={label} onChange={(e) => setLabel(e.target.value)} />
+            <input aria-label={t("Link label")} className={`${cls.input} flex-1 basis-48`} placeholder={t("Label (e.g. Client review)")} maxLength={60} value={label} onChange={(e) => setLabel(e.target.value)} />
             <Button variant="primary" isDisabled={busy} onPress={() => void create()}>{t("Create link")}</Button>
           </div>
           <div><button type="button" disabled={busy} className="text-fg-subtle hover:text-danger" onClick={() => void unprotect()}>{t("Remove protection (open to everyone again)")}</button></div>

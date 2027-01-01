@@ -61,7 +61,7 @@ export function PrintPdfDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
             <Check label={tr.tx("Booklet: two pages per sheet side, saddle-stitch order")} checked={opts.booklet} onChange={(v) => set("booklet", v)} />
             <label className="flex items-center gap-2 pl-6">
               {tr.t("Creep per sheet")}
-              <NumberInput label={tr.t("Creep per sheet")} min={0} disabled={!opts.booklet} value={opts.creep} onChange={(v) => set("creep", v)} className={`${cls.input} h-7 !w-20`} />
+              <NumberInput label={tr.t("Creep per sheet")} min={0} disabled={!opts.booklet} value={opts.creep} onChange={(v) => set("creep", v)} className={`${cls.code} h-7 !w-20`} />
             </label>
           </div>
           <section aria-label={tr.t("Preflight")} className="flex flex-col gap-1">

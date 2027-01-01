@@ -86,7 +86,7 @@ function Form({ onClose, onChanged }: { onClose: () => void; onChanged: (changed
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-0.5">
           <span className={cls.label}>ISBN-13</span>
-          <input aria-label="ISBN-13" className={cls.input} value={b.isbn13 ?? ""} placeholder="9788804668237" inputMode="numeric"
+          <input aria-label="ISBN-13" className={cls.code} value={b.isbn13 ?? ""} placeholder="9788804668237" inputMode="numeric"
             onChange={(e) => set("isbn13", e.target.value.replace(/[-\s]/g, "") || undefined)} />
           {!isbnOk && <span role="alert" className="text-danger">{t("Not a valid ISBN-13 (13 digits, check digit).")}</span>}
         </label>
@@ -100,19 +100,19 @@ function Form({ onClose, onChanged }: { onClose: () => void; onChanged: (changed
         {text("Publisher", "publisherName")}
         <label className="flex flex-col gap-0.5">
           <span className={cls.label}>{t("Publication date")}</span>
-          <input aria-label={t("Publication date")} type="date" className={cls.input}
+          <input aria-label={t("Publication date")} type="date" className={cls.code}
             value={b.publicationDate ? `${b.publicationDate.slice(0, 4)}-${b.publicationDate.slice(4, 6)}-${b.publicationDate.slice(6, 8)}` : ""}
             onChange={(e) => set("publicationDate", e.target.value.replace(/-/g, "") || undefined)} />
         </label>
         <label className="flex flex-col gap-0.5">
           <span className={cls.label}>{t("Language (ISO 639-2)")}</span>
-          <input aria-label={t("Language")} className={cls.input} list="book-langs" maxLength={3} value={b.language ?? ""} placeholder="eng"
+          <input aria-label={t("Language")} className={cls.code} list="book-langs" maxLength={3} value={b.language ?? ""} placeholder="eng"
             onChange={(e) => set("language", e.target.value.toLowerCase() || undefined)} />
           <datalist id="book-langs">{LANGS.map((l) => <option key={l} value={l} />)}</datalist>
         </label>
         <label className="flex flex-col gap-0.5">
           <span className={cls.label}>{t("Pages")}</span>
-          <input aria-label={t("Page count")} type="number" min={0} className={cls.input} value={b.pageCount ?? ""} onChange={(e) => set("pageCount", Number(e.target.value) || undefined)} />
+          <input aria-label={t("Page count")} type="number" min={0} className={cls.code} value={b.pageCount ?? ""} onChange={(e) => set("pageCount", Number(e.target.value) || undefined)} />
         </label>
       </div>
       <label className="flex flex-col gap-0.5">
@@ -138,7 +138,7 @@ function Form({ onClose, onChanged }: { onClose: () => void; onChanged: (changed
             onChange={(e) => set("subjects", (b.subjects ?? []).map((x, k) => (k === i ? { ...x, scheme: e.target.value } : x)))}>
             {SCHEMES.map(([code, name]) => <option key={code} value={code}>{tx(name)}</option>)}
           </select>
-          <input aria-label={t("Subject code {n}", { n: i + 1 })} className={cls.input} value={s.code} placeholder="FIC014000"
+          <input aria-label={t("Subject code {n}", { n: i + 1 })} className={cls.code} value={s.code} placeholder="FIC014000"
             onChange={(e) => set("subjects", (b.subjects ?? []).map((x, k) => (k === i ? { ...x, code: e.target.value } : x)))} />
           <input aria-label={t("Subject heading {n}", { n: i + 1 })} className={cls.input} value={s.heading ?? ""} placeholder={t("Heading (optional)")}
             onChange={(e) => set("subjects", (b.subjects ?? []).map((x, k) => (k === i ? { ...x, heading: e.target.value || undefined } : x)))} />
@@ -154,9 +154,9 @@ function Form({ onClose, onChanged }: { onClose: () => void; onChanged: (changed
             <option value="02">{t("Recommended, incl. tax")}</option>
             <option value="01">{t("Recommended, excl. tax")}</option>
           </select>
-          <input aria-label={t("Price amount {n}", { n: i + 1 })} className={cls.input} value={p.amount} placeholder="9.99"
+          <input aria-label={t("Price amount {n}", { n: i + 1 })} className={cls.code} value={p.amount} placeholder="9.99"
             onChange={(e) => set("prices", (b.prices ?? []).map((x, k) => (k === i ? { ...x, amount: e.target.value } : x)))} />
-          <input aria-label={t("Price currency {n}", { n: i + 1 })} className={cls.input} value={p.currency} placeholder="EUR" maxLength={3}
+          <input aria-label={t("Price currency {n}", { n: i + 1 })} className={cls.code} value={p.currency} placeholder="EUR" maxLength={3}
             onChange={(e) => set("prices", (b.prices ?? []).map((x, k) => (k === i ? { ...x, currency: e.target.value.toUpperCase() } : x)))} />
           <IconButton icon="trash" size={24} label={t("Remove price {n}", { n: i + 1 })} onPress={() => set("prices", (b.prices ?? []).filter((_, k) => k !== i))} />
         </div>

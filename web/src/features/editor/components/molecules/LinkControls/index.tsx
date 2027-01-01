@@ -30,7 +30,7 @@ export function LinkControls() {
         {image && (
           <div className="flex flex-col gap-1">
             <span aria-hidden="true" className={cls.label}>{t("Alternative text")}</span>
-            <CommitField label={t("Alternative text")} multiline className="font-sans" value={alt} onCommit={(v) => write(META_ALT, v.trim())}
+            <CommitField label={t("Alternative text")} multiline value={alt} onCommit={(v) => write(META_ALT, v.trim())}
               placeholder={t("What the picture shows, for who cannot see it")} />
           </div>
         )}

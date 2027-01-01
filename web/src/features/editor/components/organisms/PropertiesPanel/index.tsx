@@ -573,7 +573,7 @@ function OverrideTextField({
             settle();
           }
         }}
-        className={`${cls.input} font-sans`}
+        className={`${cls.input}`}
       />
     </div>
   );

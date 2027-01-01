@@ -289,7 +289,7 @@ export function TypographyControls({ size, weight, align }: { size?: ReactNode; 
           <Button aria-label={t("Tabular figures")} aria-pressed={tabular === true} variant={tabular === true ? "primary" : "secondary"}
             onPress={() => toggleFeature("tnum", tabular === true ? null : 1)}>123</Button>
         </div>
-        <input aria-label={t("OpenType features")} className={cls.input} placeholder={'"ss01", "cv05" 1'}
+        <input aria-label={t("OpenType features")} className={cls.code} placeholder={'"ss01", "cv05" 1'}
           key={String(features)} defaultValue={features === MIXED ? "" : features}
           onBlur={(e) => {
             const v = e.target.value.trim();

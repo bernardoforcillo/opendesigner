@@ -199,8 +199,8 @@ function PageSetup({ scene, page, onClose }: { scene: SceneState; page: PageLite
       )}
       <FoldedGroup key={`${page.id}:guides`} title={t("Guides (this page; in points, comma separated)")} inUse={held.vguides !== "" || held.hguides !== ""}>
       <div className="grid grid-cols-2 gap-2">
-        <input aria-label={t("Vertical guides")} placeholder={t("Vertical: 40, 300")} className={cls.input} value={structure.vguides} onChange={(e) => setStructure((x) => ({ ...x, vguides: e.target.value }))} />
-        <input aria-label={t("Horizontal guides")} placeholder={t("Horizontal: 80")} className={cls.input} value={structure.hguides} onChange={(e) => setStructure((x) => ({ ...x, hguides: e.target.value }))} />
+        <input aria-label={t("Vertical guides")} placeholder={t("Vertical: 40, 300")} className={cls.code} value={structure.vguides} onChange={(e) => setStructure((x) => ({ ...x, vguides: e.target.value }))} />
+        <input aria-label={t("Horizontal guides")} placeholder={t("Horizontal: 80")} className={cls.code} value={structure.hguides} onChange={(e) => setStructure((x) => ({ ...x, hguides: e.target.value }))} />
       </div>
       </FoldedGroup>
       <FoldedGroup title={t("Baseline grid (the whole document)")} inUse={(scene.settings?.baselineIncrement ?? 0) > 0}>

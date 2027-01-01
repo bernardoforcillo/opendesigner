@@ -77,10 +77,10 @@ export function BoardDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
               ))}
             </span>
             <label className="flex items-center gap-1">{t("Rows")}
-              <NumberInput label={t("Table rows")} min={1} max={30} value={rows} onChange={(v) => setRows(Math.round(v))} className={`${cls.input} h-7 !w-14`} />
+              <NumberInput label={t("Table rows")} min={1} max={30} value={rows} onChange={(v) => setRows(Math.round(v))} className={`${cls.code} h-7 !w-14`} />
             </label>
             <label className="flex items-center gap-1">{t("Columns")}
-              <NumberInput label={t("Table columns")} min={1} max={30} value={columns} onChange={(v) => setColumns(Math.round(v))} className={`${cls.input} h-7 !w-14`} />
+              <NumberInput label={t("Table columns")} min={1} max={30} value={columns} onChange={(v) => setColumns(Math.round(v))} className={`${cls.code} h-7 !w-14`} />
             </label>
           </div>
           {group("Objects")}

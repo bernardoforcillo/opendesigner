@@ -146,7 +146,7 @@ function Annotations({ nodeId }: { nodeId: string }) {
         placeholder={t("What should the developer know?")}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); add(); } }}
-        className={`${cls.input} h-auto py-1.5 font-sans`}
+        className={`${cls.input} h-auto py-1.5`}
       />
       <Button className="mt-1.5 h-6 w-full text-[12px]" isDisabled={text.trim() === ""} onPress={add}>{t("Add annotation")}</Button>
       </>}
@@ -195,7 +195,7 @@ export function DevStatusSection() {
             maxLength={MAX_READY_NOTE_RUNES}
             placeholder={ready ? t("Note for the new baseline (optional)") : t("Note for the developer (optional)")}
             onChange={(e) => setNote(e.target.value)}
-            className={`${cls.input} mb-1.5 font-sans`}
+            className={`${cls.input} mb-1.5`}
           />
           {/* One under the other where the two labels do not fit side by side: the second went past the panel's edge. */}
           <div className="flex flex-wrap gap-1.5">

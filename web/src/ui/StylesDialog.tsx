@@ -284,7 +284,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                 </Field>
               </div>
               <Field label={t("OpenType features")}>
-              <input aria-label={t("OpenType features")} className={cls.input} placeholder={'"ss01", "cv05" 1'} key={cur.id + ":features"}
+              <input aria-label={t("OpenType features")} className={cls.code} placeholder={'"ss01", "cv05" 1'} key={cur.id + ":features"}
                 defaultValue={cur.style.fontFeatures ?? ""}
                 onBlur={(e) => {
                   const v = e.target.value.trim();
@@ -292,7 +292,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                 }} />
               </Field>
               <Field label={t("Variable font axes")}>
-              <input aria-label={t("Variable font axes")} className={cls.input} placeholder={t("Variable axes: wght 650, wdth 90")} defaultValue={cur.style.fontVariations ?? ""} key={cur.id + ":variations"} maxLength={128}
+              <input aria-label={t("Variable font axes")} className={cls.code} placeholder={t("Variable axes: wght 650, wdth 90")} defaultValue={cur.style.fontVariations ?? ""} key={cur.id + ":variations"} maxLength={128}
                 onBlur={(e) => { const v = e.target.value.trim(); if (v !== (cur.style.fontVariations ?? "")) patchStyle({ fontVariations: v === "" ? undefined : v }); }} />
               </Field>
               {!isChar && (
@@ -373,7 +373,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                   </div>
               </FoldedGroup>
               <FoldedGroup key={cur.id + ":tabs"} title={t("Tabs and drop cap")} inUse={!!(cur.tabStops?.length || cur.dropCapLines)}>
-                  <Field label={t("Tab stops")}><input aria-label={t("Tab stops")} className={cls.input} defaultValue={formatTabs(cur.tabStops)} key={cur.id + ":tabs"}
+                  <Field label={t("Tab stops")}><input aria-label={t("Tab stops")} className={cls.code} defaultValue={formatTabs(cur.tabStops)} key={cur.id + ":tabs"}
                     placeholder="40, 300 right ."
                     onBlur={(e) => { const tabs = parseTabs(e.target.value); if (formatTabs(tabs) !== formatTabs(cur.tabStops)) patchDef({ tabStops: tabs.length > 0 ? tabs : undefined }); }} /></Field>
                   <div className="grid grid-cols-2 gap-2">

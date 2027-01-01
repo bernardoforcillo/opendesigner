@@ -14,12 +14,16 @@ export { Icon, type IconName } from "@/ui/ds/Icon";
 
 const FOCUS = "outline-none focus-visible:shadow-[var(--ring)]";
 
+const FIELD =
+  "h-7 w-full min-w-0 rounded-md border border-line bg-surface-2 px-2 text-[12px] text-fg " +
+  "placeholder:text-fg-subtle hover:border-line-strong focus:border-accent focus:bg-surface " +
+  "focus:outline-none disabled:opacity-50 tabular-nums";
+
 export const cls = {
-  // Text / numeric field: inset, height 28, border that lights up on focus.
-  input:
-    "h-7 w-full min-w-0 rounded-md border border-line bg-surface-2 px-2 font-mono text-[12px] text-fg " +
-    "placeholder:text-fg-subtle hover:border-line-strong focus:border-accent focus:bg-surface " +
-    "focus:outline-none disabled:opacity-50 tabular-nums",
+  // Field: inset, height 28, border that lights up on focus. For words: a name, a sentence, something to search.
+  input: FIELD,
+  // The same for what is read character by character: numbers, colours, routes, codes.
+  code: `${FIELD} font-mono`,
   // A menu. Its arrow comes from index.css, as for every <select>.
   select:
     "h-7 w-full min-w-0 rounded-md border border-line bg-surface-2 pl-2 text-[12px] text-fg " +

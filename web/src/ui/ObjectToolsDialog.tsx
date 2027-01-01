@@ -75,9 +75,9 @@ function Form({ onDone }: { onDone: () => void }) {
       <FoldedGroup title={t("Step and Repeat")} inUse={onSelection}>
         {/* Wraps: "Desplazamiento X" and "Y" beside "Copias" pushed the button out of the dialog on a phone. */}
         <div className="flex flex-wrap items-end gap-2">
-          <label className="flex min-w-[5rem] flex-1 flex-col">{t("Copies")}<input aria-label={t("Copies")} className={cls.input} value={count} onChange={(e) => setCount(e.target.value)} /></label>
-          <label className="flex min-w-[5rem] flex-1 flex-col">{t("Offset X")}<input aria-label={t("Offset X")} className={cls.input} value={dx} onChange={(e) => setDx(e.target.value)} /></label>
-          <label className="flex min-w-[5rem] flex-1 flex-col">{t("Offset Y")}<input aria-label={t("Offset Y")} className={cls.input} value={dy} onChange={(e) => setDy(e.target.value)} /></label>
+          <label className="flex min-w-[5rem] flex-1 flex-col">{t("Copies")}<input aria-label={t("Copies")} className={cls.code} value={count} onChange={(e) => setCount(e.target.value)} /></label>
+          <label className="flex min-w-[5rem] flex-1 flex-col">{t("Offset X")}<input aria-label={t("Offset X")} className={cls.code} value={dx} onChange={(e) => setDx(e.target.value)} /></label>
+          <label className="flex min-w-[5rem] flex-1 flex-col">{t("Offset Y")}<input aria-label={t("Offset Y")} className={cls.code} value={dy} onChange={(e) => setDy(e.target.value)} /></label>
           <Button onPress={() => {
             const made = stepRepeatOps(scene(), selection(), { count: num(count), dx: num(dx), dy: num(dy) });
             if (typeof made !== "string") { run(made.ops); useScene.getState().setSelection(made.ids); }
@@ -88,7 +88,7 @@ function Form({ onDone }: { onDone: () => void }) {
 
       <FoldedGroup title={t("Gap")} inUse={false}>
         <div className="flex items-end gap-2">
-          <label className="flex flex-col">{t("Space")}<input aria-label={t("Gap size")} className={cls.input} value={gap} onChange={(e) => setGap(e.target.value)} /></label>
+          <label className="flex flex-col">{t("Space")}<input aria-label={t("Gap size")} className={cls.code} value={gap} onChange={(e) => setGap(e.target.value)} /></label>
           <select aria-label={t("Gap direction")} className={cls.select} value={axis} onChange={(e) => setAxis(e.target.value as "x" | "y")}>
             <option value="x">{t("Side by side")}</option><option value="y">{t("Stacked")}</option>
           </select>
@@ -141,7 +141,7 @@ function Form({ onDone }: { onDone: () => void }) {
           <select aria-label={t("QR level")} className={`${cls.select} !w-28 shrink-0`} value={qrLevel} onChange={(e) => setQrLevel(e.target.value as QrLevel)}>
             {QR_LEVELS.map((l) => <option key={l} value={l}>{t("Level {level}", { level: l })}</option>)}
           </select>
-          <label className="flex w-20 flex-col">{t("Size")}<input aria-label={t("QR size")} className={cls.input} value={qrSize} onChange={(e) => setQrSize(e.target.value)} /></label>
+          <label className="flex w-20 flex-col">{t("Size")}<input aria-label={t("QR size")} className={cls.code} value={qrSize} onChange={(e) => setQrSize(e.target.value)} /></label>
           <Button isDisabled={qrText === ""} onPress={() => {
             try { qrMatrix(qrText, qrLevel); } catch (e) { return setStatus(shownError(e)); }
             // In the middle of what is on screen, and in the screen that is there: it used to land at the page's
@@ -161,8 +161,8 @@ function Form({ onDone }: { onDone: () => void }) {
             <option value="">{t("Any kind")}</option>
             {["rect", "ellipse", "text", "image", "vector", "group", "frame"].map((k) => <option key={k} value={k}>{tx(k)}</option>)}
           </select>
-          <input aria-label={t("Name matches")} className={cls.input} placeholder={t("Name (regex)")} value={nameRe} onChange={(e) => setNameRe(e.target.value)} />
-          <input aria-label={t("Fill colour")} className={cls.input} placeholder={t("Fill #rrggbb")} value={fromFill} onChange={(e) => setFromFill(e.target.value)} />
+          <input aria-label={t("Name matches")} className={cls.code} placeholder={t("Name (regex)")} value={nameRe} onChange={(e) => setNameRe(e.target.value)} />
+          <input aria-label={t("Fill colour")} className={cls.code} placeholder={t("Fill #rrggbb")} value={fromFill} onChange={(e) => setFromFill(e.target.value)} />
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <Button onPress={() => {
@@ -171,7 +171,7 @@ function Form({ onDone }: { onDone: () => void }) {
             if (typeof found !== "string") useScene.getState().setSelection(found.map((n) => n.id));
             reply(found, tn("{n} found and selected.", (found as unknown[]).length));
           }}>{t("Find")}</Button>
-          <input aria-label={t("Change fill to")} className={`${cls.input} flex-1 basis-52`} placeholder={t("New fill #rrggbb")} value={toFill} onChange={(e) => setToFill(e.target.value)} />
+          <input aria-label={t("Change fill to")} className={`${cls.code} flex-1 basis-52`} placeholder={t("New fill #rrggbb")} value={toFill} onChange={(e) => setToFill(e.target.value)} />
           <Button isDisabled={toFill === ""} onPress={() => {
             const q = query();
             const to = hex(toFill);
@@ -186,7 +186,7 @@ function Form({ onDone }: { onDone: () => void }) {
 
       <FoldedGroup title={t("Snippets")} inUse={false}>
         <p className="text-fg-subtle">{t("A snippet is the selection as text: keep it in a file or a library and place it in any document.")}</p>
-        <textarea aria-label={t("Snippet")} className={cls.input} rows={3} value={snippet} onChange={(e) => setSnippet(e.target.value)} />
+        <textarea aria-label={t("Snippet")} className={cls.code} rows={3} value={snippet} onChange={(e) => setSnippet(e.target.value)} />
         <div className="flex gap-2">
           <Button onPress={() => {
             const text = exportSnippet(scene(), selection());

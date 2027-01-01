@@ -31,7 +31,7 @@ export function TextInside() {
   };
   return (
     <Section title="Text">
-      <CommitField key={text.id} label={t("Text")} value={text.text!.content} onCommit={change} className="font-sans" />
+      <CommitField key={text.id} label={t("Text")} value={text.text!.content} onCommit={change} />
     </Section>
   );
 }

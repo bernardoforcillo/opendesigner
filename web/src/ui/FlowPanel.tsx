@@ -158,7 +158,7 @@ function TransitionFields({ scene, t }: { scene: SceneState; t: TransitionLite }
   return (
     <div className="flex flex-col gap-1.5 border-t border-line px-2.5 py-2.5">
       <Field label={tt("Label")} wide>
-        <CommitField label={tt("Label")} value={t.label} onCommit={(v) => commit("label", v)} placeholder={tt("e.g. Log in")} className="font-sans" />
+        <CommitField label={tt("Label")} value={t.label} onCommit={(v) => commit("label", v)} placeholder={tt("e.g. Log in")} />
       </Field>
       <Field label={tt("Trigger")} wide>
         <select
@@ -201,7 +201,7 @@ function TransitionFields({ scene, t }: { scene: SceneState; t: TransitionLite }
         <>
           <Field label={tt("Duration")} wide>
             <CommitField
-              label={tt("Duration")} value={t.durationMs ? String(t.durationMs) : ""} placeholder="300 ms"
+              label={tt("Duration")} value={t.durationMs ? String(t.durationMs) : ""} placeholder="300 ms" className="font-mono"
               onCommit={(v) => commitAnim({ durationMs: millis(v, t.durationMs) })}
             />
           </Field>
@@ -218,7 +218,7 @@ function TransitionFields({ scene, t }: { scene: SceneState; t: TransitionLite }
       {t.trigger === "auto" && (
         <Field label={tt("Delay")} wide>
           <CommitField
-            label={tt("Delay")} value={t.delayMs ? String(t.delayMs) : ""} placeholder="0 ms"
+            label={tt("Delay")} value={t.delayMs ? String(t.delayMs) : ""} placeholder="0 ms" className="font-mono"
             onCommit={(v) => commitAnim({ delayMs: millis(v, t.delayMs) })}
           />
         </Field>
@@ -518,7 +518,6 @@ export function FlowPanel() {
                 {writable ? (
                   <CommitField
                     label={tt("Flow name")}
-                    className="font-sans"
                     value={flow.name}
                     onCommit={(v) => {
                       const op = renameFlowOp(flow, v);
