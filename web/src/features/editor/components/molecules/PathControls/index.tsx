@@ -2,6 +2,7 @@ import { useState } from "react";
 import { NumberInput } from "@/shared/components/atoms/NumberInput";
 import { useScene } from "@/store/store";
 import { useT } from "@/i18n";
+import { connectorOf } from "@/vector/connector";
 import { canClose } from "@/vector/pathOps";
 import { editable, joinNodesOps, offsetOps, pathToolOps, type PathTool } from "@/vector/editOps";
 
@@ -46,7 +47,8 @@ export function runJoin(): void {
 export function PathControls() {
   const single = useScene((s) => {
     const n = s.selection.length === 1 ? s.scene?.nodes.at(s.selection[0]) : undefined;
-    return editable(n);
+    // A connector is drawn again from the two objects it joins: what these do to its line would be lost.
+    return editable(n) && !connectorOf(n);
   });
   const pair = useScene((s) => {
     if (s.selection.length !== 2 || !s.scene) return false;

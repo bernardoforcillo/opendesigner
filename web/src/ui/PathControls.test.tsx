@@ -37,6 +37,12 @@ describe("PathControls", () => {
     expect(useScene.getState().undoStack).toHaveLength(1);
   });
 
+  it("a connector has none: its line is drawn from what it joins", () => {
+    load({ a: { ...vec("a", 0, { ...sq, closed: false }), meta: { "connector.from": "x", "connector.to": "y" } } }, ["a"]);
+    const { container } = render(<PathControls />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it("smooths every point", () => {
     load({ a: vec("a", 0, sq) }, ["a"]);
     render(<PathControls />);

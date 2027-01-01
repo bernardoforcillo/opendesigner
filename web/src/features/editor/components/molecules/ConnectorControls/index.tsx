@@ -1,9 +1,20 @@
 import { useScene } from "@/store/store";
-import { useT } from "@/i18n";
+import { Section } from "@/ui/ds";
+import { SegButtons, type SegOption } from "@/ui/ds/props-controls";
 import { connectorOf } from "@/vector/connector";
 import { connectOps, setConnectorOps, type ConnectorOptions } from "@/vector/connect";
 
-const BTN = "h-7 flex-1 rounded-md px-2 text-[12px] text-fg-muted outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]";
+type Route = NonNullable<ConnectorOptions["route"]>;
+type Head = NonNullable<ConnectorOptions["head"]>;
+const ROUTES: readonly SegOption<Route>[] = [{ value: "straight", label: "Straight" }, { value: "elbow", label: "Elbow" }];
+const line = (d: string) => (
+  <svg viewBox="0 0 24 16" width="24" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+);
+const HEADS: readonly SegOption<Head>[] = [
+  { value: "none", label: "No arrow", art: line("M3 8h18") },
+  { value: "end", label: "Arrow", art: line("M3 8h18M17 4l4 4-4 4") },
+  { value: "both", label: "Both", art: line("M3 8h18M17 4l4 4-4 4M7 4L3 8l4 4") },
+];
 
 /** Connects the two selected nodes with a connector (ONE gesture); the first one selected is where it starts. */
 export function runConnect(opts: ConnectorOptions = {}): void {
@@ -39,18 +50,15 @@ export function ConnectorControls() {
     const c = n ? connectorOf(n) : null;
     return c ? `${c.route}|${c.head}` : "";
   });
-  const { t } = useT();
   const spec = key ? { route: key.split("|")[0], head: key.split("|")[1] } : null;
   if (spec) {
-    const on = (b: boolean) => (b ? "bg-surface-3 text-fg" : "");
     return (
-      <div role="group" aria-label={t("Connector")} className="flex shrink-0 flex-wrap items-center gap-0.5 border-b border-line px-2 py-1.5">
-        <button type="button" aria-pressed={spec.route === "straight"} className={`${BTN} ${on(spec.route === "straight")}`} onClick={() => runSet({ route: "straight" })}>{t("Straight")}</button>
-        <button type="button" aria-pressed={spec.route === "elbow"} className={`${BTN} ${on(spec.route === "elbow")}`} onClick={() => runSet({ route: "elbow" })}>{t("Elbow")}</button>
-        <button type="button" aria-pressed={spec.head === "none"} className={`${BTN} ${on(spec.head === "none")}`} onClick={() => runSet({ head: "none" })}>{t("No arrow")}</button>
-        <button type="button" aria-pressed={spec.head === "end"} className={`${BTN} ${on(spec.head === "end")}`} onClick={() => runSet({ head: "end" })}>{t("Arrow")}</button>
-        <button type="button" aria-pressed={spec.head === "both"} className={`${BTN} ${on(spec.head === "both")}`} onClick={() => runSet({ head: "both" })}>{t("Both")}</button>
-      </div>
+      <Section title="Connector">
+        <div className="flex flex-col gap-1.5">
+          <SegButtons label="Connector" value={spec.route as Route} options={ROUTES} onPick={(route) => runSet({ route })} />
+          <SegButtons label="Arrow" value={spec.head as Head} options={HEADS} onPick={(head) => runSet({ head })} />
+        </div>
+      </Section>
     );
   }
   return null;
