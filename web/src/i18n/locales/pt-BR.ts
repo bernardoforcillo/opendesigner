@@ -23,7 +23,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Export all pages as PDF": "Exportar todas as páginas como PDF",
   "Export PDF for print (with bleed)…": "Exportar PDF para impressão (com sangria)…", "Export all pages as EPUB": "Exportar todas as páginas como EPUB",
   "Page setup…": "Configurar página…", "Diagram (Mermaid, UML)…": "Diagrama (Mermaid, UML)…",
-  "Whiteboard (sticky, table, kanban…)…": "Quadro branco (notas, tabela, kanban…)…", "Variables…": "Variáveis…", "Fonts…": "Fontes…",
+  "Whiteboard (sticky, table, kanban)…": "Quadro branco (notas, tabela, kanban)…", "Variables…": "Variáveis…", "Fonts…": "Fontes…",
   "Styles (paragraph, character)…": "Estilos (parágrafo, caractere)…", "Versions…": "Versões…", "Share…": "Compartilhar…", "Plugins…": "Plugins…",
   "Pixel snap {n} px": "Ajuste ao pixel {n} px", "Pixel snap off": "Ajuste ao pixel desativado", "cycles 1 / 4 / 8 / off": "alterna 1 / 4 / 8 / não",
   "Renderer {name}": "Renderizador {name}", "switch to {name}": "mudar para {name}", "Document type": "Tipo de documento", "Theme": "Tema",

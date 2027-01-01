@@ -23,7 +23,7 @@ const PLAIN = [
   "Document menu", "Home", "New document", "Rename document", "Place image…", "picture, photo, upload an image", "Import SVG…", "Import .fig file…", "experimental",
   "Import PDF…", "editable text and shapes", "Import PDF as pictures…", "Export all pages as PDF",
   "Export PDF for print (with bleed)…", "Export all pages as EPUB", "Page setup…", "Diagram (Mermaid, UML)…",
-  "Whiteboard (sticky, table, kanban…)…", "Variables…", "Fonts…", "Styles (paragraph, character)…",
+  "Whiteboard (sticky, table, kanban)…", "Variables…", "Fonts…", "Styles (paragraph, character)…",
   "Versions…", "Share…", "Plugins…", "Pixel snap {n} px", "Pixel snap off", "cycles 1 / 4 / 8 / off",
   "Renderer {name}", "switch to {name}", "Document type", "Theme", "System", "Light", "Dark",
   "Language", "machine draft",

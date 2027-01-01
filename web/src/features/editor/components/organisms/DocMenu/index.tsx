@@ -227,7 +227,7 @@ export function DocMenu({ onNewDocument }: { onNewDocument: () => void }) {
       { id: "place-image", icon: "image", label: t("Place image…") },
       { id: "table", icon: "grid", label: t("Insert table…") },
       { id: "diagram", icon: "components", label: t("Diagram (Mermaid, UML)…") },
-      { id: "board", icon: "frame", label: t("Whiteboard (sticky, table, kanban…)…") },
+      { id: "board", icon: "frame", label: t("Whiteboard (sticky, table, kanban)…") },
       { id: "contents", icon: "page", label: t("Table of contents"), hint: t("from heading styles") },
       { id: "index", icon: "page", label: t("Index"), hint: t("from [#term] marks") },
       { id: "endnotes", icon: "page", label: t("Endnotes"), hint: t("from [*note] marks") },

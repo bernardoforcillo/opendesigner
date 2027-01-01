@@ -24,7 +24,7 @@ export const fr: Record<MessageKey, Message> = {
   "Export all pages as PDF": "Exporter toutes les pages en PDF",
   "Export PDF for print (with bleed)…": "Exporter un PDF pour l’impression (avec fond perdu)…", "Export all pages as EPUB": "Exporter toutes les pages en EPUB",
   "Page setup…": "Mise en page…", "Diagram (Mermaid, UML)…": "Diagramme (Mermaid, UML)…",
-  "Whiteboard (sticky, table, kanban…)…": "Tableau blanc (notes, tableau, kanban…)…", "Variables…": "Variables…", "Fonts…": "Polices…",
+  "Whiteboard (sticky, table, kanban)…": "Tableau blanc (notes, tableau, kanban)…", "Variables…": "Variables…", "Fonts…": "Polices…",
   "Styles (paragraph, character)…": "Styles (paragraphe, caractère)…", "Versions…": "Versions…", "Share…": "Partager…", "Plugins…": "Plugins…",
   "Pixel snap {n} px": "Magnétisme au pixel {n} px", "Pixel snap off": "Magnétisme au pixel désactivé", "cycles 1 / 4 / 8 / off": "alterne 1 / 4 / 8 / non",
   "Renderer {name}": "Moteur de rendu {name}", "switch to {name}": "passer à {name}", "Document type": "Type de document", "Theme": "Thème",

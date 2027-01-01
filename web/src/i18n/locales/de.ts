@@ -23,7 +23,7 @@ export const de: Record<MessageKey, Message> = {
   "Export all pages as PDF": "Alle Seiten als PDF exportieren",
   "Export PDF for print (with bleed)…": "PDF für den Druck exportieren (mit Beschnitt)…", "Export all pages as EPUB": "Alle Seiten als EPUB exportieren",
   "Page setup…": "Seite einrichten…", "Diagram (Mermaid, UML)…": "Diagramm (Mermaid, UML)…",
-  "Whiteboard (sticky, table, kanban…)…": "Whiteboard (Notiz, Tabelle, Kanban…)…", "Variables…": "Variablen…", "Fonts…": "Schriften…",
+  "Whiteboard (sticky, table, kanban)…": "Whiteboard (Notiz, Tabelle, Kanban)…", "Variables…": "Variablen…", "Fonts…": "Schriften…",
   "Styles (paragraph, character)…": "Formate (Absatz, Zeichen)…", "Versions…": "Versionen…", "Share…": "Teilen…", "Plugins…": "Plugins…",
   "Pixel snap {n} px": "Pixelraster {n} px", "Pixel snap off": "Pixelraster aus", "cycles 1 / 4 / 8 / off": "wechselt 1 / 4 / 8 / aus",
   "Renderer {name}": "Renderer {name}", "switch to {name}": "zu {name} wechseln", "Document type": "Dokumenttyp", "Theme": "Darstellung",

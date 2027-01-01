@@ -75,7 +75,7 @@ const MENU_ENTRIES: readonly (readonly [id: string, label: MessageKey, group: Me
   ["data-merge", "Data merge (CSV)…", "Document"],
   ["table", "Insert table…", "Document"],
   ["diagram", "Diagram (Mermaid, UML)…", "Document"],
-  ["board", "Whiteboard (sticky, table, kanban…)…", "Document"],
+  ["board", "Whiteboard (sticky, table, kanban)…", "Document"],
   ["plugins", "Plugins…", "Document"],
   ["contents", "Table of contents", "Document"],
   ["index", "Index", "Document"],

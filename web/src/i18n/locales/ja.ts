@@ -23,7 +23,7 @@ export const ja: Record<MessageKey, Message> = {
   "Export all pages as PDF": "すべてのページをPDFで書き出す",
   "Export PDF for print (with bleed)…": "印刷用PDFを書き出す（裁ち落とし付き）…", "Export all pages as EPUB": "すべてのページをEPUBで書き出す",
   "Page setup…": "ページ設定…", "Diagram (Mermaid, UML)…": "ダイアグラム（Mermaid、UML）…",
-  "Whiteboard (sticky, table, kanban…)…": "ホワイトボード（付箋、表、かんばん…）…", "Variables…": "変数…", "Fonts…": "フォント…",
+  "Whiteboard (sticky, table, kanban)…": "ホワイトボード（付箋、表、かんばん）…", "Variables…": "変数…", "Fonts…": "フォント…",
   "Styles (paragraph, character)…": "スタイル（段落、文字）…", "Versions…": "バージョン…", "Share…": "共有…", "Plugins…": "プラグイン…",
   "Pixel snap {n} px": "ピクセルスナップ {n} px", "Pixel snap off": "ピクセルスナップ オフ", "cycles 1 / 4 / 8 / off": "1 / 4 / 8 / オフを切り替え",
   "Renderer {name}": "レンダラー {name}", "switch to {name}": "{name}に切り替え", "Document type": "ドキュメントの種類", "Theme": "テーマ",
