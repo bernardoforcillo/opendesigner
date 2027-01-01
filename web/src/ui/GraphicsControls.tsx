@@ -102,6 +102,9 @@ export function ImageLinkControls() {
   const status = printed ? ppiStatus(ppi) : "ok";
   const grows = "!h-auto min-h-7 py-1 leading-tight"; // "Print size (300 ppi)" takes two lines, more in other languages
   const known = (n.image?.pixelWidth ?? 0) > 0;
+  const fit = (to: "proportions" | "actual" | "print", label: string) => (
+    <Button className={grows} isDisabled={!known} onPress={() => run(fitImageOps(scene, selection, to))}>{label}</Button>
+  );
   return (
     <Box title={t("Image file")}>
       {/* A layer is born with its file's name: the panel's title has just said it. */}
@@ -112,10 +115,11 @@ export function ImageLinkControls() {
       </p>
       {status === "low" && <p role="status" className="text-[12px] text-danger">{t("Low resolution for print: under 150 ppi at this size.")}</p>}
       <div className="grid grid-cols-2 gap-1.5">
-        <Button className={grows} isDisabled={!known} onPress={() => run(fitImageOps(scene, selection, "proportions"))}>Restore shape</Button>
-        <Button className={grows} isDisabled={!known} onPress={() => run(fitImageOps(scene, selection, "actual"))}>Actual size</Button>
-        {printed && <Button className={grows} isDisabled={!known} onPress={() => run(fitImageOps(scene, selection, "print"))}>Print size (300 ppi)</Button>}
-        <Button className={printed ? grows : `${grows} col-span-2`} onPress={() => { void pickImageFile().then((f) => { if (f) void relinkImage(n.id, f); }); }}>Relink…</Button>
+        {/* Another picture in the same place: what one comes here for, so first and in the words anyone would use. */}
+        <Button className={`${grows} col-span-2`} onPress={() => { void pickImageFile().then((f) => { if (f) void relinkImage(n.id, f); }); }}>{t("Replace…")}</Button>
+        {fit("proportions", "Original proportions")}
+        {fit("actual", "Actual size")}
+        {printed && fit("print", "Print size (300 ppi)")}
       </div>
     </Box>
   );

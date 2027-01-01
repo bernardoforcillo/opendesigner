@@ -96,7 +96,7 @@ export async function relinkImage(nodeId: string, file: File, deps: ImageDropDep
     ]);
     return true;
   } catch (err) {
-    useScene.setState({ notice: currentT().t("Relink failed: {message}", { message: shownError(err) }) });
+    useScene.setState({ notice: currentT().t("The image was not replaced: {message}", { message: shownError(err) }) });
     return false;
   }
 }

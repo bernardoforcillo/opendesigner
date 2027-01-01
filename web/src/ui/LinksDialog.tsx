@@ -31,7 +31,7 @@ export function LinksDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
                 {pageName(l.pageId)} · {l.pixelWidth > 0 ? `${l.pixelWidth} × ${l.pixelHeight} px` : t("size unknown")}{l.ppi !== null ? ` · ${Math.round(l.ppi)} ppi` : ""}
               </span>
             </button>
-            <Button onPress={() => { void pickImageFile().then((f) => { if (f) void relinkImage(l.id, f); }); }}>{t("Relink…")}</Button>
+            <Button onPress={() => { void pickImageFile().then((f) => { if (f) void relinkImage(l.id, f); }); }}>{t("Replace…")}</Button>
           </li>
         ))}
       </ul>
