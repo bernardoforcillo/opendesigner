@@ -1,8 +1,9 @@
-import { cssColor } from "@/renderer/canvasRenderer";
+import { fieldLook } from "@/canvas/fieldLook";
 import { META_COLUMNS } from "@/store/columns";
 import { deltaOf, recordDelta } from "@/store/sceneDelta";
 import { isThreaded } from "@/store/threads";
 import { bySiblingOrder, childrenOf } from "@/store/tree";
+import { resolveNode } from "@/store/variables";
 import { themeColors } from "@/renderer/themeColors";
 import type { FillLite, NodeLite, SceneState } from "@/store/types";
 
@@ -28,13 +29,13 @@ function backdropOf(scene: SceneState, node: Placed): FillLite | "picture" | nul
     for (const n of under) {
       if (n.visible === false || n.kind === "text" || (n.opacity ?? 1) < 1) continue;
       if (cx < n.x || cx > n.x + n.width || cy < n.y || cy > n.y + n.height) continue;
-      const f = n.fills[0];
+      const f = resolveNode(scene, n).fills[0];
       if (!f) continue; // an unfilled outline or an empty frame shows what is under it
       return f.gradient || f.image || f.mesh || f.a < 1 ? "picture" : f;
     }
     const parent = scene.nodes.at(below.parentId);
     if (!parent) return null;
-    const f = parent.fills[0];
+    const f = resolveNode(scene, parent).fills[0];
     if (f && parent.kind !== "group") return f.gradient || f.image || f.mesh || f.a < 1 ? "picture" : f;
     cx += parent.x; cy += parent.y;
     below = parent;
@@ -59,7 +60,7 @@ export function fieldGround(css: string): string {
  * nothing says what is behind.
  */
 export function typingGround(scene: SceneState, node: NodeLite): string | null {
-  const css = cssColor(node);
+  const css = fieldLook(scene, node).color;
   if (isThreaded(scene, node.id) || node.meta?.[META_COLUMNS] !== undefined) return fieldGround(css);
   const behind = backdropOf(scene, node), m = channels(css);
   if (behind === null || !m) return fieldGround(css);

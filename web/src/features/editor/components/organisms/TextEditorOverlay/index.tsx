@@ -11,15 +11,15 @@ import { MAX_TABLE_SIDE, addRowOps, cellOf, readTable, resizeTableOps, tableIdOf
 import { makeCreateNodeOp, makeSetPropsOp, makeSetTextOp, makeSetTextStyleDefOp, trimEmpty, uuid } from "@/tools/ops";
 import { toggleCharFormat, type CharFormat } from "@/store/charFormat";
 import { effectiveStyle } from "@/ui/typographyOps";
-import { fieldGround, typingGround } from "@/canvas/typingGround";
-import { cssColor } from "@/renderer/canvasRenderer";
+import { fieldLook } from "@/canvas/fieldLook";
+import { typingGround } from "@/canvas/typingGround";
 import {
   DEFAULT_FONT_FAMILY,
   DEFAULT_FONT_WEIGHT,
   cssFeatureSettings,
   cssVariationSettings,
   fontSizeOf,
-  lineHeightOf,
+  insetOf,
 } from "@/renderer/text";
 import type { NodeLite, SceneState, TextRunLite, TextStyleDefLite } from "@/store/types";
 import { applyParagraphRange, applyRun, paragraphsTouched, reconcileRich } from "@/store/richText";
@@ -394,14 +394,15 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
     finish(true);
   };
 
-  if (!node || !editable) return null;
+  if (!node || !editable || !scene) return null;
 
-  const style = node.text?.style;
+  const look = fieldLook(scene, node);
+  const style = look.style;
   const origin = worldToScreen(camera, worldX, worldY);
   // Everything in SCREEN px: the model stays in world units, the conversion lives
   // here as for the rest of the UI.
   const fontSize = fontSizeOf(style) * camera.zoom;
-  const lineHeight = lineHeightOf(style) * camera.zoom;
+  const lineHeight = look.lineHeight * camera.zoom;
   const width = (box ?? node).width * camera.zoom;
   // A null angle writes NO transform: a straight field must stay
   // exactly the DOM it was before (same reason rotateVector
@@ -559,11 +560,14 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
         top: `${origin.y}px`,
         width: `${width}px`,
         minHeight: `${minHeight}px`,
+        padding: insetOf(style) > 0 ? `${insetOf(style) * camera.zoom}px` : undefined,
         transform: rotated ? `rotate(${rotation}deg)` : undefined,
         transformOrigin: rotated ? transformOrigin : undefined,
         fontFamily: style?.fontFamily || DEFAULT_FONT_FAMILY,
         fontWeight: style?.fontWeight || DEFAULT_FONT_WEIGHT,
         fontSize: `${fontSize}px`,
+        fontStyle: style?.italic ? "italic" : undefined,
+        textTransform: style?.textCase === "upper" ? "uppercase" : style?.textCase === "lower" ? "lowercase" : undefined,
         lineHeight: `${lineHeight}px`,
         textAlign: style?.align ?? "left",
         // Tracking, so the field wraps where the canvas will.
@@ -571,10 +575,10 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
         fontFeatureSettings: style?.fontFeatures ? cssFeatureSettings(style.fontFeatures) : undefined,
         fontVariationSettings: style?.fontVariations ? cssVariationSettings(style.fontVariations) : undefined,
         fontKerning: style?.noKerning ? "none" : undefined,
-        color: cssColor(node),
+        color: look.color,
         // See-through where the text reads on what is behind it (the canvas then leaves this text out), else a
         // ground it can be read on: white under a white label (a filled button's) hid every letter being typed.
-        backgroundColor: (scene ? typingGround(scene, node) : fieldGround(cssColor(node))) ?? "transparent",
+        backgroundColor: typingGround(scene, node) ?? "transparent",
         // The node's OPACITY is NOT carried over here: it would make
         // the whole field semi-transparent, background included, and the text drawn
         // underneath would show through -- two overlapping, offset texts, that is the
