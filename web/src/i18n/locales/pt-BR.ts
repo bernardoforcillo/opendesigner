@@ -646,6 +646,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Expand {name}": "Expandir {name}",
   "Reorder {name}": "Reordenar {name}",
   "Drag to reorder or reparent (Alt+↑ / Alt+↓)": "Arraste para reordenar ou mudar de contêiner (Alt+↑ / Alt+↓)",
+  "Double-click to see this layer up close": "Clique duas vezes para ver esta camada de perto",
   "Hide {name}": "Ocultar {name}",
   "Show {name}": "Mostrar {name}",
   "Find layers": "Buscar camadas",

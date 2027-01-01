@@ -647,6 +647,7 @@ export const fr: Record<MessageKey, Message> = {
   "Expand {name}": "Déplier {name}",
   "Reorder {name}": "Réorganiser {name}",
   "Drag to reorder or reparent (Alt+↑ / Alt+↓)": "Faites glisser pour réorganiser ou changer de parent (Alt+↑ / Alt+↓)",
+  "Double-click to see this layer up close": "Double-cliquez pour voir ce calque de près",
   "Hide {name}": "Masquer {name}",
   "Show {name}": "Afficher {name}",
   "Find layers": "Rechercher des calques",

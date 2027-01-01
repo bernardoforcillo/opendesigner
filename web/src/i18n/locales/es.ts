@@ -646,6 +646,7 @@ export const es: Record<MessageKey, Message> = {
   "Expand {name}": "Expandir {name}",
   "Reorder {name}": "Reordenar {name}",
   "Drag to reorder or reparent (Alt+↑ / Alt+↓)": "Arrastra para reordenar o cambiar de contenedor (Alt+↑ / Alt+↓)",
+  "Double-click to see this layer up close": "Haz doble clic para ver esta capa de cerca",
   "Hide {name}": "Ocultar {name}",
   "Show {name}": "Mostrar {name}",
   "Find layers": "Buscar capas",

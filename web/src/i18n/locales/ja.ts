@@ -646,6 +646,7 @@ export const ja: Record<MessageKey, Message> = {
   "Expand {name}": "{name} を展開",
   "Reorder {name}": "{name} の順序を変更",
   "Drag to reorder or reparent (Alt+↑ / Alt+↓)": "ドラッグして順序や親を変更 (Alt+↑ / Alt+↓)",
+  "Double-click to see this layer up close": "ダブルクリックでこのレイヤーを拡大表示",
   "Hide {name}": "{name} を隠す",
   "Show {name}": "{name} を表示",
   "Find layers": "レイヤーを検索",

@@ -17,6 +17,7 @@ import { makeReparentOp, makeSetPropsOp } from "@/tools/ops";
 import { applyOp } from "@/store/applyOp";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { canWrite, useAccess } from "@/rpc/access";
+import { runZoom } from "@/canvas/zoomCommands";
 import { openContextMenu } from "@/ui/contextMenuItems";
 import type { NodeLite, SceneState } from "@/store/types";
 
@@ -936,11 +937,18 @@ export function LayersPanel() {
             </button>
             {/* TYPE ICON: faint; components and their instances in accent (as
                 in the Components panel). A hidden node is entirely dimmed. */}
+            <span
+              className="shrink-0"
+              title={t("Double-click to see this layer up close")}
+              // The name is for renaming; the sign of what it is takes the view there, as in other design tools.
+              onDoubleClick={() => { useScene.getState().setSelection([n.id]); runZoom("selection"); }}
+            >
             <Icon
               name={mains.has(n.id) ? "components" : n.isMask ? "mask" : kindIcon(n.kind)}
               size={14}
               className={`shrink-0 ${n.kind === "instance" || mains.has(n.id) ? "text-accent" : "text-fg-subtle"} ${n.visible ? "" : "opacity-50"}`}
             />
+            </span>
             {renamingId === n.id ? (
               <RenameField
                 // Seeded with the REAL name, not the displayed one: for a

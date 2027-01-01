@@ -646,6 +646,7 @@ export const de: Record<MessageKey, Message> = {
   "Expand {name}": "{name} ausklappen",
   "Reorder {name}": "{name} neu anordnen",
   "Drag to reorder or reparent (Alt+↑ / Alt+↓)": "Ziehen zum Neuanordnen oder Verschieben in einen anderen Container (Alt+↑ / Alt+↓)",
+  "Double-click to see this layer up close": "Doppelklicken, um diese Ebene aus der Nähe zu sehen",
   "Hide {name}": "{name} ausblenden",
   "Show {name}": "{name} einblenden",
   "Find layers": "Ebenen suchen",

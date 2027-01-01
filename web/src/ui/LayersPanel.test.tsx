@@ -413,6 +413,21 @@ function nameField(): HTMLInputElement {
   return screen.getByRole("textbox", { name: "Layer name" }) as HTMLInputElement;
 }
 
+it("the double click on the icon takes the view to the layer, and renames nothing", async () => {
+  const canvas = document.body.appendChild(document.createElement("canvas"));
+  canvas.id = "scene";
+  Object.defineProperties(canvas, { clientWidth: { value: 800 }, clientHeight: { value: 600 } });
+  installScene(rectNode("a", "a0", { name: "A", x: 90000 }));
+  render(<LayersPanel />);
+  await userEvent.setup().dblClick(screen.getByTitle("Double-click to see this layer up close"));
+  const { camera, scene, selection } = useScene.getState();
+  const n = scene!.nodes.at("a");
+  expect(selection).toEqual(["a"]);
+  expect((n.x + n.width / 2) * camera.zoom + camera.x).toBeCloseTo(400);
+  expect(screen.queryByRole("textbox", { name: "Layer name" })).toBeNull();
+  canvas.remove();
+});
+
 describe("inline rename", () => {
   it("the double click on the name opens a field, seeded with the REAL name and with the displayed name as placeholder", async () => {
     installScene(rectNode("a", "a0", { name: "" }));

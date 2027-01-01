@@ -584,6 +584,7 @@ const PLAIN = [
   "Expand {name}",
   "Reorder {name}",
   "Drag to reorder or reparent (Alt+↑ / Alt+↓)",
+  "Double-click to see this layer up close",
   "Hide {name}",
   "Show {name}",
   "Find layers",

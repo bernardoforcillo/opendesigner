@@ -646,6 +646,7 @@ export const it: Record<MessageKey, Message> = {
   "Expand {name}": "Espandi {name}",
   "Reorder {name}": "Riordina {name}",
   "Drag to reorder or reparent (Alt+↑ / Alt+↓)": "Trascina per riordinare o cambiare contenitore (Alt+↑ / Alt+↓)",
+  "Double-click to see this layer up close": "Fai doppio clic per vedere questo livello da vicino",
   "Hide {name}": "Nascondi {name}",
   "Show {name}": "Mostra {name}",
   "Find layers": "Cerca livelli",

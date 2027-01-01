@@ -646,6 +646,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Expand {name}": "展开 {name}",
   "Reorder {name}": "重新排序 {name}",
   "Drag to reorder or reparent (Alt+↑ / Alt+↓)": "拖动以重新排序或更改所属容器（Alt+↑ / Alt+↓）",
+  "Double-click to see this layer up close": "双击可放大查看此图层",
   "Hide {name}": "隐藏 {name}",
   "Show {name}": "显示 {name}",
   "Find layers": "查找图层",
