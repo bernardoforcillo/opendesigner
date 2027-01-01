@@ -1,7 +1,8 @@
 import { NameField } from "@/shared/components/atoms/NameField";
 import { useMemo, useState } from "react";
 import { useT } from "@/i18n";
-import { Dialog, Modal, ModalOverlay } from "react-aria-components";
+import { ListDialog } from "@/shared/components/molecules/ListDialog";
+import { showNode } from "@/canvas/zoomCommands";
 import { useScene } from "@/store/store";
 import { editorialNotes } from "@/store/textTokens";
 import { makeSetDocSettingsOp, uuid } from "@/tools/ops";
@@ -24,7 +25,7 @@ function run(ops: Ops) {
   store.endGesture(ops);
 }
 
-function Form({ onDone }: { onDone: () => void }) {
+function Form({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
   const { t, tn, tx } = useT();
   const scene = useScene((s) => s.scene)!;
   const selection = useScene((s) => s.selection);
@@ -57,7 +58,7 @@ function Form({ onDone }: { onDone: () => void }) {
   const tableId = selection.map((id) => tableIdOf(scene, id)).find((id) => id !== null) ?? null;
   const notes = editorialNotes(scene);
   const objects = Object.values(scene.objectStyles ?? {}), texts = Object.values(scene.textStyles).filter((d) => d.kind !== "character");
-  const goTo = (nodeId: string, pageId: string) => { const st = useScene.getState(); st.setCurrentPage(pageId); st.setSelection([nodeId]); };
+  const goTo = (nodeId: string, from: Element) => showNode(nodeId, from.closest("[role=dialog]"));
 
   const correctable = useMemo(() => (issues && issues.length > 0 ? correctTextOps(scene).count : 0), [issues, scene]);
   const correct = () => {
@@ -78,9 +79,7 @@ function Form({ onDone }: { onDone: () => void }) {
   );
 
   return (
-    <Dialog aria-label={t("Long documents")} className="flex flex-col gap-3 outline-none">
-      <h2 className="text-[14px] font-semibold">{t("Long documents")}</h2>
-
+    <ListDialog side title={t("Long documents")} width={460} isOpen onOpenChange={onOpenChange}>
       <section aria-label={t("Conditions")} className="flex flex-col gap-1.5">
         <h3 className="text-[12px] font-semibold">{t("Conditional text")}</h3>
         <p className="text-fg-subtle">{t("Write [?Name] before and [/?] after the words that belong to a condition. A hidden condition leaves its text out of the canvas, the exports, the contents and the index.")}</p>
@@ -134,7 +133,7 @@ function Form({ onDone }: { onDone: () => void }) {
         {notes.length === 0 && <p className="text-fg-subtle">{t("None. Write [!your comment] in the text; it is never drawn, exported or printed.")}</p>}
         <ul className="flex flex-col gap-1">
           {notes.map((n, i) => (
-            <li key={i}><button type="button" className="w-full rounded-md border border-line p-1.5 text-left" onClick={() => goTo(n.nodeId, n.pageId)}>
+            <li key={i}><button type="button" className="w-full rounded-md border border-line p-1.5 text-left" onClick={(e) => goTo(n.nodeId, e.currentTarget)}>
               <span className="block">{n.text}</span><span className="block text-[12px] text-fg-subtle">…{n.context}</span>
             </button></li>
           ))}
@@ -151,27 +150,20 @@ function Form({ onDone }: { onDone: () => void }) {
         {corrected > 0 && <p role="status">{tn("{n} corrections made, which Undo takes back.", corrected)}{issues && issues.length > 0 ? ` ${t("What is left is for you to judge.")}` : ""}</p>}
         {issues && issues.length === 0 && corrected === 0 && <p role="status">{t("No slips found.")}</p>}
         {issues && issues.length > 0 && (
-          <ul aria-label={t("Slips")} className="flex max-h-48 flex-col gap-1 overflow-auto">
+          <ul aria-label={t("Slips")} className="flex flex-col gap-1">
             {issues.map((x, i) => (
-              <li key={i}><button type="button" className="w-full rounded-md border border-line p-1.5 text-left" onClick={() => goTo(x.nodeId, x.pageId)}><span className="block">{tx(x.message)}</span>
+              <li key={i}><button type="button" className="w-full rounded-md border border-line p-1.5 text-left" onClick={(e) => goTo(x.nodeId, e.currentTarget)}><span className="block">{tx(x.message)}</span>
                 <span className="block whitespace-pre-wrap text-[12px] text-fg-subtle">…{x.before}<mark className="rounded-sm bg-accent-soft text-accent">{x.text}</mark>{x.after}…</span></button></li>
             ))}
           </ul>
         )}
       </section>
-      <div className="flex justify-end"><Button onPress={onDone}>{t("Done")}</Button></div>
-    </Dialog>
+    </ListDialog>
   );
 }
 
 export function LongDocumentDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   const scene = useScene((s) => s.scene);
   if (!scene || !isOpen) return null;
-  return (
-    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={onOpenChange} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <Modal className="max-h-[90vh] w-full max-w-[620px] overflow-auto rounded-xl glass-thick p-4 text-[13px] text-fg">
-        <Form onDone={() => onOpenChange(false)} />
-      </Modal>
-    </ModalOverlay>
-  );
+  return <Form onOpenChange={onOpenChange} />;
 }

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { refText, useT } from "@/i18n";
 import { formatDate } from "@/i18n/format";
+import { showNode } from "@/canvas/zoomCommands";
 import { useScene } from "@/store/store";
 import { loadNickname } from "@/store/presence";
 import { ANNOTATION_CATEGORIES, annotationsOf, categoryColor, categoryLabel, MAX_ANNOTATION_RUNES, MAX_READY_NOTE_RUNES, readyOfScene, CATEGORY_INK } from "@/store/devMode";
@@ -29,10 +30,6 @@ function Changes({ frameId, markedAt }: { frameId: string; markedAt: number }) {
   const total = cmp.result?.changes.length ?? 0;
   const tr = useT();
   const { t, tn } = tr;
-  const pick = (id: string) => {
-    const st = useScene.getState();
-    if (st.scene?.nodes.has(id)) st.setSelection([id]);
-  };
   return (
     <div className="mt-2" data-testid="compare-changes">
       <div className="mb-1 flex items-center gap-2">
@@ -48,7 +45,7 @@ function Changes({ frameId, markedAt }: { frameId: string; markedAt: number }) {
           <li key={g.nodeId}>
             <button
               type="button"
-              onClick={() => pick(g.nodeId)}
+              onClick={() => showNode(g.nodeId)}
               className="flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left text-[12px] outline-none hover:bg-surface-3 focus-visible:shadow-[var(--ring)]"
             >
               <span className="truncate font-medium text-fg">{g.nodeName || t("(unnamed)")}</span>

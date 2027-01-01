@@ -4,7 +4,7 @@ import { useScene } from "@/store/store";
 import { useAnalysis } from "@/flow/analysis";
 import { useFlowUi } from "@/store/flowUi";
 import { submit } from "@/flow/commands";
-import { screenOf } from "@/flow/screens";
+import { showNode } from "@/canvas/zoomCommands";
 import { assignRoutesOps, labelLinksOps, markEndsOps, computeReadiness, setStartsOps, type Readiness, type ReadinessFix } from "@/dev/readiness";
 import type { SceneState } from "@/store/types";
 
@@ -34,13 +34,9 @@ export function useReadiness(): Readiness | null {
 
 /** Brings a screen into view: changes page if needed and selects it (the Develop view shows its file). */
 export function selectScreen(scene: SceneState, nodeId: string): void {
-  const n = scene.nodes.at(nodeId);
-  if (!n) return;
-  const st = useScene.getState();
-  const screen = screenOf(scene, nodeId);
-  if (screen && st.currentPageId !== screen.parentId) st.setCurrentPage(screen.parentId);
+  if (!scene.nodes.has(nodeId)) return;
   useFlowUi.getState().selectTransition(null);
-  st.setSelection([nodeId]);
+  showNode(nodeId);
 }
 
 /** Applies a fix in one click. The ops go in ONE gesture: a single Ctrl+Z undoes them all. */

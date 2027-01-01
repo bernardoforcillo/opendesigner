@@ -2,7 +2,7 @@ import { DOCK_CLEARANCE } from "@/store/spread";
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { render, fireEvent, cleanup, screen } from "@testing-library/react";
-import { cameraForBounds, fitView, runZoom, selectionView, showWholeSelection, useZoomShortcuts, zoomCommandFor } from "@/canvas/zoomCommands";
+import { cameraForBounds, fitView, runZoom, selectionView, showNode, showWholeSelection, useZoomShortcuts, zoomCommandFor } from "@/canvas/zoomCommands";
 import { ZoomMenu } from "@/ui/shell/ZoomMenu";
 import { useScene } from "@/store/store";
 import { useSpreadView } from "@/store/spread";
@@ -130,6 +130,21 @@ describe("showWholeSelection", () => {
     expect(zoom).toBe(1);
     expect(x).toBeGreaterThanOrEqual(0);
     expect(x).toBeLessThan(600);
+  });
+
+  it("shows an object picked from a list on its own page, and not one that is gone", () => {
+    const pages = [{ id: "page1", name: "1" }, { id: "page2", name: "2" }];
+    useScene.getState().setScene(scene({ pages, nodes: NodeMap.from({ a: rect("a", 0, 0), c: { ...rect("c", 4000, 0), parentId: "page2" } }) }));
+    withCanvas();
+    useScene.setState({ currentPageId: "page1", selection: [] });
+    showNode("gone");
+    expect(useScene.getState().selection).toEqual([]);
+    showNode("c");
+    const st = useScene.getState();
+    expect([st.currentPageId, st.selection]).toEqual(["page2", ["c"]]);
+    const left = 4000 * st.camera.zoom + st.camera.x;
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(left).toBeLessThan(600);
   });
 
   it("keeps it out from under a window on the right", () => {

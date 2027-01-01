@@ -5,6 +5,7 @@ import { rotatedAabb } from "@/canvas/transform";
 import { isTextField } from "@/tools/toolManager";
 import { selectionFrame } from "@/renderer/overlayRenderer";
 import { useScene } from "@/store/store";
+import { pageOf } from "@/store/instanceOps";
 import { seenScene } from "@/store/variables";
 import { facingPartner, fitSpreadCamera, useSpreadView } from "@/store/spread";
 import type { Bounds } from "@/canvas/geometry";
@@ -53,6 +54,19 @@ export function showWholeSelection(over?: Element | null): void {
   const st = useScene.getState();
   const frame = st.scene && selectionFrame(seenScene(st.scene), st.selection);
   if (frame) showBounds(rotatedAabb(frame.bounds, frame.rotation), over);
+}
+
+/**
+ * Shows an object picked from a list: on its own page, selected, and in view. Selecting it alone left it out of sight
+ * whenever the page was zoomed in or scrolled away. `over` as in showBounds.
+ */
+export function showNode(id: string, over?: Element | null): void {
+  const st = useScene.getState();
+  if (!st.scene?.nodes.has(id)) return;
+  const page = pageOf(st.scene, id);
+  if (page && page !== st.currentPageId) st.setCurrentPage(page);
+  st.setSelection([id]);
+  showWholeSelection(over);
 }
 
 /** The same for a box in world coordinates. `over` is a window lying on the canvas from the right, which the box must not end up under. */

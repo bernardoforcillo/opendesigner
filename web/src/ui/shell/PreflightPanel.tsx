@@ -4,6 +4,7 @@ import { Button } from "@/ui/ds";
 import { updateContents, type ContentsKind } from "@/tools/contents";
 import { useFontsDialog, useMenuCommand } from "@/store/dialogs";
 import { useDocNameEditing } from "@/features/editor/components/atoms/DocName";
+import { showNode } from "@/canvas/zoomCommands";
 import { useScene } from "@/store/store";
 import { useT, type MessageKey, type Translator } from "@/i18n";
 import { usePreflight } from "@/ui/shell/preflightIssues";
@@ -44,7 +45,7 @@ const leadsSomewhere = (issue: PreflightIssue): boolean => !!(issue.nodeId || is
 export function goToIssue(issue: PreflightIssue): void {
   const st = useScene.getState();
   if (issue.pageId && issue.pageId !== st.currentPageId) st.setCurrentPage(issue.pageId);
-  if (issue.nodeId) st.setSelection([issue.nodeId]);
+  if (issue.nodeId) showNode(issue.nodeId);
   if (!issue.nodeId && !issue.pageId) FIXED_IN[issue.code]?.();
 }
 

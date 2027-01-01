@@ -4,7 +4,7 @@ import { formatDate } from "@/i18n/format";
 import { useScene } from "@/store/store";
 import { annotationsInside, categoryColor, readyFrames } from "@/store/devMode";
 import { canWrite, useAccess } from "@/rpc/access";
-import { screenOf } from "@/flow/screens";
+import { showNode } from "@/canvas/zoomCommands";
 import { useFlowUi } from "@/store/flowUi";
 import { Badge, cls } from "@/ui/ds";
 
@@ -16,14 +16,9 @@ import { Badge, cls } from "@/ui/ds";
 const when = (sec: number) => (sec ? formatDate(sec, { month: "short", day: "numeric" }) : "");
 
 function focusFrame(id: string): void {
-  const st = useScene.getState();
-  const scene = st.scene;
-  const n = scene?.nodes.get(id);
-  if (!scene || !n) return;
-  const screen = screenOf(scene, id);
-  if (screen && st.currentPageId !== screen.parentId) st.setCurrentPage(screen.parentId);
+  if (!useScene.getState().scene?.nodes.has(id)) return;
   useFlowUi.getState().selectTransition(null);
-  st.setSelection([id]);
+  showNode(id);
 }
 
 export function ReadyListSection() {

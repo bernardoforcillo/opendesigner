@@ -1,7 +1,7 @@
 import { labelOf } from "@/store/stickyNote";
 import { useEffect, useState } from "react";
 import { useScene } from "@/store/store";
-import { pageOf } from "@/store/instanceOps";
+import { showNode } from "@/canvas/zoomCommands";
 import { leaveOnEnterOrEscape } from "@/shared/hooks/leaveField";
 import { useT } from "@/i18n";
 import { usePresence } from "@/store/presence";
@@ -20,14 +20,6 @@ function useNow(on: boolean): number {
     return () => clearInterval(t);
   }, [on]);
   return on ? now : Date.now();
-}
-
-/** Selects what was voted, on its own page: the list holds every page's. */
-function show(id: string): void {
-  const st = useScene.getState();
-  const page = st.scene ? pageOf(st.scene, id) : "";
-  if (page && page !== st.currentPageId) st.setCurrentPage(page);
-  st.setSelection([id]);
 }
 
 /**
@@ -109,7 +101,7 @@ export function FacilitationBar({ myId }: { myId: string }) {
           {ranked.length === 0 && <li className="text-fg-subtle">{t("No dots yet.")}</li>}
           {ranked.slice(0, 8).map((r) => (
             <li key={r.id}>
-              <button type="button" className={`${BTN} flex w-full items-center gap-2 text-left`} onClick={() => show(r.id)}>
+              <button type="button" className={`${BTN} flex w-full items-center gap-2 text-left`} onClick={() => showNode(r.id)}>
                 <span className="w-5 shrink-0 font-semibold tabular-nums text-fg">{r.votes}</span>
                 <span className="truncate">{scene ? labelOf(scene, r.id) : r.id}</span>
               </button>

@@ -6,6 +6,7 @@ import type { ReviewIssue } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { useT } from "@/i18n";
 import { reviewRule, reviewText } from "@/dev/reviewText";
 import { docClient } from "@/rpc/client";
+import { showNode } from "@/canvas/zoomCommands";
 import { useScene } from "@/store/store";
 import { Badge, Button, cls } from "@/ui/ds";
 
@@ -34,10 +35,6 @@ export function ReviewSection() {
     }
   };
 
-  const pick = (id: string) => {
-    const st = useScene.getState();
-    if (st.scene?.nodes.has(id)) st.setSelection([id]);
-  };
 
   return (
     <section className="border-t border-line pb-2" aria-label={t("Design review")}>
@@ -56,7 +53,7 @@ export function ReviewSection() {
           <li key={`${i.nodeId}-${i.rule}-${k}`}>
             <button
               type="button"
-              onClick={() => pick(i.nodeId)}
+              onClick={() => showNode(i.nodeId)}
               className="flex w-full flex-col gap-0.5 px-3 py-1.5 text-left outline-none hover:bg-surface-3 focus-visible:shadow-[var(--ring)]"
             >
               <span className="flex items-center gap-1.5 text-[11px] text-fg-subtle">
