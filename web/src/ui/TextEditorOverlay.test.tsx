@@ -139,6 +139,21 @@ describe("positioning", () => {
     } finally { setThreadMeasure(null); }
   });
 
+  it.each([["a text just clicked into being grows with its words in a book too", 19.2, 96], ["a height the page gave stays", 60, 60]])("%s", (_, height, after) => {
+    const base = emptyScene("d", "d");
+    base.settings = { ...base.settings, vertical: "publishing" };
+    base.nodes = base.nodes.set("t", { id: "t", parentId: "page1", orderKey: "a0", name: "t", visible: true, opacity: 1, x: 0, y: 0, rotation: 0, fills: [], strokes: [], cornerRadius: 0, clipsContent: false, kind: "text", width: 200, height, text: { content: "", style: { fontFamily: "", fontSize: 16, fontWeight: "", lineHeight: 1.2, align: "left" } } } as NodeLite);
+    useScene.getState().setScene(base);
+    const tall = vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockReturnValue(96);
+    try {
+      useScene.setState({ editingNodeId: "t" });
+      render(<TextEditorOverlay nodeId="t" />);
+      fireEvent.change(field(), { target: { value: "words that take five lines" } });
+      fireEvent.blur(field());
+      expect(useScene.getState().scene!.nodes.at("t").height).toBe(after);
+    } finally { tall.mockRestore(); }
+  });
+
   it("a table cell whose text needs more lines makes its row taller, the rows below moving down", () => {
     const base = emptyScene("d", "d");
     base.settings = { ...base.settings, vertical: "publishing" };

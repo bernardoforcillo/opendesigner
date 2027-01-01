@@ -26,6 +26,7 @@ import type { NodeLite, SceneState, TextRunLite, TextStyleDefLite } from "@/stor
 import { applyParagraphRange, applyRun, paragraphsTouched, reconcileRich } from "@/store/richText";
 import { frameEndsOf } from "@/store/storyPages";
 import { META_NEXT, headOf, isThreaded } from "@/store/threads";
+import { DEFAULT_TEXT_HEIGHT } from "@/tools/textTool";
 import { toPbNode } from "@/store/types";
 import { dropTextDraft, keepTextDraft } from "@/store/textDraft";
 import { resolveScene, seenScene } from "@/store/variables";
@@ -170,7 +171,8 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
         ];
         // The text wrapped onto more lines than its box holds: the box grows to hold them, or the selection
         // and the clicks would only know about the first line. Never in a book, where a text frame has the
-        // height the page gives it and what does not fit flows on (or is flagged as overset).
+        // height the page gives it and what does not fit flows on (or is flagged as overset) -- but for a text just
+        // clicked into being, whose one line nobody chose.
         const n = store.scene?.nodes.at(nodeId);
         const el = ref.current;
         const zoom = store.camera.zoom || 1;
@@ -182,7 +184,7 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
           const row = readTable(store.scene, tableId)?.rows[cell[0]];
           const over = el.scrollHeight / zoom - n.height;
           if (row !== undefined && over > 0.5) ops.push(...resizeTableOps(store.scene, tableId, "row", cell[0], Math.ceil(row + over)));
-        } else if (ops.length > 0 && n && el && verticalOf(store.scene) !== "publishing" && el.scrollHeight / zoom > n.height + 0.5) {
+        } else if (ops.length > 0 && n && el && (verticalOf(store.scene) !== "publishing" || (start === "" && n.height === DEFAULT_TEXT_HEIGHT && !isThreaded(store.scene!, nodeId))) && el.scrollHeight / zoom > n.height + 0.5) {
           const height = Math.round((el.scrollHeight / zoom) * 10) / 10;
           ops.push(makeSetPropsOp(nodeId, { height }, ["height"]));
           // A sticky note or a kanban card grows with its words, which ran out of the paper below; what is under it makes room.
