@@ -37,3 +37,7 @@
    are a sentence. */
 [role="dialog"] p[role="alert"]::first-letter,
 [role="dialog"] p[role="status"]::first-letter { text-transform: uppercase; }
+
+/* A tooltip on its way out is gone. Ours have no closing animation, and when Tab or an arrow moves from one button
+   of a group to the next react-aria leaves the first one "exiting" for good, at the top left corner of the page. */
+[role="tooltip"][data-exiting] { display: none; }
