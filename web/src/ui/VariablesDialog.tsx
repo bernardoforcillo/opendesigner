@@ -49,6 +49,13 @@ export function VariablesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
     run([makeSetCollectionOp(c)]);
     setPicked(c.id);
   };
+  // What one came for is a variable: the collection it goes in is made with it, in the same step, and can be named later.
+  const addFirst = () => {
+    if (!scene) return;
+    const c = newCollection(scene);
+    run([makeSetCollectionOp(c), ...setVariableOps(newVariable(c, "color", newVariableName("color", [])))]);
+    setPicked(c.id);
+  };
 
   // Tokens in and out (tokens/tokens.ts): a DTCG JSON file and CSS custom properties.
   const exportAs = (kind: "json" | "css") => {
@@ -97,8 +104,8 @@ export function VariablesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onO
         <EmptyState
           icon="plus"
           title={t("No variables yet")}
-          hint={t("A collection groups variables that share the same modes, like Light and Dark.")}
-          action={<Button variant="primary" onPress={addCollection}>{t("New collection")}</Button>}
+          hint={t("Give a color or a size a name and use it everywhere: change it once, and every layer follows.")}
+          action={<Button variant="primary" onPress={addFirst}>{t("New color variable")}</Button>}
         />
       ) : (
         <CollectionEditor col={col} vars={vars} onDeleted={() => setPicked(null)} />
@@ -113,7 +120,9 @@ function CollectionEditor({ col, vars, onDeleted }: { col: CollectionLite; vars:
   const rename = (name: string) => run([makeSetCollectionOp({ ...col, name })]);
   const renameMode = (id: string, name: string) => run([makeSetCollectionOp({ ...col, modes: col.modes.map((m) => (m.id === id ? { ...m, name } : m)) })]);
   const addVariable = (type: VariableTypeLite) => run(setVariableOps(newVariable(col, type, newVariableName(type, vars))));
-  const cols = `minmax(9rem,1.2fr) repeat(${col.modes.length}, minmax(7rem,1fr)) minmax(7rem,1fr) 1.75rem`;
+  // Following another variable is a choice only once there is another of the same kind.
+  const aliases = useScene((s) => s.scene !== null && vars.some((v) => v.aliasOf !== undefined || aliasCandidates(s.scene!, v).length > 0));
+  const cols = `minmax(9rem,1.2fr) repeat(${col.modes.length}, minmax(7rem,1fr)) ${aliases ? "minmax(7rem,1fr) " : ""}1.75rem`;
 
   return (
     <div className="flex flex-col gap-2">
@@ -139,10 +148,10 @@ function CollectionEditor({ col, vars, onDeleted }: { col: CollectionLite; vars:
               )}
             </span>
           ))}
-          <span role="columnheader" className={cls.label}>{t("Alias of")}</span>
+          {aliases && <span role="columnheader" className={cls.label}>{t("Alias of")}</span>}
           <span />
         </div>
-        {vars.map((v) => <VariableRow key={v.id} v={v} col={col} />)}
+        {vars.map((v) => <VariableRow key={v.id} v={v} col={col} aliases={aliases} />)}
       </div>
       </div>
 
@@ -156,7 +165,7 @@ function CollectionEditor({ col, vars, onDeleted }: { col: CollectionLite; vars:
   );
 }
 
-function VariableRow({ v, col }: { v: VariableLite; col: CollectionLite }) {
+function VariableRow({ v, col, aliases }: { v: VariableLite; col: CollectionLite; aliases: boolean }) {
   const { t } = useT();
   const scene = useScene((s) => s.scene);
   const rename = (name: string) => run(setVariableOps({ ...v, name }));
@@ -193,12 +202,12 @@ function VariableRow({ v, col }: { v: VariableLite; col: CollectionLite }) {
           </div>
         );
       })}
-      <select aria-label={t("Alias of {name}", { name: v.name })} className={cls.select} value={v.aliasOf ?? ""} onChange={(e) => setAlias(e.target.value)}>
+      {aliases && <select aria-label={t("Alias of {name}", { name: v.name })} className={cls.select} value={v.aliasOf ?? ""} onChange={(e) => setAlias(e.target.value)}>
         <option value="">{t("None")}</option>
         {targets.map((tg) => (
           <option key={tg.id} value={tg.id}>{scene?.collections[tg.collectionId]?.name ?? "?"} / {tg.name}</option>
         ))}
-      </select>
+      </select>}
       <IconButton icon="trash" size={24} label={t("Delete variable {name}", { name: v.name })} onPress={() => run([makeDeleteVariableOp(v.id)])} />
     </div>
   );

@@ -182,11 +182,24 @@ describe("VariablesDialog", () => {
     expect(newVariableName("number", [{ ...scene.variables.bg, name: "color/1" }])).toBe("number/1");
   });
 
+  it("the first button makes a variable, ready to be given its colour; following another waits for another", () => {
+    install(rect("a"));
+    useScene.getState().setScene({ ...useScene.getState().scene!, collections: {}, variables: {} });
+    render(<VariablesDialog isOpen onOpenChange={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "New color variable" }));
+    expect(Object.values(useScene.getState().scene!.variables).map((v) => v.type)).toEqual(["color"]);
+    expect(useScene.getState().undoStack).toHaveLength(1);
+    expect(screen.queryByRole("columnheader", { name: "Alias of" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Color" }));
+    expect(screen.getByRole("columnheader", { name: "Alias of" })).toBeInTheDocument();
+  });
+
   it("creates a collection, a variable and a mode, then deletes the collection", () => {
     install(rect("a"));
     useScene.getState().setScene({ ...useScene.getState().scene!, collections: {}, variables: {} });
     render(<VariablesDialog isOpen onOpenChange={() => {}} />);
-    fireEvent.click(screen.getAllByRole("button", { name: "New collection" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "New color variable" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Delete variable/ }));
     const st = () => useScene.getState().scene!;
     expect(Object.keys(st().collections)).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Add mode" }));
