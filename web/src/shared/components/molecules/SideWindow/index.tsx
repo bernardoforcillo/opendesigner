@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { useT } from "@/i18n";
 import { stepAside } from "@/ui/shell/panels";
 
 // One at a time, as they all stand in the same place: opening another closes the one there.
@@ -21,7 +22,7 @@ function placeOnCanvas(width: number): { top: number; right: number } | null {
  * A window whose every change shows on the page at once. The page stays in use behind it: one can select, draw and
  * scroll with it open, as with a panel, so that it can act on what is selected next. It closes with its own button or
  * with Escape while the focus is in it, and moves by its title. On a phone it stands at the bottom, and the
- * panels make room for the page.
+ * panels make room for the page; its handle folds it to its title, to see what it changed, and unfolds it as it was.
  * A window that asks first, and applies after, is a modal instead.
  */
 export function SideWindow({ label, width, className, panel, onClose, children }: {
@@ -40,6 +41,9 @@ export function SideWindow({ label, width, className, panel, onClose, children }
   const [at, setAt] = useState<{ top: number; right: number } | null>(null);
   // Where it has been dragged to: from then on it stays there.
   const [moved, setMoved] = useState<{ left: number; top: number } | null>(null);
+  // On a phone only: folded to its title.
+  const [folded, setFolded] = useState(false);
+  const { t } = useT();
   const close = useRef(onClose);
   close.current = onClose;
 
@@ -99,14 +103,23 @@ export function SideWindow({ label, width, className, panel, onClose, children }
       ref={ref} role="dialog" aria-label={label} tabIndex={-1}
       style={{ maxWidth: width, ...spot }}
       onPointerDown={drag}
-      className={`fixed inset-x-4 bottom-4 z-40 sm:bottom-auto sm:left-auto sm:right-4 sm:top-16 sm:w-full rounded-xl glass-thick text-[13px] text-fg outline-none sm:[&_h2]:cursor-move sm:[&_h2]:select-none ${className}`}
+      className={`fixed inset-x-4 bottom-4 z-40 sm:bottom-auto sm:left-auto sm:right-4 sm:top-16 sm:w-full rounded-xl glass-thick text-[13px] text-fg outline-none sm:[&_h2]:cursor-move sm:[&_h2]:select-none ${className} ${folded ? "max-sm:p-0!" : ""}`}
       onKeyDown={(e) => {
         if (e.key !== "Escape" || e.defaultPrevented) return;
         e.stopPropagation();
         onClose();
       }}
     >
-      {children}
+      <button
+        type="button" aria-expanded={!folded} aria-label={t(folded ? "Expand {name}" : "Collapse {name}", { name: label })}
+        onClick={() => setFolded(!folded)}
+        className={`flex flex-col items-center gap-1.5 rounded-t-xl pt-1.5 outline-none focus-visible:shadow-[var(--ring)] sm:hidden ${folded ? "h-11 w-full" : "absolute inset-x-0 top-0 z-10 h-6"}`}
+      >
+        <span aria-hidden="true" className="h-1 w-9 shrink-0 rounded-full bg-fg-subtle/50" />
+        {folded && <span className="max-w-full truncate px-4 text-[13px] font-semibold leading-4">{label}</span>}
+      </button>
+      {/* Folded, it keeps what was written and chosen in it. */}
+      <div className={folded ? "hidden sm:contents" : "contents"}>{children}</div>
     </div>,
     document.body,
   );

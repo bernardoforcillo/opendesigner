@@ -47,4 +47,14 @@ describe("SideWindow", () => {
     fireEvent(window, new MouseEvent("pointermove", { clientX: 305, clientY: 305 }));
     expect([w.style.left, w.style.top]).toEqual(["100px", "60px"]);
   });
+
+  it("its handle folds it to its title and back, with what was written in it", () => {
+    open("Inks");
+    fireEvent.change(screen.getByLabelText("in Inks"), { target: { value: "half" } });
+    fireEvent.click(screen.getByRole("button", { name: "Collapse Inks" }));
+    expect(screen.getByLabelText("in Inks").parentElement).toHaveClass("hidden");
+    fireEvent.click(screen.getByRole("button", { name: "Expand Inks" }));
+    expect(screen.getByLabelText("in Inks")).toHaveValue("half");
+    expect(screen.getByLabelText("in Inks").parentElement).not.toHaveClass("hidden");
+  });
 });
