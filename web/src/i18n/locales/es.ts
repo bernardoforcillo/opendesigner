@@ -415,6 +415,7 @@ export const es: Record<MessageKey, Message> = {
   "could not upload the font": "no se pudo subir la fuente",
   "Collection": "Colección",
   "New collection": "Nueva colección",
+  "No CMYK swatches. Other colours are converted for print.": "Ninguna muestra CMYK. Los demás colores se convierten para la impresión.",
   "No swatches yet": "Aún no hay muestras",
   "Give a color a name and use it for any fill or stroke: change it once, and everything follows.": "Pon nombre a un color y úsalo en cualquier relleno o trazo: lo cambias una vez y todo lo sigue.",
   "No styles yet": "Aún no hay estilos",

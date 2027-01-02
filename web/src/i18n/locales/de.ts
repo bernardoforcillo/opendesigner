@@ -415,6 +415,7 @@ export const de: Record<MessageKey, Message> = {
   "could not upload the font": "Die Schrift konnte nicht hochgeladen werden",
   "Collection": "Sammlung",
   "New collection": "Neue Sammlung",
+  "No CMYK swatches. Other colours are converted for print.": "Keine CMYK-Farbfelder. Andere Farben werden für den Druck umgewandelt.",
   "No swatches yet": "Noch keine Farbfelder",
   "Give a color a name and use it for any fill or stroke: change it once, and everything follows.": "Geben Sie einer Farbe einen Namen und verwenden Sie sie für jede Füllung oder Kontur: einmal ändern, und alles folgt.",
   "No styles yet": "Noch keine Formate",

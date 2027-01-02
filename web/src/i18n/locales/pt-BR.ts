@@ -415,6 +415,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "could not upload the font": "não foi possível enviar a fonte",
   "Collection": "Coleção",
   "New collection": "Nova coleção",
+  "No CMYK swatches. Other colours are converted for print.": "Nenhuma amostra CMYK. As outras cores são convertidas para impressão.",
   "No swatches yet": "Ainda não há amostras",
   "Give a color a name and use it for any fill or stroke: change it once, and everything follows.": "Dê um nome a uma cor e use-a em qualquer preenchimento ou contorno: mude uma vez e tudo acompanha.",
   "No styles yet": "Ainda não há estilos",

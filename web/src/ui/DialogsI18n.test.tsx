@@ -50,7 +50,7 @@ describe("dialogs follow the language", () => {
     u2();
     const { unmount: u3 } = render(<InkManagerDialog isOpen onOpenChange={noop} />);
     expect(screen.getByRole("heading", { name: "Gestor de tintas" })).toBeTruthy();
-    expect(screen.getByText(/0 muestras CMYK/)).toBeTruthy();
+    expect(screen.getByText(/Ninguna muestra CMYK/)).toBeTruthy();
     u3();
     const { unmount: u4 } = render(<ObjectToolsDialog isOpen onOpenChange={noop} />);
     expect(screen.getByRole("heading", { name: "Herramientas de objetos" })).toBeTruthy();

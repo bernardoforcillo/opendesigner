@@ -415,6 +415,7 @@ export const ja: Record<MessageKey, Message> = {
   "could not upload the font": "フォントをアップロードできませんでした",
   "Collection": "コレクション",
   "New collection": "新しいコレクション",
+  "No CMYK swatches. Other colours are converted for print.": "CMYK スウォッチはありません。ほかの色は印刷用に変換されます。",
   "No swatches yet": "スウォッチはまだありません",
   "Give a color a name and use it for any fill or stroke: change it once, and everything follows.": "色に名前を付けて、どの塗りや線にも使えます。一度変更すれば、すべてに反映されます。",
   "No styles yet": "スタイルはまだありません",

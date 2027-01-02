@@ -34,7 +34,8 @@ function Inks({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
       footer={<p role="status" aria-label={t("Status")} className="min-w-0 flex-1 text-fg-muted">{status}</p>}>
       <section aria-label={t("Process inks")} className="flex flex-col gap-1">
         <h3 className="text-[12px] font-semibold">{t("Process inks")}</h3>
-        <p>{t("{swatches}, {objects} painted with them.", { swatches: tn("{n} CMYK swatches", report.process.swatches), objects: tn("{n} objects", report.process.objects) })}</p>
+        {report.process.swatches + report.process.objects === 0 ? <p className="text-fg-subtle">{t("No CMYK swatches. Other colours are converted for print.")}</p>
+          : <p>{t("{swatches}, {objects} painted with them.", { swatches: tn("{n} CMYK swatches", report.process.swatches), objects: tn("{n} objects", report.process.objects) })}</p>}
         {report.overLimit.length > 0 && <p role="alert" className="text-danger">{t("Over 300% total ink: {list}.", { list: report.overLimit.map((o) => `${o.swatch} (${o.total}%)`).join(", ") })}</p>}
       </section>
 
@@ -81,7 +82,7 @@ function Inks({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
 
       <section aria-label={t("Overprint")} className="flex flex-col gap-1.5">
         <h3 className="text-[12px] font-semibold">{t("Overprint")}</h3>
-        <p className="text-fg-subtle">{tn("{n} objects overprint. Written to the PDF; not shown on screen.", report.overprint)}</p>
+        {report.overprint + selection.length > 0 && <p className="text-fg-subtle">{tn("{n} objects overprint. Written to the PDF; not shown on screen.", report.overprint)}</p>}
         {selection.length === 0 ? <p className="text-fg-subtle">{t("Select a layer first.")}</p> : <div className="flex flex-wrap gap-2">
           {(["fill", "stroke", "both", "off"] as OverprintMode[]).map((m) => (
             <Button key={m} onPress={() => act(overprintOps(scene, selection, m), m === "off" ? t("Overprint cleared.") : t("Overprint {mode} set.", { mode: tx(m) }))}>{m === "off" ? t("Clear overprint") : t("Overprint {mode}", { mode: tx(m) })}</Button>

@@ -364,6 +364,7 @@ const PLAIN = [
   "could not upload the font",
   "Collection",
   "New collection",
+  "No CMYK swatches. Other colours are converted for print.",
   "No swatches yet",
   "Give a color a name and use it for any fill or stroke: change it once, and everything follows.",
   "No styles yet",

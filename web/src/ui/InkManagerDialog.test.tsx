@@ -25,6 +25,12 @@ describe("InkManagerDialog", () => {
   it("renders nothing while closed", () => {
     expect(render(<InkManagerDialog isOpen={false} onOpenChange={() => {}} />).container.innerHTML).toBe("");
   });
+  it("counts no zeros in a document without inks", () => {
+    act(() => { useScene.getState().setScene(emptyScene("d", "Doc")); });
+    render(<InkManagerDialog isOpen onOpenChange={() => {}} />);
+    expect(screen.getByLabelText("Process inks").textContent).toBe("Process inksNo CMYK swatches. Other colours are converted for print.");
+    expect(screen.getByRole("dialog").textContent).not.toMatch(/\b0 /);
+  });
   it("lists the inks and warns about total ink", () => {
     render(<InkManagerDialog isOpen onOpenChange={() => {}} />);
     expect(screen.getByLabelText("Spot inks").textContent).toContain("PANTONE 871 C");

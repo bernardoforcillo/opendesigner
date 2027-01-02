@@ -416,6 +416,7 @@ export const fr: Record<MessageKey, Message> = {
   "could not upload the font": "impossible d’importer la police",
   "Collection": "Collection",
   "New collection": "Nouvelle collection",
+  "No CMYK swatches. Other colours are converted for print.": "Aucun nuancier CMJN. Les autres couleurs sont converties pour l’impression.",
   "No swatches yet": "Aucun nuancier pour l’instant",
   "Give a color a name and use it for any fill or stroke: change it once, and everything follows.": "Donnez un nom à une couleur et utilisez-la pour tout remplissage ou contour : une seule modification, et tout suit.",
   "No styles yet": "Aucun style pour l’instant",
