@@ -1,6 +1,7 @@
 import { vectorStyleOf } from "@/renderer/vectorStyle";
 import { FoldedGroup } from "@/shared/components/molecules/FoldedGroup";
 import { goToStep } from "@/ui/dev/PipelineStepper";
+import { SelectionColors } from "@features/editor/components/molecules/SelectionColors";
 import { TextInside } from "@features/editor/components/molecules/TextInside";
 import { useFlowUi } from "@/store/flowUi";
 import { firstStroke } from "@/vector/firstStroke";
@@ -1171,6 +1172,8 @@ function PropertiesPanelBody() {
           )}
         </div>
       </Section>}
+
+      <SelectionColors />
 
       {/* VARIANTS and PROPERTIES of a single selected instance (renders nothing otherwise). */}
       <InstanceControls />

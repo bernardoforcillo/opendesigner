@@ -1408,6 +1408,9 @@ const PLAIN = [
   "Binary file",
   "{size} KB: it goes into the zip, it is not shown here.",
   "Show all {n} lines",
+  "Selection colors",
+  "Color {hex}",
+  "Show all {n} colors",
   "Preview",
   "Preview of the generated screen",
   "No screen to show",
@@ -2229,6 +2232,7 @@ const PLAIN = [
 ] as const;
 
 const PLURALS = {
+  "{n} layers": { one: "{n} layer", other: "{n} layers" },
   "{n} variants": { one: "{n} variant", other: "{n} variants" },
   "{n} corrections made, which Undo takes back.": { one: "{n} correction made, which Undo takes back.", other: "{n} corrections made, which Undo takes back." },
   "Imported {n} pages with their shapes and text. Images, effects, styles and master pages are not carried over.": { one: "Imported {n} page with its shapes and text. Images, effects, styles and master pages are not carried over.", other: "Imported {n} pages with their shapes and text. Images, effects, styles and master pages are not carried over." },
