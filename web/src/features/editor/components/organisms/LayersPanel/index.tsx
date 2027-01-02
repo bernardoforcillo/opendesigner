@@ -108,7 +108,7 @@ export function visibleRows(
  * and the containers that lead to them, so a match keeps its place in the tree. `rows` is the whole tree in
  * pre-order with every container open; an empty query keeps all of it.
  */
-export function filterRows(rows: readonly LayerRow[], query: string): LayerRow[] {
+export function filterRows(rows: readonly LayerRow[], query: string, scene?: SceneState): LayerRow[] {
   const q = fold(query.trim());
   if (q === "") return [...rows];
   const words = q.split(/\s+/);
@@ -118,7 +118,7 @@ export function filterRows(rows: readonly LayerRow[], query: string): LayerRow[]
     while (open.length > 0 && rows[open[open.length - 1]].depth >= row.depth) open.pop();
     // Every word typed, in any order: "action call" finds "Call to action", as in the Home's search.
     const name = fold(row.node.name);
-    const shown = fold(layerDisplayName(row.node));
+    const shown = fold(scene ? layerLabel(scene, row.node) : layerDisplayName(row.node));
     if (words.every((w) => name.includes(w)) || words.every((w) => shown.includes(w))) {
       keep.add(i);
       for (const a of open) keep.add(a);
@@ -515,7 +515,7 @@ export function LayersPanel() {
     () => {
       if (!(scene && index && currentPageId)) return [];
       return filtering
-        ? filterRows(visibleRows(scene, currentPageId, () => false, index.children), query)
+        ? filterRows(visibleRows(scene, currentPageId, () => false, index.children), query, scene)
         : visibleRows(scene, currentPageId, isCollapsed, index.children);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `structure` replaces scene/index

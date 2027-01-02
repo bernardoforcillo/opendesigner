@@ -1,4 +1,5 @@
-import { singleNote } from "@/store/stickyNote";
+import { connectorOf } from "@/vector/connector";
+import { labelOf, singleNote } from "@/store/stickyNote";
 import type { NodeLite, SceneState } from "@/store/types";
 
 // Maximum length of the content of a text node used as a
@@ -30,8 +31,10 @@ function fallbackName(n: NodeLite): string {
   // stays on a single line even for multiline text.
   const flat = (n.text?.content ?? "").replace(/\s+/g, " ").trim();
   if (flat === "") return "Text";
-  return flat.length > TEXT_FALLBACK_MAX ? `${flat.slice(0, TEXT_FALLBACK_MAX)}…` : flat;
+  return cut(flat, TEXT_FALLBACK_MAX);
 }
+
+const cut = (s: string, max: number) => (s.length > max ? `${s.slice(0, max)}…` : s);
 
 // The names a text is born with, by the text tool and by the board (internal/board/board.go): nobody chose them.
 const BORN_WITH = new Set(["Text", "Sticky text", "Card text", "Branch text"]);
@@ -47,8 +50,21 @@ export function layerDisplayName(n: NodeLite): string {
   return n.name.trim() !== "" ? n.name : fallbackName(n);
 }
 
+/**
+ * An arrow is born named after what it joins (vector/connect.ts): between two notes "Sticky note → Sticky note", like every
+ * other one. While it has that name it goes by what the two ends are called in the lists. null: someone named it.
+ */
+function arrowLabel(scene: SceneState, n: NodeLite): string | null {
+  const ends = connectorOf(n);
+  const a = scene.nodes.get(ends?.from ?? ""), b = scene.nodes.get(ends?.to ?? "");
+  if (!a || !b || n.name !== `${a.name || "Shape"} → ${b.name || "Shape"}`) return null;
+  const end = (e: NodeLite) => cut(labelOf(scene, e.id) || layerDisplayName(e), TEXT_FALLBACK_MAX);
+  return `${end(a)} → ${end(b)}`;
+}
+
 /** The same, for who has the document at hand: a sticky note still called "Sticky note", as all are born, goes by its words. */
 export function layerLabel(scene: SceneState, n: NodeLite): string {
+  if (n.kind === "vector") return arrowLabel(scene, n) ?? layerDisplayName(n);
   const words = n.kind === "group" && n.name === "Sticky note" ? singleNote(scene, n.id)?.text : undefined;
   return words?.text?.content.trim() ? layerDisplayName(words) : layerDisplayName(n);
 }
