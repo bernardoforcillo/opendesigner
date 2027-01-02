@@ -199,8 +199,8 @@ export function DevStatusSection() {
           />
           {/* One under the other where the two labels do not fit side by side: the second went past the panel's edge. */}
           <div className="flex flex-wrap gap-1.5">
+            {/* Not primary: what one comes to Develop for is Download, right above, and two of them were none. */}
             <Button
-              variant="primary"
               // As tall as its label needs: a fixed height cut a label of two lines top and bottom.
               className="!h-auto min-h-7 !shrink grow py-1 text-[12px] leading-tight"
               onPress={() => { submit(markReadyOps(frameId, note, loadNickname())); setNote(""); }}
