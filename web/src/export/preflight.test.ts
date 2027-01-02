@@ -37,8 +37,10 @@ describe("preflightScene", () => {
     expect(codes(preflightScene(sceneWith(text("a", "Inter")), { pdfx: "x4" }))).not.toContain("font-not-embedded");
   });
   it("warns about a book still called Untitled, until it is renamed or given a title", () => {
-    const book = (name: string, title?: string): SceneState => ({ ...emptyScene("d", name), settings: { vertical: "publishing", ...(title ? { book: { title } } : {}) } as SceneState["settings"] });
+    const book = (name: string, title?: string): SceneState => ({ ...sceneWith(text("a", "Inter")), name, settings: { vertical: "publishing", ...(title ? { book: { title } } : {}) } as SceneState["settings"] });
     expect(codes(preflightScene(book("Untitled book 2")))).toContain("book-untitled");
+    // A blank sheet has nothing to publish yet.
+    expect(codes(preflightScene({ ...book("Untitled book"), nodes: emptyScene("d", "d").nodes }))).not.toContain("book-untitled");
     expect(codes(preflightScene(book("My Own Book")))).not.toContain("book-untitled");
     expect(codes(preflightScene(book("Untitled book", "My Own Book")))).not.toContain("book-untitled");
     // The name a book is given in another language of the interface is no more of a title.

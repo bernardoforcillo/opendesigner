@@ -136,8 +136,9 @@ export function preflightScene(scene: SceneState, opts: PreflightOptions = {}, m
   }
 
   // A book still called "Untitled...": the name becomes the title readers see in their library. Only for a
-  // publication, and only while the name is the one the template gave it.
-  if (scene.settings?.vertical === "publishing" && !scene.settings.book?.title?.trim() && isTemplateName(scene.name)) {
+  // publication with something in it (a blank sheet just made was greeted with a warning), and only while the name is
+  // the one the template gave it.
+  if (scene.nodes.size > 0 && scene.settings?.vertical === "publishing" && !scene.settings.book?.title?.trim() && isTemplateName(scene.name)) {
     out.push({ severity: "warning", code: "book-untitled", ...msg('This publication has no title of its own: an EPUB or a PDF made from it is titled "{name}". Rename the document, or give it a title in Book metadata.', { name: scene.name }) });
   }
 
