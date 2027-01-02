@@ -50,6 +50,31 @@ const ALSO: Record<string, MessageKey | readonly MessageKey[]> = {
   "theme:light": "light mode",
 };
 
+// The title of the window each opens: it is often not the command's own words ("Imposta pagina…", "Impostazione pagina").
+export const WINDOWS: Partial<Record<string, MessageKey>> = {
+  "doc:book-metadata": "Book metadata",
+  "doc:find": "Find and change",
+  "doc:fonts": "Fonts",
+  "doc:libraries": "Libraries",
+  "doc:page-setup": "Page setup",
+  "doc:share": "Share",
+  "doc:styles": "Styles",
+  "doc:variables": "Variables",
+  "doc:versions": "Versions",
+  "menu:board": "Whiteboard",
+  "menu:data-merge": "Data merge",
+  "menu:diagram": "Create diagram",
+  "menu:ink-manager": "Ink manager",
+  "menu:layers": "Layers",
+  "menu:links": "Links",
+  "menu:long-document": "Long documents",
+  "menu:object-styles": "Object styles",
+  "menu:object-tools": "Object tools",
+  "menu:plugins": "Plugins",
+  "menu:swatches": "Swatches",
+  "menu:table": "Insert table",
+};
+
 const alsoWords = (keys: MessageKey | readonly MessageKey[], ts: readonly { t: (k: MessageKey) => string }[]) =>
   ts.flatMap((x) => (typeof keys === "string" ? [keys] : keys).map((k) => x.t(k))).join(", ");
 
@@ -104,6 +129,7 @@ export function useDocumentActions(): PaletteAction[] {
     const act = (id: string, label: MessageKey, group: MessageKey, run: () => void): PaletteAction => ({
       id, label: tr.t(label), group: tr.t(group), run,
       ...(lang === "en" ? {} : { alt: { label: en.t(label), group: en.t(group) } }),
+      ...(WINDOWS[id] ? { opens: tr.t(WINDOWS[id]!) } : {}),
       ...(ALSO[id] ? { also: alsoWords(ALSO[id]!, lang === "en" ? [en] : [tr, en]) } : {}),
     });
     // An export is offered exactly where the document menu offers it (`menuId` is the menu entry's id): a

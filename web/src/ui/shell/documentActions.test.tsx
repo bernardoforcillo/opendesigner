@@ -1,12 +1,16 @@
 import "@testing-library/jest-dom/vitest";
 import { useRenderer } from "@/store/rendererChoice";
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 
 const runDocumentExport = vi.fn();
 vi.mock("@/export/exportScene", () => ({ runDocumentExport: (...a: unknown[]) => runDocumentExport(...a) }));
 
-import { useDocumentActions } from "@/ui/shell/documentActions";
+import { LANGUAGES, loadAllCatalogs, translator, useLanguage } from "@/i18n";
+import { rankActions } from "@/store/actions";
+import { useScene } from "@/store/store";
+import { emptyScene } from "@/store/types";
+import { useDocumentActions, WINDOWS } from "@/ui/shell/documentActions";
 import { useShareDialog, useVariablesDialog } from "@/store/dialogs";
 import { useDocNameEditing } from "@/features/editor/components/atoms/DocName";
 import { useTheme } from "@/ui/shell/theme";
@@ -27,6 +31,26 @@ describe("useDocumentActions", () => {
     expect(a["export:pdf"].group).toBe("Export");
     // The same words as the document menu, so what someone read there finds the command here.
     expect(a["export:html"].label).toBe("Export all pages as HTML");
+  });
+
+  it("finds a window first by the title it has, in every language and kind of document", async () => {
+    await loadAllCatalogs();
+    const before = { scene: useScene.getState().scene, lang: useLanguage.getState().lang };
+    const wrong: string[] = [], tried = new Set<string>();
+    for (const vertical of ["publishing", "design"] as const) for (const { code } of LANGUAGES) {
+      const empty = emptyScene("d", "D");
+      act(() => { useScene.getState().setScene({ ...empty, settings: { ...empty.settings, vertical } }); useLanguage.setState({ lang: code }); });
+      const offered = renderHook(() => useDocumentActions()).result.current;
+      for (const [id, title] of Object.entries(WINDOWS)) {
+        if (!offered.some((a) => a.id === id)) continue;
+        tried.add(id);
+        const first = rankActions(offered, translator(code).t(title!))[0]?.id;
+        if (first !== id) wrong.push(`${code} ${title}: ${first}`);
+      }
+    }
+    act(() => { useScene.setState({ scene: before.scene }); useLanguage.setState({ lang: before.lang }); });
+    expect(wrong).toEqual([]);
+    expect([...tried].sort()).toEqual(Object.keys(WINDOWS).sort());
   });
 
   it("switches the renderer, which only the menu could do before", () => {

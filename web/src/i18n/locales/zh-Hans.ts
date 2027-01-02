@@ -24,7 +24,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Export PDF for print (with bleed)…": "导出印刷用 PDF（含出血）…", "Export all pages as EPUB": "将所有页面导出为 EPUB",
   "Page setup…": "页面设置…", "Diagram (Mermaid, UML)…": "图表（Mermaid、UML）…",
   "Whiteboard (sticky, table, kanban)…": "白板（便签、表格、看板）…", "Variables…": "变量…", "Fonts…": "字体…",
-  "Styles (paragraph, character)…": "样式（段落、字符）…", "Versions…": "版本…", "Share…": "分享…", "Plugins…": "插件…",
+  "Styles (paragraph, character)…": "样式（段落、字符）…", "Versions…": "版本…", "Share…": "共享…", "Plugins…": "插件…",
   "Pixel snap {n} px": "像素对齐 {n} px", "Pixel snap off": "像素对齐 关", "cycles 1 / 4 / 8 / off": "循环切换 1 / 4 / 8 / 关",
   "Renderer {name}": "渲染器 {name}", "switch to {name}": "切换到 {name}", "Document type": "文档类型", "Theme": "主题",
   "System": "跟随系统", "Light": "浅色", "Dark": "深色", "Language": "语言", "machine draft": "机器翻译草稿",
