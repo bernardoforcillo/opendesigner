@@ -2,7 +2,7 @@ import { makeDeletePageOp } from "@/tools/ops";
 import { useAccess } from "@/rpc/access";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CanvasOnboarding, fitCameraToScreens, FIT_MARGIN } from "@/home/CanvasOnboarding";
 import { useScene } from "@/store/store";
@@ -242,6 +242,24 @@ describe("CanvasOnboarding in the other verticals", () => {
     install({ ...emptyScene("doc-1", "Doc"), settings: { vertical: "design" } });
     render(<CanvasOnboarding onDrawScreen={() => {}} client={client()} />);
     for (const n of ["Poster", "Brand sheet"]) expect(screen.getByRole("button", { name: `Apply the ${n} template` })).toBeInTheDocument();
+  });
+
+  it("an empty Board offers its own templates and a note, and steps aside for who takes a tool", () => {
+    install(emptyScene("doc-1", "Doc"));
+    const onNote = vi.fn();
+    const { rerender } = render(<CanvasOnboarding onDrawScreen={() => {}} onNote={onNote} client={client()} />);
+    for (const n of ["Brainstorm", "Retrospective", "User flow", "Customer journey"]) expect(screen.getByRole("button", { name: `Apply the ${n} template` })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Apply the Checkout template" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add a sticky note" }));
+    expect(onNote).toHaveBeenCalledOnce();
+    rerender(<CanvasOnboarding onDrawScreen={() => {}} onNote={onNote} drawing client={client()} />);
+    expect(screen.queryByRole("region")).toBeNull();
+    // Nor is an app's checklist for a board with something on it.
+    act(() => install(baseScene()));
+    rerender(<CanvasOnboarding onDrawScreen={() => {}} onNote={onNote} client={client()} />);
+    expect(screen.queryByRole("region")).toBeNull();
+    rerender(<CanvasOnboarding onDrawScreen={() => {}} client={client()} />);
+    expect(screen.getByRole("region", { name: "Getting started" })).toBeInTheDocument();
   });
 
   it("steps aside once a master or a second page is made", () => {

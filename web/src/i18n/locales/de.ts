@@ -922,6 +922,8 @@ export const de: Record<MessageKey, Message> = {
   "Mind map": "Mindmap",
   "A center and its branches": "Ein Zentrum und seine Zweige",
   "Brainstorm": "Brainstorming",
+  "A template gives you a board to fill in, on your own or together; or start with a note.": "Eine Vorlage gibt Ihnen ein Board zum Ausfüllen, allein oder gemeinsam; oder beginnen Sie mit einer Haftnotiz.",
+  "Add a sticky note": "Haftnotiz hinzufügen",
   "Ideas and wild ideas": "Ideen und verrückte Ideen",
   "Retrospective": "Retrospektive",
   "Went well, to improve, actions": "Lief gut, zu verbessern, Maßnahmen",

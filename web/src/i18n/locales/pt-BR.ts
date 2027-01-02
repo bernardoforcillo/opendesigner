@@ -922,6 +922,8 @@ export const ptBR: Record<MessageKey, Message> = {
   "Mind map": "Mapa mental",
   "A center and its branches": "Um centro e seus ramos",
   "Brainstorm": "Brainstorm",
+  "A template gives you a board to fill in, on your own or together; or start with a note.": "Um modelo dá a você um quadro para preencher, a sós ou em grupo; ou comece com uma nota.",
+  "Add a sticky note": "Adicionar uma nota adesiva",
   "Ideas and wild ideas": "Ideias e ideias malucas",
   "Retrospective": "Retrospectiva",
   "Went well, to improve, actions": "O que deu certo, a melhorar, ações",

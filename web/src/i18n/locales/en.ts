@@ -815,6 +815,8 @@ const PLAIN = [
   "Mind map",
   "A center and its branches",
   "Brainstorm",
+  "A template gives you a board to fill in, on your own or together; or start with a note.",
+  "Add a sticky note",
   "Ideas and wild ideas",
   "Retrospective",
   "Went well, to improve, actions",

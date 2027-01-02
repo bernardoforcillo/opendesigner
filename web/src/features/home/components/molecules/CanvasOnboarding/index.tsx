@@ -3,6 +3,8 @@ import { errorText } from "@/rpc/errorText";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button as RacButton } from "react-aria-components";
 import { Icon } from "@/ui/ds";
+import { BoardStart } from "@features/home/components/molecules/BoardStart";
+import { CloseButton, StartButton, StartCard, StartChoice } from "@features/home/components/molecules/StartCard";
 import { useScene } from "@/store/store";
 import { useFlowUi } from "@/store/flowUi";
 import { docClient } from "@/rpc/client";
@@ -46,11 +48,13 @@ export function fitCameraToScreens(scene: SceneState, w: number, h: number) {
 }
 
 export function CanvasOnboarding({
-  onDrawScreen, onConnect, drawing = false, connecting = false, client = docClient as unknown as StartClient,
+  onDrawScreen, onNote, onConnect, drawing = false, connecting = false, client = docClient as unknown as StartClient,
 }: {
   /** The Connect tool is in hand: the checklist then says what to do with it instead of offering it again. */
   connecting?: boolean;
   onDrawScreen: () => void;
+  /** On the Board: takes the sticky note. Without it the document is not being looked at as a board. */
+  onNote?: () => void;
   /** Flows mode with the Connect tool in hand: what the "Connect screens" button of the checklist does. */
   onConnect?: () => void;
   // The user has picked a creation tool: they have answered "where do you want to start?" with "I draw", so the
@@ -127,7 +131,7 @@ export function CanvasOnboarding({
   if (!docId || prefs.dismissed) return <div ref={box} className="pointer-events-none absolute inset-0" />;
   return (
     <div ref={box} className="pointer-events-none absolute inset-0 select-none">
-      <Live docId={docId} prefs={prefs} update={update} onDrawScreen={onDrawScreen} onConnect={onConnect} drawing={drawing} connecting={connecting} client={client} refit={fit} />
+      <Live docId={docId} prefs={prefs} update={update} onDrawScreen={onDrawScreen} onNote={onNote} onConnect={onConnect} drawing={drawing} connecting={connecting} client={client} refit={fit} />
     </div>
   );
 }
@@ -135,10 +139,10 @@ export function CanvasOnboarding({
 // The part that reads the scene on every change: mounted ONLY while the card is
 // alive, so a completed (or closed) document pays nothing.
 function Live({
-  docId, prefs, update, onDrawScreen, onConnect, drawing, connecting, client, refit,
+  docId, prefs, update, onDrawScreen, onNote, onConnect, drawing, connecting, client, refit,
 }: {
   docId: string; prefs: DocPrefs; update: (p: Partial<DocPrefs>) => void;
-  onDrawScreen: () => void; onConnect?: () => void; drawing: boolean; connecting: boolean; client: Pick<StartClient, "submitOp">; refit: () => boolean;
+  onDrawScreen: () => void; onNote?: () => void; onConnect?: () => void; drawing: boolean; connecting: boolean; client: Pick<StartClient, "submitOp">; refit: () => boolean;
 }) {
   const scene = useScene((s) => s.scene);
   const role = useAccess((s) => s.role);
@@ -198,6 +202,9 @@ function Live({
   // Only for someone who can draw: the steps teach making (draw, connect, ship), and a person who opened a view
   // or comment link was shown a checklist of things they cannot do.
   if (mode === "none" || !canWrite(role)) return null;
+  // The Board is not a place for screens, nor for the steps of an app: empty, it offers its own templates, and steps
+  // aside for who takes a tool.
+  if (onNote && !busy) return mode === "empty" && !drawing ? <BoardStart onNote={onNote} onClose={() => update({ dismissed: true })} /> : null;
   // Drawing on an empty document: the big card would cover the canvas, so the product journey shrinks to its
   // corner checklist and the other verticals show nothing. A template being applied keeps the big card.
   if (mode === "empty" && drawing && !busy) {
@@ -219,18 +226,6 @@ function Check({ done, n }: { done: boolean; n: number }) {
   );
 }
 
-function CloseButton({ onClose, label }: { onClose: () => void; label: string }) {
-  return (
-    <RacButton
-      aria-label={label}
-      onPress={onClose}
-      className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-md text-fg-subtle outline-none hover:bg-surface-3 hover:text-fg focus-visible:shadow-[var(--ring)]"
-    >
-      <Icon name="x" size={12} />
-    </RacButton>
-  );
-}
-
 const START_COPY: Record<Vertical, MessageKey> = {
   product: "A template gives you screens that are already connected, ready to try; or draw your own.",
   publishing: "A template gives you sheets with margins, a master and styles, with text that already flows; or start from the blank page.",
@@ -249,60 +244,27 @@ function EmptyCard({
   const choices = templatesFor(vertical).filter((t) => !t.id.startsWith("blank"));
   const product = vertical === "product";
   return (
-    // Next to a panel opened on a phone the canvas is a strip, and the card was one word a line: it comes back with the room.
-    // On a short window it also leaves the tools their place: they float over the bottom edge, and covered its last button.
-    <div className={`absolute inset-0 flex items-center justify-center p-4 @max-[220px]:hidden ${vertical === "publishing" ? "" : "[@media(max-height:640px)]:pb-[76px]"}`}>
-      <section
-        aria-label={t("Where do you want to start?")}
-        // Centred, and as tall as the canvas at most: past it, its title and its cross were off the screen.
-        className="pointer-events-auto relative max-h-full w-full max-w-[460px] overflow-y-auto rounded-2xl glass p-5 text-fg"
-      >
-        <CloseButton onClose={onClose} label={t("Close and don't show again for this document")} />
-        <h2 className="pr-6 text-[16px] font-semibold tracking-[-0.01em]">{t("Where do you want to start?")}</h2>
-        <p className="mt-0.5 text-[13px] text-fg-muted">{t(START_COPY[vertical])}</p>
+    <StartCard copy={t(START_COPY[vertical])} overTools={vertical !== "publishing"} onClose={onClose}>
+      <div className="mt-3.5 grid grid-cols-2 gap-2">
+        {choices.map((tpl) => (
+          <StartChoice key={tpl.id} icon={tpl.icon} name={tx(tpl.name)} label={t("Apply the {name} template", { name: tx(tpl.name) })} isDisabled={!!busy} onPress={() => onPick(tpl)}
+            tagline={busy?.id === tpl.id ? t("Applying… {n}%", { n: busy.total > 1 ? Math.round((busy.done / busy.total) * 100) : 0 }) : tx(tpl.tagline)} />
+        ))}
+      </div>
+      {error && <p role="alert" className="mt-2 text-[12px] text-danger">{error}</p>}
 
-        <div className="mt-3.5 grid grid-cols-2 gap-2">
-          {choices.map((tpl) => (
-            <RacButton
-              key={tpl.id}
-              onPress={() => onPick(tpl)}
-              isDisabled={!!busy}
-              aria-label={t("Apply the {name} template", { name: tx(tpl.name) })}
-              className="flex items-start gap-2 rounded-lg border border-line bg-surface p-2.5 text-left outline-none hover:border-line-strong hover:bg-surface-2 focus-visible:shadow-[var(--ring)] disabled:opacity-50"
-            >
-              <span className="mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent"><Icon name={tpl.icon} size={13} /></span>
-              <span className="min-w-0">
-                <span className="block leading-snug text-[13px] font-semibold">{tx(tpl.name)}</span>
-                <span className="block text-[11px] leading-snug text-fg-subtle">
-                  {busy?.id === tpl.id ? t("Applying… {n}%", { n: busy.total > 1 ? Math.round((busy.done / busy.total) * 100) : 0 }) : tx(tpl.tagline)}
-                </span>
-              </span>
-            </RacButton>
-          ))}
-        </div>
-        {error && <p role="alert" className="mt-2 text-[12px] text-danger">{error}</p>}
+      {product && <StartButton icon="frame" isDisabled={!!busy} onPress={onDraw}>{t("Add a screen")}</StartButton>}
 
-        {product && (
-        <RacButton
-          onPress={onDraw}
-          isDisabled={!!busy}
-          className="mt-2.5 flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-accent text-[13px] font-medium text-accent-fg outline-none hover:bg-accent-hover focus-visible:shadow-[var(--ring)] disabled:opacity-50"
-        >
-          <Icon name="frame" size={14} /> {t("Add a screen")}
-        </RacButton>
-        )}
-
-        {product && <ol aria-label={t("Steps")} className="mt-4 flex flex-wrap items-center justify-between gap-x-1 gap-y-2 border-t border-line pt-3.5 @max-[430px]:grid @max-[430px]:grid-cols-2">
-          {steps.map((s, i) => (
-            <li key={s.id} data-done={s.done} className="flex items-center gap-1.5 text-[12px] text-fg-muted">
-              <Check done={s.done} n={i + 1} />
-              <span className={s.done ? "text-fg-subtle line-through" : ""}>{tx(s.label)}</span>
-              {i < steps.length - 1 && <Icon name="chevronRight" size={10} className="ml-0.5 text-fg-subtle @max-[430px]:hidden" />}
-            </li>
-          ))}
-        </ol>}
-      </section>
-    </div>
+      {product && <ol aria-label={t("Steps")} className="mt-4 flex flex-wrap items-center justify-between gap-x-1 gap-y-2 border-t border-line pt-3.5 @max-[430px]:grid @max-[430px]:grid-cols-2">
+        {steps.map((s, i) => (
+          <li key={s.id} data-done={s.done} className="flex items-center gap-1.5 text-[12px] text-fg-muted">
+            <Check done={s.done} n={i + 1} />
+            <span className={s.done ? "text-fg-subtle line-through" : ""}>{tx(s.label)}</span>
+            {i < steps.length - 1 && <Icon name="chevronRight" size={10} className="ml-0.5 text-fg-subtle @max-[430px]:hidden" />}
+          </li>
+        ))}
+      </ol>}
+    </StartCard>
   );
 }
 
@@ -313,8 +275,7 @@ function ProgressCard({ steps, connecting = false, onClose, onStep }: { steps: C
   return (
     <section
       aria-label={t("Getting started")}
-      // On a narrow Board canvas the facilitation bar takes the whole top edge: the card goes under it.
-      className="pointer-events-auto absolute right-3 top-3 max-h-[calc(100%-1.5rem)] w-[232px] max-w-[calc(100%-1.5rem)] overflow-y-auto rounded-2xl glass p-3 text-fg @max-[220px]:hidden @max-[639px]:in-data-board:top-[7.75rem]"
+      className="pointer-events-auto absolute right-3 top-3 max-h-[calc(100%-1.5rem)] w-[232px] max-w-[calc(100%-1.5rem)] overflow-y-auto rounded-2xl glass p-3 text-fg @max-[220px]:hidden"
     >
       <CloseButton onClose={onClose} label={t("Close getting started")} />
       <h2 className="flex items-baseline gap-1.5 pr-6 text-[13px] font-semibold">

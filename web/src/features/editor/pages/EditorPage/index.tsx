@@ -996,7 +996,7 @@ export function App() {
             panels: the canvas resizes on its own (resize -> invalidation). */}
         <main className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-px">
         <h1 className="sr-only">{docName}</h1>
-        <div data-board={mode === "board" ? "" : undefined} className="@container relative min-h-0 min-w-0 flex-1 overflow-hidden bg-canvas">
+        <div className="@container relative min-h-0 min-w-0 flex-1 overflow-hidden bg-canvas">
           {/* The cursor comes from the active tool; during a temporary pan (space
               or middle button) the tool manager overrides it on the DOM. */}
           {/* The white sheets of a page with a size (renderer/paper), under every canvas: the draw loop places them. */}
@@ -1053,7 +1053,7 @@ export function App() {
           {/* Out of sight in Develop, where the code covers it: Tab still stopped on its buttons, which nobody could
               see. Hidden and not unmounted, because it measures the canvas to frame the document on opening. */}
           <div className={mode === "dev" ? "invisible" : undefined}>
-            <CanvasOnboarding onDrawScreen={() => { chooseTool("select"); addScreen(); }} onConnect={() => { useFlowUi.getState().setMode("flows"); chooseTool("connect"); }} connecting={toolId === "connect"} drawing={toolId !== "select" && toolId !== "hand"} />
+            <CanvasOnboarding onDrawScreen={() => { chooseTool("select"); addScreen(); }} onNote={mode === "board" ? () => chooseTool("sticky") : undefined} onConnect={() => { useFlowUi.getState().setMode("flows"); chooseTool("connect"); }} connecting={toolId === "connect"} drawing={toolId !== "select" && toolId !== "hand"} />
           </div>
           {/* The text editing field: INSIDE this container because it is
               positioned `absolute` on the node's screen coordinates, and above

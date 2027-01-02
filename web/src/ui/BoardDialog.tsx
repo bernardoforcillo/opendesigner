@@ -2,10 +2,8 @@ import { useState } from "react";
 import { NumberInput } from "@/shared/components/atoms/NumberInput";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
-import { clearCenter, insertDiagram } from "@/diagram/insert";
-import { BOARD_OBJECTS, BoardError, renderBoard, STICKY_COLORS, type BoardKind } from "@/board/board";
-import { showWholeSelection } from "@/canvas/zoomCommands";
-import { viewportCenter } from "@/tools/svgImport";
+import { BOARD_OBJECTS, BoardError, STICKY_COLORS, type BoardKind } from "@/board/board";
+import { placeBoard } from "@/board/placeBoard";
 import { cls } from "@/ui/ds";
 
 // WHITEBOARD OBJECTS (document menu → Whiteboard…): a sticky note, a table, a kanban board, a
@@ -24,14 +22,10 @@ export function BoardDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
     setBusy(true);
     setError(null);
     try {
-      const res = await renderBoard({ kind, color, rows: kind === "table" ? rows : 0, columns: kind === "table" ? columns : 0 });
-      // A note or a small table may well be meant for what is in view; a whole board is not.
-      const at = viewportCenter();
-      if (insertDiagram(res, kind === "sticky" || kind === "table" ? at : clearCenter(at, res)) === null) {
+      if (!(await placeBoard({ kind, color, rows: kind === "table" ? rows : 0, columns: kind === "table" ? columns : 0 }))) {
         setError(t("cannot insert it (no document is open, or another edit is in progress)"));
         return;
       }
-      showWholeSelection();
       onOpenChange(false);
     } catch (e) {
       setError(e instanceof BoardError ? tx(e.message) : t("could not draw it"));

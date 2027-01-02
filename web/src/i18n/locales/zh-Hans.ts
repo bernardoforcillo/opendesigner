@@ -922,6 +922,8 @@ export const zhHans: Record<MessageKey, Message> = {
   "Mind map": "思维导图",
   "A center and its branches": "中心主题及其分支",
   "Brainstorm": "头脑风暴",
+  "A template gives you a board to fill in, on your own or together; or start with a note.": "模板为你提供一块可独自或共同填写的白板；也可以从一张便签开始。",
+  "Add a sticky note": "添加便签",
   "Ideas and wild ideas": "想法与大胆的想法",
   "Retrospective": "复盘",
   "Went well, to improve, actions": "做得好、待改进、行动项",

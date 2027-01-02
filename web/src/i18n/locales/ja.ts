@@ -922,6 +922,8 @@ export const ja: Record<MessageKey, Message> = {
   "Mind map": "マインドマップ",
   "A center and its branches": "中心とその枝",
   "Brainstorm": "ブレインストーミング",
+  "A template gives you a board to fill in, on your own or together; or start with a note.": "テンプレートを使うと、ひとりでもみんなでも書き込めるボードが用意されます。付箋から始めることもできます。",
+  "Add a sticky note": "付箋を追加",
   "Ideas and wild ideas": "アイデアと突飛なアイデア",
   "Retrospective": "振り返り",
   "Went well, to improve, actions": "良かった点・改善点・アクション",
