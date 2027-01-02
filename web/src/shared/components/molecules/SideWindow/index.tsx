@@ -11,11 +11,15 @@ const GAP = 16;
 const TITLE = 44;
 const CONTROL = "button,a,input,select,textarea,label,[role=button]";
 
-/** Where the page on screen ends on the right, below the bars: null without room for a window beside what is drawn. */
-function placeOnCanvas(width: number): { top: number; right: number } | null {
+/** How much of its width a window can do without: on a small laptop one of 720 stood over the panel for want of 50 pixels. */
+const LEAST = 0.8;
+
+interface Place { top: number; right: number; maxWidth: number }
+/** Where the page on screen ends on the right, below the bars, and the room there: null when the window would not fit on it. */
+function placeOnCanvas(width: number): Place | null {
   const box = document.getElementById("overlay")?.getBoundingClientRect();
-  if (!box || window.innerWidth < 640 || box.width < width + 2 * GAP) return null;
-  return { top: box.top + GAP, right: window.innerWidth - box.right + GAP };
+  if (!box || window.innerWidth < 640 || box.width - 2 * GAP < width * LEAST) return null;
+  return { top: box.top + GAP, right: window.innerWidth - box.right + GAP, maxWidth: Math.min(width, box.width - 2 * GAP) };
 }
 
 /**
@@ -38,7 +42,7 @@ export function SideWindow({ label, width, className, panel, onClose, children }
 }) {
   const own = useRef<HTMLDivElement>(null);
   const ref = panel ?? own;
-  const [at, setAt] = useState<{ top: number; right: number } | null>(null);
+  const [at, setAt] = useState<Place | null>(null);
   // Where it has been dragged to: from then on it stays there.
   const [moved, setMoved] = useState<{ left: number; top: number } | null>(null);
   // On a phone only: folded to its title.
@@ -59,7 +63,7 @@ export function SideWindow({ label, width, className, panel, onClose, children }
   useLayoutEffect(() => {
     const place = () => setAt((was) => {
       const now = placeOnCanvas(width);
-      return was?.top === now?.top && was?.right === now?.right ? was : now;
+      return was?.top === now?.top && was?.right === now?.right && was?.maxWidth === now?.maxWidth ? was : now;
     });
     place();
     window.addEventListener("resize", place);
@@ -101,7 +105,7 @@ export function SideWindow({ label, width, className, panel, onClose, children }
   return createPortal(
     <div
       ref={ref} role="dialog" aria-label={label} tabIndex={-1}
-      style={{ maxWidth: width, ...spot }}
+      style={{ maxWidth: at?.maxWidth ?? width, ...spot }}
       onPointerDown={drag}
       className={`fixed inset-x-4 bottom-4 z-40 sm:bottom-auto sm:left-auto sm:right-4 sm:top-16 sm:w-full rounded-xl glass-thick text-[13px] text-fg outline-none sm:[&_h2]:cursor-move sm:[&_h2]:select-none ${className} ${folded ? "max-sm:p-0!" : ""}`}
       onKeyDown={(e) => {

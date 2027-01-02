@@ -29,6 +29,21 @@ describe("SideWindow", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("stands on the page, a little narrower when that is what it takes, and never in a strip too small for it", () => {
+    const page = document.body.appendChild(document.createElement("div"));
+    page.id = "overlay";
+    const room = (width: number) => {
+      page.getBoundingClientRect = () => ({ top: 44, left: 100, right: 100 + width, width, height: 600, bottom: 644, x: 100, y: 44, toJSON: () => "" });
+      const w = open("Inks"), { maxWidth, top } = screen.getByRole("dialog", { name: "Inks" }).style;
+      w.unmount();
+      return [maxWidth, top];
+    };
+    expect(room(600)).toEqual(["400px", "60px"]);
+    expect(room(400)).toEqual(["368px", "60px"]);
+    expect(room(340)).toEqual(["400px", ""]);
+    page.remove();
+  });
+
   it("another one takes its place", () => {
     const first = open("Inks"), second = open("Styles");
     expect(first.onClose).toHaveBeenCalledTimes(1);
