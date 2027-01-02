@@ -44,6 +44,19 @@ describe("ScreenMetaEditor", () => {
     for (const l of ["Route", "Component", "Test id", "Test text"]) expect(screen.getByRole("textbox", { name: l })).toHaveValue("");
   });
 
+  it("a piece of a screen has only what the tests find it by, and the way to its screen", () => {
+    const s = useScene.getState().scene!;
+    useScene.getState().setScene({ ...s, nodes: s.nodes.set("row", { ...s.nodes.at("A"), id: "row", name: "Row", parentId: "A", meta: undefined }) });
+    select("row");
+    render(<ScreenMetaEditor />);
+    expect(screen.queryByRole("combobox", { name: "Type" })).toBeNull();
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.getAllByRole("textbox").map((e) => e.getAttribute("aria-label"))).toEqual(["Test id", "Test text"]);
+    fireEvent.click(screen.getByRole("button", { name: /^Select its screen/ }));
+    expect(useScene.getState().selection).toEqual(["A"]);
+    expect(screen.getByRole("combobox", { name: "Type" })).toBeInTheDocument();
+  });
+
   it("someone who cannot edit reads the metadata and cannot type into it", () => {
     useAccess.setState({ role: "view" });
     try {
