@@ -115,3 +115,8 @@ export function pickImageFile(): Promise<File | null> {
     input.click();
   });
 }
+
+/** Asks for a file and puts it in the place of the picture `nodeId`. */
+export function replaceImage(nodeId: string): void {
+  void pickImageFile().then((f) => { if (f) void relinkImage(nodeId, f); });
+}

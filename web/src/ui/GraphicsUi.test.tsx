@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
+import { contextMenuEntries } from "@/ui/contextMenuItems";
 import { LayersDialog } from "@/ui/LayersDialog";
 import { LinksDialog } from "@/ui/LinksDialog";
 import { ObjectStylesDialog } from "@/ui/ObjectStylesDialog";
@@ -209,6 +210,22 @@ describe("links", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/under 150 ppi/);
     fireEvent.click(screen.getByRole("button", { name: "Print size (300 ppi)" }));
     expect(scene().nodes.get("img")).toMatchObject({ width: 69.12, height: 34.56 });
+  });
+  it("offers only the sizes that would change the picture", () => {
+    install([{ ...img, width: 288, height: 144 }]);
+    useScene.setState({ selection: ["img"] });
+    render(<ImageLinkControls />);
+    const names = () => screen.getAllByRole("button").map((b) => b.textContent);
+    expect(names()).toEqual(["Replace…"]);
+    act(() => { const s = scene(); useScene.getState().setScene({ ...s, nodes: s.nodes.set("img", { ...img, width: 200, height: 200 }) }); useScene.setState({ selection: ["img"] }); });
+    expect(names()).toEqual(["Replace…", "Original proportions", "Actual size"]);
+    fireEvent.click(screen.getByRole("button", { name: "Original proportions" }));
+    expect(scene().nodes.get("img")).toMatchObject({ width: 200, height: 100 });
+  });
+  it("replaces a picture from its menu, and only a picture", () => {
+    install([img, node({ id: "box" })]);
+    const has = (id: string) => contextMenuEntries(scene(), [id]).some((e) => "id" in e && e.id === "replace-image");
+    expect([has("img"), has("box")]).toEqual([true, false]);
   });
   it("does not judge a picture on a screen by its print", () => {
     install([{ ...img, width: 288, height: 144 }]);

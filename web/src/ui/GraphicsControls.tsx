@@ -4,7 +4,7 @@ import { useScene } from "@/store/store";
 import { useT } from "@/i18n";
 import { applyObjectStyleOps, createObjectStyleOps, redefineObjectStyleOps, stylable } from "@/tools/objectStyles";
 import { layerOf, moveToLayerOps } from "@/tools/layers";
-import { effectivePpi, fitImageOps, pickImageFile, pointsAt, ppiStatus, relinkImage } from "@/tools/imageLinks";
+import { effectivePpi, fitImageOps, pointsAt, ppiStatus, replaceImage } from "@/tools/imageLinks";
 import { Button, IconButton, cls } from "@/ui/ds";
 
 // CONTROLS of the properties panel for shared looks and links:
@@ -100,10 +100,11 @@ export function ImageLinkControls() {
   // A picture on a screen is not printed: no resolution to read there, nor a size for the press.
   const printed = points === 1;
   const status = printed ? ppiStatus(ppi) : "ok";
-  const grows = "!h-auto min-h-7 py-1 leading-tight"; // "Print size (300 ppi)" takes two lines, more in other languages
   const known = (n.image?.pixelWidth ?? 0) > 0;
-  const fit = (to: "proportions" | "actual" | "print", label: string) => (
-    <Button className={grows} isDisabled={!known} onPress={() => run(fitImageOps(scene, selection, to))}>{label}</Button>
+  const stretched = known && Math.abs((n.width * n.image!.pixelHeight!) / n.image!.pixelWidth! - n.height) > 0.5;
+  // Each only where it does something: a picture as large as its pixels is for a screen, 300 ppi is for paper.
+  const fit = (to: "proportions" | "actual" | "print", label: string) => fitImageOps(scene, selection, to).length > 0 && (
+    <Button onPress={() => run(fitImageOps(scene, selection, to))}>{label}</Button>
   );
   return (
     <Box title={t("Image file")}>
@@ -114,12 +115,11 @@ export function ImageLinkControls() {
         {printed && ppi !== null ? ` · ${Math.round(ppi)} ppi` : ""}
       </p>
       {status === "low" && <p role="status" className="text-[12px] text-danger">{t("Low resolution for print: under 150 ppi at this size.")}</p>}
-      <div className="grid grid-cols-2 gap-1.5">
+      <div className="flex flex-col gap-1.5">
         {/* Another picture in the same place: what one comes here for, so first and in the words anyone would use. */}
-        <Button className={`${grows} col-span-2`} onPress={() => { void pickImageFile().then((f) => { if (f) void relinkImage(n.id, f); }); }}>{t("Replace…")}</Button>
-        {fit("proportions", "Original proportions")}
-        {fit("actual", "Actual size")}
-        {printed && fit("print", "Print size (300 ppi)")}
+        <Button onPress={() => replaceImage(n.id)}>{t("Replace…")}</Button>
+        {stretched && fit("proportions", "Original proportions")}
+        {printed ? fit("print", "Print size (300 ppi)") : fit("actual", "Actual size")}
       </div>
     </Box>
   );

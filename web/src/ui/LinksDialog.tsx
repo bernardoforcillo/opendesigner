@@ -2,7 +2,7 @@ import { useT } from "@/i18n";
 import { ListDialog } from "@/shared/components/molecules/ListDialog";
 import { showNode } from "@/canvas/zoomCommands";
 import { useScene } from "@/store/store";
-import { imageLinks, pickImageFile, ppiStatus, relinkImage } from "@/tools/imageLinks";
+import { imageLinks, ppiStatus, replaceImage } from "@/tools/imageLinks";
 import { Button } from "@/ui/ds";
 
 // LINKS (document menu): every image of the document with the file it came from, its size, its effective
@@ -31,7 +31,7 @@ export function LinksDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
                 {pageName(l.pageId)} · {l.pixelWidth > 0 ? `${l.pixelWidth} × ${l.pixelHeight} px` : t("size unknown")}{l.ppi !== null ? ` · ${Math.round(l.ppi)} ppi` : ""}
               </span>
             </button>
-            <Button onPress={() => { void pickImageFile().then((f) => { if (f) void relinkImage(l.id, f); }); }}>{t("Replace…")}</Button>
+            <Button onPress={() => replaceImage(l.id)}>{t("Replace…")}</Button>
           </li>
         ))}
       </ul>
