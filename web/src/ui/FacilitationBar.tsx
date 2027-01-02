@@ -63,10 +63,10 @@ export function FacilitationBar({ myId }: { myId: string }) {
   }
 
   return (
-    // Top left, and on a wide canvas no wider than what the "Getting started" card (top right, 232px) leaves:
-    // centred, the bar covered the card's left edge and its first letters.
+    // The time, the dots, and what one says: three groups that go one under the other when there is no room,
+    // each whole, with the cross in the corner either way. Wrapped button by button, a divider was left at the end of a line.
     // In the strip a phone leaves beside an open panel only a running countdown stays.
-    <div role="group" aria-label={t("Facilitation")} className={`${timer ? "@max-[220px]:[&>*:not([role=timer])]:hidden" : "@max-[220px]:hidden"} absolute left-3 top-3 z-20 flex max-w-[calc(100%-1.5rem)] flex-wrap @min-[640px]:max-w-[calc(100%-232px-2.25rem)] items-center gap-1 rounded-xl bg-raised p-1 text-[12px] text-fg shadow-bar`}>
+    <div role="group" aria-label={t("Facilitation")} className={`${timer ? "@max-[220px]:[&>*:not([role=timer])]:hidden" : "@max-[220px]:hidden"} absolute left-3 top-3 z-20 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-raised p-1 pr-9 text-[12px] text-fg shadow-bar`}>
       {timer ? (
         <span className="flex flex-wrap items-center gap-1 px-1" role="timer" aria-label={t("Timer")}>
           <span className={`font-mono text-[13px] font-semibold tabular-nums ${now >= timer.endMs ? "text-danger" : ""}`}>{formatRemaining(timer.endMs, now)}</span>
@@ -75,19 +75,21 @@ export function FacilitationBar({ myId }: { myId: string }) {
         </span>
       ) : (
         <span className="flex items-center gap-0.5" role="group" aria-label={t("Start a timer")}>
+          <Icon name="clock" size={13} className="ml-1.5 text-fg-subtle" />
           {[1, 3, 5].map((m) => (
             <button key={m} type="button" className={BTN} aria-label={t("{n} min", { n: m })} onClick={() => f.startTimer(m * 60)}>{t("{n}m", { n: m })}</button>
           ))}
         </span>
       )}
-      <span className="mx-1 h-5 w-px bg-line" />
-      <span className="px-1 tabular-nums" role="status" aria-label={t("Dots left")}>{t("{left}/{total} dots", { left: f.votesPerPerson - f.votes.length, total: f.votesPerPerson })}</span>
+      <div className="flex items-center gap-0.5">
+      <span className="px-2 tabular-nums" role="status" aria-label={t("Dots left")}>{t("{left}/{total} dots", { left: f.votesPerPerson - f.votes.length, total: f.votesPerPerson })}</span>
       {f.votes.length > 0 && <button type="button" className={BTN} onClick={() => f.clearVotes()}>{t("Take back")}</button>}
       <button type="button" className={BTN} aria-pressed={showResults} onClick={() => setShowResults((v) => !v)}>{t("Results")}</button>
-      <span className="mx-1 h-5 w-px bg-line" />
+      </div>
+      <div className="flex flex-wrap items-center gap-1">
       <span role="group" aria-label={t("Reactions")} className="flex items-center">
         {REACTIONS.map((r) => (
-          <button key={r} type="button" className={BTN} aria-label={t("React {emoji}", { emoji: r })} onClick={() => f.react(r)}>{r}</button>
+          <button key={r} type="button" className={`${BTN} !px-1.5`} aria-label={t("React {emoji}", { emoji: r })} onClick={() => f.react(r)}>{r}</button>
         ))}
       </span>
       <form
@@ -117,9 +119,10 @@ export function FacilitationBar({ myId }: { myId: string }) {
           {others.map((p) => <option key={p.clientId} value={p.clientId}>{p.nickname}</option>)}
         </select>
       </label>}
-      <button type="button" className={`${BTN} px-1.5`} aria-label={t("Collapse {name}", { name: t("Meeting") })} aria-expanded={true} onClick={() => setChoice(false)}><Icon name="x" size={12} /></button>
+      </div>
+      <button type="button" className={`${BTN} absolute right-1 top-1 px-1.5`} aria-label={t("Collapse {name}", { name: t("Meeting") })} aria-expanded={true} onClick={() => setChoice(false)}><Icon name="x" size={12} /></button>
       {showResults && (
-        <ol aria-label={t("Voting results")} className="mt-1 flex w-full flex-col gap-0.5 border-t border-line px-1 pt-1">
+        <ol aria-label={t("Voting results")} className="-mr-7 mt-1 flex w-[calc(100%+1.75rem)] flex-col gap-0.5 border-t border-line px-1 pt-1">
           {ranked.length === 0 && <li className="text-fg-subtle">{t("No dots yet.")}</li>}
           {ranked.slice(0, 8).map((r) => (
             <li key={r.id}>
