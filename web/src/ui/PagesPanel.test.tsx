@@ -88,7 +88,9 @@ describe("PagesPanel", () => {
     render(<PagesPanel />);
     fireEvent.click(screen.getByRole("button", { name: "Page" }));
     const pages = useScene.getState().scene!.pages;
-    const added = pages[pages.length - 1];
+    const added = pages[pages.findIndex((p) => p.id === "p2") + 1];
+    // Its place says its number; the name it was given says another.
+    expect(document.querySelector('button[aria-current="page"]')).toHaveTextContent(/^3A$/);
     expect(added).toMatchObject({ name: "Page 4", masterId: "m1", width: 400, height: 600, marginLeft: 40 });
     expect(useScene.getState().currentPageId).toBe(added.id);
     useScene.getState().undo();

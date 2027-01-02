@@ -101,12 +101,14 @@ export function PagesPanel() {
     const w = p.width ?? 400, h = p.height ?? 560;
     const master = p.masterId ? pages.find((m) => m.id === p.masterId) : undefined;
     const active = p.id === current?.id;
+    // A name nobody chose counts the pages as they were made: between two others it read "2 Page 5".
+    const name = !p.isMaster && /^Page \d+$/.test(p.name) ? "" : p.name;
     return (
       <div key={p.id}>
         <button
           type="button"
           // The number and the master under the thumbnail are read aloud too, in full words.
-          aria-label={[t("Open {name}", { name: p.name || t("page") }), ...(p.isMaster || label === "" ? [] : [`${t("Page")}: ${label}`]), ...(master ? [`${t("Master")}: ${master.name}`] : [])].join(". ")}
+          aria-label={[t("Open {name}", { name: name || t("page") }), ...(p.isMaster || label === "" ? [] : [`${t("Page")}: ${label}`]), ...(master ? [`${t("Master")}: ${master.name}`] : [])].join(". ")}
           aria-current={active ? "page" : undefined}
           onClick={() => useScene.getState().setCurrentPage(p.id)}
           onContextMenu={(e) => {
@@ -123,7 +125,7 @@ export function PagesPanel() {
           </span>
           <span className="flex w-full items-baseline justify-center gap-1.5 text-[11px]">
             <span className="font-semibold tabular-nums text-fg">{label}</span>
-            <span className="truncate text-fg-muted">{p.name}</span>
+            <span className="truncate text-fg-muted">{name}</span>
             {master && <span className="shrink-0 rounded-sm bg-surface-3 px-1 font-mono text-[10px] text-fg-subtle">{master.name.slice(0, 1)}</span>}
           </span>
         </button>

@@ -88,13 +88,19 @@ describe("page edits", () => {
     expect(shown().masterId).toBeFalsy();
   });
 
-  it("a page added from a cover is like the last page, which it follows, not another cover", () => {
+  it("a page added from a cover comes right after it and is like the page that follows, not another cover", () => {
     const shown = () => pages().find((p) => p.id === st().currentPageId)!;
     const sheet = { width: 432, height: 648 };
     st().setScene({ ...st().scene!, pages: pages().map((p) => (p.id === "b" ? { ...p, ...sheet, marginTop: 54 } : { ...p, ...sheet })) });
     st().setCurrentPage("a");
     addPage();
     expect(shown()).toMatchObject({ masterId: "m", marginTop: 54 });
+    expect(pages().map((p) => p.id)).toEqual(["a", shown().id, "b", "m", "n"]);
+    st().undo();
+    expect(pages().map((p) => p.id)).toEqual(["a", "b", "m", "n"]);
+    st().setCurrentPage("b");
+    addPage();
+    expect(pages().filter((p) => !p.isMaster).at(-1)).toBe(shown()); // after the last one, at the end
     // Of another size, it is not of the same run of pages.
     st().setScene({ ...st().scene!, pages: pages().map((p) => (p.id === "a" ? { ...p, width: 100 } : p)) });
     st().setCurrentPage("a");

@@ -7,7 +7,7 @@ import { keepCopiesOps, noteKeptCopies } from "@/tools/keepCopies";
 import { keepStoryOps } from "@/tools/keepStory";
 import { anchoredGone, keepAnchoredOps } from "@/tools/anchoredCopies";
 import { setupOf } from "@/store/docSettings";
-import { makeCreatePageWithMasterOp, makeDeleteOp, makeDeletePageOp, makeRenamePageOp, makeUpdatePageOp, uuid } from "@/tools/ops";
+import { makeCreatePageWithMasterOp, makeDeleteOp, makeDeletePageOp, makeMovePageOp, makeRenamePageOp, makeUpdatePageOp, uuid } from "@/tools/ops";
 import { withReseat } from "@/tools/pageSides";
 import { detachMasterOps, duplicatePageOps, movePageBy } from "@/tools/pageOps";
 
@@ -51,16 +51,20 @@ export function deletePage(id: string | null | undefined): boolean {
 }
 
 /**
- * The page a new one is made like: the one on screen. From a cover, with no margins and no master, it is the last page
- * when that has them, since the new page comes after it: the next page of a chapter is not another cover.
+ * The page a new one is made like: the one on screen. From a cover, with no margins and no master, it is the next page
+ * of the same size that has them: the page after a cover is not another cover.
  */
 function modelPage(pages: readonly PageLite[], current: PageLite | undefined): PageLite | undefined {
   const dressed = (p: PageLite) => !!(p.masterId || p.leftMasterId || p.marginTop || p.marginRight || p.marginBottom || p.marginLeft);
-  const last = pages.filter((p) => !p.isMaster).at(-1);
-  return current && !current.isMaster && !dressed(current) && last && dressed(last) && last.width === current.width && last.height === current.height ? last : current;
+  if (!current || current.isMaster || dressed(current)) return current;
+  return pages.slice(pages.indexOf(current) + 1).find((p) => !p.isMaster && dressed(p) && p.width === current.width && p.height === current.height) ?? current;
 }
 
-/** Adds a page like the one on screen (its size, margins and masters), or a master, and shows it. */
+/**
+ * Adds a page like the one on screen (its size, margins and masters) right after it, or a master, and shows it. It went
+ * to the end of the book, and a page for the contents had to be walked back to the cover one place at a time.
+ * Pages without a sheet are not read in a row (the areas of an app): there a new one is the last of the list.
+ */
 export function addPage(master = false): void {
   const store = useScene.getState();
   const scene = store.scene;
@@ -69,9 +73,11 @@ export function addPage(master = false): void {
   const like = master ? shown : modelPage(scene.pages, shown);
   const count = scene.pages.filter((p) => !!p.isMaster === master).length;
   const id = uuid();
-  submit([makeCreatePageWithMasterOp(id, master ? `${String.fromCharCode(65 + (count % 26))}-Master` : `Page ${count + 1}`, {
+  const make = makeCreatePageWithMasterOp(id, master ? `${String.fromCharCode(65 + (count % 26))}-Master` : `Page ${count + 1}`, {
     ...setupOf(like), ...(master ? { isMaster: true } : like && !like.isMaster ? { masterId: like.masterId, leftMasterId: like.leftMasterId } : {}),
-  })]);
+  });
+  const at = master || !shown?.width || shown.isMaster ? -1 : scene.pages.indexOf(shown) + 1;
+  submit(at > 0 && scene.pages.slice(at).some((p) => !p.isMaster) ? withReseat(scene, [make, makeMovePageOp(id, at)]) : [make]);
   store.setCurrentPage(id);
 }
 
