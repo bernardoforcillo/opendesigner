@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { WrapControls } from "@/ui/TextLayoutControls";
 import { ObjectStyleControls } from "@/ui/GraphicsControls";
 import { ThreadControls } from "@/ui/ThreadControls";
@@ -63,6 +63,9 @@ describe("properties panel sections per vertical", () => {
     useScene.setState({ selection: [] });
     render(<PropertiesPanel />);
     expect(screen.getByRole("button", { name: "PNG" })).toBeInTheDocument();
+    // Nothing drawn yet, nothing to take away.
+    act(() => useScene.getState().setScene(emptyScene("d", "d")));
+    expect(screen.queryByRole("region", { name: "Export the document" })).toBeNull();
   });
 
   it("publishing offers the page-layout sections, product and design do not", () => {

@@ -588,8 +588,11 @@ function OverrideTextField({
 function DocumentExport({ inSection = false }: { inSection?: boolean }) {
   const { t } = useT();
   const vertical = useScene((st) => verticalOf(st.scene));
+  // An empty document has nothing to take away yet.
+  const empty = useScene((st) => !st.scene || st.scene.nodes.size === 0);
   const book = vertical === "publishing";
   const btn = "flex h-7 flex-1 items-center justify-center gap-1.5 rounded-md border border-line bg-surface text-[12px] font-medium text-fg outline-none hover:border-line-strong hover:bg-surface-2 focus-visible:shadow-[var(--ring)]";
+  if (empty) return null;
   return (
     <section aria-label={t("Export the document")} className={`border-t border-line pt-3 ${inSection ? "mt-3" : "mx-3"}`}>
       <h3 className="text-[11px] font-medium text-fg-subtle">{t("Export the document")}</h3>

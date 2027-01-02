@@ -280,6 +280,14 @@ describe("runExport — PNG", () => {
 });
 
 describe("runExport — when there is nothing to export", () => {
+  it("stops saying that the page is empty once something is drawn on it", async () => {
+    install(sceneWith("Doc"));
+    await runExport({ format: "png", scope: "page", scale: 1 }, deps());
+    expect(useScene.getState().notice).toBe("Nothing to export: the page is empty.");
+    useScene.setState({ scene: sceneWith("Doc", node({ id: "a" })) });
+    expect(useScene.getState().notice).toBeNull();
+  });
+
   it("no document: downloads nothing", async () => {
     install(null);
     const d = deps();

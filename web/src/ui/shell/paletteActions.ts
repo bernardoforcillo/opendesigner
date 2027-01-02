@@ -4,6 +4,7 @@ import { runZoom } from "@/canvas/zoomCommands";
 import type { PaletteAction } from "@/store/actions";
 import { useFlowUi, type EditorMode } from "@/store/flowUi";
 import { useScene } from "@/store/store";
+import { sayUntilNextChange } from "@/store/passingNotice";
 import { useSpreadView } from "@/store/spread";
 import { showDockTab, type DockTab } from "@/store/dock";
 import { renameSelected } from "@/ui/shell/renameSelected";
@@ -47,20 +48,6 @@ const MODE_LABEL: Record<EditorMode, MessageKey> = { board: "Board", design: "De
 const ACTS_ON_SELECTION = /^(align|arrange|prop):|^zoom:selection$|^select:(parent|children)$|^text:(bold|italic|underline|strikethrough)$|^edit:(?!undo$|redo$|selectAll$|paste$|(add|duplicate|delete)-page$)/;
 // Their effect is not in the document when they return: the clipboard, or an answer from the server.
 const NOT_SEEN_AT_ONCE = new Set(["edit:copy", "edit:cut", "edit:component", "edit:rename", "zoom:selection"]);
-
-// It speaks of one command on one selection, in one mode: with any of them changed it would be a lie, so it goes by itself.
-function sayUntilNextChange(notice: string): void {
-  useScene.setState({ notice });
-  const { scene, selection } = useScene.getState();
-  const { mode, presenting } = useFlowUi.getState();
-  const end = () => {
-    stopScene();
-    stopMode();
-    if (useScene.getState().notice === notice) useScene.setState({ notice: null });
-  };
-  const stopScene = useScene.subscribe((st) => { if (st.notice !== notice || st.scene !== scene || st.selection !== selection) end(); });
-  const stopMode = useFlowUi.subscribe((st) => { if (st.mode !== mode || st.presenting !== presenting) end(); });
-}
 
 function saysWhenIdle(run: () => void, tr: Translator, seenAtOnce: boolean): () => void {
   return () => {

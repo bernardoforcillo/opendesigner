@@ -2,6 +2,7 @@ import { errorText } from "@/rpc/errorText";
 import { expandInstances, fileScene } from "@/export/expand";
 import { writtenScene } from "@/store/variables";
 import { documentLanguage } from "@/store/documentLanguage";
+import { sayUntilNextChange } from "@/store/passingNotice";
 import { useScene } from "@/store/store";
 import { fontString } from "@/renderer/text";
 import { assetUrl } from "@/rpc/assets";
@@ -396,7 +397,7 @@ export async function runExport(req: ExportRequest, deps: ExportDeps = {}): Prom
     const page = resolved.pages.find((p) => p.id === (currentPageId ?? resolved.pages[0]?.id));
     const region = exportRegion(scene, selection, req.scope, measure, sheetOf(page));
     if (!region) {
-      useScene.setState({ notice: req.scope === "selection" ? nothingSelected() : emptyPage() });
+      sayUntilNextChange(req.scope === "selection" ? nothingSelected() : emptyPage());
       return false;
     }
 
@@ -540,7 +541,7 @@ async function writeDocument(format: DocumentExportFormat, deps: DocumentExportD
         { ...printDeps(deps, measure), now: deps.now },
       );
       if (!pdf) {
-        useScene.setState({ notice: everyPageEmpty() });
+        sayUntilNextChange(everyPageEmpty());
         return false;
       }
       (deps.download ?? downloadBlob)(new Blob([pdf.bytes as BlobPart], { type: PDF_MIME }), documentFileName(scene.name, "pdf"));
@@ -560,7 +561,7 @@ async function writeDocument(format: DocumentExportFormat, deps: DocumentExportD
       const images = await loadDeckImages(raw, deps);
       const deck = buildPptx(scene, images, scene.name || FALLBACK_NAME);
       if (!deck) {
-        useScene.setState({ notice: noPages() });
+        sayUntilNextChange(noPages());
         return false;
       }
       (deps.download ?? downloadBlob)(new Blob([deck.bytes as BlobPart], { type: PPTX_MIME }), documentFileName(scene.name, "pptx"));
@@ -572,7 +573,7 @@ async function writeDocument(format: DocumentExportFormat, deps: DocumentExportD
     if (format === "idml") {
       const pkg = buildIdml(scene, scene.name || FALLBACK_NAME, undefined, await loadDeckImages(raw, deps));
       if (!pkg) {
-        useScene.setState({ notice: noPages() });
+        sayUntilNextChange(noPages());
         return false;
       }
       (deps.download ?? downloadBlob)(new Blob([pkg.bytes as BlobPart], { type: IDML_MIME }), documentFileName(scene.name, "idml"));
@@ -614,7 +615,7 @@ async function writeDocument(format: DocumentExportFormat, deps: DocumentExportD
       if (region) pages.push({ name: page.name, svg: "", width: region.bounds.width, height: region.bounds.height, region, text: pageReadingText(scene, page.id), imageAlts: pageImageAlts(scene, page.id) });
     }
     if (pages.length === 0) {
-      useScene.setState({ notice: everyPageEmpty() });
+      sayUntilNextChange(everyPageEmpty());
       return false;
     }
     const all = pages.flatMap((p) => p.region.nodes);
@@ -634,7 +635,8 @@ async function writeDocument(format: DocumentExportFormat, deps: DocumentExportD
     if (assets.missing > 0) useScene.setState({ notice: missingImagesNotice(assets.missing) });
     return true;
   } catch (err) {
-    useScene.setState({ notice: err instanceof NothingToFlowError ? nothingToFlow() : exportFailed(errorText(err)) });
+    if (err instanceof NothingToFlowError) sayUntilNextChange(nothingToFlow());
+    else useScene.setState({ notice: exportFailed(errorText(err)) });
     return false;
   }
 }
@@ -654,7 +656,7 @@ export async function runPackage(deps: DocumentExportDeps = {}, opts: PrintPdfOp
     const pd = { ...printDeps(deps, measure), now: deps.now };
     const pdf = await buildDocumentPdf(scene, (pageId, sheet) => exportRegion(onPage(scene, pageId), [], "page", measure, sheet ?? sheetOf(scene.pages.find((p) => p.id === pageId))), opts, pd);
     if (!pdf) {
-      useScene.setState({ notice: everyPageEmpty() });
+      sayUntilNextChange(everyPageEmpty());
       return false;
     }
     const issues = [...preflightContents(raw), ...preflightScene(scene, opts, measure), ...preflightReport(pdf.report, opts, pdf.missingImages, pdf.missingFonts)];
@@ -664,7 +666,8 @@ export async function runPackage(deps: DocumentExportDeps = {}, opts: PrintPdfOp
     sayTextLeftOut();
     return true;
   } catch (err) {
-    useScene.setState({ notice: err instanceof NothingToFlowError ? nothingToFlow() : exportFailed(errorText(err)) });
+    if (err instanceof NothingToFlowError) sayUntilNextChange(nothingToFlow());
+    else useScene.setState({ notice: exportFailed(errorText(err)) });
     return false;
   }
 }
