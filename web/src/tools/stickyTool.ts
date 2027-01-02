@@ -1,5 +1,6 @@
 import { insertDiagram } from "@/diagram/insert";
 import { renderBoard, type BoardClient } from "@/board/board";
+import { nextNoteColor } from "@/board/noteColor";
 import { useScene } from "@/store/store";
 import type { Tool } from "@/tools/types";
 
@@ -16,7 +17,7 @@ export function createStickyTool(client?: BoardClient): Tool {
 
     onPointerUp(e, ctx) {
       const at = ctx.toWorld(e);
-      void renderBoard({ kind: "sticky" }, client)
+      void renderBoard({ kind: "sticky", color: nextNoteColor() }, client)
         .then((res) => {
           if (insertDiagram(res, at) === null) return;
           const text = res.nodes.find((n) => n.shape.case === "text");

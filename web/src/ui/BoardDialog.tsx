@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useReducer, useState } from "react";
 import { NumberInput } from "@/shared/components/atoms/NumberInput";
 import { NoteSwatches } from "@/shared/components/molecules/NoteSwatches";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
-import { BOARD_OBJECTS, BoardError, STICKY_COLORS, type BoardKind } from "@/board/board";
+import { BOARD_OBJECTS, BoardError, type BoardKind } from "@/board/board";
+import { nextNoteColor } from "@/board/noteColor";
 import { placeBoard } from "@/board/placeBoard";
 import { cls } from "@/ui/ds";
 
@@ -13,7 +14,9 @@ import { cls } from "@/ui/ds";
 
 export function BoardDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   const { t, tx } = useT();
-  const [color, setColor] = useState<(typeof STICKY_COLORS)[number]>("yellow");
+  // Read at each drawing: this window stays mounted while closed, and a colour may be picked on a note meanwhile.
+  const color = nextNoteColor();
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
   const [rows, setRows] = useState(4);
   const [columns, setColumns] = useState(3);
   const [busy, setBusy] = useState(false);
@@ -62,7 +65,7 @@ export function BoardDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
           <h2 className="text-[14px] font-semibold">{t("Whiteboard")}</h2>
           <p className="text-fg-subtle">{t("Drop a ready-made object or template on the canvas. Everything is plain shapes and text: change it as you like.")}</p>
           <div className="flex flex-wrap items-center gap-3 text-[12px]">
-            <NoteSwatches value={color} onPick={setColor} />
+            <NoteSwatches value={color} onPick={redraw} />
             <label className="flex items-center gap-1">{t("Rows")}
               <NumberInput label={t("Table rows")} min={1} max={30} value={rows} onChange={(v) => setRows(Math.round(v))} className={`${cls.code} h-7 !w-14`} />
             </label>

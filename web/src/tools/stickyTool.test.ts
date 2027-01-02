@@ -2,6 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NodeSchema, type Op, type RenderBoardResponse } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { BoardClient } from "@/board/board";
+import { pickedNoteColor } from "@/board/noteColor";
 import { useScene } from "@/store/store";
 import { emptyScene } from "@/store/types";
 import { createStickyTool } from "@/tools/stickyTool";
@@ -33,6 +34,17 @@ describe("sticky tool", () => {
     expect(useScene.getState().selection).toEqual(["txt"]);
     useScene.getState().endTextEditing();
     expect(useScene.getState().selection).toEqual(["root"]);
+  });
+
+  it("makes the next note in the colour picked last", () => {
+    const renderBoard = vi.fn(async () => note());
+    const drop = () => createStickyTool({ renderBoard } as unknown as BoardClient).onPointerUp!({} as PointerEvent, { toWorld: () => ({ x: 0, y: 0 }) } as unknown as ToolContext);
+    drop();
+    expect(renderBoard).toHaveBeenLastCalledWith(expect.objectContaining({ kind: "sticky", color: "yellow" }));
+    pickedNoteColor("pink");
+    drop();
+    expect(renderBoard).toHaveBeenLastCalledWith(expect.objectContaining({ kind: "sticky", color: "pink" }));
+    pickedNoteColor("yellow");
   });
 
   it("a note left empty keeps the place where it is written", async () => {

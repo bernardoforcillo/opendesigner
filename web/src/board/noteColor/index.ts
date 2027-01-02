@@ -15,6 +15,12 @@ const EDGE = 0.85;
 const paint = (name: NoteColorName, k = 1): FillLite => { const [r, g, b] = RGB[name]; return { r: r * k, g: g * k, b: b * k, a: 1 }; };
 export const noteCss = (name: NoteColorName): string => `rgb(${RGB[name].map((c) => Math.round(c * 255)).join(" ")})`;
 
+// The colour picked last is the one the next note is made in, until the page is closed: a person sorting ideas by colour
+// writes several of the same.
+let last: NoteColorName = "yellow";
+export const nextNoteColor = (): NoteColorName => last;
+export const pickedNoteColor = (name: NoteColorName): void => { last = name; };
+
 /** The colour all the selected notes have; null when it is not one of the six, or not one. */
 export function noteColorOf(scene: SceneState, ids: readonly string[]): NoteColorName | null {
   const fills = (noteBoxes(scene, ids) ?? []).map((n) => n.fills[0]);

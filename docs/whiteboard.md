@@ -2,7 +2,7 @@
 
 An empty document opened on the **Board** offers the four templates and a first note in the middle of the canvas.
 
-With one or more sticky notes selected, the properties panel offers their six colors: paper and edge change together, in one undo step.
+With one or more sticky notes selected, the properties panel offers their six colors: paper and edge change together, in one undo step. The color picked last is the one the next note is made in, until the page is reloaded.
 
 **Document menu → Insert → Whiteboard…** drops a ready-made object at the center of the view (a board or a template goes beside the screens when the center is taken), and the MCP tool `create_board_object` (RPC `RenderBoard`) does the same for an agent. They are **not a new kind of node**: each one is a group of plain rectangles, text and vectors (drawn by `internal/board` on top of the diagram builder), so afterwards it is edited, restyled, aligned, commented and exported like anything else. The root group's `board.kind` meta says what it started as. One gesture, one undo step, the new group is selected.
 
