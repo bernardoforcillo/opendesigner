@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { tidyCardsOps } from "@/board/tidyCards";
-import { emptyScene, type NodeLite, type SceneState } from "@/store/types";
+import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
+import { makeCreateNodeOp, makeDeleteOp } from "@/tools/ops";
+import { tidyAfterOps, tidyCardsOps } from "@/board/tidyCards";
+import { emptyScene, toPbNode, type NodeLite, type SceneState } from "@/store/types";
 
 const node = (id: string, name: string, kind: NodeLite["kind"], x: number, y: number, width: number, height: number, over: Partial<NodeLite> = {}): NodeLite => ({
   id, parentId: "g", orderKey: id, name, kind, x, y, width, height, visible: true, opacity: 1, rotation: 0, fills: [], strokes: [], cornerRadius: 0, clipsContent: false, ...over,
@@ -20,6 +22,20 @@ const drop = (x: number, y: number) => {
   const ops = tidyCardsOps(s, { a1: { x, y }, a1t: { x: x + 10, y: y + 10 } }, { a1: { x: 12, y: 52 }, a1t: { x: 22, y: 62 } });
   return Object.fromEntries(ops.map((o) => o.kind.case === "setProps" ? [o.kind.value.id, o.kind.value.mask?.paths.includes("height") ? { height: o.kind.value.patch!.height } : { x: o.kind.value.patch!.x, y: o.kind.value.patch!.y }] : []));
 };
+
+const places = (ops: Op[]) => Object.fromEntries(ops.map((o) => o.kind.case === "setProps" ? [o.kind.value.id, o.kind.value.mask?.paths.includes("height") ? o.kind.value.patch!.height : o.kind.value.patch!.y] : []));
+
+describe("cards taken away or added", () => {
+  it("the column closes up on a card that is deleted", () => {
+    expect(places(tidyAfterOps(board(), [makeDeleteOp("a1"), makeDeleteOp("a1t")], ["a1", "a1t"]))).toEqual({ a2: 52, a2t: 62 });
+  });
+  it("a duplicate goes right after the card it was made of", () => {
+    const s = board();
+    const copy = (id: string, as: string) => { const n = toPbNode(s.nodes.at(id)); n.id = as; n.x += 16; n.y += 16; n.orderKey = `z${as}`; return makeCreateNodeOp(n); };
+    expect(places(tidyAfterOps(s, [copy("a1", "n"), copy("a1t", "nt")], []))).toEqual({ n: 134, nt: 144, a2: 216, a2t: 226, C1: 300, C2: 300 });
+  });
+  it("nothing to do for other layers", () => expect(tidyAfterOps(board(), [makeDeleteOp("C2")], ["C2"])).toEqual([]));
+});
 
 describe("a kanban card that is dropped", () => {
   it("takes its place between the others; the column it left closes up, and all grow for a third one", () => {

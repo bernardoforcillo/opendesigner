@@ -1,3 +1,4 @@
+import { tidyAfterOps } from "@/board/tidyCards";
 import { useFlowUi } from "@/store/flowUi";
 import { cameraToFit, isFullyVisible } from "@/flow/camera";
 import { verticalOf } from "@/store/docSettings";
@@ -1021,7 +1022,7 @@ function pasteNodes(given: readonly NodeLite[], links?: readonly TransitionLite[
   // the FINAL scene (the one containing the newly created nodes) -- see the
   // comment on `intended` in store.ts.
   useScene.getState().setSelection(ids);
-  useScene.getState().endGesture(ops);
+  useScene.getState().endGesture([...ops, ...tidyAfterOps(scene, ops, [])]);
   // A copy placed beside may be past the edge of the view: the view comes to hold the originals and the copies.
   if (beside) {
     const inPaste = new Set(nodes.map((n) => n.id));

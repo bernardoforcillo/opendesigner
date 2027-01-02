@@ -1,3 +1,4 @@
+import { tidyAfterOps } from "@/board/tidyCards";
 import { keepArrowsOps } from "@/tools/keepArrows";
 import { anchoredGone } from "@/tools/anchoredCopies";
 import { keepStoryOps } from "@/tools/keepStory";
@@ -133,7 +134,7 @@ export function removeInOneStep(scene: SceneState, ids: readonly string[]): bool
   if (ops.length === 0) return false;
   const store = useScene.getState();
   store.beginGesture();
-  store.endGesture(ops);
+  store.endGesture([...ops, ...tidyAfterOps(scene, ops, ids)]);
   noteKeptCopies(copiesKept(scene, ids));
   return true;
 }
