@@ -125,6 +125,19 @@ describe("useDocumentActions", () => {
     useScene.getState().setScene(null);
   });
 
+  it.each([["it", "indice"], ["es", "índice"]] as const)("the word for the contents of a book finds them first, not the index of terms (%s)", async (lang, q) => {
+    const { useScene } = await import("@/store/store");
+    const { emptyScene } = await import("@/store/types");
+    const { rankActions } = await import("@/store/actions");
+    const { registerCatalog, useLanguage } = await import("@/i18n");
+    registerCatalog(lang, lang === "it" ? (await import("@/i18n/locales/it")).it : (await import("@/i18n/locales/es")).es);
+    useScene.getState().setScene({ ...emptyScene("d", "d"), settings: { vertical: "publishing" } });
+    useLanguage.setState({ lang });
+    try {
+      expect(rankActions(Object.values(get()), q).map((a) => a.id).slice(0, 2)).toEqual(["menu:contents", "menu:index"]);
+    } finally { useLanguage.setState({ lang: "en" }); }
+  });
+
   it("is found by the words people type for it, below anything found by name", async () => {
     const { useScene } = await import("@/store/store");
     const { emptyScene } = await import("@/store/types");
