@@ -6,7 +6,7 @@ import type { SceneState } from "@/store/types";
 import { arrangeOps, arrangeSelection } from "@/tools/arrange";
 import { canCreateComponent, createComponentFromSelection } from "@/tools/createComponent";
 import { canDeletePage, canMovePage, deletePage, duplicatePage, movePage } from "@/tools/pageEdits";
-import { replaceImage } from "@/tools/imageLinks";
+import { holdsPicture, replaceImage } from "@/tools/imageLinks";
 import { renameSelected } from "@/ui/shell/renameSelected";
 import { copySelection, cutSelection, duplicateSelection, pasteClipboard } from "@/tools/clipboard";
 import { selectAllIds, toggleSelectionVisible } from "@/tools/selectionKeys";
@@ -84,7 +84,7 @@ export function contextMenuEntries(scene: SceneState, selection: readonly string
     { id: "duplicate", label: "Duplicate", shortcut: `${mod}D`, onSelect: () => { duplicateSelection(); } },
     { type: "separator" },
     ...instanceEntries(scene, selection),
-    ...(selection.length === 1 && scene.nodes.get(selection[0]!)?.kind === "image"
+    ...(selection.length === 1 && holdsPicture(scene, scene.nodes.get(selection[0]!))
       ? [{ id: "replace-image", label: "Replace…", onSelect: () => replaceImage(selection[0]!) }, { type: "separator" }] satisfies MenuEntry[] : []),
     ...(canCreateComponent(scene, selection) && scene.nodes.at(selection[0]!)?.kind !== "instance"
       ? [{ id: "component", label: "Create component", shortcut: `${mod}Alt+K`, onSelect: createComponentFromSelection } satisfies MenuEntry] : []),

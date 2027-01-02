@@ -6,7 +6,7 @@ import { makeSetImageOp, makeSetPropsOp } from "@/tools/ops";
 import { pointsPerUnit } from "@/store/docSettings";
 import { pageOf } from "@/store/instanceOps";
 import { useScene } from "@/store/store";
-import type { NodeLite, SceneState } from "@/store/types";
+import { toPbFills, type NodeLite, type SceneState } from "@/store/types";
 
 // LINKED IMAGES. An image node is a reference to a file in the document's asset store plus what is known about the
 // file it was placed from: its name and its size in pixels (recorded when it is dropped). That is what the
@@ -70,7 +70,7 @@ export function fitImageOps(scene: SceneState, ids: readonly string[], mode: Fit
 
 /**
  * Relinks image node `nodeId` to `file`: measures and uploads it, then replaces the source in one gesture, keeping the
- * node's width and restoring the new image's shape. Failures end up in `notice`. Returns whether it worked.
+ * node's width and restoring the new image's shape. A shape painted with a picture keeps its own shape. Failures end up in `notice`. Returns whether it worked.
  */
 export async function relinkImage(nodeId: string, file: File, deps: ImageDropDeps = defaultDeps): Promise<boolean> {
   const store = useScene.getState();
@@ -86,8 +86,13 @@ export async function relinkImage(nodeId: string, file: File, deps: ImageDropDep
     const ref = await deps.upload(docId, file);
     const st = useScene.getState();
     const n = st.scene?.nodes.get(nodeId);
-    if (!st.scene || st.scene.id !== docId || !n || n.kind !== "image" || st.gesture) return false;
+    if (!st.scene || st.scene.id !== docId || !n || !holdsPicture(st.scene, n) || st.gesture) return false;
     st.beginGesture();
+    if (n.kind !== "image") {
+      const fills = n.fills.map((f) => (f.image ? { ...f, image: { ...f.image, assetHash: ref.hash } } : f));
+      st.endGesture([makeSetPropsOp(nodeId, { fills: toPbFills(fills) }, ["fills"])]);
+      return true;
+    }
     // A layer still called after its old file takes the name of the new one; a name somebody gave it stays.
     const named = n.name !== "" && n.name === n.image?.originalName;
     st.endGesture([
@@ -114,6 +119,11 @@ export function pickImageFile(): Promise<File | null> {
     document.body.appendChild(input);
     input.click();
   });
+}
+
+/** A picture, or a shape whose own fill is one: what Replace acts on. A shared style's picture is the style's. */
+export function holdsPicture(scene: SceneState, n: NodeLite | undefined): boolean {
+  return !!n && (n.kind === "image" || (n.fills.some((f) => f.image) && !(n.fillStyleId && scene.paintStyles[n.fillStyleId])));
 }
 
 /** Asks for a file and puts it in the place of the picture `nodeId`. */

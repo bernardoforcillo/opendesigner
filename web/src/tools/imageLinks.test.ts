@@ -67,6 +67,15 @@ describe("relinkImage", () => {
     expect(useScene.getState().scene!.nodes.get("a")).toMatchObject({ image: { originalName: "photo.jpg" }, height: 72 });
   });
 
+  it("changes the picture a shape is painted with, and leaves the shape as it is", async () => {
+    const fills = [{ r: 0.8, g: 0.8, b: 0.8, a: 1, image: { assetHash: "a".repeat(64), mode: "fit" as const } }];
+    install(scene([image("a", { kind: "rect", image: undefined, cornerRadius: 30, fills }), image("b", { kind: "rect", image: undefined })]));
+    const file = new File(["x"], "new.png", { type: "image/png" });
+    expect(await relinkImage("a", file, deps)).toBe(true);
+    expect(useScene.getState().scene!.nodes.get("a")).toMatchObject({ width: 144, height: 72, cornerRadius: 30, fills: [{ image: { assetHash: "c".repeat(64), mode: "fit" } }] });
+    expect(await relinkImage("b", file, deps)).toBe(false);
+  });
+
   it("renames a layer still called after its old file, and keeps a name somebody gave", async () => {
     install(scene([image("a", { name: "photo.jpg" }), image("b", { name: "Hero" })]));
     const file = new File(["x"], "new.png", { type: "image/png" });
