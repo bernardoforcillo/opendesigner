@@ -2251,6 +2251,13 @@ export const fr: Record<MessageKey, Message> = {
   "Tablet": "Tablette",
   "Desktop": "Ordinateur",
   "No frame": "Sans cadre",
+  "Ready-made sizes": "Formats prêts à l’emploi",
+  "Or drag on the canvas for a size of your own.": "Ou faites glisser sur le canevas pour choisir votre taille.",
+  "Square post": "Publication carrée",
+  "Portrait post": "Publication verticale",
+  "Social story": "Story",
+  "Slide 16:9": "Diapositive 16:9",
+  "New frame: {name}": "Nouveau cadre : {name}",
   // Home: verticals, journey, delete dialog, document cards, document not found
   "Publishing": "Édition",
   "Design × Development": "Design × Développement",

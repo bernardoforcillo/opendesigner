@@ -55,6 +55,16 @@ describe("the palette's column commands, where pages are laid out", () => {
   });
 });
 
+describe("the palette's ready-made sizes", () => {
+  it("are found by name, by measure and by where they are posted, except on a sheet of paper", () => {
+    const tools = [{ id: "frame" as const, label: "Frame" }];
+    const ids = (q: string, sheet = false) => rankActions(buildPaletteActions({ ...base, tools, sheet }), q).map((a) => a.id);
+    expect(ids("instagram").sort()).toEqual(["screen:Portrait post", "screen:Social story", "screen:Square post"]);
+    expect(ids("1440x1024")).toEqual(["screen:Desktop"]);
+    expect(ids("instagram", true)).toEqual([]);
+  });
+});
+
 describe("the palette's selection keys", () => {
   it("lists the keys of the selection by name, with the key beside each", () => {
     const list = buildPaletteActions(base);

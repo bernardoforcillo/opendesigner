@@ -2250,6 +2250,13 @@ export const it: Record<MessageKey, Message> = {
   "Tablet": "Tablet",
   "Desktop": "Desktop",
   "No frame": "Nessuna cornice",
+  "Ready-made sizes": "Formati pronti",
+  "Or drag on the canvas for a size of your own.": "Oppure trascina sulla tela per la misura che vuoi.",
+  "Square post": "Post quadrato",
+  "Portrait post": "Post verticale",
+  "Social story": "Storia per i social",
+  "Slide 16:9": "Diapositiva 16:9",
+  "New frame: {name}": "Nuovo riquadro: {name}",
   // Home: verticals, journey, delete dialog, document cards, document not found
   "Publishing": "Editoria",
   "Design × Development": "Design × Sviluppo",

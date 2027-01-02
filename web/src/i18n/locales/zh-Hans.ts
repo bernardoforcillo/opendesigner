@@ -2250,6 +2250,13 @@ export const zhHans: Record<MessageKey, Message> = {
   "Tablet": "平板",
   "Desktop": "桌面",
   "No frame": "无外框",
+  "Ready-made sizes": "预设尺寸",
+  "Or drag on the canvas for a size of your own.": "或在画布上拖动以自定义尺寸。",
+  "Square post": "方形帖子",
+  "Portrait post": "竖版帖子",
+  "Social story": "社交快拍",
+  "Slide 16:9": "幻灯片 16:9",
+  "New frame: {name}": "新建画框：{name}",
   // Home: verticals, journey, delete dialog, document cards, document not found
   "Publishing": "出版",
   "Design × Development": "设计 × 开发",

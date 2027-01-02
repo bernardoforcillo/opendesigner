@@ -77,6 +77,7 @@ import { LayersPanel } from "@/ui/LayersPanel";
 import { ComponentsPanel } from "@/ui/ComponentsPanel";
 import { PagesPanel } from "@/ui/PagesPanel";
 import { PropertiesPanel } from "@/ui/PropertiesPanel";
+import { ScreenSizes } from "@features/editor/components/molecules/ScreenSizes";
 import { FlowPanel } from "@/ui/FlowPanel";
 import { TransitionProperties } from "@features/editor/components/organisms/TransitionProperties";
 import { ScreenMetaEditor } from "@/ui/ScreenMetaEditor";
@@ -249,6 +250,8 @@ export function App() {
   const nicknameRef = useRef(nickname);
   const presenceRef = useRef<PresenceClient | null>(null);
   const [toolId, setToolId] = useState<ToolId>("select");
+  // A page with a size is a sheet of paper: the sizes of screens and posts are for an open page.
+  const sheet = useScene((s) => !!s.scene?.pages.find((p) => p.id === s.currentPageId)?.width);
   // The document does not open (it does not exist): in place of the editor, a card with "Back to Home".
   const [docError, setDocError] = useState<{ notFound: boolean; denied?: boolean; revoked?: boolean; message: string } | null>(null);
   // The mode (Design | Flows) and the prototype: view state in useFlowUi.
@@ -813,10 +816,10 @@ export function App() {
   const pageName = useScene((s) => s.scene?.pages.find((p) => p.id === s.currentPageId)?.name) || t("Page");
   const two = useScene((s) => s.selection.length === 2);
   const paletteActions = useMemo(
-    () => buildPaletteActions({ tools: toolsForMode(mode, role), chooseTool, modes: verticalDef(vertical).modes, publishing, two }, translator(lang)),
+    () => buildPaletteActions({ tools: toolsForMode(mode, role), chooseTool, modes: verticalDef(vertical).modes, publishing, two, sheet }, translator(lang)),
     // chooseTool is recreated every render but only writes a ref and a setState: the list is stable enough.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [mode, role, vertical, publishing, lang, two],
+    [mode, role, vertical, publishing, lang, two, sheet],
   );
   useEffect(() => {
     const wanted = modeFor(vertical, useFlowUi.getState().mode);
@@ -1116,6 +1119,8 @@ export function App() {
                 </div>
               </div>
             </TransitionProperties>
+          ) : toolId === "frame" && !sheet ? (
+            <ScreenSizes onDone={() => chooseTool("select")} />
           ) : (
             <PropertiesPanel />
           )}

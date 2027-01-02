@@ -2082,6 +2082,13 @@ const PLAIN = [
   "Tablet",
   "Desktop",
   "No frame",
+  "Ready-made sizes",
+  "Or drag on the canvas for a size of your own.",
+  "Square post",
+  "Portrait post",
+  "Social story",
+  "Slide 16:9",
+  "New frame: {name}",
   // Home: verticals, journey, delete dialog, document cards, document not found
   "Publishing",
   "Design × Development",

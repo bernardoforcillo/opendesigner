@@ -2250,6 +2250,13 @@ export const ptBR: Record<MessageKey, Message> = {
   "Tablet": "Tablet",
   "Desktop": "Desktop",
   "No frame": "Sem moldura",
+  "Ready-made sizes": "Tamanhos prontos",
+  "Or drag on the canvas for a size of your own.": "Ou arraste na tela para usar o tamanho que quiser.",
+  "Square post": "Post quadrado",
+  "Portrait post": "Post vertical",
+  "Social story": "Story",
+  "Slide 16:9": "Slide 16:9",
+  "New frame: {name}": "Novo quadro de tela: {name}",
   // Home: verticals, journey, delete dialog, document cards, document not found
   "Publishing": "Editorial",
   "Design × Development": "Design × Desenvolvimento",

@@ -1,4 +1,5 @@
 import { tryPrototype } from "@/flow/tryPrototype";
+import { addScreen, SCREEN_SIZES } from "@/tools/addScreen";
 import { addPage, deletePage, duplicatePage } from "@/tools/pageEdits";
 import { runZoom } from "@/canvas/zoomCommands";
 import type { PaletteAction } from "@/store/actions";
@@ -73,6 +74,8 @@ export function buildPaletteActions(o: {
   publishing: boolean;
   /** Two objects are selected: they can be joined. */
   two?: boolean;
+  /** The page on screen is a sheet: the sizes of screens and posts would land beside the paper. */
+  sheet?: boolean;
 }, tr: Translator = EN): PaletteAction[] {
   const out: PaletteAction[] = [];
   // One entry, written once: `text` gives its label and group in a language.
@@ -86,6 +89,10 @@ export function buildPaletteActions(o: {
   for (const a of out) {
     const also = TOOL_ALSO[a.id.slice(5) as ToolId];
     if (also) a.also = [...new Set([tr.t(also), EN.t(also)])].join(", ");
+  }
+  if (!o.publishing && !o.sheet && o.tools.some((x) => x.id === "frame")) for (const s of SCREEN_SIZES) {
+    add(`screen:${s.name}`, (x) => ({ label: x.t("New frame: {name}", { name: x.t(s.name) }), group: x.t("Edit") }), () => { o.chooseTool("select"); addScreen(s); });
+    out[out.length - 1]!.also = [`${s.width}x${s.height}`, `${s.width} × ${s.height}`, ...(s.width === 1080 ? ["Instagram, social"] : [])].join(", ");
   }
   for (const m of o.modes) add(`mode:${m}`, (x) => ({ label: x.t("Go to {mode}", { mode: x.t(MODE_LABEL[m]) }), group: x.t("Modes") }), () => useFlowUi.getState().setMode(m));
   // What people come to a mode FOR finds the mode: "code", "zip" or "download" used to find an object

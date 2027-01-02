@@ -2250,6 +2250,13 @@ export const es: Record<MessageKey, Message> = {
   "Tablet": "Tableta",
   "Desktop": "Escritorio",
   "No frame": "Sin marco",
+  "Ready-made sizes": "Tamaños listos",
+  "Or drag on the canvas for a size of your own.": "O arrastra en el lienzo para darle el tamaño que quieras.",
+  "Square post": "Publicación cuadrada",
+  "Portrait post": "Publicación vertical",
+  "Social story": "Historia para redes",
+  "Slide 16:9": "Diapositiva 16:9",
+  "New frame: {name}": "Nuevo marco: {name}",
   // Home: verticals, journey, delete dialog, document cards, document not found
   "Publishing": "Edición",
   "Design × Development": "Diseño × Desarrollo",

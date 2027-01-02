@@ -2250,6 +2250,13 @@ export const ja: Record<MessageKey, Message> = {
   "Tablet": "タブレット",
   "Desktop": "デスクトップ",
   "No frame": "フレームなし",
+  "Ready-made sizes": "用意されたサイズ",
+  "Or drag on the canvas for a size of your own.": "キャンバス上をドラッグして好きなサイズにすることもできます。",
+  "Square post": "正方形の投稿",
+  "Portrait post": "縦長の投稿",
+  "Social story": "SNS ストーリー",
+  "Slide 16:9": "スライド 16:9",
+  "New frame: {name}": "新しいフレーム: {name}",
   // Home: verticals, journey, delete dialog, document cards, document not found
   "Publishing": "出版",
   "Design × Development": "デザイン × 開発",

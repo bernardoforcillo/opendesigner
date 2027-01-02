@@ -2250,6 +2250,13 @@ export const de: Record<MessageKey, Message> = {
   "Tablet": "Tablet",
   "Desktop": "Desktop",
   "No frame": "Kein Rahmen",
+  "Ready-made sizes": "Fertige Größen",
+  "Or drag on the canvas for a size of your own.": "Oder ziehen Sie auf der Arbeitsfläche eine eigene Größe auf.",
+  "Square post": "Quadratischer Beitrag",
+  "Portrait post": "Beitrag im Hochformat",
+  "Social story": "Social-Media-Story",
+  "Slide 16:9": "Folie 16:9",
+  "New frame: {name}": "Neuer Rahmen: {name}",
   // Home: verticals, journey, delete dialog, document cards, document not found
   "Publishing": "Publishing",
   "Design × Development": "Design × Entwicklung",
