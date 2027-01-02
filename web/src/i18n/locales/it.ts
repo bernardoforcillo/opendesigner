@@ -123,7 +123,7 @@ export const it: Record<MessageKey, Message> = {
   "Your changes were saved as you made them. Reload to carry on from where you were.": "Le tue modifiche sono state salvate man mano. Ricarica per riprendere da dove eri.",
   "Reload": "Ricarica",
   "search, replace, find text": "cerca, sostituisci, trova, cerca testo, cerca nel testo",
-  "page size, paper size, margins, bleed": "formato pagina, formato del foglio, dimensioni, margini, abbondanza",
+  "page size, paper size, margins, bleed, page settings": "formato pagina, formato del foglio, dimensioni, margini, abbondanza, impostazioni pagina, impostazione pagina",
   "guides, baseline grid": "guide, griglia delle linee di base",
   "title, subtitle, series, edition": "titolo, sottotitolo, collana, edizione",
   "masters, master pages, header, footer": "pagine mastro, mastro, intestazione, piè di pagina",

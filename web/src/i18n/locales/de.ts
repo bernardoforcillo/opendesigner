@@ -123,7 +123,7 @@ export const de: Record<MessageKey, Message> = {
   "Your changes were saved as you made them. Reload to carry on from where you were.": "Ihre Änderungen wurden laufend gespeichert. Laden Sie neu, um dort weiterzumachen, wo Sie waren.",
   "Reload": "Neu laden",
   "search, replace, find text": "suchen, ersetzen, Text suchen",
-  "page size, paper size, margins, bleed": "seitengröße, format, ränder, anschnitt, Papierformat, Seitenränder",
+  "page size, paper size, margins, bleed, page settings": "seitengröße, format, ränder, anschnitt, Papierformat, Seitenränder, Seiteneinstellungen, Seiteneinrichtung",
   "guides, baseline grid": "Hilfslinien, Grundlinienraster",
   "title, subtitle, series, edition": "Titel, Untertitel, Reihe, Auflage",
   "masters, master pages, header, footer": "Musterseiten, Mustervorlagen, Kopfzeile, Fußzeile",

@@ -123,7 +123,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Your changes were saved as you made them. Reload to carry on from where you were.": "你的更改已随时保存。重新加载即可从刚才的位置继续。",
   "Reload": "重新加载",
   "search, replace, find text": "查找, 搜索, 替换, 查找文字",
-  "page size, paper size, margins, bleed": "页面大小, 尺寸, 页边距, 出血, 纸张大小",
+  "page size, paper size, margins, bleed, page settings": "页面大小, 尺寸, 页边距, 出血, 纸张大小, 页面配置",
   "guides, baseline grid": "参考线, 基线网格",
   "title, subtitle, series, edition": "书名, 标题, 副标题, 丛书, 版次",
   "masters, master pages, header, footer": "主页, 母版, 页眉, 页脚",

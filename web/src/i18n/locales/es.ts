@@ -123,7 +123,7 @@ export const es: Record<MessageKey, Message> = {
   "Your changes were saved as you made them. Reload to carry on from where you were.": "Tus cambios se guardaron a medida que los hacías. Recarga para seguir donde estabas.",
   "Reload": "Recargar",
   "search, replace, find text": "buscar, reemplazar, sustituir, buscar texto",
-  "page size, paper size, margins, bleed": "tamaño de página, márgenes, sangrado, tamaño del papel",
+  "page size, paper size, margins, bleed, page settings": "tamaño de página, márgenes, sangrado, tamaño del papel, configuración de página, ajustes de página",
   "guides, baseline grid": "guías, cuadrícula base",
   "title, subtitle, series, edition": "título, subtítulo, serie, edición",
   "masters, master pages, header, footer": "páginas maestras, maestras, encabezado, pie de página",

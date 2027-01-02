@@ -207,7 +207,7 @@ const PLAIN = [
   "docx, xlsx, csv, import a document, import a chapter, manuscript, spreadsheet", "toc, chapters, summary", "footnotes, notes",
   // Words people type for a command that its name does not contain: searched by the palette, never shown.
   "search, replace, find text",
-  "page size, paper size, margins, bleed", "guides, baseline grid", "title, subtitle, series, edition", "masters, master pages, header, footer",
+  "page size, paper size, margins, bleed, page settings", "guides, baseline grid", "title, subtitle, series, edition", "masters, master pages, header, footer",
   "align horizontal centers, align center", "align vertical centers, align middle", "distribute horizontal spacing, space evenly", "distribute vertical spacing, space evenly",
   "Frame selection", "Deselect", "play, preview", "dark mode", "light mode", "actual size, zoom 100%", "fit page, fit window, fit to screen", "move tool, pointer", "select parent", "select child", "select none", "wrap in frame", "remove, clear", "move to front", "move to back", "boolean, merge shapes", "page numbers, sections",
   "isbn, publisher, author",

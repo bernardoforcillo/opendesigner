@@ -123,7 +123,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Your changes were saved as you made them. Reload to carry on from where you were.": "Suas alterações foram salvas à medida que você as fazia. Recarregue para continuar de onde estava.",
   "Reload": "Recarregar",
   "search, replace, find text": "buscar, substituir, localizar, procurar texto",
-  "page size, paper size, margins, bleed": "tamanho da página, margens, sangria, tamanho do papel",
+  "page size, paper size, margins, bleed, page settings": "tamanho da página, margens, sangria, tamanho do papel, configurações de página, ajustes de página",
   "guides, baseline grid": "guias, grade de linha de base",
   "title, subtitle, series, edition": "título, subtítulo, série, edição",
   "masters, master pages, header, footer": "páginas-mestre, mestre, cabeçalho, rodapé",

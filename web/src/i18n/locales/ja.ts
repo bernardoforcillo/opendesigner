@@ -123,7 +123,7 @@ export const ja: Record<MessageKey, Message> = {
   "Your changes were saved as you made them. Reload to carry on from where you were.": "変更はその都度保存されています。再読み込みすると続きから再開できます。",
   "Reload": "再読み込み",
   "search, replace, find text": "検索, 置換, テキストを探す",
-  "page size, paper size, margins, bleed": "ページサイズ, 判型, マージン, 余白, 裁ち落とし, 用紙サイズ",
+  "page size, paper size, margins, bleed, page settings": "ページサイズ, 判型, マージン, 余白, 裁ち落とし, 用紙サイズ, ページの設定",
   "guides, baseline grid": "ガイド, ベースライングリッド",
   "title, subtitle, series, edition": "タイトル, 書名, サブタイトル, シリーズ, 版",
   "masters, master pages, header, footer": "マスターページ, マスター, ヘッダー, フッター",
