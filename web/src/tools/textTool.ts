@@ -6,6 +6,7 @@ import { newInkColor } from "@/canvas/typingGround";
 import { normalizeRect } from "@/canvas/geometry";
 import { nextOrderKey } from "@/store/orderKey";
 import { useScene } from "@/store/store";
+import { verticalOf } from "@/store/docSettings";
 import { drawnOnGrid, snapStep } from "@/store/viewPrefs";
 import { toPbNode, toPbTextStyle } from "@/store/types";
 import type { SceneState, TextStyleLite } from "@/store/types";
@@ -45,6 +46,17 @@ const DEFAULT_TEXT_STYLE: TextStyleLite = {
   lineHeight: DEFAULT_LINE_HEIGHT,
   align: "left",
 };
+
+/**
+ * The size a text is born with. 16 px is right on a phone; on a post of 1080 px, or on a poster, it was a speck, and the
+ * first thing to do was always to make it four times as large. In a Design document it goes by what it is written on.
+ */
+function startSize(scene: SceneState | null, parentId: string): number {
+  if (!scene || verticalOf(scene) !== "design") return DEFAULT_FONT_SIZE;
+  const on = scene.nodes.get(parentId) ?? scene.pages.find((p) => p.id === parentId);
+  const side = Math.min(on?.width ?? 0, on?.height ?? 0);
+  return Math.max(DEFAULT_FONT_SIZE, Math.round((side * 0.06) / 4) * 4);
+}
 
 // An explicit fill: without one the node would fall back to the 0.8 gray shared with shapes
 // (renderer/canvasRenderer.ts::cssColor), unreadable for text. Which colour: canvas/typingGround.ts.
@@ -144,17 +156,24 @@ export function createTextTool(): Tool {
       // layoutText uses it as maxWidth). With empty content the layout
       // still produces height 0 until something is typed, but the box height
       // remains a sensible starting point for the handles.
-      const width = box.width < slop ? DEFAULT_TEXT_WIDTH : box.width;
-      const height = box.height < slop ? DEFAULT_TEXT_HEIGHT : box.height;
+      const clicked = box.width < slop && box.height < slop;
+      const on = drawTarget(ctx.getScene(), useScene.getState().currentPageId ?? "page1", pressed, { ...box, width: box.width < slop ? DEFAULT_TEXT_WIDTH : box.width }, clicked).parentId;
+      const start = startSize(ctx.getScene(), on);
+      // In a box drawn by hand, no taller than the box.
+      const fontSize = box.height < slop ? start : Math.max(DEFAULT_FONT_SIZE, Math.min(start, Math.floor(box.height / DEFAULT_LINE_HEIGHT)));
+      const width = box.width < slop ? (DEFAULT_TEXT_WIDTH * fontSize) / DEFAULT_FONT_SIZE : box.width;
+      const height = box.height < slop ? fontSize * DEFAULT_LINE_HEIGHT : box.height;
 
       const id = uuid();
       // Drawn on a screen, it belongs to that screen (tools/drawParent.ts); elsewhere, to the current page.
-      const target = drawTarget(ctx.getScene(), useScene.getState().currentPageId ?? "page1", pressed, { x: box.x, y: box.y, width, height }, box.width < slop && box.height < slop);
+      const target = drawTarget(ctx.getScene(), useScene.getState().currentPageId ?? "page1", pressed, { x: box.x, y: box.y, width, height }, clicked);
       // A click on an empty page of a book that has a running text goes on with it: the whole text area, in its style.
       // It was a label 200 wide across the margin, in the font of a screen, and a chapter started with four corrections.
       const scene = ctx.getScene();
-      const room = scene && box.width < slop && box.height < slop ? emptyTextArea(scene, target.parentId, pressed) : null;
+      const room = scene && clicked ? emptyTextArea(scene, target.parentId, pressed) : null;
       const body = room ? runningText(scene!) : null;
+      const sheet = scene?.pages.find((p) => p.id === target.parentId)?.width;
+      const edge = sheet && fontSize > DEFAULT_FONT_SIZE && target.x < sheet ? sheet - target.x : Infinity;
       const node = create(NodeSchema, body ? {
         id, parentId: target.parentId, orderKey: nextOrderKey(scene), name: "Text", visible: true, opacity: 1, ...room,
         fills: toPbNode(body.like).fills,
@@ -169,14 +188,14 @@ export function createTextTool(): Tool {
         ...drawnOnGrid({
           x: target.x,
           y: target.y,
-          // A clicked text on a screen stops at the screen's edge instead of sticking out of it.
-          width: box.width < slop && target.room !== undefined ? Math.min(width, Math.max(MIN_TEXT_WIDTH, target.room)) : width,
+          // A clicked text on a screen, or on a sheet, stops at its edge instead of sticking out of it.
+          width: box.width < slop ? Math.min(width, Math.max(MIN_TEXT_WIDTH, target.room ?? edge)) : width,
           height,
         }, e.altKey ? 0 : snapStep(ctx.getScene())),
         // Not dragged, the height is that of one line, which the box follows from then on.
         ...(box.height < slop ? { height } : {}),
         fills: [textFill(ctx.getScene(), target.parentId, nextOrderKey(ctx.getScene()), target.x, target.y)],
-        shape: { case: "text", value: { content: "", style: toPbTextStyle(DEFAULT_TEXT_STYLE) } },
+        shape: { case: "text", value: { content: "", style: toPbTextStyle({ ...DEFAULT_TEXT_STYLE, fontSize }) } },
       });
 
       const store = useScene.getState();

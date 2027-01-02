@@ -103,6 +103,29 @@ describe("textTool", () => {
     expect(useScene.getState().gesture).toBeNull();
   });
 
+  it("in a Design document a text is born as large as what it is written on asks, and stays inside it", () => {
+    const post: NodeLite = { ...node("post", "a0"), kind: "frame", width: 1080, height: 1080 };
+    const made = (vertical: "design" | "product", page: { width?: number; height?: number }, nodes: NodeLite[], from: [number, number], to = from) => {
+      const scene = emptyScene("doc-1", "Post");
+      if (vertical === "design") scene.settings = { vertical };
+      scene.pages = [{ ...scene.pages[0], ...page }];
+      scene.nodes = nodesOf(Object.fromEntries(nodes.map((n) => [n.id, n])));
+      useScene.getState().setScene(scene);
+      const { ctx, submitted } = fakeCtx();
+      const tool = createTextTool();
+      tool.onPointerDown!(at(...from), ctx);
+      tool.onPointerUp!(at(...to), ctx);
+      const n = createdNode(submitted.find((op) => op.kind.case === "createNode")!);
+      return { size: n.shape.case === "text" ? n.shape.value.style!.fontSize : 0, width: n.width, height: n.height };
+    };
+    expect(made("design", {}, [post], [100, 100])).toEqual({ size: 64, width: 800, height: 64 * 1.2 });
+    expect(made("design", {}, [post], [680, 100]).width).toBe(400); // to the edge of the post
+    expect(made("design", {}, [post], [100, 100], [500, 160])).toEqual({ size: 50, width: 400, height: 60 }); // in the box drawn
+    expect(made("design", { width: 842, height: 1191 }, [], [442, 100])).toMatchObject({ size: 52, width: 400 }); // an A3 sheet
+    expect(made("design", {}, [], [100, 100]).size).toBe(16); // the open canvas says nothing
+    expect(made("product", {}, [post], [100, 100]).size).toBe(16); // an app is read at 16
+  });
+
   it("a click on an empty page of a book goes on with its running text, over the whole text area", () => {
     const scene = emptyScene("doc-1", "Book");
     scene.settings = { vertical: "publishing" };
