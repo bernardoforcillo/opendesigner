@@ -1395,7 +1395,6 @@ export const fr: Record<MessageKey, Message> = {
   "Series": "Collection",
   "Number in series": "Numéro dans la collection",
   "Edition": "Édition",
-  "Language (ISO 639-2)": "Langue (ISO 639-2)",
   "Publisher": "Éditeur",
   "Imprint": "Collection éditoriale",
   "Publication date": "Date de publication",

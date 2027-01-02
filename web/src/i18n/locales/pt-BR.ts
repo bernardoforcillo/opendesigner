@@ -1394,7 +1394,6 @@ export const ptBR: Record<MessageKey, Message> = {
   "Series": "Coleção",
   "Number in series": "Número na coleção",
   "Edition": "Edição",
-  "Language (ISO 639-2)": "Idioma (ISO 639-2)",
   "Publisher": "Editora",
   "Imprint": "Selo editorial",
   "Publication date": "Data de publicação",

@@ -12,6 +12,11 @@ const SHORT: Record<string, string> = {
   ukr: "uk", vie: "vi", wel: "cy", cym: "cy", zho: "zh",
 };
 
+// Twelve languages have two codes: these are the ones booksellers do not use (ISO 639-2/T; ONIX wants /B).
+const OTHER_CODE = new Set(["ces", "cym", "deu", "ell", "eus", "fra", "isl", "nld", "ron", "slk", "sqi", "zho"]);
+/** The codes of the languages a book can be said to be in, one for each. */
+export const BOOK_LANGUAGES: readonly string[] = Object.keys(SHORT).filter((c) => !OTHER_CODE.has(c));
+
 /** "ita" -> "it"; a code without a shorter one, or already short, as it is. */
 export const languageTag = (code: string): string => SHORT[code.toLowerCase()] ?? code;
 

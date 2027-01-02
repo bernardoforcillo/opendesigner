@@ -57,6 +57,16 @@ describe("BookMetadataDialog", () => {
     }
   });
 
+  it("the language is chosen by its name and kept as the code booksellers use", () => {
+    act(() => { const s = useScene.getState().scene!; useScene.getState().setScene({ ...s, settings: { book: { language: "roh" } } }); });
+    render(<BookMetadataDialog isOpen onOpenChange={() => {}} />);
+    const field = screen.getByLabelText("Language") as HTMLSelectElement;
+    expect(field.value).toBe("roh"); // one that is not in the list stays
+    fireEvent.change(field, { target: { value: [...field.options].find((o) => o.text === "French")!.value } });
+    fireEvent.click(screen.getByText("Save"));
+    expect(useScene.getState().scene!.settings!.book).toEqual({ language: "fre" });
+  });
+
   it("downloads the ONIX message named after the ISBN", async () => {
     render(<BookMetadataDialog isOpen onOpenChange={() => {}} />);
     type("ISBN-13", "9788804668237");

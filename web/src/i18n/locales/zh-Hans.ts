@@ -1394,7 +1394,6 @@ export const zhHans: Record<MessageKey, Message> = {
   "Series": "丛书",
   "Number in series": "丛书编号",
   "Edition": "版次",
-  "Language (ISO 639-2)": "语言（ISO 639-2）",
   "Publisher": "出版社",
   "Imprint": "出版品牌",
   "Publication date": "出版日期",

@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { FoldedGroup } from "@/shared/components/molecules/FoldedGroup";
+import { BOOK_LANGUAGES, languageTag } from "@/store/documentLanguage";
 import { useScene } from "@/store/store";
 import { isValidBook, validIsbn13 } from "@/store/docSettings";
 import { bookOf, bookToMsg, type BookLite, type DocSettingsLite } from "@/store/types";
@@ -18,7 +19,14 @@ import { Button, cls, IconButton } from "@/ui/ds";
 const ROLES = [["A01", "Author"], ["A12", "Illustrator"], ["B01", "Editor"], ["B06", "Translator"], ["A23", "Foreword by"], ["A24", "Introduction by"], ["A13", "Photographer"]] as const;
 const SCHEMES = [["10", "BISAC"], ["12", "BIC"], ["93", "Thema"], ["20", "Keywords"]] as const;
 const FORMS = [["ED", "Digital (EPUB)"], ["BC", "Paperback"], ["BB", "Hardback"]] as const;
-const LANGS = ["eng", "ita", "fre", "ger", "spa", "por"];
+
+/** The languages by name in `ui`, in its order; `own`, the book's, is among them even when it is a code of its own. */
+function languageOptions(ui: string, own: string | undefined): [code: string, name: string][] {
+  const names = new Intl.DisplayNames([ui], { type: "language" });
+  const nameOf = (code: string) => { try { return names.of(languageTag(code)) ?? code; } catch { return code; } };
+  const codes = own && !BOOK_LANGUAGES.includes(own) ? [own, ...BOOK_LANGUAGES] : BOOK_LANGUAGES;
+  return codes.map((c): [string, string] => [c, nameOf(c)]).sort((a, b) => a[1].localeCompare(b[1], ui));
+}
 
 type Ops = Parameters<ReturnType<typeof useScene.getState>["endGesture"]>[0];
 function run(ops: Ops) {
@@ -29,12 +37,13 @@ function run(ops: Ops) {
 
 /** The editor proper: mounted only while the dialog is open, so its draft always starts from the document. */
 function Form({ onClose, onChanged }: { onClose: () => void; onChanged: (changed: boolean) => void }) {
-  const { t, tx } = useT();
+  const { t, tx, lang } = useT();
   const scene = useScene((s) => s.scene)!;
   const [b, setB] = useState<BookLite>(scene.settings?.book ?? {});
   const [start] = useState(b);
   const changed = JSON.stringify(b) !== JSON.stringify(start);
   useEffect(() => { onChanged(changed); return () => onChanged(false); }, [changed, onChanged]);
+  const languages = useMemo(() => languageOptions(lang, start.language), [lang, start.language]);
   const [release, setRelease] = useState<OnixRelease>("3.1");
   const set = <K extends keyof BookLite>(k: K, v: BookLite[K]) => setB((cur) => ({ ...cur, [k]: v }));
   const msg = bookToMsg(b);
@@ -105,10 +114,11 @@ function Form({ onClose, onChanged }: { onClose: () => void; onChanged: (changed
             onChange={(e) => set("publicationDate", e.target.value.replace(/-/g, "") || undefined)} />
         </label>
         <label className="flex flex-col gap-0.5">
-          <span className={cls.label}>{t("Language (ISO 639-2)")}</span>
-          <input aria-label={t("Language")} className={cls.code} list="book-langs" maxLength={3} value={b.language ?? ""} placeholder="eng"
-            onChange={(e) => set("language", e.target.value.toLowerCase() || undefined)} />
-          <datalist id="book-langs">{LANGS.map((l) => <option key={l} value={l} />)}</datalist>
+          <span className={cls.label}>{t("Language")}</span>
+          <select aria-label={t("Language")} className={cls.select} value={b.language ?? ""} onChange={(e) => set("language", e.target.value || undefined)}>
+            <option value="">{t("From the text")}</option>
+            {languages.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+          </select>
         </label>
         <label className="flex flex-col gap-0.5">
           <span className={cls.label}>{t("Pages")}</span>
@@ -117,7 +127,7 @@ function Form({ onClose, onChanged }: { onClose: () => void; onChanged: (changed
       </div>
       <label className="flex flex-col gap-0.5">
         <span className={cls.label}>{t("Description (blank line = new paragraph)")}</span>
-        <textarea aria-label={t("Description")} rows={5} className="w-full rounded-md border border-line bg-surface p-2 text-[13px]" value={b.description ?? ""}
+        <textarea aria-label={t("Description")} rows={5} className="w-full rounded-md border border-line bg-surface-2 px-2 py-1.5 text-[13px] outline-none focus-visible:shadow-[var(--ring)]" value={b.description ?? ""}
           onChange={(e) => set("description", e.target.value.trim() === "" ? undefined : e.target.value)} />
       </label>
       {/* What few books fill in: folded, and open for one that has it. */}

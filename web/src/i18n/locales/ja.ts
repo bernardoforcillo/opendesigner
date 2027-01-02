@@ -1394,7 +1394,6 @@ export const ja: Record<MessageKey, Message> = {
   "Series": "シリーズ",
   "Number in series": "シリーズ内の番号",
   "Edition": "版",
-  "Language (ISO 639-2)": "言語（ISO 639-2）",
   "Publisher": "出版社",
   "Imprint": "インプリント",
   "Publication date": "出版日",

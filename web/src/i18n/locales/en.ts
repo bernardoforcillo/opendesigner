@@ -1262,7 +1262,6 @@ const PLAIN = [
   "Series",
   "Number in series",
   "Edition",
-  "Language (ISO 639-2)",
   "Publisher",
   "Imprint",
   "Publication date",
