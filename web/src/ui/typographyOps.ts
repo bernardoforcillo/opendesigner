@@ -141,9 +141,14 @@ export function styledParagraphs(scene: SceneState, ids: readonly string[]): Tex
   return out.length > 0 ? out : null;
 }
 
-/** The paragraph styles in use in `ids`, in the order met. */
+/** The paragraph styles the paragraphs of `ids` have, the one most of the words are in first. */
 export function paragraphStyleIds(scene: SceneState, ids: readonly string[]): string[] {
-  return [...new Set(textNodes(scene, ids).flatMap((n) => n.text!.paragraphStyles ?? []).filter((id) => id !== ""))];
+  const words = new Map<string, number>();
+  for (const n of textNodes(scene, ids)) {
+    const lines = n.text!.content.split(/\r\n|\r|\n/);
+    (n.text!.paragraphStyles ?? []).forEach((id, i) => { if (id !== "") words.set(id, (words.get(id) ?? 0) + (lines[i]?.length ?? 0)); });
+  }
+  return [...words].sort((a, b) => b[1] - a[1]).map(([id]) => id);
 }
 
 /** Whether a paragraph style in `ids` aligns its paragraphs: then the text's own alignment is not read. */

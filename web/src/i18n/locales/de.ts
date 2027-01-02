@@ -2064,7 +2064,7 @@ export const de: Record<MessageKey, Message> = {
   "Clear": "Leeren",
   "The strokes are full: undo one to paint more.": "Kein Platz für weitere Striche: Machen Sie einen rückgängig, um weiterzumalen.",
   // Styles panel and control strip (Publishing)
-  "Select a text frame to apply a style.": "Wählen Sie einen Textrahmen aus, um ein Format anzuwenden.",
+  "Select a text frame to apply a style, or click a style to change it.": "Wählen Sie einen Textrahmen aus, um ein Format anzuwenden, oder klicken Sie auf ein Format, um es zu ändern.",
   "Edit styles…": "Formate bearbeiten…",
   "No paragraph styles yet.": "Noch keine Absatzformate.",
   "No character styles yet.": "Noch keine Zeichenformate.",

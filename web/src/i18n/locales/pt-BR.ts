@@ -2064,7 +2064,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Clear": "Limpar",
   "The strokes are full: undo one to paint more.": "Não cabem mais traços: desfaça um para continuar pintando.",
   // Styles panel and control strip (Publishing)
-  "Select a text frame to apply a style.": "Selecione um quadro de texto para aplicar um estilo.",
+  "Select a text frame to apply a style, or click a style to change it.": "Selecione um quadro de texto para aplicar um estilo ou clique em um estilo para alterá-lo.",
   "Edit styles…": "Editar estilos…",
   "No paragraph styles yet.": "Ainda não há estilos de parágrafo.",
   "No character styles yet.": "Ainda não há estilos de caractere.",

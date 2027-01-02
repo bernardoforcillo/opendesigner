@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useScene } from "@/store/store";
 import { canWrite, useAccess } from "@/rpc/access";
 import { Button } from "@/ui/ds";
 import { useT } from "@/i18n";
-import { StylesDialog } from "@/ui/StylesDialog";
+import { useStylesDialog } from "@/store/dialogs";
+import { flattenStyle } from "@/store/richText";
 import { characterStyleOf, formatOps, paragraphStyleOf } from "@/ui/typographyOps";
 import { withTextBoxes } from "@/ui/textBox";
 import type { TextStyleDefLite } from "@/store/types";
@@ -12,7 +13,7 @@ import type { TextStyleDefLite } from "@/store/types";
 // A paragraph style sets the look of whole paragraphs; a character style overrides a few fields over a
 // range of characters (docs/rich-text.md). Choosing one applies it to the selected text frames (every
 // paragraph, or the whole text); the one in use is marked, "None" clears it. Creating and editing styles
-// is the Styles dialog, one click away. Inside a text being edited the pickers of the text editor apply
+// is the Styles dialog, one click away; with no text selected there is nothing to apply, and a style opens there. Inside a text being edited the pickers of the text editor apply
 // a style to the selection instead.
 export function applyStyle(ids: readonly string[], f: { paragraph?: string; character?: string }): void {
   const store = useScene.getState();
@@ -23,9 +24,8 @@ export function applyStyle(ids: readonly string[], f: { paragraph?: string; char
   store.endGesture(ops);
 }
 
-function Row({ def, active, disabled, onPress }: { def: TextStyleDefLite | null; active: boolean; disabled: boolean; onPress: () => void }) {
+function Row({ def, size, active, disabled, onPress }: { def: TextStyleDefLite | null; size?: number; active: boolean; disabled: boolean; onPress: () => void }) {
   const { t } = useT();
-  const s = def?.style;
   return (
     <li>
       <button
@@ -39,7 +39,7 @@ function Row({ def, active, disabled, onPress }: { def: TextStyleDefLite | null;
         }
       >
         <span className="min-w-0 flex-1 truncate">{def ? def.name : t("None")}</span>
-        {s && s.fontSize > 0 && <span className="shrink-0 text-[11px] text-fg-subtle">{s.fontSize} pt</span>}
+        {!!size && <span className="shrink-0 text-[11px] text-fg-subtle">{size} pt</span>}
       </button>
     </li>
   );
@@ -48,7 +48,6 @@ function Row({ def, active, disabled, onPress }: { def: TextStyleDefLite | null;
 export function StylesPanel() {
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
-  const [editing, setEditing] = useState(false);
   const { t, tn } = useT();
 
   const { paragraph, character } = useMemo(() => {
@@ -64,19 +63,22 @@ export function StylesPanel() {
   const noText = textIds.length === 0 || !writable;
   const curP = scene && !noText ? paragraphStyleOf(scene, textIds) : undefined;
   const curC = scene && !noText ? characterStyleOf(scene, textIds) : undefined;
+  const edit = (id: string) => useStylesDialog.getState().edit(id);
+  // A style based on another has the size of that one.
+  const sizeOf = (d: TextStyleDefLite) => flattenStyle(scene?.textStyles ?? {}, d.id)?.style.fontSize;
 
   return (
     <div role="region" aria-label={t("Styles")} className="relative flex h-full flex-col overflow-y-auto">
       <div className="flex items-center gap-2 border-b border-line px-3 py-2">
-        {writable && <p className="min-w-0 flex-1 text-[12px] text-fg-subtle">{noText ? t("Select a text frame to apply a style.") : tn("{n} text frames selected", textIds.length)}</p>}
-        {writable && <Button onPress={() => setEditing(true)}>{t("Edit styles…")}</Button>}
+        {writable && <p className="min-w-0 flex-1 text-[12px] text-fg-subtle">{noText ? t("Select a text frame to apply a style, or click a style to change it.") : tn("{n} text frames selected", textIds.length)}</p>}
+        {writable && <Button onPress={() => useStylesDialog.getState().setOpen(true)}>{t("Edit styles…")}</Button>}
         {!writable && <p className="min-w-0 flex-1 text-[12px] text-fg-subtle">{t("The styles this document uses.")}</p>}
       </div>
       <section aria-label={t("Paragraph styles")} className="border-b border-line py-1">
         <h2 className="px-3 pb-1 pt-2 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">{t("Paragraph styles")}</h2>
         <ul>
           <Row def={null} active={curP === ""} disabled={noText} onPress={() => applyStyle(textIds, { paragraph: "" })} />
-          {paragraph.map((d) => <Row key={d.id} def={d} active={curP === d.id} disabled={noText} onPress={() => applyStyle(textIds, { paragraph: d.id })} />)}
+          {paragraph.map((d) => <Row key={d.id} def={d} size={sizeOf(d)} active={curP === d.id} disabled={!writable} onPress={() => (noText ? edit(d.id) : applyStyle(textIds, { paragraph: d.id }))} />)}
         </ul>
         {paragraph.length === 0 && <p className="px-3 py-1 text-[12px] text-fg-subtle">{t("No paragraph styles yet.")}</p>}
       </section>
@@ -84,11 +86,10 @@ export function StylesPanel() {
         <h2 className="px-3 pb-1 pt-2 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-fg-subtle">{t("Character styles")}</h2>
         <ul>
           <Row def={null} active={curC === ""} disabled={noText} onPress={() => applyStyle(textIds, { character: "" })} />
-          {character.map((d) => <Row key={d.id} def={d} active={curC === d.id} disabled={noText} onPress={() => applyStyle(textIds, { character: d.id })} />)}
+          {character.map((d) => <Row key={d.id} def={d} size={sizeOf(d)} active={curC === d.id} disabled={!writable} onPress={() => (noText ? edit(d.id) : applyStyle(textIds, { character: d.id }))} />)}
         </ul>
         {character.length === 0 && <p className="px-3 py-1 text-[12px] text-fg-subtle">{t("No character styles yet.")}</p>}
       </section>
-      <StylesDialog isOpen={editing} onOpenChange={setEditing} />
     </div>
   );
 }

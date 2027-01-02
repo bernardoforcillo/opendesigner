@@ -49,12 +49,27 @@ function install(scene: SceneState, selection: string[] = []) {
 afterEach(cleanup);
 beforeEach(() => install(doc()));
 
+import { useStylesDialog } from "@/store/dialogs";
+import { paragraphStyleIds } from "@/ui/typographyOps";
+
 describe("StylesPanel", () => {
-  it("lists paragraph and character styles apart and disables them without a text selection", () => {
+  it("lists paragraph and character styles apart; without a text to give it to, a style opens to be changed", () => {
     render(<StylesPanel />);
-    expect(screen.getByText("Select a text frame to apply a style.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Heading/ })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /Emphasis/ })).toBeDisabled();
+    expect(screen.getByText("Select a text frame to apply a style, or click a style to change it.")).toBeInTheDocument();
+    for (const none of screen.getAllByRole("button", { name: "None" })) expect(none).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: /Heading/ }));
+    expect(useStylesDialog.getState()).toMatchObject({ open: true, styleId: "h" });
+    fireEvent.click(screen.getByRole("button", { name: /Emphasis/ }));
+    expect(useStylesDialog.getState().styleId).toBe("e");
+    expect(useScene.getState().undoStack).toHaveLength(0);
+    useStylesDialog.getState().setOpen(false);
+  });
+
+  it("the styles of a text come with the one most of its words are in first", () => {
+    const t = text("t");
+    const scene = doc();
+    const long = { ...t, text: { ...t.text!, content: "A first line\nA paragraph that goes on for longer", paragraphStyles: ["h", "b"] } };
+    expect(paragraphStyleIds({ ...scene, nodes: scene.nodes.set("t", long) }, ["t"])).toEqual(["b", "h"]);
   });
 
   it("someone who cannot edit reads the list: no applying, no editing", () => {
@@ -221,7 +236,7 @@ describe("Styles panel and control strip in another language", () => {
     install(empty);
     const first = render(<StylesPanel />);
     const panel = screen.getByRole("region", { name: "Stili" });
-    expect(panel).toHaveTextContent("Seleziona un riquadro di testo per applicare uno stile.");
+    expect(panel).toHaveTextContent("Seleziona un riquadro di testo per applicare uno stile, o fai clic su uno stile per cambiarlo.");
     expect(screen.getByRole("button", { name: "Modifica stili…" })).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Stili di paragrafo" })).getByText("Ancora nessuno stile di paragrafo.")).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Stili di carattere" })).getByText("Ancora nessuno stile di carattere.")).toBeInTheDocument();

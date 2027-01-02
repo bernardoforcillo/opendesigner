@@ -2064,7 +2064,7 @@ export const ja: Record<MessageKey, Message> = {
   "Clear": "クリア",
   "The strokes are full: undo one to paint more.": "ストロークがいっぱい。続けるには 1 つ取り消す。",
   // Styles panel and control strip (Publishing)
-  "Select a text frame to apply a style.": "スタイルを適用するにはテキストフレームを選択。",
+  "Select a text frame to apply a style, or click a style to change it.": "テキストフレームを選択してスタイルを適用するか、スタイルをクリックして変更します。",
   "Edit styles…": "スタイルを編集…",
   "No paragraph styles yet.": "段落スタイルはまだない。",
   "No character styles yet.": "文字スタイルはまだない。",

@@ -2064,7 +2064,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Clear": "清除",
   "The strokes are full: undo one to paint more.": "笔画已满：撤销一笔后可继续绘制。",
   // Styles panel and control strip (Publishing)
-  "Select a text frame to apply a style.": "请选择文本框以应用样式。",
+  "Select a text frame to apply a style, or click a style to change it.": "选择文本框以应用样式，或点击样式进行修改。",
   "Edit styles…": "编辑样式…",
   "No paragraph styles yet.": "还没有段落样式。",
   "No character styles yet.": "还没有字符样式。",

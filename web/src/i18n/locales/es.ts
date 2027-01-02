@@ -2064,7 +2064,7 @@ export const es: Record<MessageKey, Message> = {
   "Clear": "Borrar",
   "The strokes are full: undo one to paint more.": "No caben más trazos: deshaz uno para seguir pintando.",
   // Styles panel and control strip (Publishing)
-  "Select a text frame to apply a style.": "Selecciona un marco de texto para aplicar un estilo.",
+  "Select a text frame to apply a style, or click a style to change it.": "Selecciona un marco de texto para aplicar un estilo, o haz clic en un estilo para cambiarlo.",
   "Edit styles…": "Editar estilos…",
   "No paragraph styles yet.": "Aún no hay estilos de párrafo.",
   "No character styles yet.": "Aún no hay estilos de carácter.",

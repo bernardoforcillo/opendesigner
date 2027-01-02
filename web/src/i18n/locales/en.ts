@@ -1901,7 +1901,7 @@ const PLAIN = [
   "Clear",
   "The strokes are full: undo one to paint more.",
   // Styles panel and control strip (Publishing)
-  "Select a text frame to apply a style.",
+  "Select a text frame to apply a style, or click a style to change it.",
   "Edit styles…",
   "No paragraph styles yet.",
   "No character styles yet.",
