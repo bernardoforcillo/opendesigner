@@ -415,6 +415,8 @@ export const ptBR: Record<MessageKey, Message> = {
   "could not upload the font": "não foi possível enviar a fonte",
   "Collection": "Coleção",
   "New collection": "Nova coleção",
+  "No styles yet": "Ainda não há estilos",
+  "Give the look of a text a name and use it everywhere: change it once, and every text follows.": "Dê um nome à aparência de um texto e use-a em todo lugar: mude uma vez e todos os textos acompanham.",
   "No variables yet": "Ainda não há variáveis",
   "Give a color or a size a name and use it everywhere: change it once, and every layer follows.": "Dê um nome a uma cor ou a um tamanho e use-o em todo lugar: mude uma vez e todas as camadas acompanham.",
   "New color variable": "Nova variável de cor",

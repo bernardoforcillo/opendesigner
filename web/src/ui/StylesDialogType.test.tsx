@@ -30,10 +30,12 @@ const styles = () => useScene.getState().scene!.textStyles;
 const open = () => render(<StylesDialog isOpen onOpenChange={() => {}} />);
 
 describe("StylesDialog — type settings", () => {
-  it("says None under a kind with no style, until one is made", () => {
+  it("says what a style is for while there is none, then None under the kind that has none", () => {
     useScene.getState().setScene(emptyScene("doc-1", "Untitled"));
     open();
-    expect(screen.getAllByText("None")).toHaveLength(2);
+    expect(screen.getByText("No styles yet")).toBeInTheDocument();
+    expect(screen.queryByText("None")).toBeNull();
+    expect(screen.queryByText("Select a style to edit it, or create one.")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "New paragraph style" }));
     expect(screen.getAllByText("None")).toHaveLength(1);
   });

@@ -11,7 +11,7 @@ import { useStylesDialog } from "@/store/dialogs";
 import { useScene } from "@/store/store";
 import { makeDeleteTextStyleDefOp, makeSetTextStyleDefOp, uuid } from "@/tools/ops";
 import type { NestedStyleLite, NumberStyle, TabStopLite, TextStyleDefLite, TextStyleLite } from "@/store/types";
-import { Button, cls, IconButton } from "@/ui/ds";
+import { Button, cls, EmptyState, IconButton } from "@/ui/ds";
 import { NumberField } from "@/ui/fields/NumberField";
 import { paragraphStyleIds, familyChoices } from "@/ui/typographyOps";
 import { isValidFontFeatures } from "@/store/typography";
@@ -144,6 +144,14 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
 
   return (
     <ListDialog side title={t("Styles")} width={680} isOpen={isOpen} onOpenChange={onOpenChange}>
+      {all.length === 0 ? (
+        // Two kinds, both empty, and "Select a style" with none to select: the first time it says what a style is for.
+        <EmptyState icon="text" title={t("No styles yet")} hint={t("Give the look of a text a name and use it everywhere: change it once, and every text follows.")}
+          action={<>
+            <Button variant="primary" onPress={() => create("paragraph")}>{t("New paragraph style")}</Button>
+            <Button onPress={() => create("character")}>{t("New character style")}</Button>
+          </>} />
+      ) : <>
       <p className="text-fg-subtle">
         {t("A paragraph style sets whole paragraphs; a character style overrides a few fields over some characters. Apply them from the text editor (on the selection) or from the properties panel (on the whole text).")}
       </p>
@@ -414,6 +422,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
           )}
         </div>
       </div>
+      </>}
     </ListDialog>
   );
 }

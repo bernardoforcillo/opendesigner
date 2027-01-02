@@ -416,6 +416,8 @@ export const fr: Record<MessageKey, Message> = {
   "could not upload the font": "impossible d’importer la police",
   "Collection": "Collection",
   "New collection": "Nouvelle collection",
+  "No styles yet": "Aucun style pour l’instant",
+  "Give the look of a text a name and use it everywhere: change it once, and every text follows.": "Donnez un nom à l’apparence d’un texte et utilisez-la partout : une seule modification, et tous les textes suivent.",
   "No variables yet": "Aucune variable pour l’instant",
   "Give a color or a size a name and use it everywhere: change it once, and every layer follows.": "Donnez un nom à une couleur ou à une taille et utilisez-le partout : une seule modification, et tous les calques suivent.",
   "New color variable": "Nouvelle variable de couleur",

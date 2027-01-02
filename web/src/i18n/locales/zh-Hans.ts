@@ -415,6 +415,8 @@ export const zhHans: Record<MessageKey, Message> = {
   "could not upload the font": "无法上传字体",
   "Collection": "集合",
   "New collection": "新建集合",
+  "No styles yet": "还没有样式",
+  "Give the look of a text a name and use it everywhere: change it once, and every text follows.": "为文本的外观命名并随处使用：改一次，所有文本都会随之更新。",
   "No variables yet": "还没有变量",
   "Give a color or a size a name and use it everywhere: change it once, and every layer follows.": "为颜色或尺寸命名并随处使用：改一次，所有图层都会随之更新。",
   "New color variable": "新建颜色变量",

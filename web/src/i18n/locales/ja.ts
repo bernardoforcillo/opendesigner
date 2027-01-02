@@ -415,6 +415,8 @@ export const ja: Record<MessageKey, Message> = {
   "could not upload the font": "フォントをアップロードできませんでした",
   "Collection": "コレクション",
   "New collection": "新しいコレクション",
+  "No styles yet": "スタイルはまだありません",
+  "Give the look of a text a name and use it everywhere: change it once, and every text follows.": "テキストの見た目に名前を付けてどこでも使えます。一度変更すれば、すべてのテキストに反映されます。",
   "No variables yet": "変数はまだありません",
   "Give a color or a size a name and use it everywhere: change it once, and every layer follows.": "色やサイズに名前を付けてどこでも使えます。一度変更すれば、すべてのレイヤーに反映されます。",
   "New color variable": "新規カラー変数",

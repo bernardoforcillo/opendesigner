@@ -415,6 +415,8 @@ export const es: Record<MessageKey, Message> = {
   "could not upload the font": "no se pudo subir la fuente",
   "Collection": "Colección",
   "New collection": "Nueva colección",
+  "No styles yet": "Aún no hay estilos",
+  "Give the look of a text a name and use it everywhere: change it once, and every text follows.": "Pon nombre al aspecto de un texto y úsalo en todas partes: lo cambias una vez y todos los textos lo siguen.",
   "No variables yet": "Aún no hay variables",
   "Give a color or a size a name and use it everywhere: change it once, and every layer follows.": "Pon nombre a un color o a un tamaño y úsalo en todas partes: lo cambias una vez y todas las capas lo siguen.",
   "New color variable": "Nueva variable de color",
