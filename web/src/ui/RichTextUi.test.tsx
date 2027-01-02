@@ -67,6 +67,41 @@ describe("the text editor's Insert menu", () => {
     expect(text().content).toBe("See [?Print]page 3[/?]");
   });
 
+  it("refers to the page of a heading, in this text or in another", () => {
+    install("Heading one\nSee page ", { paragraphStyles: ["h1", ""] });
+    const sc = useScene.getState().scene!, t1 = sc.nodes.at("t1")!;
+    const other = { ...t1, id: "t2", orderKey: "a1", y: 400, text: { ...t1.text!, content: "The café\nWords", paragraphStyles: ["h1", ""], runs: [{ start: 9, end: 14, styleId: "em" }] } };
+    useScene.getState().setScene({ ...sc, nodes: sc.nodes.set("t2", other), textStyles: { ...sc.textStyles, h1: { ...PARA, outlineLevel: 1 } } });
+    settings({ vertical: "publishing" });
+    render(<TextEditorOverlay nodeId="t1" />);
+    select(21, 21);
+    fireEvent.focus(screen.getByLabelText("Insert in the text"));
+    expect([...screen.getByRole("group", { name: "Page number of" }).children].map((o) => o.textContent)).toEqual(["Heading one", "The café"]);
+    choose(">0");
+    expect(field().value).toBe("Heading one[=heading-one]\nSee page [>heading-one]");
+    choose(">1");
+    fireEvent.blur(field());
+    expect(text().content).toBe("Heading one[=heading-one]\nSee page [>heading-one][>the-cafe]");
+    const t2 = () => useScene.getState().scene!.nodes.at("t2")!.text!;
+    expect([t2().content, t2().runs]).toEqual(["The café[=the-cafe]\nWords", [{ start: 20, end: 25, styleId: "em" }]]);
+    useScene.getState().undo();
+    expect([text().content, t2().content]).toEqual(["Heading one\nSee page ", "The café\nWords"]);
+  });
+
+  it("leaves the other heading alone when the reference is taken out again", () => {
+    install("See ", {});
+    const sc = useScene.getState().scene!, t1 = sc.nodes.at("t1")!;
+    useScene.getState().setScene({ ...sc, nodes: sc.nodes.set("t2", { ...t1, id: "t2", y: 400, text: { ...t1.text!, content: "Two", paragraphStyles: ["h1"] } }), textStyles: { ...sc.textStyles, h1: { ...PARA, outlineLevel: 1 } } });
+    settings({ vertical: "publishing" });
+    render(<TextEditorOverlay nodeId="t1" />);
+    fireEvent.focus(screen.getByLabelText("Insert in the text"));
+    choose(">0");
+    expect(field().value).toBe("See [>two]");
+    fireEvent.change(field(), { target: { value: "See this" } });
+    fireEvent.blur(field());
+    expect(useScene.getState().scene!.nodes.at("t2")!.text!.content).toBe("Two");
+  });
+
   it("is not there in the design of an app", () => {
     install("Buy now");
     settings({ vertical: "design" });

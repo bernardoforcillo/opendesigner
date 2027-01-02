@@ -10,7 +10,8 @@ import { applyTransform, worldTransformOf } from "@/canvas/transform";
 import { applyOp } from "@/store/applyOp";
 import { MAX_TABLE_SIDE, addRowOps, cellOf, readTable, resizeTableOps, tableIdOf } from "@/tools/tableOps";
 import { makeCreateNodeOp, makeSetPropsOp, makeSetTextOp, makeSetTextStyleDefOp, trimEmpty, uuid } from "@/tools/ops";
-import { conditionEdit, markEdit, type MarkEdit, type MarkKind } from "@/tools/insertMark";
+import { anchorName, conditionEdit, headingPlaces, markEdit, putAt, type HeadingPlace, type MarkEdit, type MarkKind } from "@/tools/insertMark";
+import { tokensOf } from "@/store/textTokens";
 import { toggleCharFormat, type CharFormat } from "@/store/charFormat";
 import { effectiveStyle } from "@/ui/typographyOps";
 import { fieldLook } from "@/canvas/fieldLook";
@@ -146,6 +147,11 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
   const [selection, setSelection] = useState({ start: 0, end: 0 });
   const bar = useRef<HTMLDivElement | null>(null);
   const scene = useScene((s) => s.scene);
+  // The headings a page reference can point at: read when the menu is reached, not at every key of a long book.
+  const [headings, setHeadings] = useState<HeadingPlace[]>([]);
+  const readHeadings = () => { const now = useScene.getState().scene; if (now && verticalOf(now) === "publishing") setHeadings(headingPlaces(now)); };
+  // The headings of OTHER texts that got a name in this session, by name: written with the text, if it still refers to them.
+  const named = useRef(new Map<string, string>());
   const [, bump] = useState(0);
 
   // Closes the session. `commit` = write (blur, Escape), otherwise cancel
@@ -197,6 +203,10 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
           // changes (ui/textBox.ts). The scene holds the preview, so the words it began with are put back to ask.
           const was = { ...n, text: { ...n.text, content: start, paragraphStyles: startRich.paragraphStyles, runs: startRich.runs } };
           ops.splice(0, ops.length, ...withTextBoxes({ ...store.scene, nodes: store.scene.nodes.set(nodeId, was) }, ops));
+        }
+        for (const [name, id] of named.current) {
+          const other = store.scene?.nodes.at(id)?.text;
+          if (other && text !== start && tokensOf(text).some((m) => m.kind === "xref" && m.text === name)) ops.push(makeSetTextOp(id, other.content, undefined, { paragraphStyles: other.paragraphStyles ?? [], runs: other.runs ?? [] }));
         }
         if (text !== start && start.includes("[@") && store.scene && before.current) ops.push(...droppedAnchorOps(store.scene, before.current, nodeId));
         store.endGesture(ops);
@@ -424,11 +434,34 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
     ref.current?.setSelectionRange(select.start, select.end);
     setSelection(select);
   };
+  // "Page number of": the heading gets a name where it stands, here or in another text, and the number goes at the caret.
+  const referTo = (place: HeadingPlace, at: number) => {
+    const now = useScene.getState().scene;
+    if (!now) return;
+    const same = headingPlaces(now).filter((h) => h.nodeId === place.nodeId && h.text === place.text);
+    const h = same.find((x) => x.start === place.start) ?? same[0];
+    if (!h) return;
+    const name = h.anchor ?? anchorName(now, h.text), mark = `[=${name}]`;
+    let caret = at;
+    if (!h.anchor && h.nodeId === nodeId) {
+      insert(putAt(session.current.value, h.end, mark));
+      if (h.end <= at) caret += mark.length;
+    } else if (!h.anchor) {
+      const was = now.nodes.at(h.nodeId)?.text;
+      if (!was) return;
+      const content = was.content.slice(0, h.end) + mark + was.content.slice(h.end);
+      const rich = reconcileRich(now, was, content);
+      useScene.getState().applyLocal(makeSetTextOp(h.nodeId, content, undefined, { paragraphStyles: rich.paragraphStyles ?? [], runs: rich.runs ?? [] }));
+      named.current.set(name, h.nodeId);
+    }
+    insert(putAt(session.current.value, caret, `[>${name}]`));
+  };
   const pickMark = (choice: string) => {
     const text = session.current.value, el = ref.current;
     if (!el) return;
     const start = el.selectionStart, end = el.selectionEnd;
-    if (choice.startsWith("?")) insert(conditionEdit(text, start, end, choice.slice(1)));
+    if (choice.startsWith(">")) { const h = headings[Number(choice.slice(1))]; if (h) referTo(h, end); }
+    else if (choice.startsWith("?")) insert(conditionEdit(text, start, end, choice.slice(1)));
     else if (choice) insert(markEdit(text, start, end, choice as MarkKind, choice === "index" ? t("term") : t("Your note")));
   };
   const leaves = (e: { relatedTarget: EventTarget | null }) => {
@@ -493,12 +526,18 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
         </>}
         {/* Without it a footnote could only be made by who knew it is written [^...]. It always shows its name: it does, it does not hold. */}
         {marks && (
-          <select aria-label={t("Insert in the text")} className={`${cls.select} w-28! shrink-0`} value="" onChange={(e) => pickMark(e.target.value)}>
+          <select aria-label={t("Insert in the text")} className={`${cls.select} w-28! shrink-0`} value="" onChange={(e) => pickMark(e.target.value)}
+            onPointerEnter={readHeadings} onFocus={readHeadings}>
             <option value="" disabled hidden>{t("Insert…")}</option>
             <option value="footnote">{t("Footnote")}</option>
             <option value="endnote">{t("Endnote")}</option>
             <option value="index">{t("Index entry")}</option>
             <option value="note">{t("Editorial note")}</option>
+            {headings.length > 0 && (
+              <optgroup label={t("Page number of")}>
+                {headings.map((h, i) => <option key={`${h.nodeId}:${h.start}`} value={`>${i}`}>{"\u2003".repeat(Math.min(h.level, 4) - 1) + (h.text.length > 50 ? `${h.text.slice(0, 50)}…` : h.text)}</option>)}
+              </optgroup>
+            )}
             {conditions.length > 0 && (
               <optgroup label={t("Show the selected words only for")} disabled={selection.end <= selection.start}>
                 {conditions.map((c) => <option key={c.name} value={`?${c.name}`}>{c.name}</option>)}

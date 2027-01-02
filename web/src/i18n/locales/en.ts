@@ -365,7 +365,7 @@ const PLAIN = [
   "Collection",
   "New collection",
   "No CMYK swatches. Other colours are converted for print.",
-  "Insert…", "Insert in the text", "Footnote", "Endnote", "Index entry", "Editorial note", "Show the selected words only for", "Your note", "term",
+  "Insert…", "Insert in the text", "Footnote", "Endnote", "Index entry", "Editorial note", "Show the selected words only for", "Page number of", "Your note", "term",
   "No swatches yet",
   "Give a color a name and use it for any fill or stroke: change it once, and everything follows.",
   "No styles yet",

@@ -422,6 +422,7 @@ export const ja: Record<MessageKey, Message> = {
   "Endnote": "文末脚注",
   "Index entry": "索引項目",
   "Editorial note": "編集メモ",
+  "Page number of": "ページ番号を挿入する見出し",
   "Show the selected words only for": "選択した語句を表示する条件",
   "Your note": "注の内容",
   "term": "語",

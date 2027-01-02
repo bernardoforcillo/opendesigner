@@ -422,6 +422,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Endnote": "尾注",
   "Index entry": "索引条目",
   "Editorial note": "编辑批注",
+  "Page number of": "以下标题的页码",
   "Show the selected words only for": "仅在以下条件下显示所选文字",
   "Your note": "注释内容",
   "term": "词条",

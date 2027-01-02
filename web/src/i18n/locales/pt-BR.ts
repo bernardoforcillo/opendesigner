@@ -422,6 +422,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Endnote": "Nota de fim",
   "Index entry": "Entrada do índice remissivo",
   "Editorial note": "Nota editorial",
+  "Page number of": "Número da página de",
   "Show the selected words only for": "Mostrar as palavras selecionadas só para",
   "Your note": "Sua nota",
   "term": "termo",

@@ -422,6 +422,7 @@ export const de: Record<MessageKey, Message> = {
   "Endnote": "Endnote",
   "Index entry": "Indexeintrag",
   "Editorial note": "Redaktionelle Notiz",
+  "Page number of": "Seitenzahl von",
   "Show the selected words only for": "Ausgewählte Wörter nur zeigen für",
   "Your note": "Ihre Anmerkung",
   "term": "Begriff",
