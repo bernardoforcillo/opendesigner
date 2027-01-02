@@ -6,7 +6,7 @@ import type { SceneState } from "@/store/types";
 import { arrangeOps, arrangeSelection } from "@/tools/arrange";
 import { canCreateComponent, createComponentFromSelection } from "@/tools/createComponent";
 import { canDeletePage, canMovePage, deletePage, duplicatePage, movePage } from "@/tools/pageEdits";
-import { holdsPicture, replaceImage } from "@/tools/imageLinks";
+import { backgroundOps, holdsPicture, makeBackground, replaceImage } from "@/tools/imageLinks";
 import { renameSelected } from "@/ui/shell/renameSelected";
 import { copySelection, cutSelection, duplicateSelection, pasteClipboard } from "@/tools/clipboard";
 import { selectAllIds, toggleSelectionVisible } from "@/tools/selectionKeys";
@@ -85,7 +85,8 @@ export function contextMenuEntries(scene: SceneState, selection: readonly string
     { type: "separator" },
     ...instanceEntries(scene, selection),
     ...(selection.length === 1 && holdsPicture(scene, scene.nodes.get(selection[0]!))
-      ? [{ id: "replace-image", label: "Replace…", onSelect: () => replaceImage(selection[0]!) }, { type: "separator" }] satisfies MenuEntry[] : []),
+      ? [{ id: "replace-image", label: "Replace…", onSelect: () => replaceImage(selection[0]!) },
+        ...(backgroundOps(scene, selection[0]!).length > 0 ? [{ id: "background", label: "Use as background", onSelect: () => makeBackground(selection[0]!) } satisfies MenuEntry] : []), { type: "separator" }] satisfies MenuEntry[] : []),
     ...(canCreateComponent(scene, selection) && scene.nodes.at(selection[0]!)?.kind !== "instance"
       ? [{ id: "component", label: "Create component", shortcut: `${mod}Alt+K`, onSelect: createComponentFromSelection } satisfies MenuEntry] : []),
     { id: "group", label: "Group selection", shortcut: `${mod}G`, disabled: !groupOps(scene, selection), onSelect: () => groupSelection(false) },

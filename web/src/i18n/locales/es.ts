@@ -2044,6 +2044,7 @@ export const es: Record<MessageKey, Message> = {
   "Image file": "Archivo de imagen",
   "Image scale": "Escala de la imagen",
   "Replace…": "Reemplazar…",
+  "Use as background": "Usar como fondo",
   "From position": "Posición inicial",
   "To position": "Posición final",
   "Stop {n} position": "Posición de la parada {n}",

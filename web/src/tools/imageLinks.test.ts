@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { applyOp } from "@/store/applyOp";
 import { useScene } from "@/store/store";
+import { childrenOf } from "@/store/tree";
 import { emptyScene, type NodeLite, type SceneState } from "@/store/types";
-import { effectivePpi, fitImageOps, imageLinks, ppiStatus, relinkImage } from "@/tools/imageLinks";
+import { backgroundOps, effectivePpi, fitImageOps, imageLinks, ppiStatus, relinkImage } from "@/tools/imageLinks";
 
 const image = (id: string, over: Partial<NodeLite> = {}): NodeLite => ({
   id, parentId: "page1", orderKey: "a" + id, name: id, visible: true, opacity: 1, x: 0, y: 0, width: 144, height: 72, rotation: 0,
@@ -43,6 +44,33 @@ describe("image links", () => {
     const same = scene([image("a")]);
     expect(fitImageOps(same, ["a"], "proportions")).toEqual([]);
     expect(fitImageOps(scene([image("a", { image: { assetHash: "a".repeat(64) } })]), ["a"], "actual")).toEqual([]);
+  });
+});
+
+describe("backgroundOps", () => {
+  const post = (over: Partial<NodeLite> = {}) => image("post", { kind: "frame", image: undefined, width: 1000, height: 1000, clipsContent: true, ...over });
+  const order = (s: SceneState, parent: string) => childrenOf(s, parent).map((n) => n.id);
+
+  it("covers the post in its own shape, in the middle, under the words", () => {
+    const s = scene([post(), image("t", { parentId: "post", kind: "text" }), image("z", { parentId: "post", x: 9, y: 9, rotation: 5 })]);
+    const done = run(s, backgroundOps(s, "z"));
+    expect(done.nodes.get("z")).toMatchObject({ x: -500, y: 0, width: 2000, height: 1000, rotation: 0 });
+    expect(order(done, "post")).toEqual(["z", "t"]);
+    expect(backgroundOps(done, "z")).toEqual([]);
+  });
+
+  it("goes over the sheet's ground, as far as the bleed", () => {
+    const s = scene([image("g", { kind: "rect", x: -10, y: -10, width: 420, height: 220 }), image("t", { kind: "text" }), image("z")], [{ id: "page1", name: "One", width: 400, height: 200, bleed: 10 }] as never);
+    const done = run(s, backgroundOps(s, "z"));
+    expect(done.nodes.get("z")).toMatchObject({ x: -20, y: -10, width: 440, height: 220 });
+    expect(order(done, "page1")).toEqual(["g", "z", "t"]);
+  });
+
+  it("has nothing to offer on the open canvas, in an auto layout, or where what sticks out would show", () => {
+    const open = scene([image("z")], [{ id: "page1", name: "Canvas" }] as never);
+    expect(backgroundOps(open, "z")).toEqual([]);
+    const loose = scene([post({ clipsContent: false }), image("z", { parentId: "post" })]);
+    expect(backgroundOps(loose, "z")).toEqual([]);
   });
 });
 

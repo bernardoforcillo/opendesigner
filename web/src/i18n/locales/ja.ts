@@ -2044,6 +2044,7 @@ export const ja: Record<MessageKey, Message> = {
   "Image file": "画像ファイル",
   "Image scale": "画像のスケール",
   "Replace…": "置き換え…",
+  "Use as background": "背景として使用",
   "From position": "開始位置",
   "To position": "終了位置",
   "Stop {n} position": "ストップ {n} の位置",

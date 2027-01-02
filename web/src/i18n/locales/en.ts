@@ -1880,6 +1880,7 @@ const PLAIN = [
   "Image file",
   "Image scale",
   "Replace…",
+  "Use as background",
   "From position",
   "To position",
   "Stop {n} position",

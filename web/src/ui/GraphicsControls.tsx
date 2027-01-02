@@ -4,7 +4,7 @@ import { useScene } from "@/store/store";
 import { useT } from "@/i18n";
 import { applyObjectStyleOps, createObjectStyleOps, redefineObjectStyleOps, stylable } from "@/tools/objectStyles";
 import { layerOf, moveToLayerOps } from "@/tools/layers";
-import { effectivePpi, fitImageOps, pointsAt, ppiStatus, replaceImage } from "@/tools/imageLinks";
+import { backgroundOps, effectivePpi, fitImageOps, makeBackground, pointsAt, ppiStatus, replaceImage } from "@/tools/imageLinks";
 import { Button, IconButton, cls } from "@/ui/ds";
 
 // CONTROLS of the properties panel for shared looks and links:
@@ -118,6 +118,7 @@ export function ImageLinkControls() {
       <div className="flex flex-col gap-1.5">
         {/* Another picture in the same place: what one comes here for, so first and in the words anyone would use. */}
         <Button onPress={() => replaceImage(n.id)}>{t("Replace…")}</Button>
+        {backgroundOps(scene, n.id).length > 0 && <Button onPress={() => makeBackground(n.id)}>{t("Use as background")}</Button>}
         {stretched && fit("proportions", "Original proportions")}
         {printed ? fit("print", "Print size (300 ppi)") : fit("actual", "Actual size")}
       </div>

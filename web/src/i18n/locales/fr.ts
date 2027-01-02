@@ -2045,6 +2045,7 @@ export const fr: Record<MessageKey, Message> = {
   "Image file": "Fichier image",
   "Image scale": "Échelle de l’image",
   "Replace…": "Remplacer…",
+  "Use as background": "Utiliser comme arrière-plan",
   "From position": "Position de départ",
   "To position": "Position d’arrivée",
   "Stop {n} position": "Position du point {n}",

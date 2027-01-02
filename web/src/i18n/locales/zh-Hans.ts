@@ -2044,6 +2044,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "Image file": "图片文件",
   "Image scale": "图片缩放",
   "Replace…": "替换…",
+  "Use as background": "用作背景",
   "From position": "起点位置",
   "To position": "终点位置",
   "Stop {n} position": "色标 {n} 位置",

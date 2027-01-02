@@ -2,7 +2,9 @@ import { currentT } from "@/i18n";
 import { shownError } from "@/i18n/errors";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { defaultDeps, type ImageDropDeps } from "@/tools/imageDrop";
-import { makeSetImageOp, makeSetPropsOp } from "@/tools/ops";
+import { makeReparentOp, makeSetImageOp, makeSetPropsOp } from "@/tools/ops";
+import { orderKeyBetween } from "@/store/orderKey";
+import { childrenOf } from "@/store/tree";
 import { pointsPerUnit } from "@/store/docSettings";
 import { pageOf } from "@/store/instanceOps";
 import { useScene } from "@/store/store";
@@ -66,6 +68,40 @@ export function fitImageOps(scene: SceneState, ids: readonly string[], mode: Fit
     ops.push(makeSetPropsOp(id, { width, height }, ["width", "height"]));
   }
   return ops;
+}
+
+/**
+ * Makes the picture `id` the background of what it is on, a screen that cuts what sticks out of it or a sheet (as far as
+ * the bleed): as large as it takes to cover it all in its own shape, in the middle, under everything but the grounds
+ * already there. [] when it is that already, or is on neither.
+ */
+export function backgroundOps(scene: SceneState, id: string): Op[] {
+  const n = scene.nodes.get(id);
+  if (!n || n.kind !== "image" || !(n.width > 0) || !(n.height > 0)) return [];
+  const frame = scene.nodes.get(n.parentId), page = scene.pages.find((p) => p.id === n.parentId);
+  if (frame ? frame.kind !== "frame" || !frame.clipsContent || frame.autoLayout : !page?.width || !page.height) return [];
+  const bleed = page?.bleed ?? 0;
+  const W = (frame?.width ?? page!.width!) + 2 * bleed, H = (frame?.height ?? page!.height!) + 2 * bleed;
+  const ratio = (n.image?.pixelWidth ?? 0) > 0 && (n.image?.pixelHeight ?? 0) > 0 ? n.image!.pixelWidth! / n.image!.pixelHeight! : n.width / n.height;
+  const width = Math.max(W, H * ratio), height = width / ratio;
+  const to = { x: (W - width) / 2 - bleed, y: (H - height) / 2 - bleed, width, height, rotation: 0 };
+  const ops: Op[] = [];
+  if ((Object.keys(to) as (keyof typeof to)[]).some((k) => Math.abs(n[k] - to[k]) > 1e-3)) ops.push(makeSetPropsOp(id, to, ["x", "y", "width", "height", "rotation"]));
+  const siblings = childrenOf(scene, n.parentId), others = siblings.filter((o) => o.id !== id);
+  const ground = (o: NodeLite) => o.kind !== "text" && o.x <= 0 && o.y <= 0 && o.x + o.width >= W - 2 * bleed && o.y + o.height >= H - 2 * bleed;
+  const at = others.findIndex((o) => !ground(o));
+  const slot = at < 0 ? others.length : at;
+  if (siblings.indexOf(n) !== slot) ops.push(makeReparentOp(id, n.parentId, orderKeyBetween(others[slot - 1]?.orderKey ?? null, others[slot]?.orderKey ?? null)));
+  return ops;
+}
+
+/** One undo step. */
+export function makeBackground(id: string): void {
+  const store = useScene.getState();
+  const ops = store.scene ? backgroundOps(store.scene, id) : [];
+  if (ops.length === 0 || store.gesture) return;
+  store.beginGesture();
+  store.endGesture(ops);
 }
 
 /**

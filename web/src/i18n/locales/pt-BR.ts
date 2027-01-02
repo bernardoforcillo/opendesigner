@@ -2044,6 +2044,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "Image file": "Arquivo de imagem",
   "Image scale": "Escala da imagem",
   "Replace…": "Substituir…",
+  "Use as background": "Usar como fundo",
   "From position": "Posição inicial",
   "To position": "Posição final",
   "Stop {n} position": "Posição da parada {n}",
