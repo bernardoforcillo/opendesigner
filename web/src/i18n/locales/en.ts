@@ -367,6 +367,7 @@ const PLAIN = [
   "No CMYK swatches. Other colours are converted for print.",
   "Insert…", "Insert in the text", "Footnote", "Endnote", "Index entry", "Editorial note", "Show the selected words only for", "Page number of", "Your note", "term",
   "Each image is listed here, with its size and whether it is sharp enough to print.",
+  "Not a heading", "Level 1 (chapters)", "Level {n}", "Level {n}, from the style it is based on",
   "No swatches yet",
   "Give a color a name and use it for any fill or stroke: change it once, and everything follows.",
   "No styles yet",

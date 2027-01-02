@@ -2,6 +2,7 @@ import { useChosenOnOpen } from "@/shared/hooks/chosenOnOpen";
 import { NameField } from "@/shared/components/atoms/NameField";
 import { useJustMade } from "@/shared/hooks/justMade";
 import { FoldedGroup } from "@/shared/components/molecules/FoldedGroup";
+import { flattenStyle } from "@/store/richText";
 import { stretchOf } from "@/renderer/text";
 import { withTextBoxes } from "@/ui/textBox";
 import { useEffect, useState, type ReactNode } from "react";
@@ -140,6 +141,7 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
   const patchDef = (patch: Partial<TextStyleDefLite>) => cur && save({ ...cur, ...patch });
   const patchNested = (i: number, patch: Partial<NestedStyleLite>) => cur && patchDef({ nestedStyles: (cur.nestedStyles ?? []).map((n, k) => (k === i ? { ...n, ...patch } : n)) });
   const choices = isOpen && scene ? familyChoices(scene) : [];
+  const inherited = scene && cur?.basedOn ? flattenStyle(scene.textStyles, cur.basedOn)?.outlineLevel ?? 0 : 0;
   const bases = all.filter((d) => cur && d.id !== cur.id && (d.kind === "character") === isChar);
 
   return (
@@ -247,8 +249,15 @@ export function StylesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpen
                     <input type="checkbox" aria-label={t("Align to baseline grid")} checked={cur.alignToGrid === true}
                       onChange={(e) => patchDef({ alignToGrid: e.target.checked ? true : undefined })} /> {t("Align to baseline grid")}
                   </label>
-                  <NumberField label="Heading level (contents, running heads)" minValue={0} value={cur.outlineLevel ?? 0}
-                    onCommit={(v) => patchDef({ outlineLevel: v === 0 ? undefined : Math.min(9, Math.round(v)) })} />
+                  {/* A number field at "0" did not say that this is what makes a title a title. */}
+                  <Field label={t("Heading level (contents, running heads)")}>
+                    <select aria-label={t("Heading level (contents, running heads)")} className={cls.select} value={cur.outlineLevel ?? 0}
+                      onChange={(e) => patchDef({ outlineLevel: Number(e.target.value) || undefined })}>
+                      <option value={0}>{inherited > 0 ? t("Level {n}, from the style it is based on", { n: inherited }) : t("Not a heading")}</option>
+                      <option value={1}>{t("Level 1 (chapters)")}</option>
+                      {[2, 3, 4, 5, 6, 7, 8, 9].map((n) => <option key={n} value={n}>{t("Level {n}", { n })}</option>)}
+                    </select>
+                  </Field>
                 </>
               )}
               <select aria-label={t("Based on")} className={cls.select} value={cur.basedOn ?? ""} onChange={(e) => patchDef({ basedOn: e.target.value })}>

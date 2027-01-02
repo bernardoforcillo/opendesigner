@@ -40,6 +40,21 @@ describe("StylesDialog — type settings", () => {
     expect(screen.getAllByText("None")).toHaveLength(1);
   });
 
+  it("makes a style a heading by name, and says when its base does", () => {
+    const sc = emptyScene("doc-1", "Untitled"), style = { fontFamily: "", fontSize: 16, fontWeight: "", lineHeight: 0, align: "left" as const };
+    useScene.getState().setScene({ ...sc, textStyles: { a: { id: "a", name: "A title", style }, b: { id: "b", name: "B", basedOn: "a", style } } });
+    open();
+    const level = () => screen.getByLabelText("Heading level (contents, running heads)") as HTMLSelectElement;
+    expect(level().selectedOptions[0].textContent).toBe("Not a heading");
+    fireEvent.change(level(), { target: { value: "1" } });
+    expect(styles().a.outlineLevel).toBe(1);
+    fireEvent.click(screen.getByRole("button", { name: "B" }));
+    expect(level().selectedOptions[0].textContent).toBe("Level 1, from the style it is based on");
+    fireEvent.change(level(), { target: { value: "2" } });
+    fireEvent.change(level(), { target: { value: "0" } });
+    expect(styles().b.outlineLevel).toBeUndefined();
+  });
+
   // The button under a styled text rewrote the style with itself; it opens the style now.
   it("opens on the style of the text it was asked from", () => {
     useStylesDialog.getState().edit("p");
