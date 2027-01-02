@@ -78,6 +78,8 @@ export function VariablesSection() {
         <p className="text-[12px] text-fg-subtle">{t("No variables yet")}</p>
       ) : (
         <div className="flex flex-col gap-1.5">
+          {/* With colours only there was a bare button: nothing said where they are used. */}
+          {rows.length === 0 && <p className="text-[12px] text-fg-subtle">{t("Color variables are chosen in Fill and Stroke.")}</p>}
           {rows.map((r) => (
             <BindRow key={r.key} row={r} scene={scene} ids={ids} />
           ))}

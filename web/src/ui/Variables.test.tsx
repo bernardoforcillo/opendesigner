@@ -144,6 +144,15 @@ describe("VariablesSection", () => {
     act(() => useVariablesDialog.getState().setOpen(false));
   });
 
+  it("with colours only, says where they are chosen", () => {
+    const scene = install(rect("a"));
+    useScene.getState().setScene({ ...scene, variables: { bg: BG }, collections: { theme: { ...THEME, modes: [THEME.modes[0]!] } } });
+    useScene.setState({ selection: ["a"] });
+    render(<VariablesSection />);
+    if (!screen.queryByText(/^Color variables/)) fireEvent.click(screen.getByRole("button", { name: "Variables" }));
+    expect(screen.getByText("Color variables are chosen in Fill and Stroke.")).toBeInTheDocument();
+  });
+
   it("leaves out the properties no variable can be bound to", () => {
     install(rect("a"));
     useScene.setState({ selection: ["a"] });
@@ -216,6 +225,18 @@ describe("VariablesDialog", () => {
     expect(screen.getByRole("columnheader", { name: "Value" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Color" }));
     expect(screen.getByRole("columnheader", { name: "Alias of" })).toBeInTheDocument();
+  });
+
+  it("offers a yes or no in words, and says which one it is", () => {
+    install();
+    render(<VariablesDialog isOpen onOpenChange={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Yes or no" }));
+    const box = within(screen.getByRole("table")).getAllByRole("checkbox")[0]!;
+    const word = () => box.closest("label")!.textContent;
+    const before = word();
+    expect(["Yes", "No"]).toContain(before);
+    fireEvent.click(box);
+    expect(word()).toBe(before === "Yes" ? "No" : "Yes");
   });
 
   it("creates a collection, a variable and a mode, then deletes the collection", () => {

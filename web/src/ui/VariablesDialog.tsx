@@ -167,8 +167,8 @@ function CollectionEditor({ col, vars, made, onMade, onDeleted }: {
       <div className="flex flex-wrap gap-2">
         <Button icon="plus" onPress={() => addVariable("color")}>{t("Color")}</Button>
         <Button icon="plus" onPress={() => addVariable("number")}>{t("Number")}</Button>
-        <Button icon="plus" onPress={() => addVariable("string")}>{t("String")}</Button>
-        <Button icon="plus" onPress={() => addVariable("boolean")}>{t("Boolean")}</Button>
+        <Button icon="plus" onPress={() => addVariable("string")}>{t("Text")}</Button>
+        <Button icon="plus" onPress={() => addVariable("boolean")}>{t("Yes or no")}</Button>
       </div>
     </div>
   );
@@ -198,8 +198,11 @@ function VariableRow({ v, col, aliases, isNew }: { v: VariableLite; col: Collect
               <ColorField label={`${v.name} ${m.name}`} value={val as FillLite | undefined ?? null}
                 onCommit={(rgb) => run(setVariableOps(withValue(v, m.id, { ...rgb, a: (val as FillLite | undefined)?.a ?? 1 })))} />
             ) : v.type === "boolean" ? (
-              <input type="checkbox" aria-label={`${v.name} ${m.name}`} checked={val === true}
-                onChange={(e) => run(setVariableOps(withValue(v, m.id, e.target.checked)))} />
+              <label className="flex h-7 items-center gap-2">
+                <input type="checkbox" aria-label={`${v.name} ${m.name}`} checked={val === true}
+                  onChange={(e) => run(setVariableOps(withValue(v, m.id, e.target.checked)))} />
+                <span aria-hidden>{val === true ? t("Yes") : t("No")}</span>
+              </label>
             ) : v.type === "string" ? (
               <input key={m.id + String(val)} aria-label={`${v.name} ${m.name}`} className={cls.input} defaultValue={typeof val === "string" ? val : ""}
                 onBlur={(e) => { if (e.target.value !== val) run(setVariableOps(withValue(v, m.id, e.target.value))); }}
@@ -224,10 +227,11 @@ function VariableRow({ v, col, aliases, isNew }: { v: VariableLite; col: Collect
 
 /** The value an alias resolves to in one mode: shown, not editable (edit the target). */
 function Resolved({ label, value }: { label: string; value: FillLite | number | string | boolean | undefined }) {
+  const { t } = useT();
   if (value === undefined) return <span aria-label={label} className="text-fg-subtle">–</span>;
   if (typeof value === "object") {
     const c = `rgba(${Math.round(value.r * 255)}, ${Math.round(value.g * 255)}, ${Math.round(value.b * 255)}, ${value.a})`;
     return <span aria-label={label} className="flex items-center gap-1.5 text-fg-subtle"><span className="size-4 rounded border border-line" style={{ background: c }} />{colorToHex(value)}</span>;
   }
-  return <span aria-label={label} className="text-fg-subtle">{String(value)}</span>;
+  return <span aria-label={label} className="text-fg-subtle">{value === true ? t("Yes") : value === false ? t("No") : value}</span>;
 }
