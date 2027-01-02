@@ -684,6 +684,8 @@ export const ptBR: Record<MessageKey, Message> = {
   "Master page: its content is drawn behind the pages that apply it. In a text, use {token} for the page number and {title} for the title of the chapter.": "Página mestra: seu conteúdo é desenhado atrás das páginas que a aplicam. Em um texto, use {token} para o número da página e {title} para o título do capítulo.",
   "Properties": "Propriedades",
   "No selection": "Nenhuma seleção",
+  "Nothing on this page yet": "Ainda não há nada nesta página",
+  "Draw something: its size, colours and text show here.": "Desenhe algo: o tamanho, as cores e o texto aparecem aqui.",
   "Select an element on the canvas or in the layers to read and edit its properties.": "Selecione um elemento na tela ou nas camadas para ver e editar suas propriedades.",
   "Align": "Alinhar",
   "Align left": "Alinhar à esquerda",

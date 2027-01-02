@@ -114,6 +114,13 @@ describe("without selection", () => {
     expect(screen.getByText("No selection")).toBeInTheDocument();
   });
 
+  it("on a page with nothing on it, it does not ask to select something", () => {
+    installScene();
+    render(<PropertiesPanel />);
+    expect(screen.getByText("Nothing on this page yet")).toBeInTheDocument();
+    expect(screen.queryByText("No selection")).toBeNull();
+  });
+
   it("in Flows it says to select a screen", () => {
     installScene(rectNode("a", "a0"));
     useFlowUi.getState().setMode("flows");

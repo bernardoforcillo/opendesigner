@@ -1,3 +1,4 @@
+import { childrenOf } from "@/store/tree";
 import { vectorStyleOf } from "@/renderer/vectorStyle";
 import { FoldedGroup } from "@/shared/components/molecules/FoldedGroup";
 import { goToStep } from "@/ui/dev/PipelineStepper";
@@ -643,6 +644,12 @@ function PropertiesPanelBody() {
   const selection = useScene((s) => s.selection);
   // (An anchored object is where its text puts it: seenScene.)
   const inFlows = useFlowUi((st) => st.mode === "flows");
+  // Telling to select something where there is nothing sends people looking for it. (A master's content is something to see.)
+  const bare = useScene((st) => {
+    const page = st.currentPageId ?? "page1";
+    return !!st.scene && childrenOf(st.scene, page).length === 0 && !st.scene.pages.find((p) => p.id === page)?.masterId;
+  });
+  const nothingToSelect = bare && writable && !inFlows;
   const summary = scene ? selectionSummary(seenScene(scene), selection) : null;
   const nodes = scene ? selection.map((id) => scene.nodes.at(id)).filter((n): n is NodeLite => n !== undefined) : [];
   // A rectangle with independent corners ignores the single radius: the Corners section edits the four.
@@ -836,8 +843,8 @@ function PropertiesPanelBody() {
         </header>
         <EmptyState
           icon="select"
-          title={t("No selection")}
-          hint={inFlows ? (writable ? t("Select a screen to set its type, status and route.") : t("Select a screen to see its type, status and route."))
+          title={nothingToSelect ? t("Nothing on this page yet") : t("No selection")}
+          hint={nothingToSelect ? t("Draw something: its size, colours and text show here.") : inFlows ? (writable ? t("Select a screen to set its type, status and route.") : t("Select a screen to see its type, status and route."))
             : writable ? t("Select an element on the canvas or in the layers to read and edit its properties.") : t("Select an element on the canvas or in the layers to read its properties.")}
         />
         <DocumentExport />

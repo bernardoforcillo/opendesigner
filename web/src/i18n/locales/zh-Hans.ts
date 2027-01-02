@@ -684,6 +684,8 @@ export const zhHans: Record<MessageKey, Message> = {
   "Master page: its content is drawn behind the pages that apply it. In a text, use {token} for the page number and {title} for the title of the chapter.": "母版页面：其内容绘制在应用它的页面后方。在文本中使用 {token} 表示页码，使用 {title} 表示章节标题。",
   "Properties": "属性",
   "No selection": "未选择",
+  "Nothing on this page yet": "此页面上还没有内容",
+  "Draw something: its size, colours and text show here.": "画点什么：尺寸、颜色和文本会显示在这里。",
   "Select an element on the canvas or in the layers to read and edit its properties.": "在画布或图层中选择一个元素，即可查看和编辑其属性。",
   "Align": "对齐",
   "Align left": "左对齐",

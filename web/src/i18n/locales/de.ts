@@ -684,6 +684,8 @@ export const de: Record<MessageKey, Message> = {
   "Master page: its content is drawn behind the pages that apply it. In a text, use {token} for the page number and {title} for the title of the chapter.": "Musterseite: Ihr Inhalt wird hinter den Seiten gezeichnet, die sie verwenden. Verwenden Sie in einem Text {token} für die Seitenzahl und {title} für den Kapiteltitel.",
   "Properties": "Eigenschaften",
   "No selection": "Keine Auswahl",
+  "Nothing on this page yet": "Auf dieser Seite ist noch nichts",
+  "Draw something: its size, colours and text show here.": "Zeichnen Sie etwas: Größe, Farben und Text erscheinen hier.",
   "Select an element on the canvas or in the layers to read and edit its properties.": "Wählen Sie ein Element auf der Arbeitsfläche oder in den Ebenen aus, um seine Eigenschaften zu sehen und zu bearbeiten.",
   "Align": "Ausrichten",
   "Align left": "Links ausrichten",

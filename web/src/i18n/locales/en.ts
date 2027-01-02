@@ -621,6 +621,8 @@ const PLAIN = [
   "Master page: its content is drawn behind the pages that apply it. In a text, use {token} for the page number and {title} for the title of the chapter.",
   "Properties",
   "No selection",
+  "Nothing on this page yet",
+  "Draw something: its size, colours and text show here.",
   "Select an element on the canvas or in the layers to read and edit its properties.",
   "Align",
   "Align left",
