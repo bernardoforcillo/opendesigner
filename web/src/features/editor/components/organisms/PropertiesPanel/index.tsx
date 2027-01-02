@@ -31,6 +31,7 @@ import { effectiveComponentId } from "@/store/components";
 import { subtreeOf } from "@/store/tree";
 import { makeSetInstanceOverrideOp, makeSetPropsOp } from "@/tools/ops";
 import { pieceAt } from "@/store/stickyNote";
+import { connectorOf } from "@/vector/connector";
 import { layerDisplayName, layerLabel } from "@/store/layerName";
 import { useOverrideFocus } from "@/store/overrideFocus";
 import { leaveOnEnterOrEscape } from "@/shared/hooks/leaveField";
@@ -897,6 +898,9 @@ function PropertiesPanelBody() {
   const onlyPieces = pieces.length > 0 && pieces.every((p) => p?.every((id) => selection.includes(id)));
   const words = scene && onlyPieces && nodes.length === 2 ? scene.nodes.at(pieces[0]![1]) : null;
   const hasInk = !onlyPieces && nodes.some((n) => (n.kind !== "group" || booleanOpOf(n) !== null) && n.kind !== "instance");
+  // An arrow between two layers is drawn from where they are (store/connectors.ts): a position or a size typed here changed
+  // nothing, and a fill closed the shape of its two strokes.
+  const onlyArrows = nodes.length > 0 && nodes.every((n) => { const c = connectorOf(n); return !!c && !!scene?.nodes.has(c.from) && scene.nodes.has(c.to); });
   // An instance is as large as its component: a size typed here moved its box and not the drawing.
   const hasInstance = nodes.some((n) => n.kind === "instance");
 
@@ -987,7 +991,7 @@ function PropertiesPanelBody() {
           bar, with a thread between the four horizontal and the four vertical ones. */}
       {/* A single node on the bare page has nothing to align to: the bar does not steal 40px
           from the inspector. */}
-      {scene && !onlyPieces && (selection.length >= 2 || canAlign(scene, selection, "left")) && (
+      {scene && !onlyPieces && !onlyArrows && (selection.length >= 2 || canAlign(scene, selection, "left")) && (
       <div role="group" aria-label={t("Align")} className="flex shrink-0 items-center gap-0.5 border-b border-line px-2 py-1.5">
         {ALIGN_COMMANDS.map((c, i) => (
           <Fragment key={c.id}>
@@ -1027,7 +1031,7 @@ function PropertiesPanelBody() {
 
       {/* LAYOUT: position, size, rotation and (rectangles) radius, in a
           two-column grid of fields with the prefix INSIDE (X, Y, W, H, °, R). */}
-      {!onlyPieces && !(inTable && (summary.kind !== "rect" || selectionHasRadii)) && <Section title="Layout">
+      {!onlyPieces && !onlyArrows && !(inTable && (summary.kind !== "rect" || selectionHasRadii)) && <Section title="Layout">
         <div className="grid grid-cols-2 gap-1.5">
           {!inTable && geometryFields.map((field) => (
             <NumberField
@@ -1125,7 +1129,7 @@ function PropertiesPanelBody() {
 
       {/* THE FILL: the type (solid / linear / radial) and below the color,
           or the gradient preview with its ends. */}
-      {hasInk && <Section title="Fill" empty={!hasFill} actions={<><NewPaintStyle target="fill" />{paintAction("fill", hasFill, boundFill !== undefined)}</>}>
+      {hasInk && !(onlyArrows && !hasFill) && <Section title="Fill" empty={!hasFill} actions={<><NewPaintStyle target="fill" />{paintAction("fill", hasFill, boundFill !== undefined)}</>}>
         <div className="flex flex-col gap-2">
         <PaintStyleControls target="fill" />
         {fillStyled ? null : summary.fills !== MIXED ? (
@@ -1260,7 +1264,7 @@ function PropertiesPanelBody() {
 
       {/* AUTO LAYOUT: for a frame, its controls; for any other
           selection, the "+" that wraps it in a frame with auto layout. */}
-      {summary.kind === "frame" ? <AutoLayoutControls run={runGesture} /> : !onlyPieces && <WrapInAutoLayoutButton />}
+      {summary.kind === "frame" ? <AutoLayoutControls run={runGesture} /> : !onlyPieces && !onlyArrows && <WrapInAutoLayoutButton />}
 
       {/* CONSTRAINTS (in a plain frame) or SIZING (in an auto layout frame): the relation to the parent. */}
       <LayoutRelationControls />

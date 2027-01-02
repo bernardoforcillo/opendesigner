@@ -7,6 +7,7 @@ import { nodesOf } from "@/store/nodeMap";
 import { emptyScene } from "@/store/types";
 import type { NodeLite } from "@/store/types";
 import { contextMenuEntries } from "@/ui/contextMenuItems";
+import { PropertiesPanel } from "@/ui/PropertiesPanel";
 import { ConnectorControls } from "@/ui/ConnectorControls";
 
 afterEach(cleanup);
@@ -39,5 +40,19 @@ describe("ConnectorControls", () => {
     expect(made.meta?.["connector.from"]).toBe("a");
     fireEvent.click(screen.getByRole("button", { name: "Elbow" }));
     expect(useScene.getState().scene!.nodes.at(sel[0])!.meta?.["connector.route"]).toBe("elbow");
+  });
+
+  it("an arrow has no position, size or fill to type: it follows the layers it joins, until one is gone", () => {
+    const arrow: NodeLite = { ...rect("c", 50), kind: "vector", name: "a → b", strokes: [], vector: { subpaths: [] }, meta: { "connector.from": "a", "connector.to": "b" } };
+    useScene.getState().setScene({ ...emptyScene("d", "t"), nodes: nodesOf({ a: rect("a", 0), b: rect("b", 200), c: arrow }) });
+    useScene.setState({ sync: sync as never, selection: ["c"], gesture: null });
+    render(<PropertiesPanel />);
+    for (const name of ["Layout", "Fill"]) expect(screen.queryByText(name)).toBeNull();
+    expect(screen.getByText("Stroke")).toBeInTheDocument();
+    cleanup();
+    useScene.getState().setScene({ ...emptyScene("d", "t"), nodes: nodesOf({ a: rect("a", 0), c: arrow }) });
+    useScene.setState({ selection: ["c"] });
+    render(<PropertiesPanel />);
+    expect(screen.getByText("Layout")).toBeInTheDocument();
   });
 });
