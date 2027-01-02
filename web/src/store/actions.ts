@@ -18,8 +18,11 @@ export interface PaletteAction {
   alt?: { label: string; group: string };
   /** Other words people type for it ("isbn" for the book metadata), in the user's language and in English: searched last, never shown. */
   also?: string;
-  /** The title of the window it opens, in the user's language: what people read there and type the next time. It comes first, and is never shown. */
-  opens?: string;
+  /**
+   * What it is known by, separated by commas: the title of the window it opens, or "pdf" for the export everybody means by it.
+   * Typed whole, each puts it first. Never shown.
+   */
+  known?: string;
   run: () => void;
 }
 
@@ -95,7 +98,7 @@ function everyWordBegins(q: string, texts: readonly (string | undefined)[]): boo
  * then one that contains it, then one whose group does; within a tier a label with the whole word, then the shorter. An empty query
  * lists everything in the order given, the document's commands at the end included; a search gives at most 60. The label and group on screen (the user's language) are
  * tried first; an action that carries its English text in `alt` is found by that too, in the same tiers.
- * Before all of them comes the action whose window has the query for a title (`opens`).
+ * Before all of them comes the action known by the query (`known`).
  * Then an action whose `also` has a term, or a word of one, that starts with the query (a term typed whole
  * comes before a label that has the query only inside a word); last, one where
  * every word of a several-word query begins a word of any of those texts.
@@ -146,14 +149,14 @@ function ranked(actions: readonly PaletteAction[], query: string, limit?: number
     // Below the matches by name: a search word says what the command is about, not what it is called. Typed
     // whole, though, it beats a name that only has those letters inside a word: in Italian "linea" is the
     // pen that draws lines, not "Allinea in alto".
-    const terms = [a.also, a.opens].flatMap((w) => (w ? fold(w).split(/,\s*/) : []));
+    const terms = [a.also, a.known].flatMap((w) => (w ? fold(w).split(/,\s*/) : []));
     const inName = named < 0 || named > 1.5;
     const byWord = inName && terms.includes(q) ? 1.5 : named >= 0 ? named : terms.some((w) => w.startsWith(q) || w.includes(` ${q}`)) ? 4 : -1;
     // Last: several words typed loosely ("object tools" for "Tools for objects", "pdf print"). Each must begin a
     // word of the command's texts, in any order -- people remember the words, not the phrase.
     // Nor is a name that only has a longer word there: "picture" is the command that places one, not "Import PDF as pictures".
     const longer = byWord === 1 && whole(a) === 1;
-    const tier = a.opens && fold(a.opens) === q ? -0.5 : longer ? 1.6 : byWord >= 0 ? byWord : everyWordBegins(q, [a.label, a.group, a.alt?.label, a.alt?.group, a.also, a.opens]) ? 5 : -1;
+    const tier = a.known && fold(a.known).split(/,\s*/).includes(q) ? -0.5 : longer ? 1.6 : byWord >= 0 ? byWord : everyWordBegins(q, [a.label, a.group, a.alt?.label, a.alt?.group, a.also, a.known]) ? 5 : -1;
     if (tier !== -1) scored.push({ a, tier, i });
   });
   // Within a tier the word itself comes before a longer one: "component" is "Create component", not "Show Components".

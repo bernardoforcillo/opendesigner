@@ -88,7 +88,7 @@ export const ja: Record<MessageKey, Message> = {
   "code, download, handoff": "コード, ダウンロード, 引き渡し",
   "open, close, recent documents": "開く, 閉じる, 最近のドキュメント",
   "invite, invite people, collaborate, public link": "招待, 共同編集, 公開リンク",
-  "print, download": "印刷, ダウンロード, PDFを書き出す",
+  "print, download": "印刷, ダウンロード, PDFを書き出す", "pdf, export, export pdf, save as pdf": "pdf, 書き出し, pdf書き出し, pdfを書き出し, pdfで保存",
   "save": "保存",
   "circle, oval": "円, 楕円",
   "square, box": "正方形, 四角形",

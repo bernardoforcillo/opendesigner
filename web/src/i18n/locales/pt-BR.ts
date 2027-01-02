@@ -88,7 +88,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "code, download, handoff": "código, baixar, download, entrega",
   "open, close, recent documents": "abrir, fechar, documentos recentes",
   "invite, invite people, collaborate, public link": "convidar, colaborar, link público, convidar pessoas",
-  "print, download": "imprimir, baixar",
+  "print, download": "imprimir, baixar", "pdf, export, export pdf, save as pdf": "pdf, exportar, exportar pdf, exportar em pdf, salvar como pdf",
   "save": "salvar, guardar",
   "circle, oval": "círculo, oval",
   "square, box": "quadrado, caixa",

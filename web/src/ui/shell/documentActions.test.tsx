@@ -53,6 +53,16 @@ describe("useDocumentActions", () => {
     expect([...tried].sort()).toEqual(Object.keys(WINDOWS).sort());
   });
 
+  it("takes \"pdf\" for the export of the pages, before the import and the file for a printer", () => {
+    const { scene } = useScene.getState(), empty = emptyScene("d", "D");
+    act(() => { useScene.getState().setScene({ ...empty, settings: { ...empty.settings, vertical: "publishing" } }); });
+    const offered = Object.values(get());
+    for (const q of ["pdf", "export pdf", "Export", "save as PDF"]) expect([q, rankActions(offered, q)[0]?.id]).toEqual([q, "export:pdf"]);
+    expect(rankActions(offered, "pdf for print")[0]?.id).toBe("menu:export-pdf-bleed");
+    expect(rankActions(offered, "import pdf")[0]?.id).toBe("menu:import-pdf");
+    act(() => { useScene.setState({ scene }); });
+  });
+
   it("switches the renderer, which only the menu could do before", () => {
     const a = get();
     a["renderer:cpu"].run();

@@ -244,7 +244,7 @@ const PLAIN = [
   "Set text in {n} columns",
   "Select a text frame first, then choose its columns.",
   "Connect two screens first: then the prototype can be tried.",
-  "connect, link, transition, route", "code, download, handoff", "open, close, recent documents", "invite, invite people, collaborate, public link", "print, download", "save",
+  "connect, link, transition, route", "code, download, handoff", "open, close, recent documents", "invite, invite people, collaborate, public link", "print, download", "pdf, export, export pdf, save as pdf", "save",
   "circle, oval", "square, box", "triangle, hexagon", "line, curve, path",
   "Export page as SVG",
   "Sent. No agent is connected yet: the request waits here until one joins.",

@@ -88,7 +88,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "code, download, handoff": "代码, 下载, 交付",
   "open, close, recent documents": "打开, 关闭, 最近的文档",
   "invite, invite people, collaborate, public link": "邀请, 协作, 公开链接",
-  "print, download": "打印, 下载",
+  "print, download": "打印, 下载", "pdf, export, export pdf, save as pdf": "pdf, 导出, 导出pdf, 导出为pdf, 另存为pdf",
   "save": "保存",
   "circle, oval": "圆, 圆形",
   "square, box": "正方形, 方框",

@@ -88,7 +88,7 @@ export const de: Record<MessageKey, Message> = {
   "code, download, handoff": "Code, herunterladen, Download, Übergabe",
   "open, close, recent documents": "öffnen, schließen, letzte Dokumente",
   "invite, invite people, collaborate, public link": "einladen, zusammenarbeiten, öffentlicher Link, Personen einladen",
-  "print, download": "drucken, herunterladen",
+  "print, download": "drucken, herunterladen", "pdf, export, export pdf, save as pdf": "pdf, exportieren, pdf exportieren, als pdf exportieren, als pdf speichern",
   "save": "speichern, sichern",
   "circle, oval": "Kreis, Oval",
   "square, box": "Quadrat, Kasten",

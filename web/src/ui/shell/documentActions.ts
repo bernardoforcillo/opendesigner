@@ -129,7 +129,7 @@ export function useDocumentActions(): PaletteAction[] {
     const act = (id: string, label: MessageKey, group: MessageKey, run: () => void): PaletteAction => ({
       id, label: tr.t(label), group: tr.t(group), run,
       ...(lang === "en" ? {} : { alt: { label: en.t(label), group: en.t(group) } }),
-      ...(WINDOWS[id] ? { opens: tr.t(WINDOWS[id]!) } : {}),
+      ...(WINDOWS[id] ? { known: tr.t(WINDOWS[id]!) } : id === "export:pdf" ? { known: tr.t("pdf, export, export pdf, save as pdf") } : {}),
       ...(ALSO[id] ? { also: alsoWords(ALSO[id]!, lang === "en" ? [en] : [tr, en]) } : {}),
     });
     // An export is offered exactly where the document menu offers it (`menuId` is the menu entry's id): a
