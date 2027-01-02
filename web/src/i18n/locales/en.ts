@@ -364,6 +364,8 @@ const PLAIN = [
   "could not upload the font",
   "Collection",
   "New collection",
+  "No swatches yet",
+  "Give a color a name and use it for any fill or stroke: change it once, and everything follows.",
   "No styles yet",
   "Give the look of a text a name and use it everywhere: change it once, and every text follows.",
   "No variables yet",

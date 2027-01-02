@@ -15,7 +15,7 @@ import { swatchCmyk, swatchColor, swatchesOf } from "@/store/graphics";
 import { applySwatchOps, createSwatchOps, deleteSwatchOps, swatchFromColor, updateSwatchOps } from "@/tools/swatches";
 import { makeSetDocSettingsOp } from "@/tools/ops";
 import type { VariableLite } from "@/store/types";
-import { Button, cls } from "@/ui/ds";
+import { Button, cls, EmptyState } from "@/ui/ds";
 import { FoldedGroup } from "@/shared/components/molecules/FoldedGroup";
 import { NumberField } from "@/ui/fields/NumberField";
 
@@ -80,6 +80,7 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
     setSelected(made.id);
     setMade(made.id);
   }
+  const createNew = () => create(cmykMode ? { name: t("New swatch"), cmyk: { c: 0, m: 0, y: 0, k: 100 } } : { name: t("New swatch"), rgb: { r: 0.2, g: 0.4, b: 0.9 } });
   // The profile file: checked as an ICC profile here, stored in the document's assets (wrapped, see color/profileAsset.ts),
   // and named by the document's settings; the name it carries fills the output condition when that is empty.
   async function loadFile(file: File | undefined) {
@@ -105,11 +106,18 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
     setMade(made.id);
   }
   const firstFill = selection.map((id) => scene.nodes.get(id)).find((n) => n && n.fills[0])?.fills[0];
+  const fromFill = firstFill && <Button className={cls.wraps} onPress={() => create({ ...swatchFromColor(firstFill), ...(cmykMode ? { cmyk: conv.rgbToCmyk(firstFill) } : {}) })}>{t("New from the selected fill")}</Button>;
 
   return (
     <ListDialog side title={t("Swatches")} width={680} isOpen={isOpen} onOpenChange={onOpenChange}>
-
-      {/* One above the other on a phone: side by side the fields were left with a letter of their name. */}
+      {swatches.length === 0 ? (
+        <EmptyState icon="plus" title={t("No swatches yet")} hint={t("Give a color a name and use it for any fill or stroke: change it once, and everything follows.")}
+          action={<>
+            <Button variant="primary" onPress={createNew}>{t("New swatch")}</Button>
+            {fromFill}
+          </>} />
+      ) : (
+      // One above the other on a phone: side by side the fields were left with a letter of their name.
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-[220px_minmax(0,1fr)]">
         <div className="flex flex-col gap-2">
           <ul aria-label={t("Swatches")} className="flex max-h-[300px] flex-col gap-px overflow-auto">
@@ -129,8 +137,8 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
             })}
           </ul>
           <div className="flex flex-col gap-1.5">
-            <Button onPress={() => create(cmykMode ? { name: t("New swatch"), cmyk: { c: 0, m: 0, y: 0, k: 100 } } : { name: t("New swatch"), rgb: { r: 0.2, g: 0.4, b: 0.9 } })}>{t("New swatch")}</Button>
-            {firstFill && <Button className={cls.wraps} onPress={() => create({ ...swatchFromColor(firstFill), ...(cmykMode ? { cmyk: conv.rgbToCmyk(firstFill) } : {}) })}>{t("New from the selected fill")}</Button>}
+            <Button onPress={createNew}>{t("New swatch")}</Button>
+            {fromFill}
             {cur && !isTint && <Button onPress={() => create({ name: t("{name} 50%", { name: cur.name }), tintOf: cur.id, tint: 50 })}>{t("New tint of this swatch")}</Button>}
           </div>
         </div>
@@ -176,6 +184,7 @@ export function SwatchesDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOp
           )}
         </div>
       </div>
+      )}
       {/* A gradient runs between swatches, or is taken from the selection: with neither there is nothing to do here. */}
       {(swatches.length > 0 || gradients.length > 0 || selectedGradientNode) && <section aria-label={t("Gradient swatches")} className="flex flex-col gap-2 border-t border-line pt-3">
         <h3 className="text-[13px] font-semibold">{t("Gradient swatches")}</h3>

@@ -415,6 +415,8 @@ export const de: Record<MessageKey, Message> = {
   "could not upload the font": "Die Schrift konnte nicht hochgeladen werden",
   "Collection": "Sammlung",
   "New collection": "Neue Sammlung",
+  "No swatches yet": "Noch keine Farbfelder",
+  "Give a color a name and use it for any fill or stroke: change it once, and everything follows.": "Geben Sie einer Farbe einen Namen und verwenden Sie sie für jede Füllung oder Kontur: einmal ändern, und alles folgt.",
   "No styles yet": "Noch keine Formate",
   "Give the look of a text a name and use it everywhere: change it once, and every text follows.": "Geben Sie dem Aussehen eines Textes einen Namen und verwenden Sie es überall: einmal ändern, und alle Texte folgen.",
   "No variables yet": "Noch keine Variablen",
