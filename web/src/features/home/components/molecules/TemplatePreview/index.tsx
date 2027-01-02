@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import type { Template } from "@/templates/catalog";
 import type { FillLite, NodeLite } from "@/store/types";
 import { useT } from "@/i18n";
@@ -12,6 +12,13 @@ const css = (f: FillLite | undefined): string =>
   f ? `rgb(${Math.round(f.r * 255)} ${Math.round(f.g * 255)} ${Math.round(f.b * 255)})` : "none";
 
 interface Box { id: string; x: number; y: number; w: number; h: number; n: NodeLite }
+
+/** The screen a node is in, however deep. */
+function rootOf(byId: Map<string, NodeLite>, n: NodeLite): string {
+  let at = n;
+  for (let up = byId.get(at.parentId); up; up = byId.get(at.parentId)) at = up;
+  return at.id;
+}
 
 const cache = new Map<string, ReturnType<typeof layout>>();
 
@@ -37,6 +44,7 @@ function layout(t: Template) {
 export function TemplatePreview({ template, className = "" }: { template: Template; className?: string }) {
   // A template's name is English text, which is the catalog key (templates/catalog.ts).
   const { t, tx } = useT();
+  const clip = useId();
   const L = useMemo(() => {
     let c = cache.get(template.id);
     if (!c) { c = layout(template); cache.set(template.id, c); }
@@ -64,24 +72,29 @@ export function TemplatePreview({ template, className = "" }: { template: Templa
       {L.screens.map((s) => (
         <g key={s.id}>
           <rect x={s.x} y={s.y} width={s.width} height={s.height} rx={26} fill={css(s.fills[0])} stroke="var(--line-strong)" strokeWidth={5} />
+          <clipPath id={`${clip}${s.id}`}><rect x={s.x} y={s.y} width={s.width} height={s.height} rx={26} /></clipPath>
         </g>
       ))}
-      {L.built.nodes.filter((n) => n.parentId !== "page").map((n) => {
+      {/* What sticks out of a screen is cut at its edge, as it is in the document. */}
+      {L.screens.map((s) => <g key={s.id} clipPath={s.clipsContent ? `url(#${clip}${s.id})` : undefined}>{L.built.nodes.filter((n) => n.id !== s.id && rootOf(L.byId, n) === s.id).map((n) => {
         const b = L.abs.get(n.id)!;
         if (n.kind === "text") {
-          // The text as a little bar: length ~ number of characters, never beyond the box.
+          // The text as little bars, one a line: length ~ number of characters, never beyond the box.
           const size = n.text?.style.fontSize ?? 14;
-          const len = Math.min(b.w, (n.text?.content.length ?? 4) * size * 0.52);
           const align = n.text?.style.align ?? "left";
-          const x = align === "center" ? b.x + (b.w - len) / 2 : align === "right" ? b.x + b.w - len : b.x;
           const h = Math.max(size * 0.55, 8);
-          return <rect key={n.id} x={x} y={b.y + (b.h - h) / 2} width={len} height={h} rx={h / 2} fill={css(n.fills[0])} opacity={0.5} />;
+          const lines = (n.text?.content ?? "text").split("\n");
+          return lines.map((line, i) => {
+            const len = Math.min(b.w, line.length * size * 0.52);
+            const x = align === "center" ? b.x + (b.w - len) / 2 : align === "right" ? b.x + b.w - len : b.x;
+            return <rect key={`${n.id}-${i}`} x={x} y={b.y + (b.h * (i + 0.5)) / lines.length - h / 2} width={len} height={h} rx={h / 2} fill={css(n.fills[0])} opacity={0.5} />;
+          });
         }
         const fill = n.fills.length > 0 ? css(n.fills[0]) : "none";
         const stroke = n.strokes.length > 0 ? css(n.strokes[0].color) : "none";
         if (n.kind === "ellipse") return <ellipse key={n.id} cx={b.x + b.w / 2} cy={b.y + b.h / 2} rx={b.w / 2} ry={b.h / 2} fill={fill} />;
         return <rect key={n.id} x={b.x} y={b.y} width={b.w} height={b.h} rx={n.cornerRadius} fill={fill} stroke={stroke} strokeWidth={stroke === "none" ? 0 : 2} />;
-      })}
+      })}</g>)}
       {L.built.transitions.map((t) => {
         const a = L.abs.get(t.fromId), z = L.abs.get(t.toId);
         if (!a || !z || a.id === z.id) return null;
