@@ -84,7 +84,7 @@ function Form({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
     <ListDialog side title={t("Long documents")} width={460} isOpen onOpenChange={onOpenChange}>
       <section aria-label={t("Conditions")} className="flex flex-col gap-1.5">
         <h3 className="text-[12px] font-semibold">{t("Conditional text")}</h3>
-        <p className="text-fg-subtle">{t("Write [?Name] before and [/?] after the words that belong to a condition. A hidden condition leaves its text out of the canvas, the exports, the contents and the index.")}</p>
+        <p className="text-fg-subtle">{t("While writing, select the words that belong to a condition and choose it from “Insert…”. A hidden condition leaves its text out of the canvas, the exports, the contents and the index.")}</p>
         {conditions.map((c, i) => (
           <div key={c.name} className="grid grid-cols-[1fr_auto_auto] items-center gap-2">
             <span>{c.name}</span>
@@ -132,7 +132,7 @@ function Form({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
 
       <section aria-label={t("Editorial notes")} className="flex flex-col gap-1">
         <h3 className="text-[12px] font-semibold">{t("Editorial notes")}</h3>
-        {notes.length === 0 && <p className="text-fg-subtle">{t("None. Write [!your comment] in the text; it is never drawn, exported or printed.")}</p>}
+        {notes.length === 0 && <p className="text-fg-subtle">{t("None. While writing, choose “Insert…”, then “Editorial note”: it is never drawn, exported or printed.")}</p>}
         <ul className="flex flex-col gap-1">
           {notes.map((n, i) => (
             <li key={i}><button type="button" className="w-full rounded-md border border-line p-1.5 text-left" onClick={(e) => goTo(n.nodeId, e.currentTarget)}>

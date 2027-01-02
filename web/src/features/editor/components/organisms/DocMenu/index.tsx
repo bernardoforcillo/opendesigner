@@ -355,8 +355,8 @@ function generateContents(kind: "toc" | "index" | "endnotes"): void {
     const i18n = currentT();
     useScene.setState({ notice: kind === "toc"
       ? i18n.t("No headings yet: give a paragraph style a heading level (Styles… → Heading level) and use it.")
-      : kind === "endnotes" ? i18n.t("No endnotes yet: write [*the note] in the text where the reference goes.")
-      : i18n.t("No index terms yet: mark a word in the text with [#term].") });
+      : kind === "endnotes" ? i18n.t("No endnotes yet: while writing, choose “Insert…”, then “Endnote”.")
+      : i18n.t("No index terms yet: while writing, select a word, then “Insert…” and “Index entry”.") });
     return;
   }
   // Over a chapter's text neither of the two could be read.

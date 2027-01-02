@@ -36,6 +36,46 @@ function install(content: string, extra: Partial<NodeLite["text"] & object> = {}
 const text = () => useScene.getState().scene!.nodes.at("t1")!.text!;
 afterEach(cleanup);
 
+describe("the text editor's Insert menu", () => {
+  const settings = (x: object) => { const sc = useScene.getState().scene!; useScene.getState().setScene({ ...sc, settings: x as never }); useScene.setState({ editingNodeId: "t1" }); };
+  const field = () => screen.getByRole("textbox", { name: "Text content" }) as HTMLTextAreaElement;
+  const select = (a: number, b: number) => { field().setSelectionRange(a, b); fireEvent.select(field()); };
+  const choose = (value: string) => fireEvent.change(screen.getByLabelText("Insert in the text"), { target: { value } });
+
+  it("puts a footnote after the word, with its words selected to write over", () => {
+    install("A fact here");
+    settings({ vertical: "publishing" });
+    render(<TextEditorOverlay nodeId="t1" />);
+    select(6, 6);
+    choose("footnote");
+    expect(field().value).toBe("A fact[^Your note] here");
+    expect(field().value.slice(field().selectionStart, field().selectionEnd)).toBe("Your note");
+    expect(field()).toHaveFocus();
+    fireEvent.blur(field());
+    expect(text().content).toBe("A fact[^Your note] here");
+  });
+
+  it("offers the document's conditions for the words selected", () => {
+    install("See page 3");
+    settings({ vertical: "publishing", conditions: [{ name: "Print", visible: true }] });
+    render(<TextEditorOverlay nodeId="t1" />);
+    select(4, 4);
+    expect(screen.getByRole("group", { name: "Show the selected words only for" })).toBeDisabled();
+    select(4, 10);
+    choose("?Print");
+    fireEvent.blur(field());
+    expect(text().content).toBe("See [?Print]page 3[/?]");
+  });
+
+  it("is not there in the design of an app", () => {
+    install("Buy now");
+    settings({ vertical: "design" });
+    render(<TextEditorOverlay nodeId="t1" />);
+    expect(screen.queryByLabelText("Insert in the text")).toBeNull();
+    expect(screen.getByLabelText("Paragraph style")).toBeInTheDocument();
+  });
+});
+
 describe("the text editor's style pickers", () => {
   beforeEach(() => {
     install("Title\nBody text");

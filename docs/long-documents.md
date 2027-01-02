@@ -2,6 +2,9 @@
 
 Markers live in the text of a frame and are resolved when the page is drawn or exported; the document keeps the markers.
 
+In a book, *Insert…* above the text being written puts in a footnote, an endnote, an index entry (the words selected) or an
+editorial note, and shows the words selected only for one of the document's conditions. Anchors and references are typed.
+
 | Marker | Meaning |
 |---|---|
 | `[^note]` | footnote (bottom of the frame/page) |

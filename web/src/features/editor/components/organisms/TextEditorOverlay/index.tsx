@@ -10,6 +10,7 @@ import { applyTransform, worldTransformOf } from "@/canvas/transform";
 import { applyOp } from "@/store/applyOp";
 import { MAX_TABLE_SIDE, addRowOps, cellOf, readTable, resizeTableOps, tableIdOf } from "@/tools/tableOps";
 import { makeCreateNodeOp, makeSetPropsOp, makeSetTextOp, makeSetTextStyleDefOp, trimEmpty, uuid } from "@/tools/ops";
+import { conditionEdit, markEdit, type MarkEdit, type MarkKind } from "@/tools/insertMark";
 import { toggleCharFormat, type CharFormat } from "@/store/charFormat";
 import { effectiveStyle } from "@/ui/typographyOps";
 import { fieldLook } from "@/canvas/fieldLook";
@@ -335,6 +336,14 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
     el.style.height = `${Math.max(minHeight, needs)}px`;
   });
 
+  // The bar over a text near the right edge, or on a phone, went out of the page with its last menu.
+  useLayoutEffect(() => {
+    const el = bar.current, page = el?.offsetParent;
+    if (!el || !page) return;
+    const x = worldToScreen(camera, worldX, worldY).x;
+    el.style.left = `${Math.max(4, Math.min(x, page.clientWidth - el.offsetWidth - 4))}px`;
+  });
+
   // LIVE preview on the canvas (and in everything that reads the scene: panels,
   // handles). It does not go on the wire: it is the gesture that sends the final op, a single one.
   // setText previews coalesce per node (store.ts::previewKey),
@@ -404,6 +413,24 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
     bump((n) => n + 1);
     preview();
   };
+  // Put in as if typed: the browser's own undo in the field takes it back, like the words around it.
+  const insert = ({ from, to, text, select }: MarkEdit) => {
+    refocus(from, to);
+    if (!document.execCommand?.("insertText", false, text)) {
+      const el = ref.current, next = session.current.value.slice(0, from) + text + session.current.value.slice(to);
+      if (el) el.value = next;
+      change(next);
+    }
+    ref.current?.setSelectionRange(select.start, select.end);
+    setSelection(select);
+  };
+  const pickMark = (choice: string) => {
+    const text = session.current.value, el = ref.current;
+    if (!el) return;
+    const start = el.selectionStart, end = el.selectionEnd;
+    if (choice.startsWith("?")) insert(conditionEdit(text, start, end, choice.slice(1)));
+    else if (choice) insert(markEdit(text, start, end, choice as MarkKind, choice === "index" ? t("term") : t("Your note")));
+  };
   const leaves = (e: { relatedTarget: EventTarget | null }) => {
     const to = e.relatedTarget as Node | null;
     if (to && (ref.current?.contains(to) || bar.current?.contains(to))) return;
@@ -434,14 +461,17 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
   const paragraphDefs = scene ? Object.values(scene.textStyles).filter((d) => d.kind !== "character").sort((a, b) => a.name.localeCompare(b.name)) : [];
   const characterDefs = scene ? Object.values(scene.textStyles).filter((d) => d.kind === "character").sort((a, b) => a.name.localeCompare(b.name)) : [];
   // A threaded story is laid out as plain text (the flow is derived from its content alone).
-  const showBar = !!scene && (paragraphDefs.length > 0 || characterDefs.length > 0) && !isThreaded(scene, nodeId);
+  const styled = (paragraphDefs.length > 0 || characterDefs.length > 0) && !isThreaded(scene, nodeId);
+  // Notes, index entries and conditions belong to books: an interface has none. They work in a threaded story too, which has no styles of its own.
+  const marks = verticalOf(scene) === "publishing";
+  const conditions = scene.settings?.conditions ?? [];
   const touched = paragraphsTouched(value, selection.start, selection.end);
   const paraValue = session.current.rich.paragraphStyles[touched.from] ?? "";
   const charValue = session.current.rich.runs.find((r) => r.start <= selection.start && selection.start < r.end)?.styleId ?? "";
 
   return (
     <>
-    {showBar && (
+    {(styled || marks) && (
       <div
         ref={bar}
         role="group"
@@ -450,15 +480,32 @@ export function TextEditorOverlay({ nodeId }: TextEditorOverlayProps) {
         className="absolute z-10 flex items-center gap-1.5 rounded-md border border-line bg-raised p-1 shadow-pop"
         style={{ left: `${origin.x}px`, top: `${Math.max(0, origin.y - 46)}px` }}
       >
-        <select aria-label={t("Paragraph style")} className={cls.select} value={paraValue} onChange={(e) => pickParagraph(e.target.value)}>
+        {styled && <>
+        <select aria-label={t("Paragraph style")} className={`${cls.select} max-sm:w-22!`} value={paraValue} onChange={(e) => pickParagraph(e.target.value)}>
           <option value="">{t("No paragraph style")}</option>
           {paragraphDefs.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
-        <select aria-label={t("Character style")} className={cls.select} value={charValue} disabled={selection.end <= selection.start}
+        <select aria-label={t("Character style")} className={`${cls.select} max-sm:w-22!`} value={charValue} disabled={selection.end <= selection.start}
           onChange={(e) => pickCharacter(e.target.value)}>
           <option value="">{t("No character style")}</option>
           {characterDefs.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
+        </>}
+        {/* Without it a footnote could only be made by who knew it is written [^...]. It always shows its name: it does, it does not hold. */}
+        {marks && (
+          <select aria-label={t("Insert in the text")} className={`${cls.select} w-28! shrink-0`} value="" onChange={(e) => pickMark(e.target.value)}>
+            <option value="" disabled hidden>{t("Insert…")}</option>
+            <option value="footnote">{t("Footnote")}</option>
+            <option value="endnote">{t("Endnote")}</option>
+            <option value="index">{t("Index entry")}</option>
+            <option value="note">{t("Editorial note")}</option>
+            {conditions.length > 0 && (
+              <optgroup label={t("Show the selected words only for")} disabled={selection.end <= selection.start}>
+                {conditions.map((c) => <option key={c.name} value={`?${c.name}`}>{c.name}</option>)}
+              </optgroup>
+            )}
+          </select>
+        )}
       </div>
     )}
     <textarea
