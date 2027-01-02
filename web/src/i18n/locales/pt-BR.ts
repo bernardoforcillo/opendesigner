@@ -156,6 +156,7 @@ export const ptBR: Record<MessageKey, Message> = {
   "qr code, repeat, clipping": "código qr, repetir, recorte",
   "csv, mail merge": "csv, mala direta",
   "Import": "Importar",
+  "of, for, to, in, with, from, on, at, and, the, a, an": "de, do, da, dos, das, para, a, ao, em, no, na, com, por, e, o, os, as, um, uma",
   "add, insert, create, make, draw, change, edit, open, show, use, the, a, an, this, layer, object": "adicionar, adicione, inserir, criar, crie, desenhar, mudar, trocar, alterar, editar, abrir, mostrar, usar, o, a, os, as, um, uma, este, esta, camada, objeto",
   "orientation, landscape, portrait": "orientação, paisagem, retrato",
   "typos, check the text, repeated words": "erros de digitação, verificar o texto, palavras repetidas",

@@ -156,6 +156,7 @@ export const de: Record<MessageKey, Message> = {
   "qr code, repeat, clipping": "qr-code, wiederholen, beschneiden",
   "csv, mail merge": "csv, serienbrief, seriendruck",
   "Import": "Importieren",
+  "of, for, to, in, with, from, on, at, and, the, a, an": "von, vom, für, zu, zum, zur, in, im, mit, aus, auf, und, der, die, das, den, ein, eine, einen",
   "add, insert, create, make, draw, change, edit, open, show, use, the, a, an, this, layer, object": "hinzufügen, einfügen, erstellen, zeichnen, ändern, bearbeiten, öffnen, zeigen, verwenden, der, die, das, den, ein, eine, einen, dies, diese, diesen, Ebene, Objekt",
   "orientation, landscape, portrait": "Ausrichtung, Querformat, Hochformat",
   "typos, check the text, repeated words": "Tippfehler, Text prüfen, doppelte Wörter",

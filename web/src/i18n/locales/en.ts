@@ -186,6 +186,7 @@ const PLAIN = [
   "System language",
   "Import",
   "add, insert, create, make, draw, change, edit, open, show, use, the, a, an, this, layer, object",
+  "of, for, to, in, with, from, on, at, and, the, a, an",
   "orientation, landscape, portrait",
   "typos, check the text, repeated words",
   "export image, page as image",

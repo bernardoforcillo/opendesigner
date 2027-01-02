@@ -156,6 +156,7 @@ export const es: Record<MessageKey, Message> = {
   "qr code, repeat, clipping": "código qr, repetir, recorte",
   "csv, mail merge": "csv, combinar correspondencia",
   "Import": "Importar",
+  "of, for, to, in, with, from, on, at, and, the, a, an": "de, del, para, a, al, en, con, desde, por, y, el, la, los, las, un, una",
   "add, insert, create, make, draw, change, edit, open, show, use, the, a, an, this, layer, object": "añadir, añade, insertar, inserta, crear, crea, dibujar, cambiar, cambia, editar, abrir, mostrar, usar, el, la, los, las, un, una, este, esta, capa, objeto",
   "orientation, landscape, portrait": "orientación, horizontal, vertical",
   "typos, check the text, repeated words": "erratas, revisar el texto, palabras repetidas",

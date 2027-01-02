@@ -98,23 +98,29 @@ function everyWordBegins(q: string, texts: readonly (string | undefined)[]): boo
  * every word of a several-word query begins a word of any of those texts.
  *
  * `filler`: the words that say "do" and not what ("add", "create", "the"), separated by commas. Only when nothing was
- * found are they left out and the rest tried: "create a table" is "Insert table…".
+ * found are they left out and the rest tried: "create a table" is "Insert table…". `joining`: those that only tie two
+ * others ("of", "for"), left out before the others are: "styles of objects" is "Object styles…".
  */
-export function rankActions(actions: readonly PaletteAction[], query: string, limit?: number, filler = ""): PaletteAction[] {
-  const found = ranked(actions, query, limit);
-  if (found.length > 0 || filler === "") return found;
+export function rankActions(actions: readonly PaletteAction[], query: string, limit?: number, filler = "", joining = ""): PaletteAction[] {
+  const first = ranked(actions, query, limit);
+  if (first.length > 0 || filler === "") return first;
+  const ties = new Set(fold(joining).split(/,\s*/));
+  const typed = fold(query.trim()).split(/[\s'’]+/).filter(Boolean);
+  const tied = typed.filter((w) => !ties.has(w));
+  // Of several words: one that is left alone says too little ("for print").
+  const found = tied.length > 1 && tied.length < typed.length ? ranked(actions, tied.join(" "), limit) : first;
+  if (found.length > 0) return found;
   const drop = new Set(fold(filler).split(/,\s*/));
-  const asked = fold(query.trim()).split(/[\s'’]+/).filter(Boolean);
-  const rest = asked.filter((w) => !drop.has(w));
-  if (rest.length === asked.length) {
+  const rest = tied.filter((w) => !drop.has(w));
+  if (rest.length === tied.length) {
     // Japanese and Chinese write no spaces: the verb is the beginning or the end of the word itself ("画像を挿入").
     const words = [...drop].filter((w) => /^[\u3040-\u30ff\u4e00-\u9fff]+$/u.test(w)).sort((x, y) => y.length - x.length);
-    let left = asked.join(" ");
+    let left = typed.join(" ");
     for (let cut: string | undefined = ""; cut !== undefined;) {
       cut = words.find((w) => left.length > w.length && (left.startsWith(w) || left.endsWith(w)));
       if (cut !== undefined) left = left.startsWith(cut) ? left.slice(cut.length) : left.slice(0, -cut.length);
     }
-    if (left === asked.join(" ")) return found;
+    if (left === typed.join(" ")) return found;
     rest.splice(0, rest.length, left);
   }
   if (rest.length === 0) return found;

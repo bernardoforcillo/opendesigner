@@ -171,6 +171,10 @@ describe("useDocumentActions", () => {
     expect(rankActions(all, "change the margins", undefined, filler)[0].id).toBe("doc:page-setup");
     expect(rankActions(all, "create a table")[0].id).toBe("menu:table"); // not the table of contents
     // What a command is found by as it was typed stays as it was; what asks for more than a command is a request.
+    // The words that tie two others go first, so that the noun left out with the verbs still counts.
+    const small = "of, for, the";
+    expect(rankActions(all, "styles of objects", undefined, `${filler}, objects`, small)[0].id).toBe("menu:object-styles");
+    expect(rankActions(all, "create a table of the best sellers", undefined, filler, small)).toEqual([]);
     expect(rankActions(all, "find", undefined, filler)).toEqual(rankActions(all, "find"));
     expect(rankActions(all, "create a table of the best sellers", undefined, filler)).toEqual([]);
     // "Create a home" is a screen to be made, not the way out of the document.

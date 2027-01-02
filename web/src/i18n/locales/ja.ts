@@ -156,6 +156,7 @@ export const ja: Record<MessageKey, Message> = {
   "qr code, repeat, clipping": "qrコード, 繰り返し, 切り抜き",
   "csv, mail merge": "csv, 差し込み",
   "Import": "読み込み",
+  "of, for, to, in, with, from, on, at, and, the, a, an": "の, で, に, へ, から",
   "add, insert, create, make, draw, change, edit, open, show, use, the, a, an, this, layer, object": "追加, 挿入, 作成, 変更, 編集, 開く, 表示, を, この, レイヤー, オブジェクト",
   "orientation, landscape, portrait": "向き, 横, 縦",
   "typos, check the text, repeated words": "誤字, 文章を確認, 重複した単語",

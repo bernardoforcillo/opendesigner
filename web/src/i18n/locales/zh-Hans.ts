@@ -156,6 +156,7 @@ export const zhHans: Record<MessageKey, Message> = {
   "qr code, repeat, clipping": "二维码, 重复, 裁剪",
   "csv, mail merge": "csv, 邮件合并",
   "Import": "导入",
+  "of, for, to, in, with, from, on, at, and, the, a, an": "的, 在, 从, 到",
   "add, insert, create, make, draw, change, edit, open, show, use, the, a, an, this, layer, object": "添加, 插入, 创建, 更改, 编辑, 打开, 显示, 这个, 图层, 对象",
   "orientation, landscape, portrait": "方向, 横向, 纵向",
   "typos, check the text, repeated words": "错别字, 检查文本, 重复词",

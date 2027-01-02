@@ -90,7 +90,9 @@ export function ActionsPalette({ actions: given }: { actions: readonly PaletteAc
 
   const verbs = "add, insert, create, make, draw, change, edit, open, show, use, the, a, an, this, layer, object";
   const filler = `${t(verbs)}, ${verbs}`;
-  const matches = useMemo(() => rankActions(actions, query, undefined, filler), [actions, query, filler]);
+  const small = "of, for, to, in, with, from, on, at, and, the, a, an";
+  const joining = `${t(small)}, ${small}`;
+  const matches = useMemo(() => rankActions(actions, query, undefined, filler, joining), [actions, query, filler, joining]);
   const request = query.trim();
   // Read when it opens: the list does not move under the highlight.
   const resting = useMemo(() => restingActions(actions, open ? recentActions() : [], t("Recent")), [actions, open, t]);
