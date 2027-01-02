@@ -554,7 +554,9 @@ export const ptBR: Record<MessageKey, Message> = {
   "{n} matches": { one: "{n} correspondência", other: "{n} correspondências" },
   // Data merge and preflight
   "Data merge": "Mala direta",
-  "Write {field} in the text of the page you are on, then paste a table (CSV, semicolon or tab separated) with the field names in the first row.": "Escreva {field} no texto da página em que você está e cole uma tabela (CSV, separada por ponto e vírgula ou tabulação) com os nomes dos campos na primeira linha.",
+  "Paste a table (CSV, semicolon or tab separated) with the field names in the first row, then put its fields on the page. {field} written in a text does the same.": "Cole uma tabela (CSV, separada por ponto e vírgula ou tabulação) com os nomes dos campos na primeira linha e coloque os campos na página. Escrever {field} em um texto faz o mesmo.",
+  "Name,City": "Nome,Cidade",
+  "Put on the page": "Colocar na página",
   "Template page: {name}": "Página modelo: {name}",
   "placeholders: {list}": "marcadores: {list}",
   "no placeholders on it": "sem marcadores",

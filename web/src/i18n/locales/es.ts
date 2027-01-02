@@ -554,7 +554,9 @@ export const es: Record<MessageKey, Message> = {
   "{n} matches": { one: "{n} coincidencia", other: "{n} coincidencias" },
   // Data merge and preflight
   "Data merge": "Combinar datos",
-  "Write {field} in the text of the page you are on, then paste a table (CSV, semicolon or tab separated) with the field names in the first row.": "Escribe {field} en el texto de la página en la que estás y pega una tabla (CSV, separada por punto y coma o tabulaciones) con los nombres de los campos en la primera fila.",
+  "Paste a table (CSV, semicolon or tab separated) with the field names in the first row, then put its fields on the page. {field} written in a text does the same.": "Pega una tabla (CSV, separada por punto y coma o tabulaciones) con los nombres de los campos en la primera fila y pon sus campos en la página. Escribir {field} en un texto hace lo mismo.",
+  "Name,City": "Nombre,Ciudad",
+  "Put on the page": "Poner en la página",
   "Template page: {name}": "Página plantilla: {name}",
   "placeholders: {list}": "marcadores: {list}",
   "no placeholders on it": "sin marcadores",

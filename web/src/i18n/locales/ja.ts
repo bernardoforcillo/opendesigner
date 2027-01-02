@@ -554,7 +554,9 @@ export const ja: Record<MessageKey, Message> = {
   "{n} matches": { one: "{n} 件の一致", other: "{n} 件の一致" },
   // Data merge and preflight
   "Data merge": "データ結合",
-  "Write {field} in the text of the page you are on, then paste a table (CSV, semicolon or tab separated) with the field names in the first row.": "現在のページのテキストに {field} と書き、1行目にフィールド名を入れた表 (CSV、セミコロンまたはタブ区切り) を貼り付けます。",
+  "Paste a table (CSV, semicolon or tab separated) with the field names in the first row, then put its fields on the page. {field} written in a text does the same.": "1行目にフィールド名を入れた表 (CSV、セミコロンまたはタブ区切り) を貼り付け、フィールドをページに置きます。テキストに {field} と書いても同じです。",
+  "Name,City": "名前,都市",
+  "Put on the page": "ページに置く",
   "Template page: {name}": "テンプレートページ: {name}",
   "placeholders: {list}": "プレースホルダー: {list}",
   "no placeholders on it": "プレースホルダーなし",

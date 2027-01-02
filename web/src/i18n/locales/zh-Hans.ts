@@ -554,7 +554,9 @@ export const zhHans: Record<MessageKey, Message> = {
   "{n} matches": { one: "{n} 个匹配项", other: "{n} 个匹配项" },
   // Data merge and preflight
   "Data merge": "数据合并",
-  "Write {field} in the text of the page you are on, then paste a table (CSV, semicolon or tab separated) with the field names in the first row.": "在当前页面的文本中写入 {field}，然后粘贴一个表格（CSV，以分号或制表符分隔），第一行为字段名。",
+  "Paste a table (CSV, semicolon or tab separated) with the field names in the first row, then put its fields on the page. {field} written in a text does the same.": "粘贴一个表格（CSV，以分号或制表符分隔），第一行为字段名，然后把字段放到页面上。在文本中写入 {field} 效果相同。",
+  "Name,City": "姓名,城市",
+  "Put on the page": "放到页面上",
   "Template page: {name}": "模板页面：{name}",
   "placeholders: {list}": "占位符：{list}",
   "no placeholders on it": "没有占位符",

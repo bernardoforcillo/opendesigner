@@ -502,7 +502,9 @@ const PLAIN = [
   "Delete style",
   // Data merge and preflight
   "Data merge",
-  "Write {field} in the text of the page you are on, then paste a table (CSV, semicolon or tab separated) with the field names in the first row.",
+  "Paste a table (CSV, semicolon or tab separated) with the field names in the first row, then put its fields on the page. {field} written in a text does the same.",
+  "Name,City",
+  "Put on the page",
   "Template page: {name}",
   "placeholders: {list}",
   "no placeholders on it",

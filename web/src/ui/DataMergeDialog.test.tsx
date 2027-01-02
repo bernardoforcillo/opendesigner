@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen, fireEvent, act, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, act, cleanup, within } from "@testing-library/react";
 import { DataMergeDialog } from "@/ui/DataMergeDialog";
 import { useScene } from "@/store/store";
 import { emptyScene } from "@/store/types";
@@ -24,7 +24,7 @@ describe("DataMergeDialog", () => {
 
   it("counts records, warns about a field with no column, and adds the pages", () => {
     render(<DataMergeDialog isOpen onOpenChange={() => {}} />);
-    expect(screen.getByText(/\{\{Name\}\}/)).toBeTruthy();
+    expect(screen.getByText(/placeholders: \{\{Name\}\}/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Table"), { target: { value: "Other\n1" } });
     expect(screen.getByRole("alert").textContent).toMatch(/No column for \{\{Name\}\}/);
     // Nothing would be filled in: the pages would all be the same.
@@ -36,6 +36,21 @@ describe("DataMergeDialog", () => {
     expect(after.pages).toHaveLength(3);
     const contents = [...after.nodes.values()].map((n) => n.text?.content).sort();
     expect(contents).toEqual(["Hi Ada", "Hi Grace", "Hi {{Name}}"]);
+  });
+
+  it("puts a field of the table on the page, each under the one before, until all are there", () => {
+    render(<DataMergeDialog isOpen onOpenChange={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Table"), { target: { value: "Name,City,Role\nAda,A city with a longer name,Poet" } });
+    const fields = () => within(screen.getByRole("group", { name: "Put on the page" })).getAllByRole("button").map((b) => b.textContent);
+    expect(fields()).toEqual(["City", "Role"]); // the page has {{Name}} already
+    fireEvent.click(screen.getByRole("button", { name: "City" }));
+    expect(fields()).toEqual(["Role"]);
+    fireEvent.click(screen.getByRole("button", { name: "Role" }));
+    expect(screen.queryByRole("group", { name: "Put on the page" })).toBeNull();
+    const made = (words: string) => [...useScene.getState().scene!.nodes.values()].find((n) => n.text?.content === words)!;
+    expect(made("{{Role}}").x).toBe(made("{{City}}").x);
+    expect(made("{{City}}").width).toBeGreaterThan(200); // room for its longest value
+    expect(made("{{Role}}").y).toBeGreaterThanOrEqual(made("{{City}}").y + made("{{City}}").height);
   });
 
   it("leaves the page in use, follows what is written there, and keeps the table when closed and opened again", () => {

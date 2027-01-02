@@ -1,3 +1,4 @@
+import type { Bounds } from "@/canvas/geometry";
 import { keptIn, sheetRoom } from "@/tools/sheetRoom";
 import { drawTarget } from "@/tools/drawParent";
 import { create } from "@bufbuild/protobuf";
@@ -79,8 +80,12 @@ const PASTE_STEP = 16;
  *
  * The height is an estimate from the number of lines the text will take at the default size: the renderer
  * lays the text out by its width, and the box only has to be near enough for the handles to make sense.
+ *
+ * `below`: a box of the page to go under instead, flush with its left side. `letters`: how long a line it must have room for,
+ * when that is more than the text has.
  */
-export function pasteTextAt(text: string, point: { x: number; y: number }): string | null {
+export function pasteTextAt(text: string, point: { x: number; y: number }, { below, letters = 0 }: { below?: Bounds; letters?: number } = {}): string | null {
+  if (below) point = { x: below.x + below.width / 2, y: below.y + below.height + 1 };
   const store = useScene.getState();
   const scene = store.scene;
   const content = text.replace(/\r\n?/g, "\n").trim();
@@ -93,10 +98,11 @@ export function pasteTextAt(text: string, point: { x: number; y: number }): stri
   const full = (PASTED_TEXT_WIDTH * fontSize) / DEFAULT_FONT_SIZE;
   const widest = Math.min(full, room?.width ?? full);
   const perLine = Math.max(1, Math.floor(widest / (fontSize * 0.55)));
-  const longest = Math.max(...content.split("\n").map((l) => l.length));
+  const longest = Math.max(letters, ...content.split("\n").map((l) => l.length));
   const width = Math.min(widest, Math.max(MIN_TEXT_WIDTH, Math.ceil(longest * fontSize * 0.6)));
   const lines = content.split("\n").reduce((n, l) => n + Math.max(1, Math.ceil(l.length / perLine)), 0);
   const height = lines * fontSize * DEFAULT_LINE_HEIGHT;
+  if (below) point = { x: below.x + width / 2, y: below.y + below.height + (height + fontSize / 2) / 2 };
   const box = { ...keptIn(room, { x: point.x - width / 2, y: point.y - height / 2, width, height }), width, height };
   const target = drawTarget(scene, pageId, point, box);
   // A second paste in the same view would land exactly on the first and hide it: step aside until the spot is free.

@@ -554,7 +554,9 @@ export const de: Record<MessageKey, Message> = {
   "{n} matches": { one: "{n} Treffer", other: "{n} Treffer" },
   // Data merge and preflight
   "Data merge": "Datenzusammenführung",
-  "Write {field} in the text of the page you are on, then paste a table (CSV, semicolon or tab separated) with the field names in the first row.": "Schreiben Sie {field} in den Text der aktuellen Seite und fügen Sie dann eine Tabelle (CSV, durch Semikolon oder Tabulator getrennt) mit den Feldnamen in der ersten Zeile ein.",
+  "Paste a table (CSV, semicolon or tab separated) with the field names in the first row, then put its fields on the page. {field} written in a text does the same.": "Fügen Sie eine Tabelle (CSV, durch Semikolon oder Tabulator getrennt) mit den Feldnamen in der ersten Zeile ein und setzen Sie dann ihre Felder auf die Seite. {field} in einem Text bewirkt dasselbe.",
+  "Name,City": "Name,Stadt",
+  "Put on the page": "Auf die Seite setzen",
   "Template page: {name}": "Vorlagenseite: {name}",
   "placeholders: {list}": "Platzhalter: {list}",
   "no placeholders on it": "keine Platzhalter",

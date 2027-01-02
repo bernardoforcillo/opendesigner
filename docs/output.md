@@ -51,7 +51,7 @@ The stories in reading order (page by page, top to bottom, left to right; a thre
 
 ## Data merge (CSV)…
 
-Write `{{Field}}` in the text of a page (or in a node's `link.url`), paste or open a table (CSV, semicolon or tab separated; field names in the first row), and **Create merged pages** adds one copy of the page per record after it, in one undo step. A placeholder with no column stays as written and is reported; line breaks in a value become spaces so paragraph styles stay aligned; character-style runs follow the replaced text. Images are not merged.
+Paste or open a table (CSV, semicolon or tab separated; field names in the first row) and put its fields on the page: each field not there yet has a button, which adds a text with its placeholder, under the text selected. `{{Field}}` can also be written in any text of the page, or in a node's `link.url`. Then **Create merged pages** adds one copy of the page per record after it, in one undo step. A placeholder with no column stays as written and is reported; line breaks in a value become spaces so paragraph styles stay aligned; character-style runs follow the replaced text. Images are not merged.
 
 ## What is not here
 
