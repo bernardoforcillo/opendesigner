@@ -10,6 +10,7 @@ import { verticalOf } from "@/store/docSettings";
 import { drawnOnGrid, snapStep } from "@/store/viewPrefs";
 import { toPbNode, toPbTextStyle } from "@/store/types";
 import type { SceneState, TextStyleLite } from "@/store/types";
+import { childrenOf } from "@/store/tree";
 import {
   DEFAULT_FONT_FAMILY,
   DEFAULT_FONT_SIZE,
@@ -49,13 +50,16 @@ const DEFAULT_TEXT_STYLE: TextStyleLite = {
 
 /**
  * The size a text is born with. 16 px is right on a phone; on a post of 1080 px, or on a poster, it was a speck, and the
- * first thing to do was always to make it four times as large. In a Design document it goes by what it is written on.
+ * first thing to do was always to make it four times as large. In a Design document it goes by what it is written on:
+ * the first is its title, and what comes after a title, or is pasted (`body`), is half as large.
  */
-function startSize(scene: SceneState | null, parentId: string): number {
+function startSize(scene: SceneState | null, parentId: string, body = false): number {
   if (!scene || verticalOf(scene) !== "design") return DEFAULT_FONT_SIZE;
   const on = scene.nodes.get(parentId) ?? scene.pages.find((p) => p.id === parentId);
   const side = Math.min(on?.width ?? 0, on?.height ?? 0);
-  return Math.max(DEFAULT_FONT_SIZE, Math.round((side * 0.06) / 4) * 4);
+  const title = Math.round((side * 0.06) / 4) * 4;
+  const after = body || childrenOf(scene, parentId).some((n) => n.visible && (n.text?.style.fontSize ?? 0) >= title);
+  return Math.max(DEFAULT_FONT_SIZE, after ? Math.round(title / 8) * 4 : title);
 }
 
 // An explicit fill: without one the node would fall back to the 0.8 gray shared with shapes
@@ -84,12 +88,15 @@ export function pasteTextAt(text: string, point: { x: number; y: number }): stri
   // On a sheet, between its margins: the words were on the fold of a spread, or past the edge of a small page.
   const pageId = store.currentPageId ?? scene.pages[0]?.id ?? "page1";
   const room = sheetRoom(scene, pageId);
-  const widest = Math.min(PASTED_TEXT_WIDTH, room?.width ?? PASTED_TEXT_WIDTH);
-  const perLine = Math.max(1, Math.floor(widest / (DEFAULT_FONT_SIZE * 0.55)));
+  const on = drawTarget(scene, pageId, point, { ...point, width: 0, height: 0 }, true).parentId;
+  const fontSize = startSize(scene, on, true);
+  const full = (PASTED_TEXT_WIDTH * fontSize) / DEFAULT_FONT_SIZE;
+  const widest = Math.min(full, room?.width ?? full);
+  const perLine = Math.max(1, Math.floor(widest / (fontSize * 0.55)));
   const longest = Math.max(...content.split("\n").map((l) => l.length));
-  const width = Math.min(widest, Math.max(MIN_TEXT_WIDTH, Math.ceil(longest * DEFAULT_FONT_SIZE * 0.6)));
+  const width = Math.min(widest, Math.max(MIN_TEXT_WIDTH, Math.ceil(longest * fontSize * 0.6)));
   const lines = content.split("\n").reduce((n, l) => n + Math.max(1, Math.ceil(l.length / perLine)), 0);
-  const height = lines * DEFAULT_TEXT_HEIGHT;
+  const height = lines * fontSize * DEFAULT_LINE_HEIGHT;
   const box = { ...keptIn(room, { x: point.x - width / 2, y: point.y - height / 2, width, height }), width, height };
   const target = drawTarget(scene, pageId, point, box);
   // A second paste in the same view would land exactly on the first and hide it: step aside until the spot is free.
@@ -100,7 +107,7 @@ export function pasteTextAt(text: string, point: { x: number; y: number }): stri
     id, parentId: target.parentId, orderKey: nextOrderKey(scene), name: content.split("\n")[0].slice(0, 40),
     visible: true, opacity: 1, x: target.x, y: target.y, width, height,
     fills: [textFill(scene, target.parentId, nextOrderKey(scene), target.x, target.y)],
-    shape: { case: "text", value: { content, style: toPbTextStyle(DEFAULT_TEXT_STYLE) } },
+    shape: { case: "text", value: { content, style: toPbTextStyle({ ...DEFAULT_TEXT_STYLE, fontSize }) } },
   });
   store.endTextEditing();
   store.beginGesture();

@@ -1,6 +1,6 @@
 import { nodesOf , nodesWith } from "@/store/nodeMap";
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { createTextTool, DEFAULT_TEXT_HEIGHT, DEFAULT_TEXT_WIDTH } from "@/tools/textTool";
+import { createTextTool, pasteTextAt, DEFAULT_TEXT_HEIGHT, DEFAULT_TEXT_WIDTH } from "@/tools/textTool";
 import type { ToolContext } from "@/tools/types";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import { makeSetTextOp } from "@/tools/ops";
@@ -122,8 +122,22 @@ describe("textTool", () => {
     expect(made("design", {}, [post], [680, 100]).width).toBe(400); // to the edge of the post
     expect(made("design", {}, [post], [100, 100], [500, 160])).toEqual({ size: 50, width: 400, height: 60 }); // in the box drawn
     expect(made("design", { width: 842, height: 1191 }, [], [442, 100])).toMatchObject({ size: 52, width: 400 }); // an A3 sheet
+    const text = (fontSize: number): NodeLite => ({ ...node("t", "a0"), parentId: "post", kind: "text", text: { content: "T", style: { fontFamily: "", fontSize, fontWeight: "", lineHeight: 0, align: "left" } } });
+    expect(made("design", {}, [post, text(64)], [100, 100])).toMatchObject({ size: 32, width: 400 }); // there is a title
+    expect(made("design", {}, [post, text(20)], [100, 100]).size).toBe(64); // there is a caption only
     expect(made("design", {}, [], [100, 100]).size).toBe(16); // the open canvas says nothing
     expect(made("product", {}, [post], [100, 100]).size).toBe(16); // an app is read at 16
+  });
+
+  it("pasted words are set to be read on a post too", () => {
+    const scene = emptyScene("doc-1", "Post");
+    scene.settings = { vertical: "design" };
+    scene.nodes = nodesOf({ post: { ...node("post", "a0"), kind: "frame", width: 1080, height: 1080 } });
+    useScene.getState().setScene(scene);
+    fakeCtx();
+    const pasted = (words: string, x: number, y: number) => { const id = pasteTextAt(words, { x, y })!; return useScene.getState().scene!.nodes.at(id); };
+    expect(pasted("Doors open at nine, bring a friend and something to drink", 540, 540)).toMatchObject({ parentId: "post", width: 640, text: { style: { fontSize: 32 } } });
+    expect(pasted("Doors", 3000, 0).text!.style.fontSize).toBe(16);
   });
 
   it("a click on an empty page of a book goes on with its running text, over the whole text area", () => {
