@@ -286,9 +286,8 @@ export function buildPaletteActions(o: {
   }
   // Export, so that "png" or "pdf" typed here finds the command instead of becoming a request to an agent.
   // PDF and the other whole-document formats are the document's own actions (ui/shell/documentActions.ts).
-  // The page on screen, at 1x: the same call the Export section of the properties panel makes.
   const exportPage = (format: "png" | "svg") => () => {
-    void import("@/export/exportScene").then((m) => m.runExport({ format, scope: "page", scale: 1 }));
+    void import("@/export/exportScene").then((m) => m.exportPageImage(format));
   };
   add("export-page:png", plain("Export page as PNG", "Export"), exportPage("png"));
   out[out.length - 1]!.also = [...new Set([tr.t("export image, page as image"), EN.t("export image, page as image")])].join(", ");

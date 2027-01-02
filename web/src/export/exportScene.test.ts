@@ -1,7 +1,7 @@
 import { inflateRawSync } from "node:zlib";
 import { useLanguage } from "@/i18n";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { runExport, exportFileName, selectionName, downloadBlob } from "@/export/exportScene";
+import { exportPageImage, runExport, exportFileName, selectionName, downloadBlob } from "@/export/exportScene";
 import type { ExportDeps, DocumentExportDeps } from "@/export/exportScene";
 import { runDocumentExport, runPackage } from "@/export/exportScene";
 import { useScene } from "@/store/store";
@@ -197,6 +197,22 @@ describe("runExport — PDF", () => {
 });
 
 describe("runExport — PNG", () => {
+  it("draws a sheet, measured in points, at twice its size, and a page with no size as it is", async () => {
+    const width = async (size: { width?: number; height?: number }) => {
+      const s = sceneWith("Poster", node({ id: "a", width: 30, height: 40 }));
+      s.pages = s.pages.map((p) => ({ ...p, ...size }));
+      install(s);
+      useScene.setState({ currentPageId: "page1" });
+      const d = deps();
+      let last: HTMLCanvasElement | undefined;
+      d.createCanvas = () => (last = fakeCanvas());
+      await exportPageImage("png", d);
+      return last!.width;
+    };
+    expect(await width({ width: 842, height: 1191 })).toBe(1684);
+    expect(await width({})).toBe(30);
+  });
+
   it("goes through the offscreen canvas and delivers the PNG bytes", async () => {
     install(sceneWith("Untitled", node({ id: "a", width: 30, height: 40 })));
     const d = deps();

@@ -144,6 +144,17 @@ export function sheetOf(page: PageLite | undefined, bleed = false): { x: number;
   return { x: -b, y: -b, width: w + 2 * b, height: h + 2 * b };
 }
 
+/**
+ * The page on screen as a picture, asked with no scale to choose. A sheet is measured in points, 72 to the inch: one
+ * pixel for each makes an A3 poster 842 px wide, blurred wherever it is opened, so it is drawn at twice that. A page
+ * with no size is measured in pixels already.
+ */
+export function exportPageImage(format: "png" | "svg", deps: ExportDeps = {}): Promise<boolean> {
+  const { scene, currentPageId } = useScene.getState();
+  const sheet = format === "png" && sheetOf(scene?.pages.find((p) => p.id === currentPageId)) !== null;
+  return runExport({ format, scope: "page", scale: sheet ? 2 : 1 }, deps);
+}
+
 /** `scene` reduced to the nodes that hang from page `pageId` (master copies included). */
 function onPage(scene: SceneState, pageId: string): SceneState {
   const own = [...scene.nodes.values()].filter((n) => isReachableFrom(scene, n.id, pageId));

@@ -59,7 +59,7 @@ import { PathControls } from "@/ui/PathControls";
 import { CmykField } from "@/ui/fields/CmykField";
 import { panelShows } from "@/verticals";
 import { verticalOf } from "@/store/docSettings";
-import { runDocumentExport } from "@/export/exportScene";
+import { exportPageImage, runDocumentExport } from "@/export/exportScene";
 import { EffectsControls } from "@/ui/EffectsControls";
 import { LayoutGridControls } from "@/ui/LayoutGridControls";
 import { StrokeStyleControls } from "@/ui/StrokeStyleControls";
@@ -595,6 +595,8 @@ function DocumentExport({ inSection = false }: { inSection?: boolean }) {
       <h3 className="text-[11px] font-medium text-fg-subtle">{t("Export the document")}</h3>
       <div className="mt-2 flex gap-1.5">
         <button type="button" className={btn} onClick={() => void runDocumentExport("pdf")}><Icon name="download" size={12} /> PDF</button>
+        {/* A poster, a card, a picture for a post: what most people ask of them is an image. */}
+        {vertical === "design" && <button type="button" className={btn} title={t("Export page as PNG")} onClick={() => void exportPageImage("png")}><Icon name="download" size={12} /> PNG</button>}
         {book && <button type="button" className={btn} onClick={() => void runDocumentExport("epub")}><Icon name="download" size={12} /> EPUB</button>}
         {/* The code of an app is not one file to download: it is chosen and taken in Develop. */}
         {vertical === "product" && <button type="button" className={btn} onClick={() => goToStep("ship", false)}><Icon name="code" size={12} /> {t("Get the code")}</button>}

@@ -56,6 +56,13 @@ describe("properties panel sections per vertical", () => {
     render(<PropertiesPanel />);
     expect(screen.getByRole("region", { name: "Export the document" })).toHaveTextContent("EPUB");
     expect(screen.queryByRole("button", { name: "Get the code" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "PNG" })).toBeNull();
+    cleanup();
+    // A poster is asked for as an image before anything else.
+    install("design", rect);
+    useScene.setState({ selection: [] });
+    render(<PropertiesPanel />);
+    expect(screen.getByRole("button", { name: "PNG" })).toBeInTheDocument();
   });
 
   it("publishing offers the page-layout sections, product and design do not", () => {
