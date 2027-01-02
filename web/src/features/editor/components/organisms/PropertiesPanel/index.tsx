@@ -928,7 +928,7 @@ function PropertiesPanelBody() {
   const headerHint = words ? tx(KIND_LABEL.group) :
     nodes.length > 1
       ? (summary.kind === MIXED ? t("Multiple selection") : t("Multiple selection · {kind}", { kind: tx(KIND_LABEL[summary.kind]) }))
-      : (summary.kind === MIXED ? "" : `${isMain ? `${t("Component")} · ` : ""}${tx(KIND_LABEL[summary.kind])}`);
+      : (summary.kind === MIXED ? "" : `${isMain ? `${t("Component")} · ` : ""}${onlyArrows ? t("Connector") : tx(KIND_LABEL[summary.kind])}`);
 
   // The one paint the stroke's own controls can read: none when the layers differ or a shared style gives it.
   const strokePaint = stroke && !strokesMixed && !strokeStyled ? stroke.color : null;
@@ -1181,14 +1181,15 @@ function PropertiesPanelBody() {
               square that read as a second colour. A gradient keeps the row and brings its own fields under it. */}
           {strokePaint && fillKindOf(strokePaint) !== "solid" && strokeRow}
           <GradientControls fill={strokePaint} run={runGesture} target="stroke" solid={strokeRow} />
-          {(stroke || strokesMixed) && <SegRadio
+          {/* An arrow has its heads in "Connector", and a line has no inside: these stay only to take off what was put there. */}
+          {(stroke || strokesMixed) && !(onlyArrows && stroke?.align === "center") && <SegRadio
             label="Position" showLabel={false}
             // On MIXED no choice selected (null, like for the text weights). Without a stroke there is nothing to place.
             value={strokesMixed ? null : (stroke?.align ?? DEFAULT_STROKE.align)}
             options={STROKE_ALIGNMENTS}
             onChange={(v) => runGesture((ids) => strokeOps(ids, { align: v as StrokeAlignLite }))}
           />}
-          <ArrowheadControls run={runGesture} />
+          {!(onlyArrows && nodes.every((n) => !n.strokes[0]?.startCap && !n.strokes[0]?.endCap)) && <ArrowheadControls run={runGesture} />}
           {stroke && !strokesMixed && (
             <FoldedGroup key={selection.join(" ")} title={t("More stroke options")} inUse={strokeExtras}>
               <StrokeStyleControls run={runGesture} />

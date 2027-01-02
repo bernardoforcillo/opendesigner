@@ -50,6 +50,21 @@ describe("ConnectorControls", () => {
     for (const name of ["Layout", "Fill"]) expect(screen.queryByText(name)).toBeNull();
     expect(screen.getByText("Stroke")).toBeInTheDocument();
     cleanup();
+    // The heads are in "Connector"; the stroke's own pair shows only to take off one that is there.
+    const line: NodeLite["strokes"][number] = { color: { r: 0, g: 0, b: 0, a: 1 }, weight: 2, align: "center" };
+    const withStroke = (stroke: typeof line) => {
+      const v = { subpaths: [{ closed: false, anchors: [0, 9].map((x) => ({ x, y: 0, inX: 0, inY: 0, outX: 0, outY: 0 })) }] };
+      useScene.getState().setScene({ ...emptyScene("d", "t"), nodes: nodesOf({ a: rect("a", 0), b: rect("b", 200), c: { ...arrow, vector: v, strokes: [stroke] } }) });
+      useScene.setState({ selection: ["c"] });
+      render(<PropertiesPanel />);
+    };
+    withStroke(line);
+    expect(screen.getByRole("button", { name: "Both" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("End")).toBeNull();
+    cleanup();
+    withStroke({ ...line, endCap: "circle" });
+    expect(screen.getByLabelText("End")).toBeInTheDocument();
+    cleanup();
     useScene.getState().setScene({ ...emptyScene("d", "t"), nodes: nodesOf({ a: rect("a", 0), c: arrow }) });
     useScene.setState({ selection: ["c"] });
     render(<PropertiesPanel />);
