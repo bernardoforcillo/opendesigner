@@ -403,6 +403,8 @@ export interface SheetSide {
   partner?: { page: PageLite; dx: number; left?: boolean; guides?: readonly GuideLite[] };
   /** Draw the sheet's lines without dimming the outside: the second sheet of a spread. */
   noDim?: boolean;
+  /** The sheet alone, without the lines that are not printed (store/guidesView). */
+  bare?: boolean;
 }
 
 export function drawPageSheet(ctx: CanvasRenderingContext2D, page: PageLite, settings: DocSettingsLite | undefined, cam: Camera, side: SheetSide = {}): void {
@@ -427,6 +429,19 @@ export function drawPageSheet(ctx: CanvasRenderingContext2D, page: PageLite, set
   ctx.lineWidth = 1;
   ctx.strokeStyle = "rgba(90,90,100,0.7)";
   ctx.strokeRect(a.x + 0.5, a.y + 0.5, b.x - a.x, b.y - a.y);
+  if (!side.bare) drawSheetLines(ctx, page, settings, cam, side);
+  ctx.restore();
+  if (side.partner && pw > 0 && ph > 0) {
+    drawPageSheet(ctx, side.partner.page, settings, { ...cam, x: cam.x + side.partner.dx * cam.zoom },
+      { left: side.partner.left, guides: side.partner.guides, noDim: true, bare: side.bare });
+  }
+}
+
+/** The lines of a sheet that are not printed: bleed, baseline grid, margins, columns, slug and ruler guides. */
+function drawSheetLines(ctx: CanvasRenderingContext2D, page: PageLite, settings: DocSettingsLite | undefined, cam: Camera, side: SheetSide): void {
+  const w = page.width ?? 0, h = page.height ?? 0;
+  const at = (x: number, y: number) => worldToScreen(cam, x, y);
+  const a = at(0, 0), b = at(w, h);
   const bleed = page.bleed ?? 0;
   if (bleed > 0) {
     const c = at(-bleed, -bleed), d = at(w + bleed, h + bleed);
@@ -484,11 +499,6 @@ export function drawPageSheet(ctx: CanvasRenderingContext2D, page: PageLite, set
     }
     ctx.stroke();
   }
-  ctx.restore();
-  if (side.partner && pw > 0 && ph > 0) {
-    drawPageSheet(ctx, side.partner.page, settings, { ...cam, x: cam.x + side.partner.dx * cam.zoom },
-      { left: side.partner.left, guides: side.partner.guides, noDim: true });
-  }
 }
 
 // THE LIVE-CORNER HANDLE of a selected rectangle (selection/cornerHandle.ts): a white dot with an accent ring, inside the
@@ -512,8 +522,9 @@ function drawCornerHandle(ctx: CanvasRenderingContext2D, state: SceneState, cam:
 // top-left of a frame that receives text from another, a filled one at the bottom-right of a frame that
 // flows into the next, and a red "+" there when the last frame has text left over. When a frame of the
 // chain is selected, a dashed line joins each out-port to the next frame's in-port.
+// With the guides hidden (`bare`) only the selected frame's links stay, and the red "+": text that is cut off is a fault.
 const PORT = 8;
-function drawThreadPorts(ctx: CanvasRenderingContext2D, state: SceneState, cam: Camera, selection: readonly string[], accent: string, shown: ShownAt): void {
+function drawThreadPorts(ctx: CanvasRenderingContext2D, state: SceneState, cam: Camera, selection: readonly string[], accent: string, shown: ShownAt, bare = false): void {
   const dpr = devicePixelRatio();
   const viewW = ctx.canvas.width / dpr, viewH = ctx.canvas.height / dpr;
   const boxOf = (n: NodeLite) => {
@@ -524,13 +535,15 @@ function drawThreadPorts(ctx: CanvasRenderingContext2D, state: SceneState, cam: 
   const outs: { from: ReturnType<typeof worldBoundsToScreen>; to: ReturnType<typeof worldBoundsToScreen>; hot: boolean }[] = [];
   for (const n of markedOf(state).ports) {
     const next = n.meta?.[META_NEXT] !== undefined ? nextOf(state, n) : null;
+    const hot = selection.includes(n.id) || (next !== null && selection.includes(next.id));
+    if (bare && !hot && !n.overset) continue;
     // Its text goes on in a frame of this page, even when it comes from another.
-    if (next) linked.add(next.id);
+    if (next && (hot || !bare)) linked.add(next.id);
     const b = boxOf(n);
     if (!b || b.x > viewW || b.y > viewH || b.x + b.width < 0 || b.y + b.height < 0) continue;
     const to = next && boxOf(next);
     if (next && to) {
-      outs.push({ from: b, to, hot: selection.includes(n.id) || selection.includes(next.id) });
+      outs.push({ from: b, to, hot });
     }
     const px = b.x + b.width - PORT, py = b.y + b.height - PORT;
     if (n.overset) {
@@ -595,7 +608,7 @@ export function drawOverlay(
   if (sheet) drawPageSheet(ctx, sheet.page, sheet.settings, cam, sheet);
   const shown = shownAt(state, sheet);
   drawLayoutGrids(ctx, state, cam, shown);
-  drawThreadPorts(ctx, state, cam, selection, ACCENT, shown);
+  drawThreadPorts(ctx, state, cam, selection, ACCENT, shown, sheet?.bare);
   drawCornerHandle(ctx, measured, cam, selection, ACCENT);
 
   const frame = selectionFrame(measured, selection);

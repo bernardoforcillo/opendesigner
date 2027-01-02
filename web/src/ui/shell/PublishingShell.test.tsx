@@ -10,6 +10,7 @@ import { useScene } from "@/store/store";
 import { applyOp } from "@/store/applyOp";
 import { createTableOps, readTable } from "@/tools/tableOps";
 import { useAccess } from "@/rpc/access";
+import { useGuidesView } from "@/store/guidesView";
 import { useSpreadView } from "@/store/spread";
 import { NodeMap } from "@/store/nodeMap";
 import { emptyScene, type NodeLite, type SceneState } from "@/store/types";
@@ -194,6 +195,16 @@ describe("StatusBar spread", () => {
     expect(useSpreadView.getState().on).toBe(false);
     expect(shownPage()).toBe("2 / 3");
   });
+});
+
+it("the status bar hides the lines that are not printed, and keeps it for the next time", () => {
+  render(<StatusBar />);
+  const guides = screen.getByRole("button", { name: "Guides" });
+  expect(guides).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(guides);
+  expect([useGuidesView.getState().on, localStorage.getItem("od.guidesView")]).toEqual([false, "off"]);
+  fireEvent.click(guides);
+  expect(useGuidesView.getState().on).toBe(true);
 });
 
 describe("ToolDock rail", () => {

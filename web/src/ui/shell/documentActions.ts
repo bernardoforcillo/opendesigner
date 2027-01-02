@@ -6,6 +6,7 @@ import { HOME_TEMPLATES_PATH } from "@/home/route";
 import { runDocumentExport } from "@/export/exportScene";
 import type { PaletteAction } from "@/store/actions";
 import { useMenuCommand, useBookMetadataDialog, useFindDialog, useFontsDialog, useLibrariesDialog, usePageSetupDialog, useShareDialog, useStylesDialog, useVariablesDialog, useVersionsDialog } from "@/store/dialogs";
+import { useGuidesView } from "@/store/guidesView";
 import { snapStep, useViewPrefs } from "@/store/viewPrefs";
 import { useScene } from "@/store/store";
 import { hasSheet, verticalOf } from "@/store/docSettings";
@@ -46,6 +47,7 @@ const ALSO: Record<string, MessageKey | readonly MessageKey[]> = {
   "menu:table": "create a table, add a table",
   "menu:contents": "toc, chapters, summary",
   "menu:endnotes": "footnotes, notes",
+  "view:guides": ["guides, baseline grid", "grid lines, hide the grid, show the grid, margins, as printed"],
   "theme:dark": "dark mode",
   "theme:light": "light mode",
 };
@@ -161,6 +163,7 @@ export function useDocumentActions(): PaletteAction[] {
       ...exp("epub-reflow", "Export text as EPUB (reflowable)", "epub-reflow", "export-epub"),
       ...exp("html-text", "Export text as HTML (reflowable)", "html-text", "export-epub"),
       act("view:snap", "Pixel snap", "View", () => useViewPrefs.getState().cyclePixelSnap(snapStep(useScene.getState().scene))),
+      ...(sheet ? [act("view:guides", "Show or hide guides", "View", () => useGuidesView.getState().setOn(!useGuidesView.getState().on))] : []),
       // The renderer switch was only in the document menu; one entry per renderer, like the themes.
       act("renderer:gpu", "GPU renderer", "View", () => useRenderer.getState().setChoice("gpu")),
       act("renderer:cpu", "CPU renderer", "View", () => useRenderer.getState().setChoice("cpu")),

@@ -298,15 +298,33 @@ describe("drawOverlay smoke test", () => {
     const s = emptyScene("d", "n");
     s.pages = [{ id: "p1", name: "" }, { id: "p2", name: "" }, { id: "p3", name: "" }];
     for (const n of [text("a", "p2", "b"), text("b", "p3")]) s.nodes = s.nodes.set(n.id, n);
-    const marks = (i: number, partner?: { page: { id: string; name: string }; dx: number }) => {
+    const marks = (i: number, partner?: { page: { id: string; name: string }; dx: number }, bare = false) => {
       const { ctx, calls } = fakeCtx(800, 600);
-      drawOverlay(ctx, s, identityCam, [], null, [], null, null, { page: s.pages[i]!, partner });
+      drawOverlay(ctx, s, identityCam, [], null, [], null, null, { page: s.pages[i]!, partner, bare });
       return [calls.filter((c) => c === "fillRect").length, calls.filter((c) => c === "strokeRect").length];
     };
     expect(marks(0)).toEqual([0, 0]);
     expect(marks(1)).toEqual([1, 0]); // it flows on
     expect(marks(2)).toEqual([0, 1]); // it receives
     expect(marks(1, { page: s.pages[2]!, dx: 400 })).toEqual([1, 1]); // a spread shows both
+    expect(marks(1, { page: s.pages[2]!, dx: 400 }, true)).toEqual([0, 0]); // the guides are hidden
+    s.nodes = s.nodes.set("b", { ...s.nodes.get("b")!, overset: true });
+    expect(marks(2, undefined, true)).toEqual([3, 0]); // text that is cut off is still told
+  });
+
+  it("with the guides off draws the sheets alone, the facing one too", () => {
+    const s = emptyScene("d", "n"), sheet = { width: 200, height: 300, bleed: 9, marginTop: 20, marginBottom: 20, marginInner: 20, marginOuter: 20, columns: 2 };
+    s.pages = [{ id: "p1", name: "", ...sheet }, { id: "p2", name: "", ...sheet }];
+    const drawn = (bare: boolean) => {
+      const { ctx, calls, segments } = fakeCtx(800, 600);
+      Object.assign(ctx, { rect: () => {}, setLineDash: () => {} });
+      const guides = [{ vertical: true, position: 50 }] as never;
+      drawOverlay(ctx, s, identityCam, [], null, [], null, null, { page: s.pages[0]!, guides, settings: { baselineIncrement: 20 }, partner: { page: s.pages[1]!, dx: 200, guides }, bare });
+      return { boxes: calls.filter((c) => c === "strokeRect").length, lines: segments.length };
+    };
+    expect(drawn(true)).toEqual({ boxes: 2, lines: 0 });
+    expect(drawn(false).boxes).toBe(6); // the sheet, its bleed and its margins, twice
+    expect(drawn(false).lines).toBeGreaterThan(20);
   });
 
   it("clears the canvas but draws nothing else when there is no selection and no marquee", () => {

@@ -12,6 +12,7 @@ import { translator, useT } from "@/i18n";
 import { ToolDock } from "@/ui/shell/ToolDock";
 import { ControlBar } from "@/ui/shell/ControlPanel";
 import { useZoomShortcuts } from "@/canvas/zoomCommands";
+import { useGuidesView } from "@/store/guidesView";
 import { facingPartner, partnerSheet, pointOnFacingPage, useSpreadView } from "@/store/spread";
 import { StatusBar } from "@/ui/shell/StatusBar";
 import { PagesList } from "@/ui/shell/PagesList";
@@ -601,7 +602,7 @@ export function App() {
           // In what is drawn a piece of a combined shape is hidden, and not where it was: its frame is where the tools take hold of it.
           const posed = st.scene && arePieces(st.scene, selection) ? posedScene() : null;
           const measured = posed ? seenScene(posed) : scene;
-          drawOverlay(octx, scene, camera, useTimeline.getState().playing || onPoints ? [] : selection, marquee, snapGuides, penPreview, linkPreview, pageNow ? { page: pageNow, settings: sheets.settings, left: isLeftPage(sheets, pageNow), guides: effectiveGuides(sheets, pageNow), partner: spread ? partnerSheet(sheets, spread) : undefined } : null, measured);
+          drawOverlay(octx, scene, camera, useTimeline.getState().playing || onPoints ? [] : selection, marquee, snapGuides, penPreview, linkPreview, pageNow ? { page: pageNow, settings: sheets.settings, left: isLeftPage(sheets, pageNow), guides: effectiveGuides(sheets, pageNow), partner: spread ? partnerSheet(sheets, spread) : undefined, bare: !useGuidesView.getState().on } : null, measured);
           const peers = usePresence.getState().peers;
           {
             const ne = useScene.getState().nodeEdit;
@@ -671,6 +672,7 @@ export function App() {
       useFoundText.subscribe(again),
       useSheetPreview.subscribe(again),
       useSpreadView.subscribe(invalidate),
+      useGuidesView.subscribe(invalidate),
       // The playhead, the pose and the recording draft: the playback tick
       // is the only frame producer while animating, with the timeline idle nothing
       // arrives and the editor stays at zero frames.

@@ -7,6 +7,7 @@ import { IconButton } from "@/ui/ds";
 import { zoomAt } from "@/canvas/camera";
 import { runZoom } from "@/canvas/zoomCommands";
 import { pageAt, pageNumbers } from "@/store/pageNumbers";
+import { useGuidesView } from "@/store/guidesView";
 import { facingPartner, useSpreadView } from "@/store/spread";
 import { hasErrors } from "@/export/preflight";
 import { showDockTab } from "@/store/dock";
@@ -23,6 +24,7 @@ import { useT } from "@/i18n";
 //    field: type a page and press Enter (page 120 of a book was 60 presses of the arrow away);
 //  - the Spread toggle shows the page facing the one on screen beside it (store/spread.ts); it needs the
 //    document's Facing pages setting (Page setup), and the navigator then names the pair, "2–3";
+//  - the Guides toggle hides the lines that are not printed (store/guidesView);
 //  - preflight runs on the document itself (export/preflight.ts), no export needed: the verdict is
 //    the count of errors and warnings of the same list the print dialog shows.
 const STEP = 1.25;
@@ -106,6 +108,7 @@ export function StatusBar() {
   const current = pages[at];
   const facing = scene?.settings?.facingPages === true;
   const spreadOn = useSpreadView((s) => s.on);
+  const guidesOn = useGuidesView((s) => s.on);
   const partner = facing && spreadOn && scene ? facingPartner(scene, currentPageId) : null;
   const partnerLabel = partner ? numbers.get(partner.pageId)?.label : undefined;
   const ownLabel = current ? String(numbers.get(current.id)?.label ?? at + 1) : "";
@@ -132,6 +135,10 @@ export function StatusBar() {
           <IconButton icon="chevronRight" label="Next page" size={20} isDisabled={at >= pages.length - 1} onPress={() => go(at + 1)} />
         </div>
       )}
+      <ToggleButton aria-label={t("Guides")} isSelected={guidesOn} onChange={(on) => useGuidesView.getState().setOn(on)}
+        className={({ isSelected }) => `h-5 rounded px-2 text-[12px] outline-none focus-visible:shadow-[var(--ring)] ${isSelected ? "bg-accent-soft font-medium text-accent" : "hover:bg-surface-3"}`}>
+        <span title={t("Show the margins, the columns and the baseline grid. They are never printed.")}>{t("Guides")}</span>
+      </ToggleButton>
       <ToggleButton
         aria-label={t("Spread")}
         isSelected={facing && spreadOn}
