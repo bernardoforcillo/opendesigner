@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Code, ConnectError } from "@connectrpc/connect";
 
 const client = vi.hoisted(() => ({ renderBoard: vi.fn() }));
@@ -18,6 +18,14 @@ describe("BoardDialog", () => {
     for (const n of ["Sticky note", "Table", "Kanban board", "Mind map", "Brainstorm", "Retrospective", "User flow", "Customer journey"]) {
       expect(screen.getByText(n)).toBeInTheDocument();
     }
+  });
+
+  it("keeps the colours on the note's card and the size on the table's", () => {
+    render(<BoardDialog isOpen onOpenChange={() => {}} />);
+    const card = (name: RegExp) => within(screen.getByRole("button", { name }).parentElement!);
+    expect(card(/^Table/).getByLabelText("Table rows")).toBeInTheDocument();
+    expect(card(/^Table/).queryByRole("group", { name: "Sticky color" })).toBeNull();
+    expect(card(/^Sticky note/).getByRole("group", { name: "Sticky color" })).toBeInTheDocument();
   });
 
   it("draws the object (with the chosen color and table size) and inserts it at the center of the view", async () => {

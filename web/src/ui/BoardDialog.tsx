@@ -1,4 +1,4 @@
-import { useReducer, useState } from "react";
+import { useReducer, useState, type ReactNode } from "react";
 import { NumberInput } from "@/shared/components/atoms/NumberInput";
 import { NoteSwatches } from "@/shared/components/molecules/NoteSwatches";
 import { useT } from "@/i18n";
@@ -38,21 +38,39 @@ export function BoardDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
     }
   };
 
+  // What can be chosen about an object sits on its own card: above the list, rows and columns read as belonging to all of them.
+  const choices: Partial<Record<BoardKind, ReactNode>> = {
+    sticky: <NoteSwatches value={color} onPick={redraw} />,
+    table: (
+      <>
+        <label className="flex items-center gap-1">{t("Rows")}
+          <NumberInput label={t("Table rows")} min={1} max={30} value={rows} onChange={(v) => setRows(Math.round(v))} className={`${cls.code} h-7 !w-12`} />
+        </label>
+        <label className="flex items-center gap-1">{t("Columns")}
+          <NumberInput label={t("Table columns")} min={1} max={30} value={columns} onChange={(v) => setColumns(Math.round(v))} className={`${cls.code} h-7 !w-12`} />
+        </label>
+      </>
+    ),
+  };
+
   const group = (g: "Objects" | "Templates") => (
     <section aria-label={tx(g)} className="flex flex-col gap-1.5">
       <h3 className={cls.sectionTitle}>{tx(g)}</h3>
       <div className="grid grid-cols-2 gap-1.5">
         {BOARD_OBJECTS.filter((o) => o.group === g).map((o) => (
-          <button
-            key={o.kind}
-            type="button"
-            disabled={busy}
-            onClick={() => void add(o.kind)}
-            className="flex flex-col items-start gap-0.5 rounded-lg border border-line px-3 py-2 text-left outline-none hover:bg-surface-3 focus-visible:shadow-[var(--ring)] disabled:opacity-50"
-          >
-            <span className="font-medium">{tx(o.label)}</span>
-            <span className="text-[11px] text-fg-subtle">{tx(o.hint)}</span>
-          </button>
+          <div key={o.kind} className="flex flex-col rounded-lg border border-line">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void add(o.kind)}
+              className="flex flex-1 flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-left outline-none hover:bg-surface-3 focus-visible:shadow-[var(--ring)] disabled:opacity-50"
+            >
+              <span className="font-medium">{tx(o.label)}</span>
+              {/* The fields below say it, and go on being right when they are changed. */}
+              {o.kind !== "table" && <span className="text-[11px] text-fg-subtle">{tx(o.hint)}</span>}
+            </button>
+            {choices[o.kind] && <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-2 text-[12px]">{choices[o.kind]}</div>}
+          </div>
         ))}
       </div>
     </section>
@@ -64,15 +82,6 @@ export function BoardDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
         <Dialog aria-label={t("Whiteboard")} className="flex flex-col gap-3 outline-none">
           <h2 className="text-[14px] font-semibold">{t("Whiteboard")}</h2>
           <p className="text-fg-subtle">{t("Drop a ready-made object or template on the canvas. Everything is plain shapes and text: change it as you like.")}</p>
-          <div className="flex flex-wrap items-center gap-3 text-[12px]">
-            <NoteSwatches value={color} onPick={redraw} />
-            <label className="flex items-center gap-1">{t("Rows")}
-              <NumberInput label={t("Table rows")} min={1} max={30} value={rows} onChange={(v) => setRows(Math.round(v))} className={`${cls.code} h-7 !w-14`} />
-            </label>
-            <label className="flex items-center gap-1">{t("Columns")}
-              <NumberInput label={t("Table columns")} min={1} max={30} value={columns} onChange={(v) => setColumns(Math.round(v))} className={`${cls.code} h-7 !w-14`} />
-            </label>
-          </div>
           {group("Objects")}
           {group("Templates")}
           {error && <p role="alert" className="text-danger">{error}</p>}

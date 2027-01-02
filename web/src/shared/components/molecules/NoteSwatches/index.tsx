@@ -6,7 +6,7 @@ import { useT } from "@/i18n";
 export function NoteSwatches({ value, onPick }: { value: NoteColorName | null; onPick: (name: NoteColorName) => void }) {
   const { t, tx } = useT();
   return (
-    <span className="flex items-center gap-1.5" role="group" aria-label={t("Sticky color")}>
+    <span className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("Sticky color")}>
       {STICKY_COLORS.map((c) => (
         <button
           key={c} type="button" title={tx(c)} aria-label={t("Sticky color {color}", { color: tx(c) })} aria-pressed={value === c} onClick={() => { pickedNoteColor(c); onPick(c); }}
