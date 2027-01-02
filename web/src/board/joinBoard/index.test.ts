@@ -22,6 +22,14 @@ const install = (...more: NodeLite[]) => {
   useScene.getState().setScene(s);
 };
 
+const at = { visible: true, opacity: 1 };
+/** A note as the server draws it. */
+const drawn = () => ({ width: 160, height: 160, nodes: [
+    create(NodeSchema, { id: "r", name: "Sticky note", ...at, shape: { case: "group", value: {} } }),
+    create(NodeSchema, { id: "x", parentId: "r", name: "Sticky", width: 160, height: 160, ...at, shape: { case: "rect", value: {} } }),
+    create(NodeSchema, { id: "y", parentId: "r", name: "Sticky text", x: 12, y: 12, width: 136, height: 136, ...at, shape: { case: "text", value: { content: "Note" } } }),
+  ] });
+
 beforeEach(() => {
   useScene.setState({ gesture: null, undoStack: [] });
   useScene.getState().setSync({ submit: (op: Op) => { useScene.getState().applyPending(op); useScene.getState().apply(op); } });
@@ -37,16 +45,24 @@ describe("notes that join a board", () => {
 
   it("a new note goes in as its box and its words, where it was clicked", () => {
     install();
-    const at = { visible: true, opacity: 1 };
-    const res = { width: 160, height: 160, nodes: [
-      create(NodeSchema, { id: "r", name: "Sticky note", ...at, shape: { case: "group", value: {} } }),
-      create(NodeSchema, { id: "x", parentId: "r", name: "Sticky", width: 160, height: 160, ...at, shape: { case: "rect", value: {} } }),
-      create(NodeSchema, { id: "y", parentId: "r", name: "Sticky text", x: 12, y: 12, width: 136, height: 136, ...at, shape: { case: "text", value: { content: "Note" } } }),
-    ] };
+    const res = drawn();
     expect(addNoteTo("a0", res, { x: 300, y: 300 })).toBe(true);
     expect(scene().nodes.at("x")).toMatchObject({ parentId: "a0", x: 120, y: 120 });
     expect(pieceAt(scene(), "x")).toEqual(["x", "y"]);
     expect(scene().nodes.has("r")).toBe(false);
+    expect(useScene.getState().undoStack).toHaveLength(1);
+  });
+
+  it("on a kanban column it is a card like the others, in its place", () => {
+    const EDGE = [{ color: { r: 0.8, g: 0.8, b: 0.9, a: 1 }, weight: 1, align: "center" as const }];
+    install(node("k", "p1", "Kanban board", "group", 2000, 0, 240, 232), node("k1", "k", "Column To do", "rect", 0, 0, 240, 232, { strokes: EDGE }),
+      node("k2", "k", "Card", "rect", 12, 52, 216, 72), node("k3", "k", "Card text", "text", 22, 62, 196, 20, words));
+    expect(addNoteTo("k", drawn(), { x: 2100, y: 220 })).toBe(true);
+    expect(scene().nodes.at("x")).toMatchObject({ name: "Card", parentId: "k", x: 12, y: 134, width: 216, height: 72, cornerRadius: 6 });
+    expect(scene().nodes.at("x").strokes[0]).toMatchObject({ weight: 1 });
+    expect(scene().nodes.at("y")).toMatchObject({ name: "Card text", x: 22, y: 144 });
+    expect(scene().nodes.at("y").text?.content).toBe("Task");
+    expect(pieceAt(scene(), "x")).toEqual(["x", "y"]);
     expect(useScene.getState().undoStack).toHaveLength(1);
   });
 
