@@ -1,5 +1,6 @@
 import { insertDiagram } from "@/diagram/insert";
 import { renderBoard, type BoardClient } from "@/board/board";
+import { addNoteTo, boardUnder } from "@/board/joinBoard";
 import { nextNoteColor } from "@/board/noteColor";
 import { useScene } from "@/store/store";
 import type { Tool } from "@/tools/types";
@@ -19,7 +20,9 @@ export function createStickyTool(client?: BoardClient): Tool {
       const at = ctx.toWorld(e);
       void renderBoard({ kind: "sticky", color: nextNoteColor() }, client)
         .then((res) => {
-          if (insertDiagram(res, at) === null) return;
+          const { scene, currentPageId } = useScene.getState();
+          const board = scene ? boardUnder(scene, currentPageId ?? scene.pages[0]?.id ?? "", at.x, at.y) : null;
+          if (!(board && addNoteTo(board, res, at)) && insertDiagram(res, at) === null) return;
           const text = res.nodes.find((n) => n.shape.case === "text");
           if (!text) return;
           useScene.getState().setSelection([text.id]);
