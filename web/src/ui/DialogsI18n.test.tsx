@@ -46,7 +46,7 @@ describe("dialogs follow the language", () => {
     expect(screen.getByText("Clases UML")).toBeTruthy();
     u1();
     const { unmount: u2 } = render(<LinksDialog isOpen onOpenChange={noop} />);
-    expect(screen.getByText("No hay imágenes en este documento.")).toBeTruthy();
+    expect(screen.getByText("No hay imágenes en este documento")).toBeTruthy();
     u2();
     const { unmount: u3 } = render(<InkManagerDialog isOpen onOpenChange={noop} />);
     expect(screen.getByRole("heading", { name: "Gestor de tintas" })).toBeTruthy();

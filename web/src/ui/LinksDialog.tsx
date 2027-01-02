@@ -3,7 +3,8 @@ import { ListDialog } from "@/shared/components/molecules/ListDialog";
 import { showNode } from "@/canvas/zoomCommands";
 import { useScene } from "@/store/store";
 import { imageLinks, ppiStatus, replaceImage } from "@/tools/imageLinks";
-import { Button } from "@/ui/ds";
+import { useMenuCommand } from "@/store/dialogs";
+import { Button, EmptyState } from "@/ui/ds";
 
 // LINKS (document menu): every image of the document with the file it came from, its size, its effective
 // resolution at the size it is placed, and a way to open it (select it on its page) or relink it to another file.
@@ -19,7 +20,10 @@ export function LinksDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
   const pageName = (id: string) => scene.pages.find((p) => p.id === id)?.name || t("Page");
   return (
     <ListDialog side title={t("Links")} width={440} isOpen={isOpen} onOpenChange={onOpenChange}>
-      {links.length === 0 && <p className="text-fg-subtle">{t("No images in this document.")}</p>}
+      {links.length === 0 && (
+        <EmptyState icon="image" title={t("No images in this document")} hint={t("Each image is listed here, with its size and whether it is sharp enough to print.")}
+          action={<Button variant="primary" onPress={() => useMenuCommand.getState().ask("place-image")}>{t("Place image…")}</Button>} />
+      )}
       {low > 0 && <p role="status" className="text-danger">{tn("{n} images are under 150 ppi at the size placed.", low)}</p>}
       <ul aria-label={t("Images")} className="flex flex-col gap-1">
         {links.map((l) => (
