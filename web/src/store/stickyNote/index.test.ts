@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { growInBoard, isBoardText, isUnwritten, labelOf, singleNote, boardTextOf } from "@/store/stickyNote";
+import { boardBoxAt, growInBoard, pieceAt, isBoardText, isUnwritten, labelOf, singleNote, boardTextOf } from "@/store/stickyNote";
 import { emptyScene, type NodeLite, type SceneState } from "@/store/types";
 
 const node = (id: string, parentId: string, name: string, kind: NodeLite["kind"], x: number, y: number, width: number, height: number, content?: string): NodeLite => ({
@@ -18,6 +18,21 @@ const note = (at: string, group: string, x: number, words: string) => [
 describe("sticky notes", () => {
   const one = sceneOf(node("g", "p", "Sticky note", "group", 0, 0, 160, 160), ...note("1", "g", 0, "Ship\n it"));
   const two = sceneOf(node("g", "p", "Kanban", "group", 0, 0, 400, 160), ...note("1", "g", 0, "First"), ...note("2", "g", 180, "Second"));
+
+  it("a board with several is picked up, voted on and linked a note at a time; a note on its own, whole", () => {
+    expect(pieceAt(two, "2b")).toEqual(["2b", "2t"]);
+    expect(pieceAt(two, "1t")).toEqual(["1b", "1t"]);
+    expect(boardBoxAt(two, "2t")).toBe("2b");
+    expect(pieceAt(one, "1b")).toBeNull();
+    expect(boardBoxAt(one, "1b")).toBeNull();
+    expect(labelOf(two, "2b")).toBe("Second");
+  });
+
+  it("where two notes overlap, each keeps its own words", () => {
+    const over = sceneOf(node("g", "p", "Board", "group", 0, 0, 400, 160), ...note("1", "g", 0, "Under"), ...note("2", "g", 5, "Over"));
+    expect(pieceAt(over, "1b")).toEqual(["1b", "1t"]);
+    expect(pieceAt(over, "2b")).toEqual(["2b", "2t"]);
+  });
 
   it("the box leads to its own text", () => {
     expect(boardTextOf(two, "2b")).toBe("2t");

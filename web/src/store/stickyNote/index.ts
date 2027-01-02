@@ -29,6 +29,15 @@ const isInside = (text: NodeLite, box: NodeLite) =>
 const belongs = (text: NodeLite, box: NodeLite) =>
   text.kind === "text" && box.kind === "rect" && !!WRITTEN[text.name]?.box.test(box.name) && isInside(text, box);
 
+/**
+ * The box a text is the words of, among `all`, its siblings in drawing order. Where two notes overlap a text may stand on
+ * both: its own is the nearest one under it, as the two are always drawn one after the other.
+ */
+function boxOf(all: readonly NodeLite[], text: NodeLite): NodeLite | undefined {
+  const under = all.slice(0, all.findIndex((n) => n.id === text.id)).filter((n) => belongs(text, n));
+  return under.at(-1) ?? all.find((n) => belongs(text, n));
+}
+
 /** Whether a text is the words of a board object: a note, a card, a step. The name is enough only for a note: the others are common words, so their box must be there. */
 export function isBoardText(scene: SceneState, n: NodeLite): boolean {
   return isStickyText(n) || (n.kind === "text" && n.name in WRITTEN && childrenOf(scene, n.parentId).some((c) => belongs(n, c)));
@@ -48,7 +57,26 @@ export function boardTextOf(scene: SceneState, id: string): string | null {
   if (!n) return null;
   if (isBoardText(scene, n)) return id;
   if (n.kind !== "rect") return null;
-  return childrenOf(scene, n.parentId).find((c) => belongs(c, n) && WRITTEN[c.name].whole)?.id ?? null;
+  const all = childrenOf(scene, n.parentId);
+  return all.find((c) => WRITTEN[c.name]?.whole && boxOf(all, c)?.id === n.id)?.id ?? null;
+}
+
+/** What one picks up in a board with more than one thing on it: a note or a card, which is its box and its words. */
+export function pieceAt(scene: SceneState, id: string): [box: string, text: string] | null {
+  const text = scene.nodes.at(boardTextOf(scene, id) ?? "");
+  if (!text || (text.name !== TEXT && text.name !== "Card text")) return null;
+  const all = childrenOf(scene, text.parentId);
+  const box = boxOf(all, text);
+  return box && all.length > 2 && scene.nodes.at(text.parentId)?.kind === "group" ? [box.id, text.id] : null;
+}
+
+/** The box that stands for what is under the pointer in a board, which a vote or an arrow goes to: a note, a step, a column. null outside one, and for a note on its own. */
+export function boardBoxAt(scene: SceneState, id: string): string | null {
+  const n = scene.nodes.at(id);
+  const all = n ? childrenOf(scene, n.parentId) : [];
+  if (!n || all.length <= 2) return null;
+  const box = n.kind === "text" ? boxOf(all, n) : all.some((c) => boxOf(all, c)?.id === id) ? n : undefined;
+  return box?.id ?? null;
 }
 
 /** The box and the text of a note that is alone in its group; null for a board with several, or for anything else. */
@@ -63,7 +91,7 @@ export function noteBoxes(scene: SceneState, ids: readonly string[]): NodeLite[]
   const boxes = new Map<string, NodeLite>();
   for (const id of ids) {
     const n = scene.nodes.at(id);
-    const box = !n ? undefined : isBox(n) ? n : isStickyText(n) ? childrenOf(scene, n.parentId).find((c) => isBox(c) && belongs(n, c)) : singleNote(scene, id)?.box;
+    const box = !n ? undefined : isBox(n) ? n : isStickyText(n) ? boxOf(childrenOf(scene, n.parentId), n) : singleNote(scene, id)?.box;
     if (!box) return null;
     boxes.set(box.id, box);
   }
@@ -81,7 +109,7 @@ export function growInBoard(scene: SceneState, textId: string, height: number): 
   const text = scene.nodes.at(textId);
   if (!text || (text.name !== "Card text" && !isStickyText(text))) return [];
   const all = childrenOf(scene, text.parentId);
-  const card = all.find((c) => belongs(text, c));
+  const card = boxOf(all, text);
   if (!card) return [];
   const tall = height + 2 * (text.y - card.y);
   if (tall <= card.height) return [];
@@ -102,8 +130,8 @@ export function growInBoard(scene: SceneState, textId: string, height: number): 
   return moves;
 }
 
-/** What to call a thing in a list: a note by its words (they are all named "Sticky note"), the rest by their name. */
+/** What to call a thing in a list: a note or a piece of a board by its words (they are all named "Sticky note"), the rest by their name. */
 export function labelOf(scene: SceneState, id: string): string {
-  const words = singleNote(scene, id)?.text.text?.content.replace(/\s+/g, " ").trim();
+  const words = (singleNote(scene, id)?.text ?? scene.nodes.at(boardTextOf(scene, id) ?? ""))?.text?.content.replace(/\s+/g, " ").trim();
   return words || (scene.nodes.at(id)?.name ?? id);
 }

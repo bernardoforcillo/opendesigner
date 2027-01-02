@@ -30,6 +30,7 @@ import { instanceOverrideMap } from "@/store/instances";
 import { effectiveComponentId } from "@/store/components";
 import { subtreeOf } from "@/store/tree";
 import { makeSetInstanceOverrideOp, makeSetPropsOp } from "@/tools/ops";
+import { pieceAt } from "@/store/stickyNote";
 import { layerDisplayName, layerLabel } from "@/store/layerName";
 import { useOverrideFocus } from "@/store/overrideFocus";
 import { leaveOnEnterOrEscape } from "@/shared/hooks/leaveField";
@@ -914,8 +915,11 @@ function PropertiesPanelBody() {
   // Creating a component leaves the layer where and as it is: this line is what says it worked.
   const isMain = nodes.length === 1 && scene !== null && Object.values(scene.components).some((c) => c.rootNodeId === nodes[0].id);
   const headerIcon: IconName = summary.kind === MIXED || nodes.length > 1 ? "layers" : isMain ? "components" : KIND_ICON[summary.kind];
-  const headerTitle = nodes.length === 1 ? (scene ? layerLabel(scene, nodes[0]) : layerDisplayName(nodes[0])) : tn("{n} elements", nodes.length);
-  const headerHint =
+  // A note or a card of a board is two layers, its box and its words, and one thing to who picked it up.
+  const piece = scene && nodes.length === 2 ? pieceAt(scene, nodes[0].id) : null;
+  const words = scene && piece && nodes.every((n) => piece.includes(n.id)) ? scene.nodes.at(piece[1]) : null;
+  const headerTitle = words ? layerDisplayName(words) : nodes.length === 1 ? (scene ? layerLabel(scene, nodes[0]) : layerDisplayName(nodes[0])) : tn("{n} elements", nodes.length);
+  const headerHint = words ? tx(KIND_LABEL.group) :
     nodes.length > 1
       ? (summary.kind === MIXED ? t("Multiple selection") : t("Multiple selection · {kind}", { kind: tx(KIND_LABEL[summary.kind]) }))
       : (summary.kind === MIXED ? "" : `${isMain ? `${t("Component")} · ` : ""}${tx(KIND_LABEL[summary.kind])}`);

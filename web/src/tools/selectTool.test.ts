@@ -1426,6 +1426,59 @@ describe("selectTool", () => {
       expect(useScene.getState().selection).toEqual(["btn"]);
     });
 
+    describe("on a board with several notes", () => {
+      const text = { content: "Idea", style: { fontFamily: "", fontSize: 14, fontWeight: "", lineHeight: 0, align: "left" as const } };
+      const install = () => {
+        const scene = emptyScene("doc-1", "u");
+        for (const n of [
+          node("g", 0, "a", { kind: "group", width: 420, height: 200 }),
+          node("z1", 0, "a", { parentId: "g", name: "Zone Ideas", width: 200, height: 200 }),
+          node("b1", 10, "b", { parentId: "g", name: "Sticky", y: 10, width: 80, height: 80 }),
+          node("t1", 22, "c", { parentId: "g", name: "Sticky text", kind: "text", y: 22, width: 56, height: 20, text }),
+          node("b2", 110, "d", { parentId: "g", name: "Sticky", y: 10, width: 80, height: 80 }),
+          node("t2", 122, "e", { parentId: "g", name: "Sticky text", kind: "text", y: 22, width: 56, height: 20, text }),
+          node("z2", 220, "f", { parentId: "g", name: "Zone Wild", width: 200, height: 200 }),
+        ]) scene.nodes = scene.nodes.set(n.id, n);
+        useScene.getState().setScene(scene);
+        useScene.getState().setSelection([]);
+      };
+      const sel = () => useScene.getState().selection;
+
+      it("a click takes the note, another the next one, and the board by its columns", () => {
+        install();
+        const tool = createSelectTool(), ctx = fakeCtx();
+        const click = (x: number, y: number, t: number, shift = false) => { tool.onPointerDown!(atT(x, y, t, shift), ctx); tool.onPointerUp!(atT(x, y, t, shift), ctx); };
+        click(50, 70, 0);
+        expect(sel()).toEqual(["b1", "t1"]);
+        click(150, 70, 2000);
+        expect(sel()).toEqual(["b2", "t2"]);
+        click(50, 70, 4000, true);
+        expect([...sel()].sort()).toEqual(["b1", "b2", "t1", "t2"]);
+        click(50, 70, 6000, true);
+        expect(sel()).toEqual(["b2", "t2"]);
+        click(100, 150, 8000); // the column
+        expect(sel()).toEqual(["g"]);
+        click(150, 70, 10000);
+        expect(sel()).toEqual(["b2", "t2"]);
+      });
+
+      it("a drag takes the note and its words to another column, over it, in one undo step", () => {
+        install();
+        const tool = createSelectTool(), ctx = fakeCtx();
+        const undo = useScene.getState().undoStack.length;
+        tool.onPointerDown!(at(50, 70), ctx);
+        for (const x of [60, 200, 320]) tool.onPointerMove!(at(x, 75), ctx);
+        tool.onPointerUp!(at(320, 75), ctx);
+        const n = (id: string) => useScene.getState().scene!.nodes.at(id);
+        expect(n("b1").x).toBeGreaterThan(220);
+        expect(n("t1").x - n("b1").x).toBe(12);
+        expect(n("z1").x).toBe(0);
+        expect(n("b1").orderKey > n("z2").orderKey).toBe(true);
+        expect(n("t1").orderKey > n("b1").orderKey).toBe(true);
+        expect(useScene.getState().undoStack).toHaveLength(undo + 1);
+      });
+    });
+
     it("on a sticky note, one double click anywhere on it writes in it", () => {
       const scene = emptyScene("doc-1", "u");
       const text = { content: "Idea", style: { fontFamily: "", fontSize: 14, fontWeight: "", lineHeight: 0, align: "left" as const } };

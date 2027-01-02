@@ -1,5 +1,5 @@
 import { createComponentFromSelection } from "@/tools/createComponent";
-import { boardTextOf } from "@/store/stickyNote";
+import { boardTextOf, pieceAt } from "@/store/stickyNote";
 import { hitTest, instanceTextAt, nodesIntersecting } from "@/renderer/canvasRenderer";
 import { canWrite, useAccess } from "@/rpc/access";
 import { normalizeRect, boundsOfNode, type Bounds } from "@/canvas/geometry";
@@ -49,6 +49,7 @@ import { wrapSelectionInFrame } from "@/tools/wrapFrame";
 import { detachSelectedInstances } from "@/tools/instanceActions";
 import { screenDropOps } from "@/tools/drawParent";
 import { computeLayoutDrop, enterLayoutDrop, layoutDropOps, reorderableParent, type LayoutDrop } from "@/tools/layoutDrop";
+import { orderKeyBetween } from "@/store/orderKey";
 import { makeSetPropsOp } from "@/tools/ops";
 import { resizedOps, resizeStartOf, type ResizeStart } from "@/tools/resizeNodes";
 import type { SceneState } from "@/store/types";
@@ -193,6 +194,36 @@ export function pickTarget(
 // same list, for a nested one only the first has a meaning.
 export function nodesInMarquee(scene: SceneState, bounds: Bounds, currentPageId?: string | null): string[] {
   return nodesIntersecting(scene, bounds, currentPageId);
+}
+
+/**
+ * The note or the card of a board under a press, which is picked up on its own: a click took the whole board, and a drag
+ * carried it away. Not when the board is in a group of its own, nor when it is selected with other things.
+ */
+function pieceUnder(scene: SceneState, hit: string, selection: readonly string[]): string[] | null {
+  const piece = pieceAt(scene, hit);
+  const board = scene.nodes.at(hit)?.parentId ?? "";
+  return piece && selectionTargetOf(scene, hit, []) === board && !(selection.length > 1 && selection.includes(board)) ? piece : null;
+}
+
+/** `selection` as it counts for "which group have we gone into": picking up a note is not going into its board. */
+const withoutPieces = (scene: SceneState, selection: string[]): string[] => selection.filter((id) => !pieceAt(scene, id));
+
+/** Brings the notes and cards among `ids` to the front of their board, each box under its words: dragged to the next column, a note went under it. */
+function raiseOps(scene: SceneState, ids: readonly string[]): Op[] {
+  const top = new Map<string, string | null>();
+  const done = new Set<string>();
+  return ids.flatMap((id) => {
+    const piece = pieceAt(scene, id);
+    if (!piece || done.has(piece[0]) || !piece.every((p) => ids.includes(p))) return [];
+    done.add(piece[0]);
+    const board = scene.nodes.at(id)!.parentId;
+    return piece.map((p) => {
+      const orderKey = orderKeyBetween(top.get(board) ?? childrenOf(scene, board).at(-1)?.orderKey ?? null, null);
+      top.set(board, orderKey);
+      return makeSetPropsOp(p, { orderKey }, ["order_key"]);
+    });
+  });
 }
 
 /**
@@ -390,9 +421,11 @@ export function createSelectTool(): Tool {
   // The previous press, whatever it landed on (a handle included): see the double click on a small text.
   let lastDown: { time: number; x: number; y: number } | null = null;
   /** Pressed on one of several selected nodes: a release without a drag selects just this one. */
-  let narrowTo: string | null = null;
+  let narrowTo: string[] | null = null;
   /** Shift-pressed on a node already selected: a release without a drag takes it out of the selection. */
-  let toggleOff: string | null = null;
+  let toggleOff: string[] | null = null;
+  /** What puts the dragged notes of a board on top of it, for the whole drag. */
+  let raised: Op[] = [];
   let openTextOnUp: string | null = null;
 
   // The guides live as long as the GESTURE that produced them: they turn off wherever a
@@ -404,6 +437,7 @@ export function createSelectTool(): Tool {
 
   function resetDrag() {
     narrowTo = null;
+    raised = [];
     toggleOff = null;
     dragAnchor = null;
     dragStart = null;
@@ -871,13 +905,15 @@ export function createSelectTool(): Tool {
       // Selection READ NOW and not from `store`: entering a group (above)
       // has just changed it, and `store` is the snapshot from before. `zoom`
       // (T4) and currentPageId (T1) both, as in hitTest above.
-      const target = pickTarget(scene, world, e.shiftKey, useScene.getState().selection, zoom, store.currentPageId);
+      const before = useScene.getState().selection;
+      const piece = hitId && !pendingTextEdit ? pieceUnder(scene, hitId, before) : null;
+      const target = pickTarget(scene, world, e.shiftKey, pendingTextEdit ? before : withoutPieces(scene, before), zoom, store.currentPageId);
 
       if (target.mode === "marquee") {
         // shift+click on empty space does not clear: it is the start of an addition (union
         // with the current selection at pointerup).
         const base = e.shiftKey ? store.selection : [];
-        preMarqueeSelection = store.selection;
+        preMarqueeSelection = withoutPieces(scene, store.selection);
         if (!e.shiftKey) store.clearSelection();
         marqueeBase = base;
         marqueeAnchor = world;
@@ -889,7 +925,7 @@ export function createSelectTool(): Tool {
       // whole screen away, and several objects of one screen could only be picked one by one. A screen already
       // selected is moved by dragging it, from anywhere.
       const now = useScene.getState().selection;
-      if (target.id && target.id === hitId && !now.includes(hitId) && opensMarquee(scene, hitId)) {
+      if (!piece && target.id && target.id === hitId && !now.includes(hitId) && opensMarquee(scene, hitId)) {
         preMarqueeSelection = now;
         marqueeBase = e.shiftKey ? now : [];
         marqueeAnchor = world;
@@ -900,18 +936,25 @@ export function createSelectTool(): Tool {
 
       // Shift on a node already selected takes it out on RELEASE: pressed and dragged, it moves in a straight line
       // (see dragDelta), and taking it out at once left nothing to drag.
-      toggleOff = target.mode === "toggle" && store.selection.includes(target.id) ? target.id : null;
-      if (target.mode === "toggle") { if (!toggleOff) store.toggleSelection(target.id); }
+      toggleOff = null;
+      narrowTo = null;
+      if (piece) {
+        const held = piece.every((id) => now.includes(id));
+        if (e.shiftKey && held) toggleOff = piece;
+        else if (e.shiftKey) store.setSelection(union(now.filter((id) => id !== scene.nodes.at(piece[0]!)!.parentId), piece));
+        else if (!held) store.setSelection(piece);
+        else if (now.length > piece.length) narrowTo = piece;
+      } else if (target.mode === "toggle") toggleOff = store.selection.includes(target.id) ? [target.id] : null;
+      if (piece) { /* done above */ } else if (target.mode === "toggle") { if (!toggleOff) store.toggleSelection(target.id); }
       else if (target.id) store.setSelection([target.id]);
       // target.mode === "single" without an id: node already selected, no
       // change -- the drag below will use the existing (multiple) selection. If no drag comes, it was a click
       // on ONE of them, and on release that one is the selection: there was no other way to narrow it down
       // than to click elsewhere first.
-      narrowTo = null;
-      if (target.mode === "single" && !target.id && hitId) {
+      if (!piece && target.mode === "single" && !target.id && hitId) {
         const chosen = useScene.getState().selection;
         for (let id: string | undefined = hitId; id && chosen.length > 1; id = scene.nodes.at(id)?.parentId) {
-          if (chosen.includes(id)) { narrowTo = id; break; }
+          if (chosen.includes(id)) { narrowTo = [id]; break; }
         }
       }
 
@@ -1019,6 +1062,7 @@ export function createSelectTool(): Tool {
         useScene.getState().beginGesture();
         const scene = ctx.getScene();
         const ids = Object.keys(dragStart);
+        raised = scene ? raiseOps(scene, ids) : [];
         if (scene && reorderableParent(scene, ids) !== null) {
           reorder = {
             originId: reorderableParent(scene, ids) as string,
@@ -1035,7 +1079,7 @@ export function createSelectTool(): Tool {
       const entry = entryStep(e, ctx);
       // With a place in a row to go to, what it lines up with on the way does not count.
       useScene.getState().setSnapGuides(entry ? [] : step.guides);
-      useScene.getState().applyLocalAll(step.ops);
+      useScene.getState().applyLocalAll([...step.ops, ...raised]);
     },
 
     // POSITION from the release event, MODIFIERS from the last preview
@@ -1149,11 +1193,11 @@ export function createSelectTool(): Tool {
         for (const op of ops) if (op.kind.case === "setProps" && op.kind.value.patch) moved[op.kind.value.id] = { x: op.kind.value.patch.x, y: op.kind.value.patch.y };
         const entry = entryStep(e, ctx);
         const landed = !scene ? [] : entry ? layoutDropOps(scene, Object.keys(dragStart), entry) : screenDropOps(scene, moved, lastMods.alt);
-        useScene.getState().endGesture([...ops, ...landed]);
+        useScene.getState().endGesture([...ops, ...raised, ...landed]);
       } else if (toggleOff) {
-        useScene.getState().toggleSelection(toggleOff);
+        for (const id of toggleOff) useScene.getState().toggleSelection(id);
       } else if (narrowTo) {
-        useScene.getState().setSelection([narrowTo]);
+        useScene.getState().setSelection(narrowTo);
       }
       resetDrag();
     },

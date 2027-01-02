@@ -1,5 +1,6 @@
 import { hitTest } from "@/renderer/canvasRenderer";
 import { worldBoundsOfNode } from "@/canvas/transform";
+import { boardBoxAt } from "@/store/stickyNote";
 import { useScene } from "@/store/store";
 import type { SceneState } from "@/store/types";
 import { connectOps } from "@/vector/connect";
@@ -11,10 +12,13 @@ import type { Tool, ToolContext } from "@/tools/types";
 
 const CLICK_SLOP_PX = 4;
 
-/** The thing a pointer at (x, y) means: the outermost plain group around the hit node, else the node itself. */
+/** The thing a pointer at (x, y) means: the outermost plain group around the hit node, else the node itself; on a board, one of its pieces. */
 export function linkableAt(scene: SceneState, ctx: ToolContext, x: number, y: number): string | null {
   const hit = hitTest(scene, x, y, ctx.getCamera().zoom, useScene.getState().currentPageId);
   if (!hit) return null;
+  // In a retrospective or a kanban it is the note, not the whole board: every vote went to the board's corner.
+  const piece = boardBoxAt(scene, hit);
+  if (piece) return piece;
   let id = hit;
   for (let guard = 0; guard < 10000; guard++) {
     const parent = scene.nodes.get(scene.nodes.get(id)?.parentId ?? "");

@@ -1,4 +1,4 @@
-import { isBoardText, isUnwritten } from "@/store/stickyNote";
+import { isBoardText, isUnwritten, pieceAt } from "@/store/stickyNote";
 import { uuid } from "@/shared/uuid";
 import { canWrite, mayChange, useAccess } from "@/rpc/access";
 import { create as createStore } from "zustand";
@@ -1797,7 +1797,7 @@ export const useScene = createStore<SceneStore>((set, get) => ({
     const scene = get().scene;
     const node = scene?.nodes.at(id);
     // Once written, a board object is one thing again: with its text selected, the next drag pulled the words out of it.
-    if (scene && node && isBoardText(scene, node) && get().selection.join() === id && scene.nodes.has(node.parentId)) get().setSelection([node.parentId]);
+    if (scene && node && isBoardText(scene, node) && get().selection.join() === id && scene.nodes.has(node.parentId)) get().setSelection(pieceAt(scene, id) ?? [node.parentId]);
     if (!node || node.kind !== "text" || (node.text?.content ?? "").trim() !== "") return; // spaces alone are as invisible
     // An empty story in a chain is not a phantom: its frames are still there to be filled.
     if (scene && isThreaded(scene, id)) return;
