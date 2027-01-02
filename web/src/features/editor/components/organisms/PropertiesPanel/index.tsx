@@ -30,7 +30,7 @@ import { instanceOverrideMap } from "@/store/instances";
 import { effectiveComponentId } from "@/store/components";
 import { subtreeOf } from "@/store/tree";
 import { makeSetInstanceOverrideOp, makeSetPropsOp } from "@/tools/ops";
-import { layerDisplayName } from "@/store/layerName";
+import { layerDisplayName, layerLabel } from "@/store/layerName";
 import { useOverrideFocus } from "@/store/overrideFocus";
 import { leaveOnEnterOrEscape } from "@/shared/hooks/leaveField";
 import { cls, EmptyState, Icon, IconButton, Section } from "@/ui/ds";
@@ -914,7 +914,7 @@ function PropertiesPanelBody() {
   // Creating a component leaves the layer where and as it is: this line is what says it worked.
   const isMain = nodes.length === 1 && scene !== null && Object.values(scene.components).some((c) => c.rootNodeId === nodes[0].id);
   const headerIcon: IconName = summary.kind === MIXED || nodes.length > 1 ? "layers" : isMain ? "components" : KIND_ICON[summary.kind];
-  const headerTitle = nodes.length === 1 ? layerDisplayName(nodes[0]) : tn("{n} elements", nodes.length);
+  const headerTitle = nodes.length === 1 ? (scene ? layerLabel(scene, nodes[0]) : layerDisplayName(nodes[0])) : tn("{n} elements", nodes.length);
   const headerHint =
     nodes.length > 1
       ? (summary.kind === MIXED ? t("Multiple selection") : t("Multiple selection · {kind}", { kind: tx(KIND_LABEL[summary.kind]) }))

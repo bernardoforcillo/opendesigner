@@ -1,4 +1,4 @@
-import { layerDisplayName } from "@/store/layerName";
+import { layerDisplayName, layerLabel } from "@/store/layerName";
 import { fold } from "@/store/fold";
 import { cellOf, readTable, removeInOneStep } from "@/tools/tableOps";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -786,7 +786,7 @@ export function LayersPanel() {
     >
       {(row) => {
         const n = row.node;
-        const label = layerDisplayName(n);
+        const label = scene ? layerLabel(scene, n) : layerDisplayName(n);
         const dragging = !!drag?.ids.includes(n.id);
         // INVALID target during a drag: the dragged row would drop into its
         // own subtree (cycle). It is not offered -- the core would reject it

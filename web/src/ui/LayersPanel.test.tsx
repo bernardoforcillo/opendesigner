@@ -363,6 +363,26 @@ describe("deletion", () => {
 
 // --- Step 3: the displayed name -----------------------------------------------
 
+describe("sticky notes in the list", () => {
+  it("a note goes by its words, and follows them as they change, until someone renames it", () => {
+    installScene(
+      rectNode("g", "a0", { name: "Sticky note", kind: "group" }),
+      rectNode("b", "a0", { name: "Sticky", parentId: "g" }),
+      textNode("t", "a1", "Ship it", { name: "Sticky text", parentId: "g" }),
+    );
+    render(<LayersPanel />);
+    expect(within(grid()).getAllByText("Ship it")).toHaveLength(2); // the note, and the words in it
+    const put = (id: string, over: Partial<NodeLite>) => act(() => {
+      const s = useScene.getState().scene!;
+      useScene.setState({ scene: { ...s, nodes: s.nodes.set(id, { ...s.nodes.at(id), ...over }) } });
+    });
+    put("t", { text: { ...useScene.getState().scene!.nodes.at("t").text!, content: "Ship it later" } });
+    expect(within(grid()).getAllByText("Ship it later")).toHaveLength(2);
+    put("g", { name: "Release" });
+    expect(within(grid()).getByText("Release")).toBeInTheDocument();
+  });
+});
+
 describe("layerDisplayName", () => {
   it("uses name when it is set", () => {
     expect(layerDisplayName(rectNode("a", "a0", { name: "My rectangle" }))).toBe("My rectangle");

@@ -1,4 +1,5 @@
-import type { NodeLite } from "@/store/types";
+import { singleNote } from "@/store/stickyNote";
+import type { NodeLite, SceneState } from "@/store/types";
 
 // Maximum length of the content of a text node used as a
 // fallback name (step 3): enough to recognize the row without pushing the
@@ -32,6 +33,9 @@ function fallbackName(n: NodeLite): string {
   return flat.length > TEXT_FALLBACK_MAX ? `${flat.slice(0, TEXT_FALLBACK_MAX)}…` : flat;
 }
 
+// The names a text is born with, by the text tool and by the board (internal/board/board.go): nobody chose them.
+const BORN_WITH = new Set(["Text", "Sticky text", "Card text", "Branch text"]);
+
 // The name shown for a row: `name` if set, otherwise the
 // per-type fallback (Task 7, step 3). Exported because the properties panel
 // (Task 8) and the preflight show the very same name for the same layer -- two
@@ -39,6 +43,12 @@ function fallbackName(n: NodeLite): string {
 export function layerDisplayName(n: NodeLite): string {
   // The text tool names every layer it makes "Text" (tools/textTool.ts): a name nobody chose, which made ten
   // text layers read "Text" ten times. Until someone renames it, a text layer goes by what it says.
-  if (n.kind === "text" && n.name === "Text") return fallbackName(n);
+  if (n.kind === "text" && BORN_WITH.has(n.name)) return fallbackName(n);
   return n.name.trim() !== "" ? n.name : fallbackName(n);
+}
+
+/** The same, for who has the document at hand: a sticky note still called "Sticky note", as all are born, goes by its words. */
+export function layerLabel(scene: SceneState, n: NodeLite): string {
+  const words = n.kind === "group" && n.name === "Sticky note" ? singleNote(scene, n.id)?.text : undefined;
+  return words?.text?.content.trim() ? layerDisplayName(words) : layerDisplayName(n);
 }
