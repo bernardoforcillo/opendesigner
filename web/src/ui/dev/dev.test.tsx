@@ -372,6 +372,9 @@ describe("PipelineStepper", () => {
     expect(step("try")).toHaveAttribute("data-done", "false");
     expect(step("ship")).toHaveAttribute("data-done", "false"); // 3 routes missing
     expect(step("ship")).toHaveAttribute("aria-current", "step"); // we are in Develop
+    // The place one is in keeps its name on any width; the others give theirs up where there is no room.
+    expect(within(step("ship") as HTMLElement).getByText("Ship").className).not.toMatch(/sr-only/);
+    expect(within(step("try") as HTMLElement).getByText("Try").className).toMatch(/sr-only/);
   });
 
   it("clicks lead to where the work is", () => {

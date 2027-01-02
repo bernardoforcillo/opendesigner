@@ -56,9 +56,9 @@ function StepButton({ step, index, active, onPress }: { step: PipelineStep; inde
         >
           {step.done ? <Icon name="check" size={10} /> : index + 1}
         </span>
-        {/* On an ordinary laptop the four names pushed Preview off the bar: there only the step to do next, or the
-            one open, is spelled out. The others keep their mark, their tooltip and their name for a screen reader. */}
-        <span className={step.current ? "" : active ? "@max-[840px]:sr-only" : "@max-[1000px]:sr-only"}>{tr.tx(step.label)}</span>
+        {/* On an ordinary laptop the four names pushed Preview off the bar: there only the step one is in is
+            spelled out, and the one to do next as soon as there is room: with its name alone it read as the place one was in. The others keep their mark, their tooltip and their name for a screen reader. */}
+        <span className={active ? "" : step.current ? "@max-[840px]:sr-only" : "@max-[1000px]:sr-only"}>{tr.tx(step.label)}</span>
       </RacButton>
       <Tooltip offset={8} className={TIP}>{refText(tr, step.hintMsg)}</Tooltip>
     </TooltipTrigger>
