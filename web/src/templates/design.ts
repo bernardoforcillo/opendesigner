@@ -1,7 +1,7 @@
 import { hexFill, type IdGen } from "@/templates/builder";
 import { Pager, type PublishingBuilt } from "@/templates/publishing";
 
-// THE DESIGN TEMPLATES: a poster on a real sheet and a brand sheet on the open canvas. Like the
+// THE DESIGN TEMPLATES: a poster on a real sheet, social posts and a brand sheet on the open canvas. Like the
 // publishing ones they are plain data (see publishing.ts for the shape).
 
 const SANS = "Inter, sans-serif";
@@ -24,6 +24,27 @@ export function buildPoster(pageId: string, newId: IdGen): PublishingBuilt {
   p.text(page, "SAT 14 JUNE · 12:00\nRIVERSIDE PARK", 48, 1090, 400, 50, { family: SANS, size: 16, weight: "600", color: "#1d1d1b", name: "Details", letterSpacing: 2, lineHeight: 1.5 });
   p.text(page, "opendesigner.example", 534, 1108, 260, 24, { family: SANS, size: 14, weight: "500", color: "#1d1d1b", align: "right", name: "Web" });
 
+  return { nodes: p.b.nodes, flows: [], transitions: [], pages: p.pages, textStyles: [], settings: { vertical: "design" } };
+}
+
+// ---------------------------------------------------------------------------------------------------
+// SOCIAL POSTS -- one announcement in the three shapes it is posted in, side by side: a file each on export.
+// ---------------------------------------------------------------------------------------------------
+export function buildSocialPosts(pageId: string, newId: IdGen): PublishingBuilt {
+  const p = new Pager(pageId, newId);
+  const page = p.page({ name: "Posts" });
+  const INK = "#12372a", CREAM = "#fbf3e4", ORANGE = "#f2784b", W = 1080, M = 84, GAP = 120;
+  ([["Square post", 1080], ["Portrait post", 1350], ["Social story", 1920]] as const).forEach(([name, H], i) => {
+    const frame = p.b.add({ id: newId(), parentId: page.id, name, kind: "frame", clipsContent: true, x: i * (W + GAP), y: 0, width: W, height: H, fills: [hexFill(CREAM)] });
+    const on = { ...page, id: frame.id };
+    // A story has the app's own buttons over its first and last stretch: nothing to read goes there.
+    const edge = name === "Social story" ? 260 : M;
+    const sun = 720;
+    p.b.add({ id: newId(), parentId: frame.id, name: "Circle", kind: "ellipse", x: W - sun * 0.72, y: H - sun * (name === "Social story" ? 1.35 : 0.78), width: sun, height: sun, fills: [hexFill(ORANGE)] });
+    p.text(on, "NEW IN STORE", M, edge, 600, 40, { family: SANS, size: 32, weight: "700", color: "#b23f17", name: "Label", letterSpacing: 4, lineHeight: 1.2 });
+    p.text(on, "Summer\nstarts here", M, edge + 64, W - 2 * M, 320, { family: SANS, size: 148, weight: "700", color: INK, name: "Title", letterSpacing: -5, lineHeight: 1.05 });
+    p.text(on, "Saturday 14 June\nfrom 10 to 19", M, H - edge - 100, 460, 100, { family: SANS, size: 40, weight: "600", color: INK, name: "Details", lineHeight: 1.25 });
+  });
   return { nodes: p.b.nodes, flows: [], transitions: [], pages: p.pages, textStyles: [], settings: { vertical: "design" } };
 }
 

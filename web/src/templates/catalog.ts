@@ -4,7 +4,7 @@ import { builtToOps, DocBuilder, PALETTE, SCREEN_W } from "@/templates/builder";
 import type { BuiltTemplate, IdGen } from "@/templates/builder";
 import type { Op } from "@/gen/opendesigner/v1/opendesigner_pb";
 import type { Vertical } from "@/store/types";
-import { buildPoster, buildBrandSheet } from "@/templates/design";
+import { buildPoster, buildSocialPosts, buildBrandSheet } from "@/templates/design";
 import { buildBook, buildMagazine, buildReport } from "@/templates/publishing";
 
 // THE TEMPLATE CATALOG. Each one is a REAL starting point: 390x844 mobile
@@ -286,13 +286,17 @@ const poster: Template = {
   id: "poster", vertical: "design", name: "Poster", tagline: "An A3 sheet with bleed: big type and shapes.", icon: "sparkle", docName: "Untitled poster",
   build: buildPoster,
 };
+const socialPosts: Template = {
+  id: "social-posts", vertical: "design", name: "Social posts", tagline: "One announcement as a square post, a portrait post and a story.", icon: "image", docName: "Untitled posts",
+  build: buildSocialPosts,
+};
 const brandSheet: Template = {
   id: "brand-sheet", vertical: "design", name: "Brand sheet", tagline: "Logo, palette and type specimen on an open canvas.", icon: "pen", docName: "Brand sheet",
   build: buildBrandSheet,
 };
 
 export const PUBLISHING_TEMPLATES: readonly Template[] = [blankPublishing, book, magazine, report];
-export const DESIGN_TEMPLATES: readonly Template[] = [blankDesign, poster, brandSheet];
+export const DESIGN_TEMPLATES: readonly Template[] = [blankDesign, poster, socialPosts, brandSheet];
 
 /** The templates the Home offers for a vertical (product documents keep the original set). */
 export function templatesFor(v: Vertical): readonly Template[] {

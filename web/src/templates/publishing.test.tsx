@@ -38,7 +38,7 @@ describe("templates by vertical", () => {
     expect(templatesFor("publishing")).toBe(PUBLISHING_TEMPLATES);
     expect(templatesFor("design")).toBe(DESIGN_TEMPLATES);
     expect(PUBLISHING_TEMPLATES.map((t) => t.id)).toEqual(["blank-publishing", "book", "magazine", "report"]);
-    expect(DESIGN_TEMPLATES.map((t) => t.id)).toEqual(["blank-design", "poster", "brand-sheet"]);
+    expect(DESIGN_TEMPLATES.map((t) => t.id)).toEqual(["blank-design", "poster", "social-posts", "brand-sheet"]);
     for (const v of ["publishing", "design", "product"] as const) expect(blankFor(v)).toBe(templatesFor(v)[0]);
     for (const t of PUBLISHING_TEMPLATES) expect(t.vertical).toBe("publishing");
     for (const t of DESIGN_TEMPLATES) expect(t.vertical).toBe("design");
@@ -150,5 +150,16 @@ describe("the design templates", () => {
       expect(n.x >= back.x && n.y >= back.y && n.x + n.width <= back.x + back.width && n.y + n.height <= back.y + back.height, n.name).toBe(true);
     }
     expect(applyTemplate("blank-design").scene.settings).toEqual({ vertical: "design" });
+  });
+
+  it("the social posts are three frames of the sizes they are posted in, with every word inside", () => {
+    const { scene } = applyTemplate("social-posts");
+    const all = [...scene.nodes.values()];
+    const frames = all.filter((n) => n.kind === "frame").sort((a, b) => a.x - b.x);
+    expect(frames.map((n) => [n.name, n.width, n.height])).toEqual([["Square post", 1080, 1080], ["Portrait post", 1080, 1350], ["Social story", 1080, 1920]]);
+    for (const n of all.filter((t) => t.kind === "text")) {
+      const on = scene.nodes.at(n.parentId);
+      expect(n.x >= 0 && n.y >= 0 && n.x + n.width <= on.width && n.y + n.height <= on.height, n.name).toBe(true);
+    }
   });
 });

@@ -1728,6 +1728,9 @@ const PLAIN = [
   "US Letter: title page, summary and findings on a master.",
   "Poster",
   "An A3 sheet with bleed: big type and shapes.",
+  "Social posts",
+  "One announcement as a square post, a portrait post and a story.",
+  "Untitled posts",
   "Brand sheet",
   "Logo, palette and type specimen on an open canvas.",
   // Effects: progressive blur, noise, texture, glass, shadows and blend modes

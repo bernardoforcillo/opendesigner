@@ -5,7 +5,7 @@ opendesigner is one editor for three kinds of work. A document is made for one o
 | Vertical | For | Modes | Starting points |
 |---|---|---|---|
 | **Publishing** | books, magazines, reports | *Layout* | Blank publication (A4), Book, Magazine, Report |
-| **Design** | illustration, UI design, boards | Board, Design | Blank canvas, Poster, Brand sheet |
+| **Design** | illustration, UI design, boards | Board, Design | Blank canvas, Poster, Social posts, Brand sheet |
 | **Design × Development** | screens, flows, prototype, code | Board, Design, Flows, Develop | Blank, Onboarding, Sign in, Checkout, SaaS dashboard |
 
 The vertical is stored **in the document** (`settings.vertical`), so everyone who opens it sees the same editor. A document that does not say (every one made before verticals) is *Design × Development* and behaves as it always did.
@@ -53,7 +53,7 @@ Each publishing template is a real document, not a picture: sized sheets with ma
 
 ## Design
 
-*Design* keeps the Board and the Design mode and the vector, component and token tools. Its templates: **Poster** (an A3 sheet with bleed: big type, tracking and shapes), **Brand sheet** (logo mark, palette and type specimen on an open canvas) and a **Blank canvas**.
+*Design* keeps the Board and the Design mode and the vector, component and token tools. Its templates: **Poster** (an A3 sheet with bleed: big type, tracking and shapes), **Social posts** (one announcement as a square post, a portrait post and a story, a file each on export), **Brand sheet** (logo mark, palette and type specimen on an open canvas) and a **Blank canvas**.
 
 ## Design × Development
 
