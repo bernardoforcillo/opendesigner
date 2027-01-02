@@ -490,4 +490,5 @@ generated Playwright tests against the app in Chromium: they pass. It needs the 
 - **Images** are copied only if the asset is reachable (the server's workspace,
   or `-assets` with `-json`); otherwise placeholder and warning.
 - Flows with free-text triggers (hover, long press) cannot be simulated
-  by the generated tests: they stay `fixme`, as for `opendesigner flow tests`.
+  by the generated tests: they stay `fixme`, as for `opendesigner flow tests`. `auto` transitions are
+  parked the same way, as "to be wired", until the app moves on by itself.

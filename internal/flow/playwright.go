@@ -34,6 +34,9 @@ type PlaywrightOptions struct {
 // label -> `getByRole('button', { name })` (`getByText` if the trigger is not
 // click/submit). If there is no way to find the element, or the start screen's
 // `code.route` is missing, the test emits a `// TODO` and `test.fixme`.
+// An `auto` transition is exported as a comment, so whether it happens depends on the
+// app: the step waits for the destination and, if it does not come, parks the test
+// with `test.fixme` from there (see writeAuto) instead of failing it.
 // After every step, if the destination has `code.route`, the URL is asserted.
 func PlaywrightTests(doc *opendesignerv1.Document, flowID string, opts PlaywrightOptions) (string, error) {
 	ids := flowIDs(doc, flowID)
@@ -135,6 +138,10 @@ func writeTest(b *strings.Builder, g *graph, byID map[string]*opendesignerv1.Tra
 			fmt.Fprintf(&steps, "    // TODO: %s\n", msg)
 			todos = append(todos, msg)
 		}
+		if t.GetTrigger() == "auto" {
+			writeAuto(&steps, g.doc, t, to)
+			continue
+		}
 		if msg := writeAction(&steps, g.doc, t, usesExpect); msg != "" {
 			todos = append(todos, msg)
 		}
@@ -152,14 +159,29 @@ func writeTest(b *strings.Builder, g *graph, byID map[string]*opendesignerv1.Tra
 	b.WriteString("  });\n")
 }
 
+// writeAuto emits the step of an automatic transition. The steps before it still run and can fail; the
+// test is parked only when the app does not move on by itself, and passes again, without being
+// regenerated, once it is wired. A destination without a route cannot be told apart from the screen before it.
+func writeAuto(b *strings.Builder, doc *opendesignerv1.Document, t *opendesignerv1.Transition, to string) {
+	b.WriteString("    // trigger auto: no action, the app moves on by itself once it is wired\n")
+	from, dest := oneLine(nodeName(doc, t.GetFromId())), oneLine(nodeName(doc, to))
+	route := nodeMeta(doc, to, MetaRoute)
+	if route == "" {
+		msg := fmt.Sprintf("transition %s: to be wired: automatic step from %q to %q, which has no code.route to check", t.GetId(), from, dest)
+		fmt.Fprintf(b, "    // TODO: %s\n    test.fixme(true, %s);\n", msg, tsString(msg))
+		return
+	}
+	msg := fmt.Sprintf("transition %s: to be wired: the app does not move on by itself from %q to %q", t.GetId(), from, dest)
+	b.WriteString("    test.fixme(\n")
+	fmt.Fprintf(b, "      !(await page.waitForURL(new RegExp(%s), { timeout: 5_000 }).then(() => true, () => false)),\n", tsString(routePattern(route)))
+	fmt.Fprintf(b, "      %s,\n    );\n", tsString(msg))
+}
+
 // writeAction emits the trigger's action; if it does not know how to find the element
 // it emits a TODO and returns the reason (the test becomes fixme).
 func writeAction(b *strings.Builder, doc *opendesignerv1.Document, t *opendesignerv1.Transition, usesExpect *bool) string {
 	trig := t.GetTrigger()
 	switch trig {
-	case "auto":
-		b.WriteString("    // trigger auto: no action, the transition fires by itself\n")
-		return ""
 	case "back":
 		b.WriteString("    await page.goBack();\n")
 		return ""

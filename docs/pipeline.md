@@ -18,7 +18,7 @@ Stages, in order. A failing stage stops the chain and the later ones are reporte
 
 Per flow: `passed` (some test passed, none failed), `failed` (any test failed) or
 `skipped` (nothing ran). Tests that the generator emitted as `test.fixme` (missing
-`code.route` or locator) count as skipped, never as passed. The report is Markdown by
+`code.route` or locator, or an automatic step not wired yet) count as skipped, never as passed. The report is Markdown by
 default, `-format json` for machines.
 
 Options: `-workspace`, `-doc`, `-flow`, `-out` (default: a temp directory), `-force`,

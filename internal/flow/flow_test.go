@@ -365,6 +365,30 @@ func TestPlaywrightGolden(t *testing.T) {
 	golden(t, "checkout.spec.ts", out)
 }
 
+// An automatic step is exported as a comment: its test is parked with the reason, not failed, and what comes before still runs.
+func TestPlaywrightParksAutomaticSteps(t *testing.T) {
+	d := newTDoc().node("a", "A", MetaRoute, "/").node("b", "B", MetaRoute, "/b").node("c", "C").flow("f", "F", "a")
+	d.tr("go", "f", "a", "b", "", "auto")
+	d.tr("blind", "f", "b", "c", "", "auto")
+	out, err := PlaywrightTests(d.Document, "f", PlaywrightOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"import { test } from",
+		"!(await page.waitForURL(new RegExp(\"^[a-z]+://[^/]+/b/?(?:[?#].*)?$\"), { timeout: 5_000 }).then(() => true, () => false)),",
+		`"transition go: to be wired: the app does not move on by itself from \"A\" to \"B\""`,
+		`test.fixme(true, "transition blind: to be wired: automatic step from \"B\" to \"C\", which has no code.route to check");`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %s in:\n%s", want, out)
+		}
+	}
+	if strings.Index(out, "page.goto") > strings.Index(out, "test.fixme") {
+		t.Errorf("the whole test is parked, not only from the automatic step:\n%s", out)
+	}
+}
+
 func TestSpecContent(t *testing.T) {
 	out := Spec(checkout().Document, "checkout")
 	for _, want := range []string{
