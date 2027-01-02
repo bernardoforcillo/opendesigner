@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { NumberInput } from "@/shared/components/atoms/NumberInput";
+import { NoteSwatches } from "@/shared/components/molecules/NoteSwatches";
 import { useT } from "@/i18n";
 import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { BOARD_OBJECTS, BoardError, STICKY_COLORS, type BoardKind } from "@/board/board";
@@ -61,15 +62,7 @@ export function BoardDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
           <h2 className="text-[14px] font-semibold">{t("Whiteboard")}</h2>
           <p className="text-fg-subtle">{t("Drop a ready-made object or template on the canvas. Everything is plain shapes and text: change it as you like.")}</p>
           <div className="flex flex-wrap items-center gap-3 text-[12px]">
-            <span className="flex items-center gap-1.5" role="group" aria-label={t("Sticky color")}>
-              {STICKY_COLORS.map((c) => (
-                <button
-                  key={c} type="button" aria-label={t("Sticky color {color}", { color: tx(c) })} aria-pressed={color === c} onClick={() => setColor(c)}
-                  className={`size-5 rounded-full border ${color === c ? "border-fg ring-2 ring-accent" : "border-line"}`}
-                  style={{ background: STICKY_CSS[c] }}
-                />
-              ))}
-            </span>
+            <NoteSwatches value={color} onPick={setColor} />
             <label className="flex items-center gap-1">{t("Rows")}
               <NumberInput label={t("Table rows")} min={1} max={30} value={rows} onChange={(v) => setRows(Math.round(v))} className={`${cls.code} h-7 !w-14`} />
             </label>
@@ -88,7 +81,3 @@ export function BoardDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
     </ModalOverlay>
   );
 }
-
-const STICKY_CSS: Record<(typeof STICKY_COLORS)[number], string> = {
-  yellow: "#ffeb73", pink: "#ffbdd1", green: "#b3eda6", blue: "#a8d6ff", orange: "#ffc780", purple: "#d1bdff",
-};

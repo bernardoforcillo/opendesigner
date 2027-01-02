@@ -2,6 +2,7 @@ import { childrenOf } from "@/store/tree";
 import { vectorStyleOf } from "@/renderer/vectorStyle";
 import { FoldedGroup } from "@/shared/components/molecules/FoldedGroup";
 import { goToStep } from "@/ui/dev/PipelineStepper";
+import { NoteColor } from "@features/editor/components/molecules/NoteColor";
 import { SelectionColors } from "@features/editor/components/molecules/SelectionColors";
 import { SelectionFonts } from "@features/editor/components/molecules/SelectionFonts";
 import { TextInside } from "@features/editor/components/molecules/TextInside";
@@ -1113,6 +1114,8 @@ function PropertiesPanelBody() {
           </div>
         </Section>
       )}
+
+      <NoteColor />
 
       {/* THE FILL: the type (solid / linear / radial) and below the color,
           or the gradient preview with its ends. */}

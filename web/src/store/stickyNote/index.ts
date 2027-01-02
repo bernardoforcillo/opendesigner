@@ -58,6 +58,18 @@ export function singleNote(scene: SceneState, groupId: string): { box: NodeLite;
   return boxes.length === 1 && texts.length === 1 && belongs(texts[0], boxes[0]) ? { box: boxes[0], text: texts[0] } : null;
 }
 
+/** The papers of the notes `ids` are (the note, its paper or its words), each once; null when something else is among them. */
+export function noteBoxes(scene: SceneState, ids: readonly string[]): NodeLite[] | null {
+  const boxes = new Map<string, NodeLite>();
+  for (const id of ids) {
+    const n = scene.nodes.at(id);
+    const box = !n ? undefined : isBox(n) ? n : isStickyText(n) ? childrenOf(scene, n.parentId).find((c) => isBox(c) && belongs(n, c)) : singleNote(scene, id)?.box;
+    if (!box) return null;
+    boxes.set(box.id, box);
+  }
+  return boxes.size > 0 ? [...boxes.values()] : null;
+}
+
 export interface BoardMove { id: string; y?: number; height?: number }
 
 /**
