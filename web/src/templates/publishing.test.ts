@@ -1,3 +1,4 @@
+import { flattenStyle } from "@/store/richText";
 import { describe, expect, it } from "vitest";
 import { buildBook, buildMagazine, buildReport } from "@/templates/publishing";
 
@@ -18,4 +19,14 @@ describe("publishing templates", () => {
   it("a magazine's headline, set as two paragraphs, is not two entries of the contents", () => {
     expect(headings(buildMagazine("p", ids()))).toEqual([]);
   });
+});
+
+it("a font given to the body text is given to the first paragraph of a chapter too, which only drops the indent", () => {
+  let n = 0;
+  const defs = Object.fromEntries(buildBook("p", () => `id${n++}`).textStyles.map((d) => [d.id, d]));
+  const byName = (name: string) => Object.values(defs).find((d) => d.name === name)!;
+  const body = byName("Body"), first = byName("Body (first paragraph)");
+  const flat = flattenStyle({ ...defs, [body.id]: { ...body, style: { ...body.style, fontFamily: "Lora", fontSize: 12 } } }, first.id)!;
+  expect(flat).toMatchObject({ style: { fontFamily: "Lora", fontSize: 12 }, alignToGrid: true, keepFirstLines: 2 });
+  expect(flat.indentFirst).toBeLessThan(0.1);
 });

@@ -87,8 +87,10 @@ function styles(newId: IdGen, o: { bodySize: number; bodyLeading: number; headSi
     indentFirst: o.bodySize * 1.2, alignToGrid: true, ...noLoneLines,
   };
   const bodyFirst: TextStyleDefLite = {
-    id: newId(), name: "Body (first paragraph)", style: { fontFamily: SERIF, fontSize: o.bodySize, fontWeight: "400", lineHeight: o.bodyLeading / o.bodySize, align: "left" },
-    alignToGrid: true, ...noLoneLines,
+    // Body without its indent, and only that: another font or size given to Body is given to the whole chapter. A style
+    // cannot say "no indent" over its base's (0 is "as the base"), so it says one nobody can see.
+    id: newId(), name: "Body (first paragraph)", basedOn: body.id, style: { fontFamily: "", fontSize: 0, fontWeight: "", lineHeight: 0, align: "left" },
+    indentFirst: 0.01,
   };
   heading.nextStyleId = bodyFirst.id;
   bodyFirst.nextStyleId = body.id;
