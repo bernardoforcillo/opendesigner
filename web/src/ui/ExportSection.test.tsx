@@ -2,6 +2,8 @@ import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { ExportSection } from "@/ui/ExportSection";
+import { useScene } from "@/store/store";
+import { emptyScene } from "@/store/types";
 
 // The same real click sequence used in ExportButton.test.tsx (now removed):
 // react-aria's usePress mistakes for "virtual" a PointerEvent without
@@ -56,5 +58,19 @@ describe("ExportSection", () => {
     fireEvent.click(radio("SVG"));
     press(screen.getByRole("button", { name: "Download" }));
     expect(onExport).toHaveBeenCalledWith({ format: "svg", scope: "selection", scale: 1 });
+  });
+
+  it("several screens are a file each, unless they are asked in one", () => {
+    const s = emptyScene("d", "d");
+    for (const id of ["a", "b"]) s.nodes = s.nodes.set(id, { id, parentId: "page1", orderKey: id, name: id, visible: true, opacity: 1, x: 0, y: 0, width: 9, height: 9, rotation: 0, fills: [], strokes: [], kind: "frame", cornerRadius: 0, clipsContent: true });
+    useScene.setState({ scene: s, selection: ["a", "b"] });
+    const onExport = vi.fn(async () => true), onExportEach = vi.fn(async () => true);
+    render(<ExportSection onExport={onExport} onExportEach={onExportEach} />);
+    press(screen.getByRole("button", { name: "Download" }));
+    expect(onExportEach).toHaveBeenCalledWith({ format: "png", scale: 1 }, ["a", "b"]);
+    fireEvent.click(radio("All in one"));
+    press(screen.getByRole("button", { name: "Download" }));
+    expect(onExport).toHaveBeenCalledWith({ format: "png", scope: "selection", scale: 1 });
+    useScene.setState({ scene: null, selection: [] });
   });
 });

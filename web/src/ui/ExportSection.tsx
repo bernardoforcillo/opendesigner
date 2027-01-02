@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useT } from "@/i18n";
 import { Label, Radio, RadioGroup } from "react-aria-components";
 import { runExport, type ExportFormat, type ExportRequest } from "@/export/exportScene";
+import { areScreens, runExportEach } from "@/export/eachFile";
+import { useScene } from "@/store/store";
 import { EXPORT_SCALES, type ExportScale } from "@/export/png";
 import { Button } from "@/ui/ds";
 import { SEGMENT, SEGMENTED_TRACK } from "@/ui/ds/flow-parts";
@@ -28,15 +30,22 @@ const ROW_LABEL_CLASS = "w-12 shrink-0 select-none text-[11px] font-medium text-
 
 export function ExportSection({
   onExport = runExport,
+  onExportEach = runExportEach,
 }: {
   onExport?: (req: ExportRequest) => Promise<boolean> | void;
+  onExportEach?: (req: Pick<ExportRequest, "format" | "scale">, ids: readonly string[]) => Promise<boolean> | void;
 }) {
   // Button translates its own text; the two row labels are translated here. Format names are not translated.
   const { t } = useT();
   const [format, setFormat] = useState<ExportFormat>("png");
   const [scale, setScale] = useState<ExportScale>(1);
 
+  const [together, setTogether] = useState(false);
+  const selection = useScene((s) => s.selection);
+  const screens = useScene((s) => areScreens(s.scene, s.selection)) && (format === "png" || format === "svg");
+
   function submit() {
+    if (screens && !together) return void onExportEach({ format, scale }, selection);
     void onExport({ format, scope: "selection", scale });
   }
 
@@ -70,6 +79,17 @@ export function ExportSection({
             {EXPORT_SCALES.map((s) => (
               <Radio key={s} value={String(s)} className={SEGMENT}>{`${s}x`}</Radio>
             ))}
+          </div>
+        </RadioGroup>
+      )}
+
+      {/* Several screens are several pictures; one picture of them all is still a choice. */}
+      {screens && (
+        <RadioGroup value={together ? "one" : "each"} onChange={(v) => setTogether(v === "one")} orientation="horizontal" className={ROW_CLASS}>
+          <Label className={ROW_LABEL_CLASS}>{t("Files")}</Label>
+          <div className={SEGMENTED_TRACK}>
+            <Radio value="each" className={SEGMENT}>{t("One for each")}</Radio>
+            <Radio value="one" className={SEGMENT}>{t("All in one")}</Radio>
           </div>
         </RadioGroup>
       )}
