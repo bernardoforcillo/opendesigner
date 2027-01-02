@@ -1555,6 +1555,8 @@ export const de: Record<MessageKey, Message> = {
   "Selection colors": "Farben der Auswahl",
   "Color {hex}": "Farbe {hex}",
   "Show all {n} colors": "Alle {n} Farben anzeigen",
+  "Selection fonts": "Schriften der Auswahl",
+  "Font {name}": "Schrift {name}",
   "{n} layers": { one: "{n} Ebene", other: "{n} Ebenen" },
   "Preview": "Vorschau",
   "Preview of the generated screen": "Vorschau des generierten Bildschirms",

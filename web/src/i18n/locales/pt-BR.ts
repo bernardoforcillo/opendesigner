@@ -1555,6 +1555,8 @@ export const ptBR: Record<MessageKey, Message> = {
   "Selection colors": "Cores da seleção",
   "Color {hex}": "Cor {hex}",
   "Show all {n} colors": "Mostrar as {n} cores",
+  "Selection fonts": "Fontes da seleção",
+  "Font {name}": "Fonte {name}",
   "{n} layers": { one: "{n} camada", other: "{n} camadas" },
   "Preview": "Prévia",
   "Preview of the generated screen": "Prévia da tela gerada",

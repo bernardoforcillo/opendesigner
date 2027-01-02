@@ -27,7 +27,12 @@ function repaint(scene: SceneState, n: NodeLite, change: (c: FillLite) => RgbLit
   return fills || strokes ? { ...(fills ? { fills } : {}), ...(strokes ? { strokes } : {}) } : null;
 }
 
-function layersIn(scene: SceneState, ids: readonly string[]): NodeLite[] {
+/** Several layers, or one that stands on its page (a screen): more than one thing with a look of its own. */
+export const spansLayers = (scene: SceneState, ids: readonly string[]): boolean =>
+  ids.length > 1 || scene.pages.some((p) => p.id === scene.nodes.at(ids[0] ?? "")?.parentId);
+
+/** `ids` and all that is in them, each once. */
+export function layersIn(scene: SceneState, ids: readonly string[]): NodeLite[] {
   const all = new Map<string, NodeLite>();
   for (const id of ids) if (!all.has(id)) for (const n of subtreeOf(scene, id)) all.set(n.id, n);
   return [...all.values()];

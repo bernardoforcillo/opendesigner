@@ -1411,6 +1411,8 @@ const PLAIN = [
   "Selection colors",
   "Color {hex}",
   "Show all {n} colors",
+  "Selection fonts",
+  "Font {name}",
   "Preview",
   "Preview of the generated screen",
   "No screen to show",

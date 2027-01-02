@@ -69,6 +69,8 @@ Panel: **Start** / **End** arrowhead pickers under the stroke for an open vector
 
 With a screen selected, or several layers, the panel lists the plain colors their fills and strokes use, with the layers inside them, the most used first. Changing one changes it on all of those layers, in one undo step; each paint keeps its opacity. Gradients, pictures, and what a variable or a shared style decides are left out (`web/src/store/colorsIn`).
 
+**Selection fonts**, under it, does the same for the fonts of the texts inside: an uploaded font is given to a whole app at once. Texts whose font a text style decides are left out.
+
 ## Shared paint and effect styles
 
 `Document.paint_styles` (`PaintStyleDef { id, name, paints }`) and `Document.effect_styles` (`EffectStyleDef { id, name, effects }`), upserted and deleted by four ops (`SetPaintStyleDef` 60, `DeletePaintStyleDef` 61, `SetEffectStyleDef` 62, `DeleteEffectStyleDef` 63) and referenced by `Node.fill_style_id`, `stroke_style_id` and `effect_style_id` (the same-named mask paths; empty detaches). It is the text styles' twin:

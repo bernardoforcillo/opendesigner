@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ColorField, type RgbLite } from "@/shared/components/molecules/ColorField";
-import { colorsIn, recolorOps } from "@/store/colorsIn";
+import { colorsIn, recolorOps, spansLayers } from "@/store/colorsIn";
 import { useScene } from "@/store/store";
 import { useT } from "@/i18n";
 import { Button, Section } from "@/ui/ds";
@@ -17,7 +17,7 @@ export function SelectionColors() {
   const scene = useScene((s) => s.scene);
   const selection = useScene((s) => s.selection);
   const [all, setAll] = useState(false);
-  const wide = !!scene && (selection.length > 1 || scene.pages.some((p) => p.id === scene.nodes.at(selection[0] ?? "")?.parentId));
+  const wide = !!scene && spansLayers(scene, selection);
   const colors = useMemo(() => (scene && wide ? colorsIn(scene, selection) : []), [scene, selection, wide]);
   if (!scene || colors.length < 2) return null;
   const change = (hex: string, to: RgbLite) => {

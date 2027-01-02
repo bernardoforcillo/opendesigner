@@ -1555,6 +1555,8 @@ export const zhHans: Record<MessageKey, Message> = {
   "Selection colors": "所选颜色",
   "Color {hex}": "颜色 {hex}",
   "Show all {n} colors": "显示全部 {n} 种颜色",
+  "Selection fonts": "所选字体",
+  "Font {name}": "字体 {name}",
   "{n} layers": { one: "{n} 个图层", other: "{n} 个图层" },
   "Preview": "预览",
   "Preview of the generated screen": "生成屏幕的预览",

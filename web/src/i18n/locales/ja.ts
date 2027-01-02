@@ -1555,6 +1555,8 @@ export const ja: Record<MessageKey, Message> = {
   "Selection colors": "選択範囲のカラー",
   "Color {hex}": "カラー {hex}",
   "Show all {n} colors": "{n} 色すべてを表示",
+  "Selection fonts": "選択範囲のフォント",
+  "Font {name}": "フォント {name}",
   "{n} layers": { one: "{n} レイヤー", other: "{n} レイヤー" },
   "Preview": "プレビュー",
   "Preview of the generated screen": "生成された画面のプレビュー",

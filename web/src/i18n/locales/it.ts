@@ -1555,6 +1555,8 @@ export const it: Record<MessageKey, Message> = {
   "Selection colors": "Colori della selezione",
   "Color {hex}": "Colore {hex}",
   "Show all {n} colors": "Mostra tutti i {n} colori",
+  "Selection fonts": "Font della selezione",
+  "Font {name}": "Font {name}",
   "{n} layers": { one: "{n} livello", other: "{n} livelli" },
   "Preview": "Anteprima",
   "Preview of the generated screen": "Anteprima della schermata generata",

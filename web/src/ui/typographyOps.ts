@@ -24,6 +24,20 @@ export function familyChoices(scene: SceneState): { label: string; value: string
   return [...BUILTIN_FAMILIES, ...uploaded.map((family) => ({ label: family, value: family }))];
 }
 
+/**
+ * The fonts the texts of `layers` are set in, the most used first. Left out: the texts whose font a shared style or
+ * their paragraph styles decide, and the frames a story goes on in, which have the font of the first.
+ */
+export function fontsIn(scene: SceneState, layers: readonly NodeLite[]): { family: string; ids: string[] }[] {
+  const used = new Map<string, string[]>();
+  for (const n of layers) {
+    if (n.kind !== "text" || !n.text || (n.textStyleId && scene.textStyles[n.textStyleId]) || headOf(scene, n.id) !== n.id || styledParagraphs(scene, [n.id]) !== null) continue;
+    const family = n.text.style.fontFamily || DEFAULT_FONT_FAMILY;
+    used.set(family, [...(used.get(family) ?? []), n.id]);
+  }
+  return [...used].map(([family, ids]) => ({ family, ids })).sort((a, b) => b.ids.length - a.ids.length);
+}
+
 /** The text style a text node is drawn with: its shared style when it has one, else its own. */
 export function effectiveStyle(scene: SceneState, n: NodeLite): TextStyleLite | undefined {
   return resolveNode(scene, n).text?.style;
