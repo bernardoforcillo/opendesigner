@@ -1928,3 +1928,22 @@ describe("someone who cannot edit", () => {
     expect(document.querySelector("[inert]")).toBeNull();
   });
 });
+
+describe("a note of a board with several", () => {
+  it("is one thing: its words as a title, its colour, and none of the fields that two layers can only call mixed", () => {
+    const words = (id: string, x: number, content: string) => textNode(id, id, content, { parentId: "g", name: "Sticky text", x: x + 12, y: 12, width: 136, height: 20 });
+    const paper = (id: string, x: number) => rectNode(id, id, { parentId: "g", name: "Sticky", x, y: 0, width: 160, height: 160 });
+    installScene(groupNode("g", "a0"), paper("a1", 0), words("a2", 0, "Ship it"), paper("a3", 200), words("a4", 200, "Sleep"));
+    act(() => useScene.getState().setSelection(["a1", "a2"]));
+    render(<PropertiesPanel />);
+    expect(screen.getByText("Ship it")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sticky color pink" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Align" })).toBeNull();
+    expect(screen.queryByText("Layout")).toBeNull();
+    expect(screen.queryByText("Fill")).toBeNull();
+    act(() => useScene.getState().setSelection(["a1", "a2", "a3", "a4"]));
+    expect(screen.getByText("2 elements")).toBeInTheDocument();
+    act(() => useScene.getState().setSelection(["a1"])); // the paper alone, from the layers list
+    expect(screen.getAllByText("Fill").length).toBeGreaterThan(0);
+  });
+});

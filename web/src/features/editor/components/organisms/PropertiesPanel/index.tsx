@@ -891,7 +891,12 @@ function PropertiesPanelBody() {
   // A table's cell is placed and sized by its table (column width and row height, in its section above): five fields
   // that took nothing, and a note to say why, are not shown.
   const inTable = !!scene && nodes.length > 0 && nodes.every((n) => cellOf(scene, n.id) !== null);
-  const hasInk = nodes.some((n) => (n.kind !== "group" || booleanOpOf(n) !== null) && n.kind !== "instance");
+  // Notes and cards of a board are two layers each, a box and its words, and one thing to who picked them up. What is said
+  // of both layers at once was "Mixed" in every field, and aligning them would pull the words out of their paper.
+  const pieces = scene && nodes.length > 1 ? nodes.map((n) => pieceAt(scene, n.id)) : [];
+  const onlyPieces = pieces.length > 0 && pieces.every((p) => p?.every((id) => selection.includes(id)));
+  const words = scene && onlyPieces && nodes.length === 2 ? scene.nodes.at(pieces[0]![1]) : null;
+  const hasInk = !onlyPieces && nodes.some((n) => (n.kind !== "group" || booleanOpOf(n) !== null) && n.kind !== "instance");
   // An instance is as large as its component: a size typed here moved its box and not the drawing.
   const hasInstance = nodes.some((n) => n.kind === "instance");
 
@@ -915,10 +920,7 @@ function PropertiesPanelBody() {
   // Creating a component leaves the layer where and as it is: this line is what says it worked.
   const isMain = nodes.length === 1 && scene !== null && Object.values(scene.components).some((c) => c.rootNodeId === nodes[0].id);
   const headerIcon: IconName = summary.kind === MIXED || nodes.length > 1 ? "layers" : isMain ? "components" : KIND_ICON[summary.kind];
-  // A note or a card of a board is two layers, its box and its words, and one thing to who picked it up.
-  const piece = scene && nodes.length === 2 ? pieceAt(scene, nodes[0].id) : null;
-  const words = scene && piece && nodes.every((n) => piece.includes(n.id)) ? scene.nodes.at(piece[1]) : null;
-  const headerTitle = words ? layerDisplayName(words) : nodes.length === 1 ? (scene ? layerLabel(scene, nodes[0]) : layerDisplayName(nodes[0])) : tn("{n} elements", nodes.length);
+  const headerTitle = words ? layerDisplayName(words) : nodes.length === 1 ? (scene ? layerLabel(scene, nodes[0]) : layerDisplayName(nodes[0])) : tn("{n} elements", onlyPieces ? nodes.length / 2 : nodes.length);
   const headerHint = words ? tx(KIND_LABEL.group) :
     nodes.length > 1
       ? (summary.kind === MIXED ? t("Multiple selection") : t("Multiple selection · {kind}", { kind: tx(KIND_LABEL[summary.kind]) }))
@@ -985,7 +987,7 @@ function PropertiesPanelBody() {
           bar, with a thread between the four horizontal and the four vertical ones. */}
       {/* A single node on the bare page has nothing to align to: the bar does not steal 40px
           from the inspector. */}
-      {scene && (selection.length >= 2 || canAlign(scene, selection, "left")) && (
+      {scene && !onlyPieces && (selection.length >= 2 || canAlign(scene, selection, "left")) && (
       <div role="group" aria-label={t("Align")} className="flex shrink-0 items-center gap-0.5 border-b border-line px-2 py-1.5">
         {ALIGN_COMMANDS.map((c, i) => (
           <Fragment key={c.id}>
@@ -1015,7 +1017,7 @@ function PropertiesPanelBody() {
       )}
 
       {/* BOOLEAN operations on two or more shapes: they replace the selection by one vector. */}
-      <BooleanControls />
+      {!onlyPieces && <BooleanControls />}
       <ConnectorControls />
       <TextOnPathControls />
       <AnchorControls />
@@ -1025,7 +1027,7 @@ function PropertiesPanelBody() {
 
       {/* LAYOUT: position, size, rotation and (rectangles) radius, in a
           two-column grid of fields with the prefix INSIDE (X, Y, W, H, °, R). */}
-      {!(inTable && (summary.kind !== "rect" || selectionHasRadii)) && <Section title="Layout">
+      {!onlyPieces && !(inTable && (summary.kind !== "rect" || selectionHasRadii)) && <Section title="Layout">
         <div className="grid grid-cols-2 gap-1.5">
           {!inTable && geometryFields.map((field) => (
             <NumberField
@@ -1258,7 +1260,7 @@ function PropertiesPanelBody() {
 
       {/* AUTO LAYOUT: for a frame, its controls; for any other
           selection, the "+" that wraps it in a frame with auto layout. */}
-      {summary.kind === "frame" ? <AutoLayoutControls run={runGesture} /> : <WrapInAutoLayoutButton />}
+      {summary.kind === "frame" ? <AutoLayoutControls run={runGesture} /> : !onlyPieces && <WrapInAutoLayoutButton />}
 
       {/* CONSTRAINTS (in a plain frame) or SIZING (in an auto layout frame): the relation to the parent. */}
       <LayoutRelationControls />
