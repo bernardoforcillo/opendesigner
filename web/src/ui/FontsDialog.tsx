@@ -79,6 +79,12 @@ export function FontsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
     }
   };
 
+  const choose = (className?: string) => (
+    <FileButton label={t("Font file")} accept={ACCEPT} className={className} isDisabled={busy} onFile={(f) => void pick(f)}>{t("Choose a file…")}</FileButton>
+  );
+  // With no font yet the button is the answer to "No uploaded fonts", and stands under it.
+  const first = fonts.length === 0 && !file;
+
   return (
     <ListDialog title={t("Fonts")} width={560} isOpen={isOpen} onOpenChange={onOpenChange} error={error}>
       <p className="text-fg-subtle">
@@ -86,7 +92,7 @@ export function FontsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
       </p>
 
       {fonts.length === 0 ? (
-        <EmptyState icon="plus" title={t("No uploaded fonts")} hint={t("The built-in fonts are always available.")} />
+        <EmptyState icon="plus" title={t("No uploaded fonts")} hint={t("The built-in fonts are always available.")} action={first && choose("mt-1")} />
       ) : (
         <ul aria-label={t("Uploaded fonts")} className="flex flex-col gap-1">
           {fonts.map((f) => (
@@ -100,7 +106,7 @@ export function FontsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
         </ul>
       )}
 
-      <div className="flex flex-col gap-2 border-t border-line pt-3">
+      {!first && <div className="flex flex-col gap-2 border-t border-line pt-3">
         {file && (
           <div className="grid grid-cols-[1fr_6rem_auto] items-center gap-2">
             <input aria-label={t("Family name")} className={cls.input} value={family} maxLength={64} onChange={(e) => setFamily(e.target.value)} />
@@ -118,12 +124,12 @@ export function FontsDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenC
           </div>
         )}
         <div className="flex flex-wrap justify-end gap-2">
-          <FileButton label={t("Font file")} accept={ACCEPT} className="mr-auto" isDisabled={busy} onFile={(f) => void pick(f)}>{t("Choose a file…")}</FileButton>
+          {choose("mr-auto")}
           {file && <Button variant="primary" isDisabled={busy || family.trim() === ""} onPress={() => void add()}>
             {busy ? t("Uploading…") : t("Add font")}
           </Button>}
         </div>
-      </div>
+      </div>}
     </ListDialog>
   );
 }
