@@ -1,4 +1,5 @@
 import { createComponentFromSelection } from "@/tools/createComponent";
+import { tidyCardsOps } from "@/board/tidyCards";
 import { joinBoardOps } from "@/board/joinBoard";
 import { boardTextOf, pieceAt } from "@/store/stickyNote";
 import { hitTest, instanceTextAt, nodesIntersecting } from "@/renderer/canvasRenderer";
@@ -1193,12 +1194,13 @@ export function createSelectTool(): Tool {
         const moved: Record<string, { x: number; y: number }> = {};
         for (const op of ops) if (op.kind.case === "setProps" && op.kind.value.patch) moved[op.kind.value.id] = { x: op.kind.value.patch.x, y: op.kind.value.patch.y };
         const entry = entryStep(e, ctx);
-        // And a note dropped on a column becomes a part of that board (board/joinBoard).
+        // And a note dropped on a column becomes a part of that board (board/joinBoard), a card takes its place in the row (board/tidyCards).
         const joined = scene && !entry && !lastMods.alt ? joinBoardOps(scene, moved) : null;
+        const tidied = scene && !entry && !lastMods.alt ? tidyCardsOps(scene, moved, dragStart) : [];
         for (const id of Object.keys(joined?.selection ?? {})) delete moved[id];
         const landed = !scene ? [] : entry ? layoutDropOps(scene, Object.keys(dragStart), entry) : screenDropOps(scene, moved, lastMods.alt);
         if (joined && joined.ops.length > 0) useScene.getState().setSelection(useScene.getState().selection.flatMap((id) => joined.selection[id] ?? [id]));
-        useScene.getState().endGesture([...ops, ...raised, ...landed, ...(joined?.ops ?? [])]);
+        useScene.getState().endGesture([...ops, ...raised, ...landed, ...(joined?.ops ?? []), ...tidied]);
       } else if (toggleOff) {
         for (const id of toggleOff) useScene.getState().toggleSelection(id);
       } else if (narrowTo) {
