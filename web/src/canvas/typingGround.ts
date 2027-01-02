@@ -1,4 +1,5 @@
 import { fieldLook } from "@/canvas/fieldLook";
+import { pictureTone } from "@/canvas/pictureTone";
 import { META_COLUMNS } from "@/store/columns";
 import { deltaOf, recordDelta } from "@/store/sceneDelta";
 import { isThreaded } from "@/store/threads";
@@ -17,11 +18,13 @@ const luminance = (r: number, g: number, b: number) => {
 
 type Placed = Pick<NodeLite, "id" | "parentId" | "orderKey" | "x" | "y" | "width" | "height">;
 
-// What is PAINTED BEHIND the text, when that is one flat colour: the nearest layer under the text's centre
-// with a fill -- an earlier sibling, else the container, and so on up. null when nothing is
-// (bare page), "picture" when the nearest thing there is a gradient, an image or half see-through.
+interface Backdrop { node: NodeLite; fill?: FillLite; /** One colour, and not a gradient, an image or half see-through. */ flat: boolean; /** The text's centre in `node`. */ x: number; y: number }
+const isFlat = (f: FillLite) => !f.gradient && !f.image && !f.mesh && f.a >= 1;
+
+// What is PAINTED BEHIND the text: the nearest layer under the text's centre
+// with a fill, or a picture -- an earlier sibling, else the container, and so on up. null when nothing is (bare page).
 // Rotation is ignored: this is a colour for a field, not a hit test.
-function backdropOf(scene: SceneState, node: Placed): FillLite | "picture" | null {
+function backdropOf(scene: SceneState, node: Placed): Backdrop | null {
   let cx = node.x + node.width / 2, cy = node.y + node.height / 2;
   let below: Placed = node;
   for (let depth = 0; depth < 32; depth++) {
@@ -30,13 +33,14 @@ function backdropOf(scene: SceneState, node: Placed): FillLite | "picture" | nul
       if (n.visible === false || n.kind === "text" || (n.opacity ?? 1) < 1) continue;
       if (cx < n.x || cx > n.x + n.width || cy < n.y || cy > n.y + n.height) continue;
       const f = resolveNode(scene, n).fills[0];
+      if (n.kind === "image") return { node: n, flat: false, x: cx - n.x, y: cy - n.y };
       if (!f) continue; // an unfilled outline or an empty frame shows what is under it
-      return f.gradient || f.image || f.mesh || f.a < 1 ? "picture" : f;
+      return { node: n, fill: f, flat: isFlat(f), x: cx - n.x, y: cy - n.y };
     }
     const parent = scene.nodes.at(below.parentId);
     if (!parent) return null;
     const f = resolveNode(scene, parent).fills[0];
-    if (f && parent.kind !== "group") return f.gradient || f.image || f.mesh || f.a < 1 ? "picture" : f;
+    if (f && parent.kind !== "group") return { node: parent, fill: f, flat: isFlat(f), x: cx, y: cy };
     cx += parent.x; cy += parent.y;
     below = parent;
   }
@@ -64,8 +68,8 @@ export function typingGround(scene: SceneState, node: NodeLite): string | null {
   if (isThreaded(scene, node.id) || node.meta?.[META_COLUMNS] !== undefined) return fieldGround(css);
   const behind = backdropOf(scene, node), m = channels(css);
   if (behind === null || !m) return fieldGround(css);
-  if (behind === "picture") return null;
-  return contrast(luminance(+m[1] / 255, +m[2] / 255, +m[3] / 255), luminance(behind.r, behind.g, behind.b)) >= 3 ? null : fieldGround(css);
+  if (!behind.flat) return null;
+  return contrast(luminance(+m[1] / 255, +m[2] / 255, +m[3] / 255), luminance(behind.fill!.r, behind.fill!.g, behind.fill!.b)) >= 3 ? null : fieldGround(css);
 }
 
 interface Ink { r: number; g: number; b: number; a: number }
@@ -80,8 +84,10 @@ const BOTH = { r: 0.45, g: 0.48, b: 0.52, a: 1 };
  */
 export function newInkColor(scene: SceneState, at: Placed, dark: Ink = BLACK): Ink {
   const behind = backdropOf(scene, at);
-  if (behind === "picture") return dark;
-  if (behind) return contrast(0, luminance(behind.r, behind.g, behind.b)) >= 3 ? dark : WHITE;
+  const tone = behind && (behind.flat ? behind.fill! : pictureTone(scene.id, behind.node, behind.fill, behind.x, behind.y));
+  // On a picture, which is not one colour, the one of the two that reads better.
+  if (tone) return contrast(0, luminance(tone.r, tone.g, tone.b)) >= (behind.flat ? 3 : 4.6) ? dark : WHITE;
+  if (behind) return dark;
   let top = at.parentId;
   for (let n = scene.nodes.at(top), i = 0; n && i < 64; n = scene.nodes.at(top), i++) top = n.parentId;
   const page = scene.pages.find((p) => p.id === top);

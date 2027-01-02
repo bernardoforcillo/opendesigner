@@ -49,6 +49,21 @@ describe("the colour of a new text or line", () => {
     expect(newInkColor(poster({}, { r: 0.05, g: 0.05, b: 0.05, a: 1 }), at)).toEqual({ r: 1, g: 1, b: 1, a: 1 });
   });
 
+  it("is white on a dark gradient, and on a picture is typed straight over it", () => {
+    const stops = (v: number) => [0, 1].map((position) => ({ position, color: { r: v, g: v, b: v, a: 1 } }));
+    const grounded = (v: number) => {
+      const s = poster();
+      s.nodes = s.nodes.set("a", node("a", { height: 400, fills: [{ r: 0, g: 0, b: 0, a: 1, gradient: { kind: "linear", stops: stops(v) } as never }] }));
+      return s;
+    };
+    expect(newInkColor(grounded(0.1), at)).toEqual({ r: 1, g: 1, b: 1, a: 1 });
+    expect(newInkColor(grounded(0.9), at)).toEqual(black);
+    // White words over a photo on a white post: the post is not what is behind them.
+    const white = { r: 1, g: 1, b: 1, a: 1 }, s = poster({ fills: [white] }, white);
+    s.nodes = s.nodes.set("aa", node("aa", { kind: "image", fills: [], height: 400 }));
+    expect(typingGround(s, s.nodes.get("b")!)).toBeNull();
+  });
+
   it("on the bare canvas of the dark theme is a tone both themes can read; on paper stays black", async () => {
     const bare = emptyScene("d", "d");
     expect(newInkColor(bare, at)).toEqual(black);
